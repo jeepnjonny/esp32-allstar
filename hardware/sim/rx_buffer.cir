@@ -1,0 +1,37 @@
+* Radio RX buffer after 74HC4052: input coupling + bias, non-inverting gain stage with jumper-selected gain
+.include opamp.lib
+.param RG=1e9
+V5 v5 0 5
+RA v5 vref 10k
+RB vref 0 10k
+CR vref 0 47u
+VIN src 0 dc 0 ac 1 sin(0 0.5 1k)
+Rsrc src a 600
+C1 a b 10u
+R1M b vref 1Meg
+* 74HC4052 on-resistance
+Rmux b c 80
+Rbias c vref 100k
+XU1 c inn out v5 0 RROPAMP
+Rf out inn 30k
+Cf out inn 1n
+Rg inn g {RG}
+Cg g vref 47u
+R5 out adcin0 100
+C5 adcin0 adcin 10u
+Rload adcin 0 20k
+.control
+alterparam RG = 1e9
+reset
+ac dec 50 10 100k
+wrdata rx_ac_x1.txt v(adcin)
+alterparam RG = 10k
+reset
+ac dec 50 10 100k
+wrdata rx_ac_x4.txt v(adcin)
+alterparam RG = 3.3k
+reset
+ac dec 50 10 100k
+wrdata rx_ac_x10.txt v(adcin)
+.endc
+.end

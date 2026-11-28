@@ -1,0 +1,22 @@
+* TX audio: PCM5102A ground-centred line out -> 10u -> optional 30 dB pad -> 1k build-out to each connector
+VDAC dac 0 dc 0 ac 1
+Rdac dac a 50
+C1 a b 10u
+* pad: J closed = bypass (normal), open = 10k series + 330 shunt
+.param RSER=0.01
+Rser b c {RSER}
+Rsh c 0 1e9
+Rbo1 c db9 1k
+Rbo2 c din 1k
+Rradio1 db9 0 10k
+Rradio2 din 0 10k
+.control
+ac dec 50 10 100k
+wrdata tx_ac_normal.txt v(db9)
+alterparam RSER = 10k
+reset
+alter Rsh 330
+ac dec 50 10 100k
+wrdata tx_ac_pad.txt v(db9)
+.endc
+.end

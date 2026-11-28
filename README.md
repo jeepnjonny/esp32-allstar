@@ -4,7 +4,15 @@ Self-contained AllStarLink node and repeater controller firmware for the
 ESP32-S3 (WROOM-1U-N16R8). No Raspberry Pi and no Asterisk: IAX2, ASL3
 registration, the repeater controller and the web UI all run on the chip.
 
-Licensed under GPLv3 (see `LICENSE`).
+Both the firmware and the hardware are open source:
+
+| Part | Folder | Licence |
+|---|---|---|
+| Firmware and web UI | everything outside `hardware/` | GPLv3 (`LICENSE`) |
+| Hardware: schematic, KiCad project, BOM, generator, simulations | [`hardware/`](hardware/) | CERN-OHL-S-2.0 (`hardware/LICENSE`) |
+
+Both are strongly reciprocal: changed versions that you share have to stay
+open under the same licence.
 
 **Using the node:** see the [user guide](docs/user-guide.md).
 
@@ -120,6 +128,7 @@ git push origin v0.2.0`). CI builds and publishes a GitHub release with
 
 | File | What |
 |---|---|
+| `hardware/` | Rev A schematic (KiCad and PDF), BOM, generator, simulations |
 | `main/board_pins.h` | GPIO map (rev A schematic) |
 | `main/audio.c` | I2S, 16→8 kHz, per-port DSP, mixer |
 | `main/repeater.c` | Repeater state: hang, courtesy tones, ID, timeout |

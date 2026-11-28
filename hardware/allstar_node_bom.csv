@@ -1,0 +1,72 @@
+Comment,Designator,Qty,Footprint,LCSC,JLC_type,Assembly,Note
+10k,"R39,R42,R45",3,R_0603_1608Metric,C25804,Basic,DNP,divider bottom
+ETH J2,J10,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J2. Module draws ~130 mA at 3.3 V.
+DC 6-15V,J2,1,BarrelJack_Horizontal,C16214,Extended,Hand-solder (through-hole),"5.5x2.1 mm, centre positive. Rear panel. Hand-solder."
+RADIO DB9 (female),J3,1,DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm,C75749,Extended,Hand-solder (through-hole),"RC210-style pinout - verify gender and pins against a real RC210 cable before layout. Rear panel, hand-solder."
+RADIO DATA (mini-DIN-6),J4,1,MiniDIN-6_Female_Horizontal_TBD,C77848,Extended,Hand-solder (through-hole),"Standard data-port pinout. Footprint to be created at layout. Rear panel, hand-solder."
+RX GAIN,J5,1,PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Jumper 1-2 = x4 (+12 dB), 2-3 = x10 (+20 dB), open = x1"
+K1 MIC 3.5 mm,J6,1,Jack_3.5mm_CUI_SJ1-3523N_Horizontal,C20182914,Extended,Hand-solder (through-hole),"Tip = +V from radio (unused), Ring = mic+, Sleeve = mic return / PTT. Front panel."
+K1 SPK 2.5 mm,J7,1,Jack_2.5mm_Horizontal_TBD,C5123153,Extended,Hand-solder (through-hole),"Tip = speaker, Ring = programming data (NC), Sleeve = ground. 11 mm from 3.5 mm jack centre - measure a real mic. Footprint at layout."
+PANEL SPEAKER,J8,1,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,C131337,Extended,Hand-solder (through-hole),40 mm 8 ohm speaker on top panel
+ETH J1,J9,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J1. Row spacing to J2: measure a real module before layout. Use low-profile sockets (box height).
+CONFIG,SW3,1,SW_PUSH_6mm,C183624,Extended,Hand-solder (through-hole),"Front panel: 3 s = setup hotspot, 10 s = factory reset"
+10u,"C1,C2",2,C_1206_3216Metric,C13585,Basic,JLC assembly,25V
+1u,"C19,C30,C44,C62",4,C_0805_2012Metric,C28323,Basic,JLC assembly,EN RC delay
+2.2u,"C28,C29",2,C_0805_2012Metric,C19110,Extended,JLC assembly,charge pump flying cap
+100n,"C3,C4,C8,C11,C13,C16,C18,C20,C21,C23,C25,C27,C32,C33,C45,C46,C47,C51,C53,C58,C59,C75",22,C_0603_1608Metric,C14663,Basic,JLC assembly,
+100p,"C34,C35,C36,C37,C38,C39,C40,C41,C42,C43,C60,C61",12,C_0603_1608Metric,C14858,Basic,JLC assembly,RF bypass at connector
+22u,"C5,C6,C10,C17,C74",5,C_1206_3216Metric,C45783,Basic,JLC assembly,10V
+1n,C54,1,C_0603_1608Metric,C1588,Basic,JLC assembly,LPF ~5 kHz
+47u,"C55,C57,C65",3,CP_Elec_5x5.4,C3337,Extended,JLC assembly,6.3V
+470p,C63,1,C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
+330n,C64,1,C_0603_1608Metric,C1615,Extended,JLC assembly,HPF 150 Hz
+100u,"C7,C14,C71",3,CP_Elec_6.3x5.4,C72474,Extended,JLC assembly,bulk
+47n,C72,1,C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
+220u,C73,1,CP_Elec_6.3x7.7,C2442899,Extended,JLC assembly,"output coupling, 10V"
+10u,"C9,C12,C15,C22,C24,C26,C31,C48,C49,C50,C52,C56,C66,C67,C68,C69,C70",17,C_0805_2012Metric,C15850,Basic,JLC assembly,
+SMBJ16A,D1,1,D_SMB,C10211,Extended,JLC assembly,Clamps DC input transients
+SS34,"D2,D3",2,D_SMA,C8678,Basic,JLC assembly,Reverse-polarity protection
+1N4148W,"D4,D6,D7,D8,D10",5,D_SOD-123,C81598,Basic,JLC assembly,Drops WS2812 supply to ~4.3 V so 3.3 V data is a valid high
+WS2812B,D5,1,LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,C2761795,Extended,JLC assembly,Status LED
+SMAJ24A,D9,1,D_SMA,C113962,Extended,JLC assembly,PTT line clamp
+1.5A hold 16V,"F1,F2",2,Fuse_1206_3216Metric,C883133,Extended,JLC assembly,
+600R@100MHz,"FB1,FB2",2,L_0805_2012Metric,C21519,Extended,JLC assembly,"Analog 5 V (PCM1808 VCC, op-amps)"
+USB-C 5V,J1,1,USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,check,JLC assembly,5 V sink only (5.1k on CC). Front panel.
+Open,"JP1,JP2,JP3,JP4,JP6",5,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC assembly,Close for open-collector COS_DB9
+Bridged,JP5,1,SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,,,JLC assembly,Bridged = full level. Cut and close JP below for 30 dB pad (mic-level / 1200-baud DATA IN)
+6.8uH,L1,1,L_Bourns_SRN6045TA,C341066,Extended,JLC assembly,Isat >= 2.5 A
+AO3401A,"Q1,Q9",2,SOT-23,C15127,Basic,JLC assembly,Ideal-diode style USB path: on when no DC input; body diode blocks back-feed into USB
+MMBT3904,"Q2,Q3,Q4,Q6,Q7,Q10",6,SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
+AO3400A,"Q5,Q11",2,SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
+2N7002,Q8,1,SOT-23,C8545,Basic,JLC assembly,"CTCSS encode control, open drain active low"
+5.1k,"R1,R2",2,R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
+330,"R12,R65",2,R_0603_1608Metric,C23138,Basic,JLC assembly,
+33,R13,1,R_0603_1608Metric,C23140,Basic,JLC assembly,MCLK series termination at ESP32 end
+33k,"R16,R20,R24",3,R_0603_1608Metric,C4216,Basic,JLC assembly,
+1k,"R28,R29,R53,R56,R66,R67,R72,R74",8,R_0603_1608Metric,C21190,Basic,JLC assembly,from monostable Q
+100k,"R3,R7,R27,R30,R34,R37,R57,R58,R59,R70,R75",11,R_0603_1608Metric,C25803,Basic,JLC assembly,
+470k,R31,1,R_0603_1608Metric,C23178,Basic,JLC assembly,
+1M,"R35,R40,R43,R46",4,R_0603_1608Metric,C22935,Basic,JLC assembly,Rs
+0,"R38,R41,R44",3,R_0603_1608Metric,C21189,Basic,JLC assembly,series pad (fit divider top for hot sources)
+10k,"R4,R9,R10,R11,R14,R15,R18,R19,R22,R23,R26,R32,R33,R36,R47,R48,R50,R55,R61,R62,R64,R68,R69,R71,R76,R77,R78",27,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
+30k,R49,1,R_0603_1608Metric,C22984,Basic,JLC assembly,Rf
+47k,"R5,R17,R21,R25",4,R_0603_1608Metric,C25819,Basic,JLC assembly,Vout = 0.8*(1+47/8.2) = 5.39 V
+3.3k,"R51,R60",2,R_0603_1608Metric,C22978,Basic,JLC assembly,Rg x10
+100,"R52,R63",2,R_0603_1608Metric,C22775,Basic,JLC assembly,
+2.2k,R54,1,R_0603_1608Metric,C4190,Basic,JLC assembly,electret bias
+8.2k,R6,1,R_0603_1608Metric,C25981,Basic,JLC assembly,
+10,R73,1,R_0603_1608Metric,C22859,Basic,JLC assembly,
+22k,R8,1,R_0603_1608Metric,C31850,Basic,JLC assembly,
+RESET,SW1,1,SW_SPST_TL3342,C318884,Basic,JLC assembly,
+BOOT,SW2,1,SW_SPST_TL3342,C318884,Basic,JLC assembly,Hold at reset for download mode
+USBLC6-2SC6,U1,1,SOT-23-6,C7519,Extended,JLC assembly,USB ESD
+LMV358IDR,U10,1,SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = radio RX buffer, unit B = speaker-mic preamp"
+LM386MX-1,U11,1,SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V.
+AP63200WU,U2,1,TSOT-23-6,C2071868,Extended,JLC assembly,"Buck 6-15 V -> 5.4 V, 2 A"
+AMS1117-3.3,U3,1,SOT-223-3_TabPin2,C6186,Basic,JLC assembly,3.3 V logic and WiFi. JLC basic.
+ESP32-S3-WROOM-1U-N16R8,U4,1,ESP32-S3-WROOM-1U,C3013946,Extended,JLC assembly,u.FL antenna -> SMA bulkhead. IO35-37 used by octal PSRAM: leave NC.
+PCM1808PWR,U5,1,TSSOP-14_4.4x5mm_P0.65mm,C55513,Extended,JLC assembly,"Slave mode (MD0=MD1=0), I2S (FMT=0). L = radio RX, R = speaker mic."
+PCM5102APWR,U6,1,TSSOP-20_4.4x6.5mm_P0.65mm,C107671,Extended,JLC assembly,"SCK tied low: internal PLL from BCK. FMT=0 I2S, FLT=0, DEMP=0. L = radio TX, R = speakers."
+74LVC1G123DCUR,U7,1,VSSOP-8_2.3x2mm_P0.5mm,C352969,Extended,JLC assembly,Retriggerable monostable: Q high only while PTT_REQ high AND PTT_HB rising edges keep arriving. tw ~ 470 ms.
+74HC4060,U8,1,SOIC-16_3.9x9.9mm_P1.27mm,C5649,Extended,JLC assembly,"Hardware max transmit timer: ~45 Hz RC osc, Q14 high after ~180 s, latched by D to pin 11"
+74HC4052PW,U9,1,TSSOP-16_4.4x5mm_P0.65mm,C5646,Extended,JLC assembly,"BA=00 DB9 RX, 01 DIN pin 4, 10 DIN pin 5, 11 mute. Runs on 3.3 V so ESP32 logic levels are valid."
