@@ -1,0 +1,707 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// IAX2 endpoint for AllStar links and phone apps: one UDP socket for all
+// calls, reliable full frames with retransmission, mini voice frames,
+// call tokens, MD5 auth, app_rpt text messages and radio key signalling.
+#include "iax2.h"
+#include "iax2_proto.h"
+#include "config.h"
+#include "node_state.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "esp_log.h"
+#include "esp_random.h"
+#include "esp_rom_md5.h"
+#include "mbedtls/md.h"
+#include "freertos/task.h"
+
+static const char *TAG = "iax2";
+static int s_sock = -1;
+static uint8_t s_token_key[16];
+
+#define PING_MS        10000
+#define LINKLIST_MS    10000
+#define RX_TIMEOUT_MS  60000
+#define CALL_TIMEOUT_MS 15000
+
+static inline link_t *L(int i) { return &g_links[i]; }
+
+static uint32_t call_ts(link_t *l)
+{
+    uint32_t t = now_ms() - l->t0_ms;
+    return t ? t : 1;
+}
+
+static void sendto_addr(const struct sockaddr_in *a, const uint8_t *b, size_t n)
+{
+    if (s_sock >= 0) sendto(s_sock, b, n, 0, (const struct sockaddr *)a, sizeof(*a));
+}
+
+static void retx_add(link_t *l, uint8_t oseq, const uint8_t *b, size_t n)
+{
+    for (int i = 0; i < RETX_SLOTS; i++) {
+        retx_t *r = &l->retx[i];
+        if (r->used) continue;
+        if (n > sizeof(r->buf)) return;
+        r->used = true; r->oseq = oseq; r->tries = 0; r->len = n;
+        r->next_ms = now_ms() + 400;
+        memcpy(r->buf, b, n);
+        return;
+    }
+    ESP_LOGW(TAG, "retransmit queue full for %s", l->node);
+}
+
+static void retx_ack_upto(link_t *l, uint8_t peer_iseq)
+{
+    // peer_iseq is the next sequence number the peer expects from us:
+    // every frame with oseq before it has arrived.
+    for (int i = 0; i < RETX_SLOTS; i++) {
+        retx_t *r = &l->retx[i];
+        if (r->used && (int8_t)(r->oseq - peer_iseq) < 0) r->used = false;
+    }
+}
+
+static void send_full_ts(link_t *l, uint32_t ts, uint8_t type, uint32_t sub, const uint8_t *p, size_t n)
+{
+    uint8_t b[320];
+    if (n > sizeof(b) - 12) return;
+    bool counts = iax_frame_counts_seq(type, sub);
+    size_t len = iax_build_full(b, l->lcall, l->rcall, ts, l->oseq, l->iseq, type, sub, p, n);
+    sendto_addr(&l->addr, b, len);
+    if (counts) {
+        retx_add(l, l->oseq, b, len);
+        l->oseq++;
+    }
+}
+
+static void send_full(link_t *l, uint8_t type, uint32_t sub, const uint8_t *p, size_t n)
+{
+    send_full_ts(l, call_ts(l), type, sub, p, n);
+}
+
+static void send_ack(link_t *l, uint32_t ts)
+{
+    uint8_t b[12];
+    size_t len = iax_build_full(b, l->lcall, l->rcall, ts, l->oseq, l->iseq, IAX_FT_IAX, IAX_ACK, NULL, 0);
+    sendto_addr(&l->addr, b, len);
+}
+
+static void send_vnak(link_t *l)
+{
+    uint8_t b[12];
+    size_t len = iax_build_full(b, l->lcall, l->rcall, call_ts(l), l->oseq, l->iseq, IAX_FT_IAX, IAX_VNAK, NULL, 0);
+    sendto_addr(&l->addr, b, len);
+}
+
+// Reply outside any call (CALLTOKEN, PONG to POKE, INVAL, REJECT).
+static void send_apathetic(const struct sockaddr_in *a, uint16_t scall, uint16_t dcall, uint32_t ts,
+                           uint8_t oseq, uint8_t iseq, uint32_t sub, const uint8_t *p, size_t n)
+{
+    uint8_t b[300];
+    size_t len = iax_build_full(b, scall, dcall, ts, oseq, iseq, IAX_FT_IAX, sub, p, n);
+    sendto_addr(a, b, len);
+}
+
+static uint16_t new_callno(void)
+{
+    for (;;) {
+        uint16_t c = 1 + (esp_random() % 32766);
+        bool used = false;
+        for (int i = 0; i < MAX_LINKS_HARD; i++)
+            if (g_links[i].state != LS_FREE && g_links[i].lcall == c) used = true;
+        if (!used) return c;
+    }
+}
+
+static void md5_hex(const char *a, const char *b, char out[33])
+{
+    md5_context_t ctx;
+    uint8_t d[16];
+    esp_rom_md5_init(&ctx);
+    esp_rom_md5_update(&ctx, a, strlen(a));
+    esp_rom_md5_update(&ctx, b, strlen(b));
+    esp_rom_md5_final(d, &ctx);
+    for (int i = 0; i < 16; i++) sprintf(out + 2 * i, "%02x", d[i]);
+}
+
+// ---- call tokens -----------------------------------------------------------
+
+static void token_make(const struct sockaddr_in *a, uint32_t t, char *out, size_t cap)
+{
+    uint8_t mac[32];
+    uint8_t msg[10];
+    memcpy(msg, &a->sin_addr.s_addr, 4);
+    memcpy(msg + 4, &a->sin_port, 2);
+    memcpy(msg + 6, &t, 4);
+    mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), s_token_key, sizeof(s_token_key), msg, sizeof(msg), mac);
+    snprintf(out, cap, "%lu?%02x%02x%02x%02x%02x%02x%02x%02x", (unsigned long)t,
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], mac[6], mac[7]);
+}
+
+static bool token_check(const struct sockaddr_in *a, const uint8_t *tok, size_t n)
+{
+    char s[64], want[64];
+    if (n == 0 || n >= sizeof(s)) return false;
+    memcpy(s, tok, n); s[n] = 0;
+    uint32_t t = strtoul(s, NULL, 10);
+    uint32_t now = uptime_s();
+    if (now - t > 60) return false;
+    token_make(a, t, want, sizeof(want));
+    return strcmp(s, want) == 0;
+}
+
+// ---- outbound --------------------------------------------------------------
+
+static void send_new(link_t *l)
+{
+    uint8_t ies[300];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_u16(&w, IAX_IE_VERSION, IAX_PROTO_VERSION);
+    iax_ie_str(&w, IAX_IE_CALLED_NUMBER, l->node);
+    iax_ie_str(&w, IAX_IE_CALLING_NUMBER, g_cfg.node);
+    iax_ie_str(&w, IAX_IE_CALLING_NAME, g_cfg.callsign[0] ? g_cfg.callsign : g_cfg.node);
+    iax_ie_str(&w, IAX_IE_USERNAME, "radio");
+    iax_ie_u32(&w, IAX_IE_CAPABILITY, IAX_FMT_ULAW);
+    iax_ie_u32(&w, IAX_IE_FORMAT, IAX_FMT_ULAW);
+    iax_ie_raw(&w, IAX_IE_CALLTOKEN, l->token, l->token_len);
+    l->oseq = 0;
+    l->iseq = 0;
+    l->rcall = 0;
+    memset(l->retx, 0, sizeof(l->retx));
+    send_full(l, IAX_FT_IAX, IAX_NEW, ies, w.len);
+}
+
+void iax2_place_call(int idx)
+{
+    link_t *l = L(idx);
+    l->lcall = new_callno();
+    l->rcall = 0;
+    l->t0_ms = now_ms();
+    l->token_len = 0;
+    l->state = LS_CALLING;
+    l->created_ms = now_ms();
+    l->last_rx_ms = now_ms();
+    ESP_LOGI(TAG, "calling %s at %s:%d", l->node, inet_ntoa(l->addr.sin_addr), ntohs(l->addr.sin_port));
+    send_new(l);
+}
+
+// ---- common call control ---------------------------------------------------
+
+static void link_up(link_t *l)
+{
+    l->state = LS_UP;
+    l->up_ms = now_ms();
+    l->last_rx_ms = now_ms();
+    l->last_ping_ms = now_ms();
+    l->last_ll_ms = 0;               // send a link list right away
+    ESP_LOGI(TAG, "link %s up (%s, %s)", l->node, l->outbound ? "out" : "in",
+             l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
+    if (l->kind == LK_NODE && !l->sent_newkey) {
+        static const char nk[] = "!NEWKEY!";
+        send_full(l, IAX_FT_TEXT, 0, (const uint8_t *)nk, sizeof(nk));
+        l->sent_newkey = true;
+    }
+}
+
+static void drop(int idx, const char *why)
+{
+    link_t *l = L(idx);
+    ESP_LOGI(TAG, "link %s closed: %s", l->node, why);
+    bool perm = l->permanent;
+    char node[12];
+    strcpy(node, l->node);
+    links_free(idx);
+    linkmgr_link_dropped(node, perm);
+}
+
+void iax2_hangup(int idx, const char *cause)
+{
+    link_t *l = L(idx);
+    if (l->state == LS_FREE) return;
+    if (l->state != LS_LOOKUP && l->rcall) {
+        uint8_t ies[80];
+        iax_ies_t w;
+        iax_ies_init(&w, ies, sizeof(ies));
+        iax_ie_str(&w, IAX_IE_CAUSE, cause);
+        iax_ie_u8(&w, IAX_IE_CAUSECODE, 16);
+        send_full(l, IAX_FT_IAX, IAX_HANGUP, ies, w.len);
+    }
+    drop(idx, cause);
+}
+
+void iax2_reject(int idx, const char *cause)
+{
+    link_t *l = L(idx);
+    uint8_t ies[96];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_str(&w, IAX_IE_CAUSE, cause);
+    iax_ie_u8(&w, IAX_IE_CAUSECODE, 21);   // call rejected
+    send_full(l, IAX_FT_IAX, IAX_REJECT, ies, w.len);
+    l->permanent = false;
+    drop(idx, cause);
+}
+
+void iax2_accept(int idx)
+{
+    link_t *l = L(idx);
+    uint8_t ies[16];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_u32(&w, IAX_IE_FORMAT, IAX_FMT_ULAW);
+    send_full(l, IAX_FT_IAX, IAX_ACCEPT, ies, w.len);
+    send_full(l, IAX_FT_CONTROL, IAX_CTL_ANSWER, NULL, 0);
+    link_up(l);
+}
+
+void iax2_send_text(int idx, const char *text)
+{
+    link_t *l = L(idx);
+    if (l->state != LS_UP) return;
+    send_full(l, IAX_FT_TEXT, 0, (const uint8_t *)text, strlen(text) + 1);
+}
+
+void iax2_send_dtmf(int idx, char digit)
+{
+    link_t *l = L(idx);
+    if (l->state != LS_UP) return;
+    send_full(l, IAX_FT_DTMF_END, (uint8_t)digit, NULL, 0);
+}
+
+// ---- inbound NEW -----------------------------------------------------------
+
+static const cfg_phone_t *find_phone(const char *user)
+{
+    if (!user[0]) return NULL;
+    for (int i = 0; i < CFG_MAX_PHONES; i++)
+        if (g_cfg.phones[i].enabled && strcmp(g_cfg.phones[i].user, user) == 0) return &g_cfg.phones[i];
+    return NULL;
+}
+
+static void reject_new(const struct sockaddr_in *a, const iax_frame_t *f, const char *cause)
+{
+    uint8_t ies[96];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_str(&w, IAX_IE_CAUSE, cause);
+    iax_ie_u8(&w, IAX_IE_CAUSECODE, 21);
+    send_apathetic(a, 1, f->scall, f->ts, 0, 1, IAX_REJECT, ies, w.len);
+}
+
+static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
+{
+    // retransmitted NEW for a call we already have: re-ACK it
+    for (int i = 0; i < MAX_LINKS_HARD; i++) {
+        link_t *l = L(i);
+        if (l->state != LS_FREE && !l->outbound && l->rcall == f->scall &&
+            l->addr.sin_addr.s_addr == a->sin_addr.s_addr && l->addr.sin_port == a->sin_port) {
+            send_ack(l, f->ts);
+            return;
+        }
+    }
+    iax_ies_parsed_t ie;
+    if (!iax_parse_ies(f->payload, f->plen, &ie)) return;
+
+    if (ie.has_calltoken && ie.calltoken_len == 0) {
+        char tok[48];
+        token_make(a, uptime_s(), tok, sizeof(tok));
+        uint8_t ies[64];
+        iax_ies_t w;
+        iax_ies_init(&w, ies, sizeof(ies));
+        iax_ie_str(&w, IAX_IE_CALLTOKEN, tok);
+        send_apathetic(a, 1, f->scall, f->ts, f->iseq, f->oseq + 1, IAX_CALLTOKEN, ies, w.len);
+        return;
+    }
+    if (ie.has_calltoken) {
+        if (!token_check(a, ie.calltoken, ie.calltoken_len)) { reject_new(a, f, "Invalid call token"); return; }
+    } else if (g_cfg.require_token) {
+        reject_new(a, f, "Call token required");
+        return;
+    }
+    if (ie.has_capability && !(ie.capability & IAX_FMT_ULAW) && !(ie.has_format && ie.format == IAX_FMT_ULAW)) {
+        reject_new(a, f, "No compatible codec (ulaw required)");
+        return;
+    }
+    if (ie.called_number[0] && g_cfg.node[0] && strcmp(ie.called_number, g_cfg.node) != 0) {
+        reject_new(a, f, "No such node");
+        return;
+    }
+
+    const cfg_phone_t *ph = find_phone(ie.username);
+    if (!ph && !ie.calling_number[0]) { reject_new(a, f, "Calling node number missing"); return; }
+
+    const char *who = ph ? ph->user : ie.calling_number;
+    int dup = links_find_node(who);
+    if (dup >= 0 && !ph) {
+        // the far end is reconnecting: drop the stale call
+        drop(dup, "replaced by new call");
+    }
+    int idx = links_alloc();
+    if (idx < 0) { reject_new(a, f, "Too many links"); return; }
+    link_t *l = L(idx);
+    l->addr = *a;
+    l->lcall = new_callno();
+    l->rcall = f->scall;
+    l->iseq = 1;                 // consumed their NEW (oseq 0)
+    l->oseq = 0;
+    l->t0_ms = now_ms();
+    l->last_rx_ms = now_ms();
+    l->outbound = false;
+    l->mode = LM_TRANSCEIVE;
+    strncpy(l->node, who, sizeof(l->node) - 1);
+    send_ack(l, f->ts);
+
+    if (ph) {
+        l->kind = LK_PHONE;
+        strncpy(l->name, ph->callsign[0] ? ph->callsign : ph->user, sizeof(l->name) - 1);
+        snprintf(l->challenge, sizeof(l->challenge), "%09lu", (unsigned long)(esp_random() % 1000000000u));
+        uint8_t ies[96];
+        iax_ies_t w;
+        iax_ies_init(&w, ies, sizeof(ies));
+        iax_ie_u16(&w, IAX_IE_AUTHMETHODS, IAX_AUTH_MD5);
+        iax_ie_str(&w, IAX_IE_CHALLENGE, l->challenge);
+        iax_ie_str(&w, IAX_IE_USERNAME, ph->user);
+        send_full(l, IAX_FT_IAX, IAX_AUTHREQ, ies, w.len);
+        l->state = LS_AUTH_PENDING;
+        ESP_LOGI(TAG, "phone login from %s user %s", inet_ntoa(a->sin_addr), ph->user);
+    } else {
+        l->kind = LK_NODE;
+        l->state = LS_AUTH_PENDING;
+        ESP_LOGI(TAG, "inbound link from node %s at %s", who, inet_ntoa(a->sin_addr));
+        linkmgr_inbound_check(idx);
+    }
+}
+
+// ---- per-call frames -------------------------------------------------------
+
+static void handle_text(int idx, const char *t)
+{
+    link_t *l = L(idx);
+    if (strncmp(t, "!NEWKEY!", 8) == 0) {
+        l->newkey = true;
+        if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
+    } else if (t[0] == 'L' && (t[1] == ' ' || t[1] == 0)) {
+        strncpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist) - 1);
+    } else if (strncmp(t, "!DISCONNECT!", 12) == 0) {
+        iax2_hangup(idx, "Remote disconnect");
+    } else {
+        ESP_LOGD(TAG, "text from %s: %s", l->node, t);
+    }
+}
+
+static void rx_voice(link_t *l, uint32_t ts, const uint8_t *p, size_t n)
+{
+    if (l->state != LS_UP) return;
+    l->rx_voice_ms = now_ms();
+    l->last_keyed_ms = now_ms();
+    l->rx_frames++;
+    taskENTER_CRITICAL(LINK_MUX(l));
+    for (size_t off = 0; off + JB_FRAME <= n; off += JB_FRAME, ts += 20) jb_put(l->jb, ts, p + off);
+    taskEXIT_CRITICAL(LINK_MUX(l));
+}
+
+static void handle_full(int idx, const iax_frame_t *f)
+{
+    link_t *l = L(idx);
+    l->last_rx_ms = now_ms();
+    retx_ack_upto(l, f->iseq);
+
+    if (f->type == IAX_FT_IAX && f->subclass == IAX_ACK) return;
+    if (f->type == IAX_FT_IAX && f->subclass == IAX_CALLTOKEN) {
+        // our NEW needs a token: resend it with the one supplied
+        iax_ies_parsed_t ie;
+        if (l->state == LS_CALLING && iax_parse_ies(f->payload, f->plen, &ie) && ie.has_calltoken) {
+            l->token_len = ie.calltoken_len < sizeof(l->token) ? ie.calltoken_len : sizeof(l->token);
+            memcpy(l->token, ie.calltoken, l->token_len);
+            send_new(l);
+        }
+        return;
+    }
+    if (f->type == IAX_FT_IAX && f->subclass == IAX_VNAK) {
+        for (int i = 0; i < RETX_SLOTS; i++) if (l->retx[i].used) l->retx[i].next_ms = 0;
+        return;
+    }
+    if (f->type == IAX_FT_IAX && f->subclass == IAX_INVAL) { drop(idx, "INVAL from peer"); return; }
+
+    if (iax_frame_counts_seq(f->type, f->subclass)) {
+        int8_t d = (int8_t)(f->oseq - l->iseq);
+        if (d < 0) { send_ack(l, f->ts); return; }        // duplicate
+        if (d > 0) { send_vnak(l); return; }               // gap: ask for resend
+        l->iseq++;
+    }
+
+    switch (f->type) {
+    case IAX_FT_IAX: {
+        iax_ies_parsed_t ie;
+        iax_parse_ies(f->payload, f->plen, &ie);
+        switch (f->subclass) {
+        case IAX_PING:
+            send_full_ts(l, f->ts, IAX_FT_IAX, IAX_PONG, NULL, 0);
+            break;
+        case IAX_LAGRQ:
+            send_full_ts(l, f->ts, IAX_FT_IAX, IAX_LAGRP, NULL, 0);
+            break;
+        case IAX_PONG:
+        case IAX_LAGRP:
+            send_ack(l, f->ts);
+            l->rtt_ms = call_ts(l) - f->ts;
+            break;
+        case IAX_ACCEPT:
+            send_ack(l, f->ts);
+            if (l->state == LS_CALLING) {
+                if (ie.has_format && ie.format != IAX_FMT_ULAW) {
+                    iax2_hangup(idx, "Codec not supported");
+                    return;
+                }
+                link_up(l);
+            }
+            break;
+        case IAX_AUTHREQ: {
+            send_ack(l, f->ts);
+            char pw[64];
+            secret_get("node_pass", pw, sizeof(pw));
+            uint8_t ies[96];
+            iax_ies_t w;
+            iax_ies_init(&w, ies, sizeof(ies));
+            if (ie.authmethods & IAX_AUTH_MD5) {
+                char h[33];
+                md5_hex(ie.challenge, pw, h);
+                iax_ie_str(&w, IAX_IE_MD5_RESULT, h);
+            } else if (ie.authmethods & IAX_AUTH_PLAINTEXT) {
+                iax_ie_str(&w, IAX_IE_PASSWORD, pw);
+            } else {
+                iax2_hangup(idx, "Unsupported auth method");
+                return;
+            }
+            send_full(l, IAX_FT_IAX, IAX_AUTHREP, ies, w.len);
+            break;
+        }
+        case IAX_AUTHREP: {
+            send_ack(l, f->ts);
+            if (l->state != LS_AUTH_PENDING || l->kind != LK_PHONE) break;
+            char key[32], secret[64], h[33];
+            snprintf(key, sizeof(key), "ph_%s", l->node);
+            if (!secret_get(key, secret, sizeof(secret)) || !secret[0]) { iax2_reject(idx, "No password set"); return; }
+            md5_hex(l->challenge, secret, h);
+            if (strcasecmp(h, ie.md5_result) != 0) {
+                ESP_LOGW(TAG, "phone user %s: bad password", l->node);
+                iax2_reject(idx, "Authentication failed");
+                return;
+            }
+            iax2_accept(idx);
+            break;
+        }
+        case IAX_HANGUP:
+        case IAX_REJECT:
+            send_ack(l, f->ts);
+            ESP_LOGI(TAG, "%s from %s: %s", f->subclass == IAX_HANGUP ? "hangup" : "reject", l->node, ie.cause);
+            drop(idx, f->subclass == IAX_HANGUP ? "remote hangup" : "rejected");
+            return;
+        default:
+            send_ack(l, f->ts);
+            break;
+        }
+        break;
+    }
+    case IAX_FT_CONTROL:
+        send_ack(l, f->ts);
+        if (f->subclass == IAX_CTL_RADIO_KEY) { l->rx_key_ctl = true; l->last_keyed_ms = now_ms(); }
+        else if (f->subclass == IAX_CTL_RADIO_UNKEY) l->rx_key_ctl = false;
+        else if (f->subclass == IAX_CTL_HANGUP) { drop(idx, "remote hangup"); return; }
+        else if (f->subclass == IAX_CTL_ANSWER && l->state == LS_CALLING) link_up(l);
+        break;
+    case IAX_FT_VOICE:
+        send_ack(l, f->ts);
+        if (f->subclass != IAX_FMT_ULAW) break;
+        l->rx_ts_full = f->ts;
+        rx_voice(l, f->ts, f->payload, f->plen);
+        break;
+    case IAX_FT_TEXT: {
+        send_ack(l, f->ts);
+        char t[200];
+        size_t n = f->plen < sizeof(t) - 1 ? f->plen : sizeof(t) - 1;
+        memcpy(t, f->payload, n);
+        t[n] = 0;
+        handle_text(idx, t);
+        break;
+    }
+    default:
+        send_ack(l, f->ts);
+        break;
+    }
+}
+
+static void handle_mini(int idx, const iax_frame_t *f)
+{
+    link_t *l = L(idx);
+    l->last_rx_ms = now_ms();
+    // rebuild the 32-bit timestamp from the last full voice frame
+    uint32_t ts = (l->rx_ts_full & 0xFFFF0000u) | f->ts;
+    if ((int32_t)(ts - l->rx_ts_full) < -0x8000) ts += 0x10000;
+    rx_voice(l, ts, f->payload, f->plen);
+}
+
+static void handle_packet(const struct sockaddr_in *a, const uint8_t *b, size_t n)
+{
+    iax_frame_t f;
+    if (!iax_parse(b, n, &f)) return;
+    links_lock();
+    if (!f.full) {
+        for (int i = 0; i < MAX_LINKS_HARD; i++) {
+            link_t *l = L(i);
+            if (l->state == LS_UP && l->rcall == f.scall && l->addr.sin_addr.s_addr == a->sin_addr.s_addr) {
+                handle_mini(i, &f);
+                break;
+            }
+        }
+    } else if (f.dcall == 0 || (f.type == IAX_FT_IAX && f.subclass == IAX_NEW)) {
+        if (f.type == IAX_FT_IAX && f.subclass == IAX_NEW) handle_new(a, &f);
+        else if (f.type == IAX_FT_IAX && f.subclass == IAX_POKE)
+            send_apathetic(a, 1, f.scall, f.ts, 0, 1, IAX_PONG, NULL, 0);
+    } else {
+        int found = -1;
+        for (int i = 0; i < MAX_LINKS_HARD; i++) {
+            link_t *l = L(i);
+            if (l->state != LS_FREE && l->state != LS_LOOKUP && l->lcall == f.dcall &&
+                l->addr.sin_addr.s_addr == a->sin_addr.s_addr) { found = i; break; }
+        }
+        if (found >= 0) {
+            link_t *l = L(found);
+            // first real reply to our NEW gives us the peer's call number
+            // (a CALLTOKEN reply comes from a placeholder call number)
+            if (l->rcall == 0 && !(f.type == IAX_FT_IAX && f.subclass == IAX_CALLTOKEN)) l->rcall = f.scall;
+            handle_full(found, &f);
+        } else if (!(f.type == IAX_FT_IAX && (f.subclass == IAX_ACK || f.subclass == IAX_INVAL ||
+                                              f.subclass == IAX_HANGUP || f.subclass == IAX_REJECT))) {
+            send_apathetic(a, f.dcall, f.scall, f.ts, f.iseq, f.oseq, IAX_INVAL, NULL, 0);
+        }
+    }
+    links_unlock();
+}
+
+// ---- periodic work ---------------------------------------------------------
+
+static void send_voice(link_t *l, const uint8_t *data)
+{
+    uint32_t t = call_ts(l);
+    t -= t % 20;
+    if (!l->voice_started || (int32_t)(t - l->voice_ts) > 100) l->voice_ts = t;   // new talk spurt
+    uint32_t ts = l->voice_ts;
+    if (!l->voice_started || (ts & 0xFFFF0000u) != (l->last_tx_full_ts & 0xFFFF0000u)) {
+        send_full_ts(l, ts, IAX_FT_VOICE, IAX_FMT_ULAW, data, JB_FRAME);
+        l->last_tx_full_ts = ts;
+        l->voice_started = true;
+    } else {
+        uint8_t b[4 + JB_FRAME];
+        size_t len = iax_build_mini(b, l->lcall, ts & 0xFFFF, data, JB_FRAME);
+        sendto_addr(&l->addr, b, len);
+    }
+    l->voice_ts += 20;
+    l->tx_frames++;
+}
+
+static void service_links(void)
+{
+    uint32_t t = now_ms();
+    links_lock();
+    for (int i = 0; i < MAX_LINKS_HARD; i++) {
+        link_t *l = L(i);
+        if (l->state == LS_FREE) continue;
+
+        // audio from the mixer
+        link_txf_t fr;
+        while (xQueueReceive(l->txq, &fr, 0) == pdTRUE) {
+            if (l->state != LS_UP) continue;
+            if (fr.kind == 0) {
+                if (!l->tx_keyed) {
+                    send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_KEY, NULL, 0);
+                    l->tx_keyed = true;
+                }
+                send_voice(l, fr.data);
+            } else if (l->tx_keyed) {
+                send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_UNKEY, NULL, 0);
+                l->tx_keyed = false;
+            }
+        }
+
+        // retransmissions
+        for (int k = 0; k < RETX_SLOTS; k++) {
+            retx_t *r = &l->retx[k];
+            if (!r->used || (int32_t)(t - r->next_ms) < 0) continue;
+            if (++r->tries > 8) { r->used = false; drop(i, "no response (retransmits exhausted)"); goto next; }
+            iax_set_retrans(r->buf);
+            sendto_addr(&l->addr, r->buf, r->len);
+            r->next_ms = t + 400 * r->tries;
+        }
+
+        switch (l->state) {
+        case LS_CALLING:
+        case LS_AUTH_PENDING:
+            if (t - l->created_ms > CALL_TIMEOUT_MS) {
+                if (l->state == LS_AUTH_PENDING) iax2_reject(i, "Timed out");
+                else drop(i, "call setup timed out");
+            }
+            break;
+        case LS_UP:
+            if (t - l->last_rx_ms > RX_TIMEOUT_MS) { iax2_hangup(i, "Link timed out"); break; }
+            if (t - l->last_ping_ms > PING_MS) {
+                l->last_ping_ms = t;
+                send_full(l, IAX_FT_IAX, IAX_PING, NULL, 0);
+            }
+            if (l->kind == LK_NODE && (l->last_ll_ms == 0 || t - l->last_ll_ms > LINKLIST_MS)) {
+                l->last_ll_ms = t ? t : 1;
+                char ll[200];
+                links_build_linklist(i, ll, sizeof(ll));
+                iax2_send_text(i, ll);
+            }
+            break;
+        default:
+            break;
+        }
+    next:;
+    }
+    links_unlock();
+}
+
+static void iax_task(void *arg)
+{
+    uint8_t buf[1500];
+    for (;;) {
+        if (s_sock < 0) {
+            s_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+            struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(g_cfg.iax_port),
+                                     .sin_addr.s_addr = htonl(INADDR_ANY) };
+            if (s_sock < 0 || bind(s_sock, (struct sockaddr *)&a, sizeof(a)) < 0) {
+                ESP_LOGE(TAG, "cannot bind UDP %d", g_cfg.iax_port);
+                if (s_sock >= 0) close(s_sock);
+                s_sock = -1;
+                vTaskDelay(pdMS_TO_TICKS(2000));
+                continue;
+            }
+            int tos = 0xB8;   // DSCP EF: WMM voice queue on the access point
+            setsockopt(s_sock, IPPROTO_IP, IP_TOS, &tos, sizeof(tos));
+            ESP_LOGI(TAG, "listening on UDP %d", g_cfg.iax_port);
+        }
+        fd_set rf;
+        FD_ZERO(&rf);
+        FD_SET(s_sock, &rf);
+        struct timeval tv = { .tv_sec = 0, .tv_usec = 5000 };
+        if (select(s_sock + 1, &rf, NULL, NULL, &tv) > 0) {
+            for (int k = 0; k < 16; k++) {
+                struct sockaddr_in from;
+                socklen_t fl = sizeof(from);
+                int n = recvfrom(s_sock, buf, sizeof(buf), MSG_DONTWAIT, (struct sockaddr *)&from, &fl);
+                if (n <= 0) break;
+                handle_packet(&from, buf, n);
+            }
+        }
+        service_links();
+    }
+}
+
+void iax2_start(void)
+{
+    esp_fill_random(s_token_key, sizeof(s_token_key));
+    xTaskCreatePinnedToCore(iax_task, "iax2_net", 8192, NULL, 17, NULL, 0);
+}

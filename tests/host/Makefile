@@ -1,0 +1,13 @@
+# Host unit tests for the portable firmware modules.
+SRC = ../../main
+CFLAGS = -O2 -Wall -Wextra -Werror -I$(SRC) -std=c11 -D_DEFAULT_SOURCE
+OBJS = $(SRC)/dsp.c $(SRC)/dtmf.c $(SRC)/ctcss.c $(SRC)/cw.c $(SRC)/ulaw.c \
+       $(SRC)/jitter.c $(SRC)/iax2_proto.c $(SRC)/dtmf_cmd.c
+
+test: test_main.c $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ -lm
+	./test
+
+clean:
+	rm -f test
+.PHONY: clean

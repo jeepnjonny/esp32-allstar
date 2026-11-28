@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Node configuration. Plain settings live in one versioned JSON blob in NVS
+// (NVS writes are atomic). Secrets live in a separate NVS namespace and are
+// never included in exports unless asked.
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "cJSON.h"
+
+#define CFG_MAX_PEERS   16
+#define CFG_MAX_PHONES  8
+#define CFG_MAX_MACROS  10
+#define CFG_CT_SEGS     4
+
+typedef struct { char node[12]; char host[64]; uint16_t port; } cfg_peer_t;
+typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
+typedef struct { char code[8]; char cmd[32]; } cfg_macro_t;
+typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
+
+enum { COS_NONE, COS_DB9, COS_DIN, COS_VOX, COS_CTCSS_HW, COS_CTCSS_FW };
+enum { NET_INTERNET, NET_AREDN };
+enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
+
+// X(key, type, member, default, min, max, group, label, options)
+//   type: S string, B bool, I int, F float, E enum (int with options "a|b|c")
+#define CONFIG_FIELDS(X) \
+    X(node,            S, node,            "",       0, 0,    "AllStar",  "Node number", "") \
+    X(callsign,        S, callsign,        "",       0, 0,    "AllStar",  "Callsign", "") \
+    X(iax_port,        I, iax_port,        4569,     1024, 65535, "AllStar", "IAX2 UDP port", "") \
+    X(reg_enable,      B, reg_enable,      1,        0, 1,    "AllStar",  "Register with AllStarLink", "") \
+    X(stats_enable,    B, stats_enable,    1,        0, 1,    "AllStar",  "Post stats to stats.allstarlink.org", "") \
+    X(autoconnect,     S, autoconnect,     "",       0, 0,    "AllStar",  "Auto-connect node at boot", "") \
+    X(autoconnect_mon, B, autoconnect_mon, 0,        0, 1,    "AllStar",  "Auto-connect as monitor only", "") \
+    X(max_links,       I, max_links,       6,        1, 10,   "AllStar",  "Maximum links", "") \
+    X(allow_list,      S, allow_list,      "",       0, 0,    "AllStar",  "Allow only these nodes (comma list, empty = all)", "") \
+    X(deny_list,       S, deny_list,       "",       0, 0,    "AllStar",  "Deny these nodes (comma list)", "") \
+    X(require_token,   B, require_token,   1,        0, 1,    "AllStar",  "Require IAX2 call tokens on inbound calls", "") \
+    X(net_mode,        E, net_mode,        0,        0, 1,    "Network",  "Network mode", "Internet (ASL registration)|AREDN mesh (static peers, no registration)") \
+    X(hostname,        S, hostname,        "allstar-node", 0, 0, "Network", "Hostname", "") \
+    X(static_ip,       B, static_ip,       0,        0, 1,    "Network",  "Static IP", "") \
+    X(ip,              S, ip,              "",       0, 0,    "Network",  "IP address", "") \
+    X(netmask,         S, netmask,         "255.255.255.0", 0, 0, "Network", "Netmask", "") \
+    X(gateway,         S, gateway,         "",       0, 0,    "Network",  "Gateway", "") \
+    X(dns,             S, dns,             "",       0, 0,    "Network",  "DNS server", "") \
+    X(ntp,             S, ntp,             "pool.ntp.org", 0, 0, "Network", "NTP server", "") \
+    X(tz,              S, tz,              "MST7MDT,M3.2.0,M11.1.0", 0, 0, "Network", "Time zone (POSIX TZ)", "") \
+    X(rx_sel,          E, rx_sel,          0,        0, 2,    "Radio port", "RX audio source", "DB9 pin 5|Mini-DIN pin 4 (flat)|Mini-DIN pin 5 (de-emphasized)") \
+    X(cos_src,         E, cos_src,         1,        0, 5,    "Radio port", "Carrier detect source", "None|COS on DB9|COS on mini-DIN|VOX|CTCSS detect pin|CTCSS firmware decode") \
+    X(cos_active_high, B, cos_active_high, 1,        0, 1,    "Radio port", "COS active high", "") \
+    X(ctcss_and_cos,   B, ctcss_and_cos,   0,        0, 1,    "Radio port", "Also require CTCSS (firmware) with COS", "") \
+    X(ctcss_rx_hz,     F, ctcss_rx_hz,     100.0,    0, 260,  "Radio port", "CTCSS decode tone (Hz)", "") \
+    X(ctcss_tx_hz,     F, ctcss_tx_hz,     0,        0, 260,  "Radio port", "CTCSS encode tone into TX audio (Hz, 0 = off)", "") \
+    X(ctcss_tx_db,     F, ctcss_tx_db,     -20,      -40, 0,  "Radio port", "CTCSS encode level (dBFS)", "") \
+    X(ctcss_enc_pin,   B, ctcss_enc_pin,   0,        0, 1,    "Radio port", "Assert CTCSS encode pin while transmitting", "") \
+    X(vox_db,          F, vox_db,          -35,      -60, -5, "Radio port", "VOX threshold (dBFS)", "") \
+    X(vox_hang_ms,     I, vox_hang_ms,     800,      100, 5000, "Radio port", "VOX hang (ms)", "") \
+    X(rx_gain_db,      F, rx_gain_db,      0,        -20, 20, "Radio port", "RX gain (dB)", "") \
+    X(tx_gain_db,      F, tx_gain_db,      -6,       -40, 6,  "Radio port", "TX gain (dB)", "") \
+    X(rx_deemph,       B, rx_deemph,       0,        0, 1,    "Radio port", "De-emphasize RX audio", "") \
+    X(tx_preemph,      B, tx_preemph,      0,        0, 1,    "Radio port", "Pre-emphasize TX audio", "") \
+    X(kmic_enable,     B, kmic_enable,     1,        0, 1,    "Speaker mic", "Speaker mic enabled", "") \
+    X(kmic_ptt_style,  E, kmic_ptt_style,  0,        0, 2,    "Speaker mic", "PTT detection", "Auto|Sleeve to ground|Resistor on mic line") \
+    X(mic_gain_db,     F, mic_gain_db,     0,        -20, 20, "Speaker mic", "Mic gain (dB)", "") \
+    X(spk_gain_db,     F, spk_gain_db,     -6,       -40, 6,  "Speaker mic", "Speaker volume (dB)", "") \
+    X(panel_spk,       B, panel_spk,       1,        0, 1,    "Speaker mic", "Panel speaker on", "") \
+    X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
+    X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
+    X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
+    X(tx_max_s,        I, tx_max_s,        165,      30, 170, "Repeater", "Max continuous TX before a forced 1 s drop (s)", "") \
+    X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "ID interval (s)", "") \
+    X(id_polite_s,     I, id_polite_s,     30,       0, 30,  "Repeater", "Wait for a gap before ID (s)", "") \
+    X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text (blank = callsign)", "") \
+    X(cw_wpm,          I, cw_wpm,          20,       5, 40,   "Repeater", "CW speed (WPM)", "") \
+    X(cw_pitch,        I, cw_pitch,        800,      300, 1500, "Repeater", "CW pitch (Hz)", "") \
+    X(cw_db,           F, cw_db,           -18,      -40, 0,  "Repeater", "CW / tone level (dBFS)", "") \
+    X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
+    X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
+    X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the speaker mic", "") \
+    X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
+    X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "")
+
+typedef struct {
+#define X_S(m) char m[64];
+#define X_B(m) bool m;
+#define X_I(m) int m;
+#define X_F(m) float m;
+#define X_E(m) int m;
+#define X(key, t, m, d, mn, mx, g, l, o) X_##t(m)
+    CONFIG_FIELDS(X)
+#undef X
+    cfg_peer_t   peers[CFG_MAX_PEERS];
+    cfg_phone_t  phones[CFG_MAX_PHONES];
+    cfg_macro_t  macros[CFG_MAX_MACROS];
+    cfg_ct_seg_t ct_local[CFG_CT_SEGS];
+    cfg_ct_seg_t ct_link[CFG_CT_SEGS];
+} node_config_t;
+
+extern node_config_t g_cfg;
+
+void   config_init(void);                 // load or defaults
+bool   config_save(void);                 // write current g_cfg
+void   config_defaults(node_config_t *c);
+cJSON *config_to_json(const node_config_t *c);
+// Apply fields present in j onto c (partial updates allowed). Returns false
+// and fills err on validation failure; c is untouched in that case.
+bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
+cJSON *config_schema_json(void);
+uint32_t config_generation(void);         // bumps on every change
+void   config_mark_changed(void);
+
+// Secrets (NVS namespace "secrets")
+bool secret_get(const char *key, char *out, size_t cap);
+bool secret_set(const char *key, const char *val);
+bool secret_erase(const char *key);
+void config_factory_reset(void);

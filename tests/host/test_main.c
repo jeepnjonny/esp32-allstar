@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <math.h>
+#include "dsp.h"
+#include "dtmf.h"
+#include "ctcss.h"
+#include "cw.h"
+#include "ulaw.h"
+#include "jitter.h"
+#include "iax2_proto.h"
+#include "dtmf_cmd.h"
+
+static int fails;
+#define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
+
+static float frand(void) { return (float)rand() / RAND_MAX * 2 - 1; }
+
+static void gen(float *x, int n, float f1, float f2, float a, int *ph)
+{
+    for (int i = 0; i < n; i++, (*ph)++) {
+        float t = (float)*ph / DSP_FS;
+        x[i] = a * sinf(2 * M_PI * f1 * t) + (f2 > 0 ? a * sinf(2 * M_PI * f2 * t) : 0);
+    }
+}
+
+static void test_ulaw(void)
+{
+    int worst = 0;
+    for (int v = -32000; v <= 32000; v += 7) {
+        int d = ulaw_decode(ulaw_encode(v));
+        int err = abs(d - v);
+        int tol = abs(v) / 16 + 8;
+        if (err > tol) worst++;
+    }
+    CHECK(worst == 0);
+    CHECK(ulaw_encode(0) == 0xFF);
+}
+
+static void test_dtmf(void)
+{
+    const char *digits = "123A456B789C*0#D";
+    static const float rf[4] = { 697, 770, 852, 941 }, cf[4] = { 1209, 1336, 1477, 1633 };
+    char got[32] = { 0 };
+    int ng = 0, ph = 0;
+    dtmf_det_t d; dtmf_init(&d);
+    float x[FRAME_N];
+    for (int k = 0; k < 16; k++) {
+        for (int f = 0; f < 4; f++) {          // 80 ms on
+            gen(x, FRAME_N, rf[k / 4], cf[k % 4], 0.2f, &ph);
+            for (int i = 0; i < FRAME_N; i++) x[i] += 0.01f * frand();
+            char c = dtmf_process(&d, x, FRAME_N, NULL);
+            if (c) got[ng++] = c;
+        }
+        for (int f = 0; f < 3; f++) {          // 60 ms off
+            for (int i = 0; i < FRAME_N; i++) x[i] = 0.01f * frand();
+            char c = dtmf_process(&d, x, FRAME_N, NULL);
+            if (c) got[ng++] = c;
+        }
+    }
+    got[ng] = 0;
+    printf("  dtmf decoded: %s\n", got);
+    CHECK(strcmp(got, digits) == 0);
+
+    // speech-like: harmonics of 150 Hz plus noise must not trigger
+    int falses = 0;
+    for (int f = 0; f < 500; f++) {
+        for (int i = 0; i < FRAME_N; i++, ph++) {
+            float t = (float)ph / DSP_FS, v = 0;
+            for (int h = 1; h < 20; h++) v += 0.05f / h * sinf(2 * M_PI * 150 * h * t + h);
+            x[i] = v + 0.05f * frand();
+        }
+        if (dtmf_process(&d, x, FRAME_N, NULL)) falses++;
+    }
+    CHECK(falses == 0);
+}
+
+static void test_ctcss(void)
+{
+    ctcss_det_t c; ctcss_init(&c, 100.0f);
+    float x[FRAME_N];
+    int ph = 0, on = 0;
+    for (int f = 0; f < 50; f++) {             // 1 s tone at -26 dBFS plus voice
+        gen(x, FRAME_N, 100.0f, 1000.0f, 0.05f, &ph);
+        if (ctcss_process(&c, x, FRAME_N)) on++;
+    }
+    CHECK(on > 35);
+    ctcss_det_t w; ctcss_init(&w, 110.9f);     // neighbouring tone must not match
+    ph = 0; on = 0;
+    for (int f = 0; f < 50; f++) {
+        gen(x, FRAME_N, 100.0f, 0, 0.05f, &ph);
+        if (ctcss_process(&w, x, FRAME_N)) on++;
+    }
+    CHECK(on == 0);
+}
+
+static void test_cw(void)
+{
+    cw_t c;
+    cw_start(&c, "PARIS ", 20, 800, 0.3f);
+    printf("  PARIS at 20 wpm: %d ms\n", cw_duration_ms(&c));
+    CHECK(cw_duration_ms(&c) == 3000);
+    float x[FRAME_N];
+    int frames = 0;
+    while (cw_active(&c) && frames < 1000) { memset(x, 0, sizeof(x)); cw_mix(&c, x, FRAME_N); frames++; }
+    CHECK(frames >= 150 && frames <= 152);
+}
+
+static void test_resamp(void)
+{
+    resamp_init_tables();
+    resamp_t d = { 0 }, u = { 0 };
+    float in[320], mid[160], out[320];
+    float in_e = 0, out_e = 0;
+    for (int f = 0; f < 20; f++) {
+        for (int i = 0; i < 320; i++) in[i] = 0.5f * sinf(2 * M_PI * 1000 * (f * 320 + i) / 16000.0f);
+        decim2_run(&d, in, mid, 160);
+        interp2_run(&u, mid, out, 160);
+        if (f > 5) for (int i = 0; i < 320; i++) { in_e += in[i] * in[i]; out_e += out[i] * out[i]; }
+    }
+    float g = 10 * log10f(out_e / in_e);
+    printf("  resampler 1 kHz round trip: %.2f dB\n", g);
+    CHECK(fabsf(g) < 0.5f);
+    // 6 kHz must be strongly rejected by the decimator
+    resamp_t d2 = { 0 };
+    float e6 = 0;
+    for (int f = 0; f < 20; f++) {
+        for (int i = 0; i < 320; i++) in[i] = 0.5f * sinf(2 * M_PI * 6000 * (f * 320 + i) / 16000.0f);
+        decim2_run(&d2, in, mid, 160);
+        if (f > 5) for (int i = 0; i < 160; i++) e6 += mid[i] * mid[i];
+    }
+    CHECK(10 * log10f(e6 / (in_e / 2) + 1e-12f) < -40);
+}
+
+static void test_hpf(void)
+{
+    hpf6_t h; hpf6_init(&h, DSP_FS, 300);
+    float x[FRAME_N]; int ph = 0; float e = 0;
+    for (int f = 0; f < 40; f++) { gen(x, FRAME_N, 100, 0, 0.5f, &ph); hpf6_run(&h, x, FRAME_N); if (f > 10) e += block_dbfs(x, FRAME_N); }
+    printf("  300 Hz HPF at 100 Hz: %.1f dBFS (input -9)\n", e / 29);
+    CHECK(e / 29 < -60);
+}
+
+static void test_emph(void)
+{
+    emph_t a, b; deemph_init(&a, DSP_FS); preemph_init(&b, DSP_FS);
+    float x[FRAME_N], y[FRAME_N]; int ph = 0;
+    for (int f = 0; f < 10; f++) {
+        gen(x, FRAME_N, 2000, 0, 0.3f, &ph);
+        memcpy(y, x, sizeof(x));
+        preemph_run(&b, y, FRAME_N);
+        deemph_run(&a, y, FRAME_N);
+    }
+    float err = 0;
+    for (int i = 0; i < FRAME_N; i++) err += fabsf(x[i] - y[i]);
+    CHECK(err / FRAME_N < 1e-3f);
+}
+
+static void test_jitter(void)
+{
+    jbuf_t j; jb_init(&j);
+    uint8_t fr[160], out[160];
+    int got = 0;
+    // frames arrive with jitter: swap every pair, then a long gap
+    uint32_t order[] = { 0, 20, 60, 40, 80, 120, 100, 140, 160, 200, 180, 220 };
+    for (int k = 0; k < 12; k++) {
+        memset(fr, (uint8_t)(order[k] / 20), 160);
+        jb_put(&j, order[k] + 1000, fr);
+        if (k >= 3 && jb_get(&j, out)) { CHECK(out[0] == got); got++; }
+    }
+    while (jb_get(&j, out)) { if (got < 12) CHECK(out[0] == got); got++; }
+    CHECK(got >= 12 && got <= 15);    // 12 real + up to 3 concealed
+    CHECK(!j.playing);
+}
+
+static void test_iax(void)
+{
+    uint8_t buf[256], ies[128];
+    iax_ies_t w; iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_u16(&w, IAX_IE_VERSION, 2);
+    iax_ie_str(&w, IAX_IE_CALLED_NUMBER, "55553");
+    iax_ie_str(&w, IAX_IE_CALLING_NUMBER, "612345");
+    iax_ie_u32(&w, IAX_IE_FORMAT, IAX_FMT_ULAW);
+    iax_ie_raw(&w, IAX_IE_CALLTOKEN, NULL, 0);
+    size_t n = iax_build_full(buf, 1234, 0, 0x01020304, 3, 7, IAX_FT_IAX, IAX_NEW, ies, w.len);
+    iax_frame_t f;
+    CHECK(iax_parse(buf, n, &f));
+    CHECK(f.full && f.scall == 1234 && f.dcall == 0 && f.ts == 0x01020304);
+    CHECK(f.oseq == 3 && f.iseq == 7 && f.type == IAX_FT_IAX && f.subclass == IAX_NEW);
+    iax_ies_parsed_t p;
+    CHECK(iax_parse_ies(f.payload, f.plen, &p));
+    CHECK(strcmp(p.called_number, "55553") == 0 && strcmp(p.calling_number, "612345") == 0);
+    CHECK(p.format == IAX_FMT_ULAW && p.version == 2 && p.has_calltoken && p.calltoken_len == 0);
+    // power-of-two subclass encodes with the C bit
+    n = iax_build_full(buf, 1, 2, 0, 0, 0, IAX_FT_VOICE, IAX_FMT_SLINEAR16, NULL, 0);
+    CHECK(buf[11] == (0x80 | 15));
+    CHECK(iax_parse(buf, n, &f) && f.subclass == IAX_FMT_SLINEAR16);
+    uint8_t v[160]; memset(v, 0x55, 160);
+    n = iax_build_mini(buf, 99, 0xBEEF, v, 160);
+    CHECK(iax_parse(buf, n, &f) && !f.full && f.scall == 99 && f.ts == 0xBEEF && f.plen == 160);
+}
+
+static int cmd_calls;
+static char cmd_last[64];
+static void on_cmd(const char *cmd, void *ctx) { (void)ctx; cmd_calls++; strncpy(cmd_last, cmd, 63); }
+
+static void test_cmd(void)
+{
+    dtmf_cmd_t c; dtmf_cmd_init(&c, on_cmd, NULL);
+    const char *seq = "*355553";
+    for (const char *p = seq; *p; p++) dtmf_cmd_digit(&c, *p, 1000);
+    dtmf_cmd_tick(&c, 1500);
+    CHECK(cmd_calls == 0);
+    dtmf_cmd_tick(&c, 3100);          // 2 s idle timeout ends the command
+    CHECK(cmd_calls == 1 && strcmp(cmd_last, "*355553") == 0);
+    for (const char *p = "*71#"; *p; p++) dtmf_cmd_digit(&c, *p, 5000);
+    CHECK(cmd_calls == 2 && strcmp(cmd_last, "*71") == 0);
+    dtmf_cmd_digit(&c, '5', 6000);    // digits not starting with * are ignored
+    dtmf_cmd_tick(&c, 9000);
+    CHECK(cmd_calls == 2);
+}
+
+int main(void)
+{
+    srand(1);
+    test_ulaw(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
+    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd();
+    printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
+    return fails ? 1 : 0;
+}

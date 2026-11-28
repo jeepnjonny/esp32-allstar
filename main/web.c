@@ -1,0 +1,610 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Web UI and JSON API on esp_http_server, plus one WebSocket that pushes
+// status (1 Hz) and audio meters (10 Hz). The page is embedded in the
+// firmware image, so one OTA updates both.
+#include "web.h"
+#include "config.h"
+#include "node_state.h"
+#include "links.h"
+#include "wifi.h"
+#include "audio.h"
+#include "safety.h"
+#include "commands.h"
+#include "board.h"
+#include "logbuf.h"
+#include "asl_http.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "esp_http_server.h"
+#include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "esp_app_desc.h"
+#include "esp_random.h"
+#include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "mbedtls/pkcs5.h"
+#include "mbedtls/md.h"
+#include "cJSON.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char *TAG = "web";
+static httpd_handle_t s_srv;
+
+extern const uint8_t index_html_start[] asm("_binary_index_html_start");
+extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
+
+// ---- auth --------------------------------------------------------------------
+
+#define SESS_N 4
+#define SESS_TTL_S (12 * 3600)
+static struct { char tok[33]; uint32_t exp; } s_sess[SESS_N];
+static int s_fail;
+static uint32_t s_lock_until;
+
+static void hex(const uint8_t *b, int n, char *out)
+{
+    for (int i = 0; i < n; i++) sprintf(out + 2 * i, "%02x", b[i]);
+}
+
+static void pw_hash(const char *pw, const uint8_t salt[16], int iter, uint8_t out[32])
+{
+    mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, (const uint8_t *)pw, strlen(pw), salt, 16, iter, 32, out);
+}
+
+static bool admin_set(void)
+{
+    char h[160];
+    return secret_get("admin_hash", h, sizeof(h)) && h[0];
+}
+
+static bool set_admin_password(const char *pw)
+{
+    if (!pw || strlen(pw) < 8 || strlen(pw) > 64) return false;
+    uint8_t salt[16], d[32];
+    esp_fill_random(salt, sizeof(salt));
+    pw_hash(pw, salt, 10000, d);
+    char s[33], h[65], rec[128];
+    hex(salt, 16, s);
+    hex(d, 32, h);
+    snprintf(rec, sizeof(rec), "pbkdf2$10000$%s$%s", s, h);
+    return secret_set("admin_hash", rec);
+}
+
+static bool check_password(const char *pw)
+{
+    char rec[160];
+    if (!secret_get("admin_hash", rec, sizeof(rec))) return false;
+    int iter = 0;
+    char salt_hex[40] = { 0 }, want[80] = { 0 };
+    if (sscanf(rec, "pbkdf2$%d$%32[0-9a-f]$%64[0-9a-f]", &iter, salt_hex, want) != 3) return false;
+    uint8_t salt[16], d[32];
+    for (int i = 0; i < 16; i++) { unsigned v; sscanf(salt_hex + 2 * i, "%2x", &v); salt[i] = v; }
+    pw_hash(pw, salt, iter, d);
+    char got[65];
+    hex(d, 32, got);
+    int diff = 0;
+    for (int i = 0; i < 64; i++) diff |= got[i] ^ want[i];
+    return diff == 0;
+}
+
+static bool authed(httpd_req_t *r)
+{
+    char c[200];
+    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) != ESP_OK) return false;
+    char *p = strstr(c, "sid=");
+    if (!p) return false;
+    p += 4;
+    char tok[33] = { 0 };
+    strncpy(tok, p, 32);
+    uint32_t t = uptime_s();
+    for (int i = 0; i < SESS_N; i++)
+        if (s_sess[i].tok[0] && t < s_sess[i].exp && strcmp(s_sess[i].tok, tok) == 0) return true;
+    return false;
+}
+
+static esp_err_t send_json(httpd_req_t *r, cJSON *j)
+{
+    char *s = cJSON_PrintUnformatted(j);
+    cJSON_Delete(j);
+    httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    esp_err_t e = httpd_resp_sendstr(r, s ? s : "{}");
+    free(s);
+    return e;
+}
+
+static esp_err_t send_err(httpd_req_t *r, const char *status, const char *msg)
+{
+    httpd_resp_set_status(r, status);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddStringToObject(j, "error", msg);
+    return send_json(r, j);
+}
+
+static esp_err_t send_ok(httpd_req_t *r)
+{
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddBoolToObject(j, "ok", true);
+    return send_json(r, j);
+}
+
+static cJSON *read_json(httpd_req_t *r)
+{
+    if (r->content_len <= 0 || r->content_len > 16384) return NULL;
+    char *b = malloc(r->content_len + 1);
+    if (!b) return NULL;
+    int got = 0;
+    while (got < (int)r->content_len) {
+        int n = httpd_req_recv(r, b + got, r->content_len - got);
+        if (n <= 0) { free(b); return NULL; }
+        got += n;
+    }
+    b[got] = 0;
+    cJSON *j = cJSON_Parse(b);
+    free(b);
+    return j;
+}
+
+#define REQUIRE_AUTH(r) do { if (!authed(r)) return send_err(r, "401 Unauthorized", "login required"); } while (0)
+
+// ---- status --------------------------------------------------------------------
+
+static cJSON *status_json(bool meters_only)
+{
+    cJSON *j = cJSON_CreateObject();
+    cJSON *m = cJSON_AddObjectToObject(j, "meters");
+    cJSON_AddNumberToObject(m, "rx", (int)g_state.rx_dbfs);
+    cJSON_AddNumberToObject(m, "tx", (int)g_state.tx_dbfs);
+    cJSON_AddNumberToObject(m, "mic", (int)g_state.mic_dbfs);
+    cJSON_AddNumberToObject(m, "spk", (int)g_state.spk_dbfs);
+    cJSON *p = cJSON_AddObjectToObject(j, "port");
+    cJSON_AddBoolToObject(p, "cos", g_state.rx_cos);
+    cJSON_AddBoolToObject(p, "ctcss", g_state.rx_ctcss);
+    cJSON_AddBoolToObject(p, "vox", g_state.rx_vox);
+    cJSON_AddBoolToObject(p, "rx", g_state.rx_active);
+    cJSON_AddBoolToObject(p, "timeout", g_state.rx_timed_out);
+    cJSON_AddBoolToObject(p, "ptt", g_state.ptt_out);
+    cJSON_AddBoolToObject(p, "ptt_sense", g_state.ptt_sense);
+    cJSON_AddBoolToObject(p, "ptt_fault", g_state.ptt_fault);
+    cJSON_AddBoolToObject(p, "forced_drop", g_state.ptt_forced_drop);
+    cJSON_AddBoolToObject(p, "mic_ptt", g_state.mic_ptt);
+    if (meters_only) return j;
+
+    cJSON_AddStringToObject(j, "node", g_cfg.node);
+    cJSON_AddStringToObject(j, "callsign", g_cfg.callsign);
+    cJSON_AddStringToObject(j, "version", esp_app_get_description()->version);
+    cJSON_AddNumberToObject(j, "uptime", uptime_s());
+    cJSON *n = cJSON_AddObjectToObject(j, "net");
+    cJSON_AddBoolToObject(n, "up", g_state.wifi_up);
+    cJSON_AddBoolToObject(n, "ap", g_state.ap_mode);
+    cJSON_AddNumberToObject(n, "rssi", g_state.rssi);
+    cJSON_AddStringToObject(n, "ip", g_state.ip);
+    cJSON_AddStringToObject(n, "mode", g_cfg.net_mode == NET_AREDN ? "aredn" : "internet");
+    cJSON *rg = cJSON_AddObjectToObject(j, "reg");
+    cJSON_AddBoolToObject(rg, "enabled", g_cfg.reg_enable && g_cfg.net_mode == NET_INTERNET);
+    cJSON_AddBoolToObject(rg, "ok", g_state.reg_ok);
+    cJSON_AddStringToObject(rg, "msg", g_state.reg_msg);
+    cJSON_AddNumberToObject(rg, "age", g_state.reg_last_s ? uptime_s() - g_state.reg_last_s : -1);
+    cJSON *s = cJSON_AddObjectToObject(j, "sys");
+    cJSON_AddNumberToObject(s, "heap_int", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_int_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    cJSON_AddNumberToObject(s, "audio_overruns", g_state.audio_overruns);
+    cJSON_AddNumberToObject(s, "vin_mv", g_state.vin_mv);
+    cJSON_AddNumberToObject(s, "mic_sense_mv", g_state.mic_sense_mv);
+    cJSON_AddNumberToObject(s, "ptt_sense_mv", g_state.ptt_sense_mv);
+    cJSON_AddNumberToObject(s, "keyups", g_state.keyups);
+    cJSON_AddNumberToObject(s, "tx_s", g_state.tx_ms_total / 1000);
+    cJSON_AddNumberToObject(s, "timeouts", g_state.timeouts);
+    cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
+
+    cJSON *a = cJSON_AddArrayToObject(j, "links");
+    uint32_t t = now_ms();
+    links_lock();
+    for (int i = 0; i < MAX_LINKS_HARD; i++) {
+        link_t *l = &g_links[i];
+        if (l->state == LS_FREE) continue;
+        cJSON *o = cJSON_CreateObject();
+        static const char *st[] = { "free", "lookup", "calling", "auth", "up", "closing" };
+        cJSON_AddStringToObject(o, "node", l->node);
+        cJSON_AddStringToObject(o, "name", l->name);
+        cJSON_AddStringToObject(o, "state", st[l->state]);
+        cJSON_AddStringToObject(o, "kind", l->kind == LK_PHONE ? "phone" : "node");
+        cJSON_AddStringToObject(o, "mode", l->mode == LM_MONITOR ? "monitor" : "transceive");
+        cJSON_AddStringToObject(o, "dir", l->outbound ? "out" : "in");
+        cJSON_AddBoolToObject(o, "permanent", l->permanent);
+        cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
+        cJSON_AddBoolToObject(o, "rx", l->rx_key_ctl || (t - l->rx_voice_ms < 200 && l->rx_voice_ms));
+        cJSON_AddBoolToObject(o, "tx", l->tx_keyed);
+        cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (t - l->last_keyed_ms) / 1000 : -1);
+        cJSON_AddNumberToObject(o, "rtt", l->rtt_ms);
+        cJSON_AddNumberToObject(o, "jb_ms", l->jb->target_ms);
+        cJSON_AddNumberToObject(o, "lost", l->jb->lost);
+        cJSON_AddNumberToObject(o, "late", l->jb->late);
+        cJSON_AddStringToObject(o, "ip", inet_ntoa(l->addr.sin_addr));
+        cJSON_AddStringToObject(o, "linked", l->linklist);
+        cJSON_AddItemToArray(a, o);
+    }
+    links_unlock();
+    return j;
+}
+
+// ---- handlers --------------------------------------------------------------------
+
+static esp_err_t h_index(httpd_req_t *r)
+{
+    httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+    return httpd_resp_send(r, (const char *)index_html_start, index_html_end - index_html_start - 1);
+}
+
+static esp_err_t h_captive(httpd_req_t *r, httpd_err_code_t e)
+{
+    // any unknown URL in portal mode goes to the setup page
+    if (g_state.ap_mode) {
+        httpd_resp_set_status(r, "302 Found");
+        httpd_resp_set_hdr(r, "Location", "http://192.168.4.1/");
+        return httpd_resp_send(r, NULL, 0);
+    }
+    httpd_resp_send_err(r, HTTPD_404_NOT_FOUND, "not found");
+    return ESP_FAIL;
+}
+
+static esp_err_t h_session(httpd_req_t *r)
+{
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddBoolToObject(j, "authed", authed(r));
+    cJSON_AddBoolToObject(j, "needs_setup", !admin_set());
+    cJSON_AddBoolToObject(j, "public_dash", g_cfg.public_dash);
+    cJSON_AddBoolToObject(j, "ap_mode", g_state.ap_mode);
+    cJSON_AddStringToObject(j, "node", g_cfg.node);
+    return send_json(r, j);
+}
+
+static esp_err_t h_status(httpd_req_t *r)
+{
+    if (!g_cfg.public_dash) REQUIRE_AUTH(r);
+    return send_json(r, status_json(false));
+}
+
+static esp_err_t h_login(httpd_req_t *r)
+{
+    uint32_t t = uptime_s();
+    if (t < s_lock_until) return send_err(r, "429 Too Many Requests", "too many attempts, wait a minute");
+    cJSON *j = read_json(r);
+    const char *pw = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "password")) : NULL;
+    bool ok = pw && check_password(pw);
+    cJSON_Delete(j);
+    if (!ok) {
+        if (++s_fail >= 5) { s_fail = 0; s_lock_until = t + 60; }
+        return send_err(r, "403 Forbidden", "wrong password");
+    }
+    s_fail = 0;
+    int slot = 0;
+    for (int i = 0; i < SESS_N; i++) if (s_sess[i].exp < s_sess[slot].exp) slot = i;
+    uint8_t b[16];
+    esp_fill_random(b, sizeof(b));
+    hex(b, 16, s_sess[slot].tok);
+    s_sess[slot].exp = t + SESS_TTL_S;
+    char ck[96];
+    snprintf(ck, sizeof(ck), "sid=%s; Path=/; HttpOnly; SameSite=Strict", s_sess[slot].tok);
+    httpd_resp_set_hdr(r, "Set-Cookie", ck);
+    return send_ok(r);
+}
+
+static esp_err_t h_logout(httpd_req_t *r)
+{
+    char c[200];
+    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) == ESP_OK) {
+        char *p = strstr(c, "sid=");
+        if (p) for (int i = 0; i < SESS_N; i++) if (strncmp(s_sess[i].tok, p + 4, 32) == 0) s_sess[i].tok[0] = 0;
+    }
+    httpd_resp_set_hdr(r, "Set-Cookie", "sid=; Path=/; Max-Age=0");
+    return send_ok(r);
+}
+
+static esp_err_t h_setup(httpd_req_t *r)
+{
+    // first boot only: set the admin password (and optionally WiFi)
+    if (admin_set()) return send_err(r, "403 Forbidden", "already set up");
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    const char *pw = cJSON_GetStringValue(cJSON_GetObjectItem(j, "admin_password"));
+    if (!set_admin_password(pw)) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "password must be 8 to 64 characters"); }
+    const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ssid"));
+    const char *wp = cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_pass"));
+    if (ssid && ssid[0]) wifi_set_credentials(ssid, wp);
+    cJSON_Delete(j);
+    return send_ok(r);
+}
+
+static esp_err_t h_config_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = config_to_json(&g_cfg);
+    // tell the UI which secrets are set, never their values
+    cJSON *s = cJSON_AddObjectToObject(j, "secrets_set");
+    char tmp[80];
+    cJSON_AddBoolToObject(s, "node_pass", secret_get("node_pass", tmp, sizeof(tmp)) && tmp[0]);
+    cJSON_AddBoolToObject(s, "wifi", secret_get("wifi_ssid", tmp, sizeof(tmp)) && tmp[0]);
+    cJSON_AddStringToObject(s, "wifi_ssid", tmp);
+    cJSON *ph = cJSON_AddObjectToObject(s, "phones");
+    for (int i = 0; i < CFG_MAX_PHONES; i++) {
+        if (!g_cfg.phones[i].user[0]) continue;
+        char key[32];
+        snprintf(key, sizeof(key), "ph_%s", g_cfg.phones[i].user);
+        cJSON_AddBoolToObject(ph, g_cfg.phones[i].user, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
+    }
+    return send_json(r, j);
+}
+
+static esp_err_t h_config_post(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    char err[96];
+    char old_node[64];
+    strcpy(old_node, g_cfg.node);
+    int old_port = g_cfg.iax_port, old_mode = g_cfg.net_mode;
+    bool ok = config_from_json(&g_cfg, j, err, sizeof(err));
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    config_save();
+    audio_reload();
+    board_set_panel_spk(g_cfg.panel_spk);
+    if (strcmp(old_node, g_cfg.node) != 0 || old_mode != g_cfg.net_mode) asl_http_kick();
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddBoolToObject(o, "ok", true);
+    cJSON_AddBoolToObject(o, "reboot_needed", old_port != g_cfg.iax_port);
+    return send_json(r, o);
+}
+
+static esp_err_t h_schema(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return send_json(r, config_schema_json());
+}
+
+static esp_err_t h_secrets(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    const char *v;
+    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "node_pass")))) { secret_set("node_pass", v); asl_http_kick(); }
+    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "admin_password"))) && !set_admin_password(v)) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "admin password must be 8 to 64 characters");
+    }
+    const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_ssid"));
+    if (ssid) wifi_set_credentials(ssid, cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_pass")));
+    const cJSON *ph = cJSON_GetObjectItem(j, "phone");
+    if (ph) {
+        const char *u = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "user"));
+        const char *p = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "pass"));
+        if (u && p && strlen(u) < 24) {
+            char key[32];
+            snprintf(key, sizeof(key), "ph_%s", u);
+            secret_set(key, p);
+        }
+    }
+    cJSON_Delete(j);
+    return send_ok(r);
+}
+
+static esp_err_t h_connect(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
+    const char *mode = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "mode")) : NULL;
+    if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    bool mon = mode && mode[0] == 'M';
+    bool perm = mode && mode[0] == 'P';
+    linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
+    cJSON_Delete(j);
+    return send_ok(r);
+}
+
+static esp_err_t h_disconnect(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
+    if (!node || strcmp(node, "all") == 0) linkmgr_disconnect_all();
+    else linkmgr_disconnect(node);
+    cJSON_Delete(j);
+    return send_ok(r);
+}
+
+static esp_err_t h_dtmf(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *c = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "cmd")) : NULL;
+    if (!c || c[0] != '*') { cJSON_Delete(j); return send_err(r, "400 Bad Request", "command must start with *"); }
+    commands_submit(c, CMD_SRC_WEB);
+    cJSON_Delete(j);
+    return send_ok(r);
+}
+
+static esp_err_t h_ptt_test(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    safety_ptt_test(10);
+    return send_ok(r);
+}
+
+static esp_err_t h_scan(httpd_req_t *r)
+{
+    if (admin_set()) REQUIRE_AUTH(r);     // open during first-time setup
+    return send_json(r, wifi_scan_json());
+}
+
+static esp_err_t h_logs(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char *b = malloc(16384);
+    if (!b) return send_err(r, "500 Internal Server Error", "no memory");
+    logbuf_read(b, 16384);
+    httpd_resp_set_type(r, "text/plain");
+    esp_err_t e = httpd_resp_sendstr(r, b);
+    free(b);
+    return e;
+}
+
+static esp_err_t h_help(httpd_req_t *r)
+{
+    httpd_resp_set_type(r, "text/plain");
+    return httpd_resp_sendstr(r, commands_help());
+}
+
+static void reboot_later(void *arg) { vTaskDelay(pdMS_TO_TICKS(800)); esp_restart(); }
+
+static esp_err_t h_reboot(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    send_ok(r);
+    xTaskCreate(reboot_later, "reboot", 2048, NULL, 5, NULL);
+    return ESP_OK;
+}
+
+static esp_err_t h_factory(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    config_factory_reset();
+    send_ok(r);
+    xTaskCreate(reboot_later, "reboot", 2048, NULL, 5, NULL);
+    return ESP_OK;
+}
+
+static esp_err_t h_ota(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    links_lock();
+    int up = links_count_up();
+    links_unlock();
+    if (g_state.ptt_out || up > 0) return send_err(r, "409 Conflict", "unlink and wait for the transmitter to drop before updating");
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    esp_ota_handle_t h;
+    if (!p || esp_ota_begin(p, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) return send_err(r, "500 Internal Server Error", "OTA begin failed");
+    char *buf = malloc(4096);
+    int left = r->content_len;
+    bool ok = buf != NULL;
+    while (ok && left > 0) {
+        int n = httpd_req_recv(r, buf, left < 4096 ? left : 4096);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n <= 0 || esp_ota_write(h, buf, n) != ESP_OK) { ok = false; break; }
+        left -= n;
+    }
+    free(buf);
+    if (!ok) { esp_ota_abort(h); return send_err(r, "400 Bad Request", "upload failed"); }
+    if (esp_ota_end(h) != ESP_OK) return send_err(r, "400 Bad Request", "image is not valid");
+    esp_ota_set_boot_partition(p);
+    ESP_LOGW(TAG, "OTA written to %s, rebooting", p->label);
+    send_ok(r);
+    xTaskCreate(reboot_later, "reboot", 2048, NULL, 5, NULL);
+    return ESP_OK;
+}
+
+// ---- websocket ------------------------------------------------------------------
+
+static esp_err_t h_ws(httpd_req_t *r)
+{
+    if (r->method == HTTP_GET) {
+        if (!g_cfg.public_dash && !authed(r)) return send_err(r, "401 Unauthorized", "login required");
+        return ESP_OK;              // handshake done
+    }
+    httpd_ws_frame_t f = { 0 };
+    uint8_t b[64];
+    f.payload = b;
+    return httpd_ws_recv_frame(r, &f, sizeof(b));   // clients only send pings
+}
+
+typedef struct { int fd; char *msg; } ws_job_t;
+
+static void ws_send_job(void *arg)
+{
+    ws_job_t *j = arg;
+    httpd_ws_frame_t f = { .type = HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)j->msg, .len = strlen(j->msg), .final = true };
+    httpd_ws_send_frame_async(s_srv, j->fd, &f);
+    free(j->msg);
+    free(j);
+}
+
+static void ws_broadcast(const char *msg)
+{
+    size_t n = 8;
+    int fds[8];
+    if (httpd_get_client_list(s_srv, &n, fds) != ESP_OK) return;
+    for (size_t i = 0; i < n; i++) {
+        if (httpd_ws_get_fd_info(s_srv, fds[i]) != HTTPD_WS_CLIENT_WEBSOCKET) continue;
+        ws_job_t *j = malloc(sizeof(*j));
+        if (!j) continue;
+        j->fd = fds[i];
+        j->msg = strdup(msg);
+        if (!j->msg || httpd_queue_work(s_srv, ws_send_job, j) != ESP_OK) { free(j->msg); free(j); }
+    }
+}
+
+static void ws_task(void *arg)
+{
+    int tick = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        bool full = (tick++ % 10) == 0;
+        cJSON *j = status_json(!full);
+        cJSON_AddStringToObject(j, "t", full ? "status" : "meters");
+        char *s = cJSON_PrintUnformatted(j);
+        cJSON_Delete(j);
+        if (s) { ws_broadcast(s); free(s); }
+    }
+}
+
+// ---- start ------------------------------------------------------------------------
+
+void web_start(void)
+{
+    httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+    c.core_id = 0;
+    c.task_priority = 5;
+    c.stack_size = 8192;
+    c.max_uri_handlers = 32;
+    c.max_open_sockets = 7;
+    c.lru_purge_enable = true;
+    c.uri_match_fn = httpd_uri_match_wildcard;
+    if (httpd_start(&s_srv, &c) != ESP_OK) { ESP_LOGE(TAG, "httpd start failed"); return; }
+
+    const httpd_uri_t uris[] = {
+        { "/",                   HTTP_GET,  h_index },
+        { "/api/session",        HTTP_GET,  h_session },
+        { "/api/status",         HTTP_GET,  h_status },
+        { "/api/login",          HTTP_POST, h_login },
+        { "/api/logout",         HTTP_POST, h_logout },
+        { "/api/setup",          HTTP_POST, h_setup },
+        { "/api/config",         HTTP_GET,  h_config_get },
+        { "/api/config",         HTTP_POST, h_config_post },
+        { "/api/schema",         HTTP_GET,  h_schema },
+        { "/api/secrets",        HTTP_POST, h_secrets },
+        { "/api/connect",        HTTP_POST, h_connect },
+        { "/api/disconnect",     HTTP_POST, h_disconnect },
+        { "/api/dtmf",           HTTP_POST, h_dtmf },
+        { "/api/ptt_test",       HTTP_POST, h_ptt_test },
+        { "/api/wifi/scan",      HTTP_GET,  h_scan },
+        { "/api/logs",           HTTP_GET,  h_logs },
+        { "/api/help",           HTTP_GET,  h_help },
+        { "/api/reboot",         HTTP_POST, h_reboot },
+        { "/api/factory_reset",  HTTP_POST, h_factory },
+        { "/api/ota",            HTTP_POST, h_ota },
+    };
+    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_srv, &uris[i]);
+    httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };
+    httpd_register_uri_handler(s_srv, &ws);
+    httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);
+    xTaskCreatePinnedToCore(ws_task, "ws_push", 4096, NULL, 5, NULL, 0);
+    ESP_LOGI(TAG, "web UI on port 80");
+}

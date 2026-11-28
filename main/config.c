@@ -1,0 +1,322 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "config.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "nvs_flash.h"
+#include "nvs.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+
+static const char *TAG = "config";
+#define CFG_VERSION 1
+
+node_config_t g_cfg;
+static uint32_t s_gen;
+static SemaphoreHandle_t s_lock;
+
+uint32_t config_generation(void) { return s_gen; }
+void config_mark_changed(void) { s_gen++; }
+
+static const cfg_ct_seg_t CT_LOCAL_DEFAULT[CFG_CT_SEGS] = { { 880, 0, 60 }, { 0, 0, 30 }, { 660, 0, 60 } };
+static const cfg_ct_seg_t CT_LINK_DEFAULT[CFG_CT_SEGS]  = { { 660, 880, 120 } };
+
+void config_defaults(node_config_t *c)
+{
+    memset(c, 0, sizeof(*c));
+#define D_S(m, d) strncpy(c->m, (const char *)(d), sizeof(c->m) - 1);
+#define D_B(m, d) c->m = (d);
+#define D_I(m, d) c->m = (d);
+#define D_F(m, d) c->m = (d);
+#define D_E(m, d) c->m = (d);
+#define X(key, t, m, d, mn, mx, g, l, o) D_##t(m, d)
+    CONFIG_FIELDS(X)
+#undef X
+    memcpy(c->ct_local, CT_LOCAL_DEFAULT, sizeof(c->ct_local));
+    memcpy(c->ct_link, CT_LINK_DEFAULT, sizeof(c->ct_link));
+    // a few ASL-style macros as examples
+    strcpy(c->macros[0].code, "*51"); strcpy(c->macros[0].cmd, "*355553");   // parrot test
+}
+
+static cJSON *segs_json(const cfg_ct_seg_t *s)
+{
+    cJSON *a = cJSON_CreateArray();
+    for (int i = 0; i < CFG_CT_SEGS; i++) {
+        if (!s[i].ms) break;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddNumberToObject(o, "f1", s[i].f1);
+        cJSON_AddNumberToObject(o, "f2", s[i].f2);
+        cJSON_AddNumberToObject(o, "ms", s[i].ms);
+        cJSON_AddItemToArray(a, o);
+    }
+    return a;
+}
+
+cJSON *config_to_json(const node_config_t *c)
+{
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "version", CFG_VERSION);
+#define J_S(k, m) cJSON_AddStringToObject(j, #k, c->m);
+#define J_B(k, m) cJSON_AddBoolToObject(j, #k, c->m);
+#define J_I(k, m) cJSON_AddNumberToObject(j, #k, c->m);
+#define J_F(k, m) cJSON_AddNumberToObject(j, #k, c->m);
+#define J_E(k, m) cJSON_AddNumberToObject(j, #k, c->m);
+#define X(key, t, m, d, mn, mx, g, l, o) J_##t(key, m)
+    CONFIG_FIELDS(X)
+#undef X
+    cJSON *a = cJSON_AddArrayToObject(j, "peers");
+    for (int i = 0; i < CFG_MAX_PEERS; i++) {
+        if (!c->peers[i].node[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "node", c->peers[i].node);
+        cJSON_AddStringToObject(o, "host", c->peers[i].host);
+        cJSON_AddNumberToObject(o, "port", c->peers[i].port);
+        cJSON_AddItemToArray(a, o);
+    }
+    a = cJSON_AddArrayToObject(j, "phones");
+    for (int i = 0; i < CFG_MAX_PHONES; i++) {
+        if (!c->phones[i].user[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "user", c->phones[i].user);
+        cJSON_AddStringToObject(o, "callsign", c->phones[i].callsign);
+        cJSON_AddBoolToObject(o, "enabled", c->phones[i].enabled);
+        cJSON_AddItemToArray(a, o);
+    }
+    a = cJSON_AddArrayToObject(j, "macros");
+    for (int i = 0; i < CFG_MAX_MACROS; i++) {
+        if (!c->macros[i].code[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "code", c->macros[i].code);
+        cJSON_AddStringToObject(o, "cmd", c->macros[i].cmd);
+        cJSON_AddItemToArray(a, o);
+    }
+    cJSON_AddItemToObject(j, "ct_local", segs_json(c->ct_local));
+    cJSON_AddItemToObject(j, "ct_link", segs_json(c->ct_link));
+    return j;
+}
+
+static bool str_field(const cJSON *v, char *dst, size_t cap, const char *key, char *err, int el)
+{
+    if (!cJSON_IsString(v)) { snprintf(err, el, "%s must be a string", key); return false; }
+    if (strlen(v->valuestring) >= cap) { snprintf(err, el, "%s is too long", key); return false; }
+    strcpy(dst, v->valuestring);
+    return true;
+}
+
+static bool num_field(const cJSON *v, double mn, double mx, double *out, const char *key, char *err, int el)
+{
+    if (cJSON_IsBool(v)) { *out = cJSON_IsTrue(v); return true; }
+    if (!cJSON_IsNumber(v)) { snprintf(err, el, "%s must be a number", key); return false; }
+    if (v->valuedouble < mn || v->valuedouble > mx) {
+        snprintf(err, el, "%s must be between %g and %g", key, mn, mx);
+        return false;
+    }
+    *out = v->valuedouble;
+    return true;
+}
+
+static bool segs_from(const cJSON *a, cfg_ct_seg_t *s, char *err, int el)
+{
+    if (!cJSON_IsArray(a)) { snprintf(err, el, "courtesy tone must be a list"); return false; }
+    cfg_ct_seg_t tmp[CFG_CT_SEGS] = { 0 };
+    int i = 0;
+    const cJSON *o;
+    cJSON_ArrayForEach(o, a) {
+        if (i >= CFG_CT_SEGS) break;
+        int f1 = cJSON_GetNumberValue(cJSON_GetObjectItem(o, "f1"));
+        int f2 = cJSON_GetNumberValue(cJSON_GetObjectItem(o, "f2"));
+        int ms = cJSON_GetNumberValue(cJSON_GetObjectItem(o, "ms"));
+        if (f1 < 0 || f1 > 3500 || f2 < 0 || f2 > 3500 || ms < 1 || ms > 2000) {
+            snprintf(err, el, "courtesy tone segment %d out of range", i + 1);
+            return false;
+        }
+        tmp[i++] = (cfg_ct_seg_t){ f1, f2, ms };
+    }
+    memcpy(s, tmp, sizeof(tmp));
+    return true;
+}
+
+static bool digits_only(const char *s)
+{
+    for (; *s; s++) if (*s < '0' || *s > '9') return false;
+    return true;
+}
+
+bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
+{
+    node_config_t *c = malloc(sizeof(*c));
+    if (!c) { snprintf(err, el, "out of memory"); return false; }
+    memcpy(c, dst, sizeof(*c));
+    const cJSON *v;
+    double d;
+    bool ok = true;
+#define P_S(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) ok = ok && str_field(v, c->m, sizeof(c->m), #k, err, el);
+#define P_B(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, 0, 1, &d, #k, err, el)) c->m = d != 0; else ok = false; }
+#define P_I(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, mn, mx, &d, #k, err, el)) c->m = (int)d; else ok = false; }
+#define P_F(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, mn, mx, &d, #k, err, el)) c->m = (float)d; else ok = false; }
+#define P_E(k, m, mn, mx) P_I(k, m, mn, mx)
+#define X(key, t, m, dflt, mn, mx, g, l, o) P_##t(key, m, mn, mx)
+    CONFIG_FIELDS(X)
+#undef X
+    if (ok && c->node[0] && !digits_only(c->node)) { snprintf(err, el, "node must be digits"); ok = false; }
+    if (ok && c->autoconnect[0] && !digits_only(c->autoconnect)) { snprintf(err, el, "auto-connect node must be digits"); ok = false; }
+
+    if (ok && (v = cJSON_GetObjectItem(j, "peers"))) {
+        memset(c->peers, 0, sizeof(c->peers));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_PEERS) break;
+            const char *n = cJSON_GetStringValue(cJSON_GetObjectItem(o, "node"));
+            const char *h = cJSON_GetStringValue(cJSON_GetObjectItem(o, "host"));
+            int p = cJSON_GetNumberValue(cJSON_GetObjectItem(o, "port"));
+            if (!n || !h || !digits_only(n) || strlen(n) >= 12 || strlen(h) >= 64) {
+                snprintf(err, el, "peer %d is invalid", i + 1); ok = false; break;
+            }
+            strcpy(c->peers[i].node, n); strcpy(c->peers[i].host, h);
+            c->peers[i].port = (p > 0 && p < 65536) ? p : 4569;
+            i++;
+        }
+    }
+    if (ok && (v = cJSON_GetObjectItem(j, "phones"))) {
+        memset(c->phones, 0, sizeof(c->phones));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_PHONES) break;
+            const char *u = cJSON_GetStringValue(cJSON_GetObjectItem(o, "user"));
+            const char *cs = cJSON_GetStringValue(cJSON_GetObjectItem(o, "callsign"));
+            if (!u || !u[0] || strlen(u) >= 24 || (cs && strlen(cs) >= 16)) {
+                snprintf(err, el, "phone user %d is invalid", i + 1); ok = false; break;
+            }
+            strcpy(c->phones[i].user, u);
+            strcpy(c->phones[i].callsign, cs ? cs : "");
+            const cJSON *en = cJSON_GetObjectItem(o, "enabled");
+            c->phones[i].enabled = en ? cJSON_IsTrue(en) : true;
+            i++;
+        }
+    }
+    if (ok && (v = cJSON_GetObjectItem(j, "macros"))) {
+        memset(c->macros, 0, sizeof(c->macros));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_MACROS) break;
+            const char *k = cJSON_GetStringValue(cJSON_GetObjectItem(o, "code"));
+            const char *m = cJSON_GetStringValue(cJSON_GetObjectItem(o, "cmd"));
+            if (!k || !m || k[0] != '*' || strlen(k) >= 8 || strlen(m) >= 32) {
+                snprintf(err, el, "macro %d is invalid (code must start with *)", i + 1); ok = false; break;
+            }
+            strcpy(c->macros[i].code, k); strcpy(c->macros[i].cmd, m);
+            i++;
+        }
+    }
+    if (ok && (v = cJSON_GetObjectItem(j, "ct_local"))) ok = segs_from(v, c->ct_local, err, el);
+    if (ok && (v = cJSON_GetObjectItem(j, "ct_link")))  ok = segs_from(v, c->ct_link, err, el);
+
+    if (ok) memcpy(dst, c, sizeof(*c));
+    free(c);
+    return ok;
+}
+
+cJSON *config_schema_json(void)
+{
+    cJSON *a = cJSON_CreateArray();
+#define TYPESTR_S "string"
+#define TYPESTR_B "bool"
+#define TYPESTR_I "int"
+#define TYPESTR_F "float"
+#define TYPESTR_E "enum"
+#define X(key, t, m, d, mn, mx, g, l, o) { \
+        cJSON *f = cJSON_CreateObject(); \
+        cJSON_AddStringToObject(f, "key", #key); \
+        cJSON_AddStringToObject(f, "type", TYPESTR_##t); \
+        cJSON_AddStringToObject(f, "group", g); \
+        cJSON_AddStringToObject(f, "label", l); \
+        cJSON_AddNumberToObject(f, "min", mn); \
+        cJSON_AddNumberToObject(f, "max", mx); \
+        if ((o)[0]) cJSON_AddStringToObject(f, "options", o); \
+        cJSON_AddItemToArray(a, f); }
+    CONFIG_FIELDS(X)
+#undef X
+    return a;
+}
+
+bool config_save(void)
+{
+    cJSON *j = config_to_json(&g_cfg);
+    char *s = cJSON_PrintUnformatted(j);
+    cJSON_Delete(j);
+    if (!s) return false;
+    nvs_handle_t h;
+    bool ok = false;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (nvs_open("config", NVS_READWRITE, &h) == ESP_OK) {
+        ok = nvs_set_str(h, "json", s) == ESP_OK && nvs_commit(h) == ESP_OK;
+        nvs_close(h);
+    }
+    xSemaphoreGive(s_lock);
+    free(s);
+    config_mark_changed();
+    ESP_LOGI(TAG, "saved (%s)", ok ? "ok" : "FAILED");
+    return ok;
+}
+
+void config_init(void)
+{
+    s_lock = xSemaphoreCreateMutex();
+    config_defaults(&g_cfg);
+    nvs_handle_t h;
+    if (nvs_open("config", NVS_READONLY, &h) != ESP_OK) { ESP_LOGW(TAG, "no config, using defaults"); return; }
+    size_t len = 0;
+    if (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0) {
+        char *s = malloc(len);
+        if (s && nvs_get_str(h, "json", s, &len) == ESP_OK) {
+            cJSON *j = cJSON_Parse(s);
+            char err[96];
+            if (!j || !config_from_json(&g_cfg, j, err, sizeof(err)))
+                ESP_LOGE(TAG, "stored config rejected (%s), using defaults", j ? err : "parse error");
+            cJSON_Delete(j);
+        }
+        free(s);
+    }
+    nvs_close(h);
+    ESP_LOGI(TAG, "loaded: node %s, callsign %s", g_cfg.node, g_cfg.callsign);
+}
+
+bool secret_get(const char *key, char *out, size_t cap)
+{
+    nvs_handle_t h;
+    out[0] = 0;
+    if (nvs_open("secrets", NVS_READONLY, &h) != ESP_OK) return false;
+    size_t len = cap;
+    bool ok = nvs_get_str(h, key, out, &len) == ESP_OK;
+    nvs_close(h);
+    if (!ok) out[0] = 0;
+    return ok;
+}
+
+bool secret_set(const char *key, const char *val)
+{
+    nvs_handle_t h;
+    if (nvs_open("secrets", NVS_READWRITE, &h) != ESP_OK) return false;
+    bool ok = nvs_set_str(h, key, val) == ESP_OK && nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return ok;
+}
+
+bool secret_erase(const char *key)
+{
+    nvs_handle_t h;
+    if (nvs_open("secrets", NVS_READWRITE, &h) != ESP_OK) return false;
+    nvs_erase_key(h, key);
+    bool ok = nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return ok;
+}
+
+void config_factory_reset(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("config", NVS_READWRITE, &h) == ESP_OK) { nvs_erase_all(h); nvs_commit(h); nvs_close(h); }
+    if (nvs_open("secrets", NVS_READWRITE, &h) == ESP_OK) { nvs_erase_all(h); nvs_commit(h); nvs_close(h); }
+    ESP_LOGW(TAG, "factory reset done");
+}

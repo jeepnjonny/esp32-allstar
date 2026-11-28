@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Link table: one entry per IAX2 call (AllStar node or phone app).
+// Control fields are guarded by links_lock(); the audio path only touches
+// the jitter buffer (spinlock) and the tx queue.
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "lwip/sockets.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "jitter.h"
+
+#define MAX_LINKS_HARD 10
+
+typedef enum {
+    LS_FREE = 0,
+    LS_LOOKUP,          // outbound: resolving node address
+    LS_CALLING,         // NEW sent
+    LS_AUTH_PENDING,    // inbound: waiting for IP check / MD5 reply
+    LS_UP,
+    LS_CLOSING,
+} link_state_t;
+
+typedef enum { LK_NODE, LK_PHONE } link_kind_t;
+typedef enum { LM_TRANSCEIVE, LM_MONITOR } link_mode_t;
+
+#define RETX_SLOTS 12
+typedef struct {
+    bool     used;
+    uint8_t  oseq;
+    uint8_t  tries;
+    uint16_t len;
+    uint32_t next_ms;
+    uint8_t  buf[300];
+} retx_t;
+
+typedef struct {
+    uint8_t kind;           // 0 = voice, 1 = unkey
+    uint8_t data[JB_FRAME];
+} link_txf_t;
+
+typedef struct {
+    link_state_t state;
+    link_kind_t  kind;
+    link_mode_t  mode;
+    bool         outbound;
+    bool         permanent;      // reconnect if dropped
+    char         node[12];       // remote node number (or phone user)
+    char         name[24];       // callsign for phones
+    struct sockaddr_in addr;
+    uint16_t     lcall, rcall;
+    uint8_t      oseq, iseq;
+    uint32_t     t0_ms;          // call timestamp origin
+    uint32_t     last_rx_ms, last_ping_ms, last_ll_ms, last_tx_full_ts;
+    uint32_t     created_ms, up_ms;
+    uint32_t     rx_ts_full;     // last full voice ts from peer (for mini frames)
+    uint32_t     voice_ts;       // next outgoing voice timestamp
+    bool         voice_started;  // sent the first full voice frame
+    bool         tx_keyed, rx_key_ctl, newkey, sent_newkey;
+    uint32_t     rx_voice_ms;    // last voice frame received
+    uint32_t     last_keyed_ms;  // last time the remote talked
+    char         challenge[24];
+    uint8_t      token[64];
+    size_t       token_len;
+    int          rtt_ms;
+    uint32_t     rx_frames, tx_frames;
+    char         linklist[160];  // last "L" list from the peer
+    retx_t       retx[RETX_SLOTS];
+    // audio
+    jbuf_t      *jb;
+    QueueHandle_t txq;
+} link_t;
+
+extern link_t g_links[MAX_LINKS_HARD];
+// spinlocks for each link's jitter buffer (internal RAM; g_links is in PSRAM)
+extern portMUX_TYPE g_link_mux[MAX_LINKS_HARD];
+#define LINK_MUX(l) (&g_link_mux[(l) - g_links])
+
+void  links_init(void);
+void  links_lock(void);
+void  links_unlock(void);
+int   links_count_up(void);
+int   links_find_node(const char *node);     // index or -1 (caller holds lock)
+int   links_alloc(void);                     // caller holds lock
+void  links_free(int i);                     // caller holds lock
+
+// Link manager requests (any task)
+void  linkmgr_start(void);
+void  linkmgr_connect(const char *node, link_mode_t mode, bool permanent);
+void  linkmgr_disconnect(const char *node);
+void  linkmgr_disconnect_all(void);
+void  linkmgr_inbound_check(int idx);        // ask for IP verification
+void  linkmgr_link_dropped(const char *node, bool was_permanent);
+
+// Audio side (audio task only)
+bool  link_audio_pull(int i, float *out8k);   // false if no audio this frame
+void  link_audio_push(int i, const float *in8k);
+void  link_audio_unkey(int i);
+
+// "L" link list text for peer i (caller holds lock)
+void  links_build_linklist(int except, char *out, size_t cap);
