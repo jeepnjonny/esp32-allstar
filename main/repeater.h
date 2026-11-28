@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Repeater controller logic, run once per 20 ms frame from the audio task:
+// local repeat, hang timer, courtesy tones, CW ID, RX timeout.
+#pragma once
+#include <stdbool.h>
+
+typedef struct {
+    bool rx_active;    // local carrier (COS/VOX/CTCSS as configured)
+    bool mic_ptt;      // speaker mic keyed
+    bool net_rx;       // audio from any link this frame
+} rpt_in_t;
+
+typedef struct {
+    bool ptt;          // key the radio
+    bool repeat_rx;    // route radio RX to radio TX
+    bool rx_valid;     // radio RX is valid (not timed out) for links/speaker
+    bool timed_out;
+} rpt_out_t;
+
+void repeater_init(void);
+void repeater_reload(void);                         // after config change
+void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tx_tones);  // tones added into tx_tones
+void repeater_send_cw(const char *text);            // queue a CW message (thread-safe)
+void repeater_force_id(void);

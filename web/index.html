@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AllStar Node</title>
+<style>
+:root{--bg:#111418;--panel:#1a1f25;--line:#2a313a;--text:#e6e9ed;--dim:#8b95a1;--acc:#4ea1ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--tx:#ff7b39}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sub{color:var(--dim)}
+nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+nav button{background:none;border:0;color:var(--dim);padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on,nav button:hover{background:var(--line);color:var(--text)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.ind{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--line);color:var(--dim);margin:2px 4px 2px 0;font-size:12px}
+.ind.on{background:#1f3a24;color:#9be9a8}.ind.tx{background:#4a2410;color:#ffb68a}.ind.bad{background:#4a1515;color:#ffaba8}.ind.warn{background:#3d2e0b;color:#f2cc60}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:3px 0 8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--warn) 80%,var(--bad));width:0;transition:width .1s}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.kv span:nth-child(odd){color:var(--dim)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500;font-size:12px}
+input,select,textarea{background:#0d1014;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;width:100%}
+input[type=checkbox]{width:auto}
+button.b{background:var(--acc);color:#04111f;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}
+button.b.sec{background:var(--line);color:var(--text)}button.b.red{background:var(--bad);color:#fff}
+button.b:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid #20262d}
+.field:last-of-type{border-bottom:0}
+.field .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.field .hint{color:var(--dim);font-size:12px;line-height:1.4}
+.field.sw{grid-template-columns:1fr auto}
+.field[hidden]{display:none}
+.unit{display:flex;align-items:center;gap:6px}.unit input{flex:1;min-width:0}.unit span{color:var(--dim);font-size:12px;min-width:34px}
+input.toggle{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line);border:1px solid #3a434e;position:relative;cursor:pointer;margin:0;padding:0;transition:background .15s}
+input.toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+input.toggle:checked{background:var(--acc);border-color:var(--acc)}input.toggle:checked::after{transform:translateX(18px);background:#04111f}
+input.toggle:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.state{font-size:12px;color:var(--dim);margin-right:8px}
+.muted{color:var(--dim)}.err{color:var(--bad)}.okt{color:var(--ok)}
+.center{max-width:380px;margin:60px auto}
+pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
+@media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}.ex{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">AllStar Node</h1><span class="sub" id="subtitle"></span>
+  <nav id="nav"></nav>
+</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="class")e.className=v;else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.style.color=bad?"var(--bad)":"";t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3500)};
+async function api(path,body,raw){const o=body===undefined?{}:{method:"POST",headers:raw?{}:{"Content-Type":"application/json"},body:raw?body:JSON.stringify(body)};const r=await fetch(path,o);let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||r.statusText);return j}
+const S={session:null,status:null,cfg:null,schema:null,page:"dash",ws:null};
+const fmtDur=s=>{if(s<0)return"never";const d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${hh}h`:hh?`${hh}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`};
+const pct=db=>Math.max(0,Math.min(100,(db+60)/60*100));
+
+const PAGES=[["dash","Dashboard"],["connect","Connect"],["settings","Settings"],["peers","Peers & phones"],["dtmf","DTMF commands"],["tones","Courtesy tones"],["system","System"]];
+
+function nav(){const n=$("#nav");n.innerHTML="";if(!S.session.authed){n.append(h("button",{onclick:showLogin},"Log in"));return}
+  for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"",onclick:()=>{S.page=id;render()}},l));
+  n.append(h("button",{onclick:async()=>{await api("/api/logout",{});location.reload()}},"Log out"))}
+
+async function boot(){
+  S.session=await api("/api/session");
+  if(S.session.needs_setup)return showSetup();
+  if(!S.session.authed&&!S.session.public_dash)return showLogin();
+  if(S.session.authed){[S.cfg,S.schema,S.actions]=await Promise.all([api("/api/config"),api("/api/schema"),api("/api/actions")])}
+  S.status=await api("/api/status");connectWs();render()}
+
+function connectWs(){try{const ws=new WebSocket(`ws://${location.host}/ws`);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==="status")S.status=m;else if(S.status){S.status.meters=m.meters;S.status.port=m.port}if(S.page==="dash")renderDashLive()};ws.onclose=()=>setTimeout(connectWs,2000);S.ws=ws}catch(e){}}
+
+function showSetup(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML="";
+  const pw=h("input",{type:"password",placeholder:"8 characters or more"}),pw2=h("input",{type:"password"}),ssid=h("input",{list:"ssids"}),wp=h("input",{type:"password"}),dl=h("datalist",{id:"ssids"}),msg=h("p",{class:"err"});
+  api("/api/wifi/scan").then(l=>l.forEach(a=>dl.append(h("option",{value:a.ssid},`${a.rssi} dBm`)))).catch(()=>{});
+  app.append(h("div",{class:"card center"},h("h2",{},"First-time setup"),
+    h("p",{class:"muted"},"Set the admin password and join your WiFi network. There is no default password."),
+    h("label",{},"Admin password"),pw,h("label",{},"Repeat password"),pw2,h("hr",{style:"border-color:var(--line)"}),
+    h("label",{},"WiFi network"),ssid,dl,h("label",{},"WiFi password"),wp,msg,
+    h("button",{class:"b",onclick:async()=>{if(pw.value!==pw2.value){msg.textContent="Passwords don't match";return}
+      try{await api("/api/setup",{admin_password:pw.value,ssid:ssid.value,wifi_pass:wp.value});app.innerHTML="";
+        app.append(h("div",{class:"card center"},h("h2",{},"Saved"),h("p",{},"The node is joining your network. Reconnect your phone or computer to that network and open the node at its new address (shown in your router, or key *81 on the radio to hear it in CW)."),h("button",{class:"b",onclick:()=>location.reload()},"Log in here")))}catch(e){msg.textContent=e.message}}},"Save")))}
+
+function showLogin(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML="";const pw=h("input",{type:"password",autofocus:true}),msg=h("p",{class:"err"});
+  const go=async()=>{try{await api("/api/login",{password:pw.value});location.reload()}catch(e){msg.textContent=e.message}};
+  pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  app.append(h("div",{class:"card center"},h("h2",{},"Log in"),h("label",{},"Admin password"),pw,msg,h("button",{class:"b",onclick:go},"Log in")))}
+
+function render(){nav();const st=S.status||{};$("#title").textContent=st.node?`Node ${st.node}`:"AllStar Node";$("#subtitle").textContent=st.callsign||"";
+  const app=$("#app");app.innerHTML="";({dash:pageDash,connect:pageConnect,settings:pageSettings,peers:pagePeers,dtmf:pageDtmf,tones:pageTones,system:pageSystem}[S.page]||pageDash)(app)}
+
+// ---------- dashboard ----------
+function pageDash(app){app.append(
+  h("div",{class:"grid"},
+    h("div",{class:"card"},h("h2",{},"Radio port"),h("div",{id:"inds"}),
+      h("div",{class:"muted"},"RX"),h("div",{class:"meter"},h("i",{id:"m-rx"})),
+      h("div",{class:"muted"},"TX"),h("div",{class:"meter"},h("i",{id:"m-tx"}))),
+    h("div",{class:"card"},h("h2",{},"Front panel"),h("div",{id:"inds2"}),
+      h("div",{class:"muted"},"Mic"),h("div",{class:"meter"},h("i",{id:"m-mic"})),
+      h("div",{class:"muted"},"Speaker"),h("div",{class:"meter"},h("i",{id:"m-spk"}))),
+    h("div",{class:"card"},h("h2",{},"Node"),h("div",{class:"kv",id:"nodekv"}))),
+  h("div",{class:"card"},h("h2",{},"Connected nodes"),h("div",{id:"links"})));
+  renderDashLive()}
+
+function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
+function renderDashLive(){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
+  $("#inds").replaceChildren(ind("COS",p.cos),ind("CTCSS",p.ctcss),ind("VOX",p.vox),ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX LIMIT",1,"warn"):"");
+  $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
+  for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
+  if(!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
+  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["WiFi signal",n.up?`${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})`:"none"],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
+    ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`]].flat().map(x=>typeof x==="string"?h("span",{},x):x));
+  const L=st.links||[];
+  $("#links").replaceChildren(L.length?h("table",{},h("tr",{},...["Node","Mode","Dir","Connected","Last keyed","RX","TX","Network",""].map(t=>h("th",{},t))),
+    ...L.map(l=>h("tr",{},h("td",{},h("b",{},l.node),l.name?" "+l.name:"",l.kind==="phone"?h("span",{class:"muted"}," (phone)"):""),
+      h("td",{},l.state==="up"?l.mode:l.state+"…"),h("td",{},l.dir+(l.permanent?" (perm)":"")),h("td",{},fmtDur(l.up_s)),h("td",{},fmtDur(l.last_keyed_s)),
+      h("td",{},ind("RX",l.rx)),h("td",{},ind("TX",l.tx,"tx")),h("td",{class:"muted"},`${l.rtt} ms, buf ${l.jb_ms} ms, lost ${l.lost}`,l.linked?h("div",{},"links: "+l.linked):""),
+      h("td",{},S.session.authed?h("button",{class:"b sec",onclick:()=>api("/api/disconnect",{node:l.node}).then(()=>toast("Disconnecting "+l.node))},"Disconnect"):"")))):h("p",{class:"muted"},"No links."))}
+
+// ---------- connect ----------
+function pageConnect(app){const node=h("input",{placeholder:"Node number",inputmode:"numeric"}),mode=h("select",{},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)"));
+  const dtmf=h("input",{placeholder:"*355553"});
+  app.append(h("div",{class:"card"},h("h2",{},"Connect"),h("div",{class:"row"},h("div",{style:"flex:1;min-width:140px"},node),h("div",{style:"min-width:180px"},mode),
+      h("button",{class:"b",onclick:()=>{if(!node.value)return;api("/api/connect",{node:node.value,mode:mode.value}).then(()=>toast("Connecting "+node.value)).catch(e=>toast(e.message,1))}},"Connect"),
+      h("button",{class:"b sec",onclick:()=>node.value&&api("/api/disconnect",{node:node.value}).then(()=>toast("Disconnecting"))},"Disconnect"),
+      h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),
+      h("p",{class:"muted"},"Try 55553 (the AllStar parrot) to test your audio.")),
+    h("div",{class:"card"},h("h2",{},"Send DTMF command"),h("div",{class:"row"},h("div",{style:"flex:1"},dtmf),h("button",{class:"b",onclick:()=>api("/api/dtmf",{cmd:dtmf.value}).then(()=>toast("Sent")).catch(e=>toast(e.message,1))},"Send")),
+      h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"})));
+  fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
+
+// ---------- settings (from schema) ----------
+// Short explanations shown under a setting's name.
+const HINTS={
+  node:"Your node number from the AllStarLink portal.",
+  iax_port:"Forward this UDP port to the node for inbound links and phone apps.",
+  reg_enable:"Tells AllStarLink where to find this node. Off in AREDN mode.",
+  autoconnect:"Linked when the node starts, and relinked if it drops. Blank for none.",
+  allow_list:"Comma-separated node numbers. Leave blank to allow everyone.",
+  require_token:"Blocks spoofed calls. Turn off only for very old clients.",
+  net_mode:"AREDN mode turns off registration and links only to the static peer table.",
+  static_ip:"Most home networks use automatic. Use static with a DHCP reservation if you forward ports.",
+  tz:"POSIX time zone string. The default is US Mountain time.",
+  rx_sel:"Which radio audio pin feeds the node. Firmware CTCSS decode needs flat audio.",
+  cos_src:"How the node knows the radio is receiving a signal.",
+  cos_active_high:"On if the radio's COS line goes high when it hears a signal.",
+  ctcss_tx_hz:"Sub-audible tone mixed into transmit audio. 0 for none.",
+  rx_gain_db:"Adjust until a normal voice peaks around -12 dBFS on the RX meter.",
+  tx_gain_db:"Set with the 10 s PTT test and a deviation meter.",
+  kmic_enable:"Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
+  kmic_ptt_style:"Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
+  spk_gain_db:"Sets both the panel speaker and a speaker mic's speaker. A plugged-in speaker mic always plays.",
+  panel_spk:"Also DTMF *90 (off) and *91 (on).",
+  duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
+  tot_s:"Stops repeating a user who talks longer than this.",
+  tx_max_s:"Unkeys for 1 s before the 3-minute hardware limit trips.",
+  id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
+  cw_id:"Uses the callsign when blank.",
+  dtmf_mute:"Keeps command tones off the air and off the links.",
+  public_dash:"Anyone on your network can see the dashboard without logging in.",
+};
+// Settings that only matter for some choices of another setting.
+const SHOW_IF={
+  ip:c=>c.static_ip==1, netmask:c=>c.static_ip==1, gateway:c=>c.static_ip==1, dns:c=>c.static_ip==1,
+  autoconnect_mon:c=>!!c.autoconnect,
+  reg_enable:c=>c.net_mode==0, stats_enable:c=>c.net_mode==0,
+  cos_active_high:c=>c.cos_src==1||c.cos_src==2, ctcss_and_cos:c=>c.cos_src==1||c.cos_src==2,
+  ctcss_rx_hz:c=>c.cos_src==5||c.ctcss_and_cos, vox_db:c=>c.cos_src==3, vox_hang_ms:c=>c.cos_src==3,
+  ctcss_tx_db:c=>c.ctcss_tx_hz>0,
+  kmic_ptt_style:c=>c.kmic_enable==1, mic_gain_db:c=>c.kmic_enable==1, dtmf_mic:c=>c.kmic_enable==1,
+};
+function splitUnit(label){const m=label.match(/^(.*?)\s*\(([^)]+)\)\s*$/);if(m&&/^(dB|dBFS|ms|s|Hz|WPM|Hz, 0 = off)$/.test(m[2]))return[m[1],m[2].replace(", 0 = off","")];return[label,""]}
+function fieldInput(f,val){const opts=f.options?f.options.split("|"):null;let e;const id="f-"+f.key;
+  if(f.type==="bool"){e=h("input",{type:"checkbox",class:"toggle",id,role:"switch"});e.checked=!!val}
+  else if(f.type==="enum"){e=h("select",{id},...opts.map((o,i)=>h("option",{value:i},o)));e.value=Number(val)}
+  else if(f.type==="int"||f.type==="float"){e=h("input",{type:"number",id,min:f.min,max:f.max,step:f.type==="float"?"0.1":"1",value:val,inputmode:"decimal"})}
+  else e=h("input",{id,value:val??"",autocomplete:"off"});e.dataset.key=f.key;e.dataset.type=f.type;return e}
+function fieldRow(f,val){const[name,unit]=splitUnit(f.label);const inp=fieldInput(f,val);
+  const lbl=h("div",{class:"lbl"},h("label",{for:inp.id},name),HINTS[f.key]?h("span",{class:"hint"},HINTS[f.key]):"");
+  let ctl=inp;
+  if(f.type==="bool"){const st=h("span",{class:"state"},val?"On":"Off");inp.addEventListener("change",()=>st.textContent=inp.checked?"On":"Off");ctl=h("div",{class:"row",style:"flex-wrap:nowrap"},st,inp)}
+  else if(unit)ctl=h("div",{class:"unit"},inp,h("span",{},unit));
+  const row=h("div",{class:"field"+(f.type==="bool"?" sw":""),"data-row":f.key},lbl,ctl);return row}
+function readInputs(root){const o={};root.querySelectorAll("[data-key]").forEach(e=>{const t=e.dataset.type;o[e.dataset.key]=t==="bool"?e.checked:t==="string"?e.value:Number(e.value)});return o}
+function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false})}
+async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Reboot to apply the new port.":"Saved")}catch(e){toast(e.message,1)}}
+
+const GROUP_ORDER=["AllStar","Network","Radio port","Repeater","Front panel audio","DTMF","System"];
+function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
+  const names=Object.keys(groups).sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
+  for(const g of names){const fs=groups[g];const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>fieldRow(f,S.cfg[f.key])));
+    if(g==="AllStar")box.insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),box.children[2]);
+    box.append(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:()=>saveCfg(readInputs(box))},"Save")));app.append(box)}
+  app.addEventListener("input",applyVisibility);app.addEventListener("change",applyVisibility);applyVisibility();
+  if(S.cfg.net_mode===1)app.prepend(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table on the Peers page."))}
+function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"s-"+key,placeholder:isSet?"set (leave blank to keep)":"not set",autocomplete:"new-password"});
+  return h("div",{class:"field"},h("div",{class:"lbl"},h("label",{for:i.id},label),hint?h("span",{class:"hint"},hint):""),h("div",{class:"row",style:"flex-wrap:nowrap"},h("div",{style:"flex:1;min-width:0"},i),h("button",{class:"b sec",onclick:()=>{if(!i.value)return;api("/api/secrets",{[key]:i.value}).then(()=>{i.value="";toast("Saved")}).catch(e=>toast(e.message,1))}},"Set")))}
+
+// ---------- peers & phones ----------
+function listEditor(title,items,cols,blank,note){const box=h("div",{class:"card"},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");
+  const row=it=>{const tr=h("tr",{},...cols.map(([k,,t])=>{const e=h("input",{value:it[k]??"",type:t==="bool"?"checkbox":t==="int"?"number":"text"});if(t==="bool")e.checked=it[k]!==false;e.dataset.k=k;e.dataset.t=t;return h("td",{},e)}),h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tb.append(tr)};
+  items.forEach(row);box.append(h("table",{},h("thead",{},h("tr",{},...cols.map(c=>h("th",{},c[1])),h("th"))),tb),h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>row(blank)},"Add")));
+  box.read=()=>[...tb.children].map(tr=>{const o={};tr.querySelectorAll("input").forEach(e=>o[e.dataset.k]=e.dataset.t==="bool"?e.checked:e.dataset.t==="int"?Number(e.value):e.value);return o});return box}
+function pagePeers(app){
+  const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["host","Host or IP"],["port","Port","int"]],{node:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.");
+  peers.append(h("button",{class:"b",onclick:()=>saveCfg({peers:peers.read()})},"Save peers"));
+  const phones=listEditor("Phone app users",S.cfg.phones,[["user","Username"],["callsign","Callsign"],["enabled","Enabled","bool"]],{user:"",callsign:"",enabled:true},"For IAXRpt, Zoiper or DVSwitch Mobile connecting straight to this node with a username and password (MD5 login). Forward UDP "+S.cfg.iax_port+" to the node.");
+  phones.append(h("button",{class:"b",onclick:()=>saveCfg({phones:phones.read()})},"Save users"));
+  const pu=h("input",{placeholder:"username"}),pp=h("input",{type:"password",placeholder:"password"});
+  const ps=S.cfg.secrets_set.phones||{};
+  phones.append(h("p",{class:"muted"},"Passwords set: "+(Object.entries(ps).map(([u,v])=>`${u} ${v?"yes":"NO"}`).join(", ")||"none")),h("div",{class:"row"},h("div",{},pu),h("div",{},pp),h("button",{class:"b sec",onclick:()=>api("/api/secrets",{phone:{user:pu.value,pass:pp.value}}).then(()=>{pp.value="";toast("Password set")})},"Set password")));
+  app.append(peers,phones)}
+
+// ---------- tones & macros ----------
+function pageTones(app){const seg=[["f1","Tone 1 (Hz)","int"],["f2","Tone 2 (Hz, 0 = none)","int"],["ms","Length (ms)","int"]],b={f1:880,f2:0,ms:80};
+  const lt=listEditor("Courtesy tone: local user",S.cfg.ct_local,seg,b,"Up to 4 segments. A segment with tone 0 is a gap."),nt=listEditor("Courtesy tone: link user",S.cfg.ct_link,seg,b);
+  lt.append(h("button",{class:"b",onclick:()=>saveCfg({ct_local:lt.read()})},"Save"));nt.append(h("button",{class:"b",onclick:()=>saveCfg({ct_link:nt.read()})},"Save"));
+  app.append(lt,nt)}
+
+// ---------- DTMF commands ----------
+const DEFAULT_CMDS=[["*1","disconnect"],["*2","monitor"],["*3","connect"],["*4","connect_perm"],["*70","status"],["*71","disconnect_all"],["*80","id"],["*81","say_ip"],["*90","panel_off"],["*91","panel_on"]].map(([code,action])=>({code,action}));
+function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(acts.map(a=>[a.name,a]));const tb=h("tbody");
+  const example=(code,act)=>{const a=byName[act];return a&&a.node?`${code} 2000`:code};
+  const row=c=>{const code=h("input",{value:c.code,maxlength:7,"aria-label":"Code",style:"width:84px;min-width:72px;font-variant-numeric:tabular-nums"});
+    const sel=h("select",{"aria-label":"Action"},...acts.map(a=>h("option",{value:a.name},a.label+(a.node?" (add node number)":""))));sel.value=c.action;
+    const ex=h("td",{class:"muted ex",style:"white-space:nowrap;font-variant-numeric:tabular-nums"},example(c.code,c.action));
+    const upd=()=>ex.textContent=example(code.value,sel.value);code.addEventListener("input",upd);sel.addEventListener("change",upd);
+    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value});tb.append(tr)};
+  const fill=list=>{tb.replaceChildren();list.forEach(row)};fill(S.cfg.commands||DEFAULT_CMDS);
+  const box=h("div",{class:"card"},h("h2",{},"Commands"),
+    h("p",{class:"muted"},"Key a code on the radio or the front-panel mic. A command ends with # or 2 seconds of silence. Node actions take the node number right after the code, so with *3 connect, *32000 links node 2000. The longest matching code wins, so *3 and *31 can both exist."),
+    h("table",{},h("thead",{},h("tr",{},h("th",{},"Code"),h("th",{},"Action"),h("th",{class:"ex"},"Example"),h("th"))),tb),
+    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>row({code:"*",action:"connect"})},"Add command"),
+      h("button",{class:"b sec",onclick:()=>{fill(DEFAULT_CMDS);toast("Defaults restored. Save to keep them.")}},"Restore defaults"),
+      h("button",{class:"b",onclick:()=>saveCfg({commands:[...tb.children].map(tr=>tr.read()).filter(c=>c.code.length>1)})},"Save commands")));
+  const mc=listEditor("Macros",S.cfg.macros,[["code","Code"],["cmd","Runs command"]],{code:"*5",cmd:""},"A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.");
+  mc.append(h("button",{class:"b",onclick:()=>saveCfg({macros:mc.read()})},"Save macros"));
+  app.append(box,mc)}
+
+// ---------- system ----------
+function pageSystem(app){const s=(S.status&&S.status.sys)||{};
+  const ssid=h("input",{value:S.cfg.secrets_set.wifi_ssid||""}),wp=h("input",{type:"password",placeholder:"password"}),dl=h("datalist",{id:"ssids"});ssid.setAttribute("list","ssids");
+  const fileIn=h("input",{type:"file",accept:".bin"}),bar=h("div",{class:"meter"},h("i",{}));
+  const imp=h("input",{type:"file",accept:".json"}),diff=h("pre",{style:"display:none"});let pending=null;
+  app.append(
+    h("div",{class:"card"},h("h2",{},"WiFi"),h("div",{class:"field"},h("label",{},"Network"),h("div",{},ssid,dl)),h("div",{class:"field"},h("label",{},"Password"),wp),
+      h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>api("/api/wifi/scan").then(l=>{dl.replaceChildren(...l.map(a=>h("option",{value:a.ssid},`${a.rssi} dBm`)));toast(`${l.length} networks found`)})},"Scan"),
+        h("button",{class:"b",onclick:()=>api("/api/secrets",{wifi_ssid:ssid.value,wifi_pass:wp.value}).then(()=>toast("Joining "+ssid.value))},"Join"))),
+    h("div",{class:"card"},h("h2",{},"Admin password"),secretRow("New password (8+ characters)","admin_password",true)),
+    h("div",{class:"card"},h("h2",{},"Radio test"),h("p",{class:"muted"},"Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),
+      h("button",{class:"b",onclick:()=>api("/api/ptt_test",{}).then(()=>toast("Transmitting for 10 s"))},"10 s PTT test"),
+      h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},(s.vin_mv/1000).toFixed(2)+" V at sense pin"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
+    h("div",{class:"card"},h("h2",{},"Firmware update"),h("p",{class:"muted"},`Running ${S.status.version}. Refused while transmitting or linked. Rolls back automatically if the new version isn't healthy after 60 s.`),
+      h("div",{class:"row"},h("div",{style:"flex:1"},fileIn),h("button",{class:"b",onclick:()=>{const f=fileIn.files[0];if(!f)return;const x=new XMLHttpRequest();x.open("POST","/api/ota");
+        x.upload.onprogress=e=>bar.firstChild.style.width=(e.loaded/e.total*100)+"%";x.onload=()=>{if(x.status===200){toast("Updated, rebooting");setTimeout(()=>location.reload(),15000)}else toast(JSON.parse(x.responseText||"{}").error||"Failed",1)};x.send(f)}},"Upload")),bar),
+    h("div",{class:"card"},h("h2",{},"Backup and restore"),h("p",{class:"muted"},"The backup leaves out passwords."),
+      h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>{const c={...S.cfg};delete c.secrets_set;const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:"application/json"})),download:`node-${S.cfg.node||"config"}.json`});a.click()}},"Download backup"),
+        imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(()=>{diff.style.display="none"})},"Apply restore")),diff),
+    h("div",{class:"card"},h("h2",{},"Diagnostics"),h("div",{class:"kv"},h("span",{},"Internal RAM free (min)"),h("span",{},`${s.heap_int/1024|0} KB (${s.heap_int_min/1024|0} KB)`),h("span",{},"PSRAM free"),h("span",{},`${s.heap_psram/1024|0} KB`),
+        h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
+      h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{$("#log").textContent=t;$("#log").scrollTop=1e9})},"Show log")),h("pre",{id:"log"})),
+    h("div",{class:"card"},h("h2",{},"Restart"),h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>api("/api/reboot",{}).then(()=>{toast("Rebooting");setTimeout(()=>location.reload(),12000)})},"Reboot"),
+      h("button",{class:"b red",onclick:()=>{if(prompt('Type RESET to erase all settings and passwords')==="RESET")api("/api/factory_reset",{}).then(()=>toast("Erased, rebooting"))}},"Factory reset"))));
+  imp.addEventListener("change",async()=>{const f=imp.files[0];if(!f)return;try{const n=JSON.parse(await f.text());const lines=[];for(const[k,v]of Object.entries(n)){if(k==="version")continue;if(JSON.stringify(v)!==JSON.stringify(S.cfg[k]))lines.push(`${k}: ${JSON.stringify(S.cfg[k])} -> ${JSON.stringify(v)}`)}
+    diff.textContent=lines.length?lines.join("\n"):"No differences.";diff.style.display="block";pending=n;delete pending.version;$("#apply").disabled=!lines.length}catch(e){toast("Not a valid backup file",1)}})}
+
+boot().catch(e=>{$("#app").innerHTML="";$("#app").append(h("p",{class:"err"},"Could not reach the node: "+e.message))});
+</script>
+</body>
+</html>

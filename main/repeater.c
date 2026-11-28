@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "repeater.h"
+#include "config.h"
+#include "node_state.h"
+#include "dsp.h"
+#include "cw.h"
+#include <string.h>
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+
+static const char *TAG = "rpt";
+#define FRAME_MS 20
+
+typedef struct {
+    const cfg_ct_seg_t *segs;
+    int idx, left_ms;
+    bool active;
+    tone_t tone;
+} ct_player_t;
+
+static struct {
+    bool     rx_prev, net_prev, timed_out;
+    uint32_t rx_start_ms, rx_valid_ms;
+    uint32_t hang_until;
+    int      ct_wait_ms;            // >0: courtesy tone pending
+    const cfg_ct_seg_t *ct_pending;
+    ct_player_t ct;
+    cw_t     cw;
+    bool     cw_is_id;
+    uint32_t last_id_ms;
+    bool     activity_since_id;
+    uint32_t activity_ms;
+    bool     ever_id;
+    bool     force_id;
+    uint32_t tx_start_ms;
+    bool     tx_prev;
+} R;
+
+static QueueHandle_t s_cwq;
+typedef struct { char text[48]; } cwmsg_t;
+
+static float tone_amp(void) { return db_to_lin(g_cfg.cw_db); }
+
+void repeater_init(void)
+{
+    memset(&R, 0, sizeof(R));
+    s_cwq = xQueueCreate(4, sizeof(cwmsg_t));
+}
+
+void repeater_reload(void) { }
+
+void repeater_send_cw(const char *text)
+{
+    cwmsg_t m = { 0 };
+    strncpy(m.text, text, sizeof(m.text) - 1);
+    if (s_cwq) xQueueSend(s_cwq, &m, 0);
+}
+
+void repeater_force_id(void) { R.force_id = true; }
+
+static void ct_start(const cfg_ct_seg_t *segs)
+{
+    R.ct.segs = segs;
+    R.ct.idx = -1;
+    R.ct.left_ms = 0;
+    R.ct.active = true;
+}
+
+static bool ct_run(float *out)
+{
+    ct_player_t *p = &R.ct;
+    if (!p->active) { if (p->tone.env > 0) tone_mix(&p->tone, out, FRAME_N); return p->tone.env > 0; }
+    if (p->left_ms <= 0) {
+        p->idx++;
+        if (p->idx >= CFG_CT_SEGS || p->segs[p->idx].ms == 0) {
+            p->active = false;
+            tone_key(&p->tone, false);
+            tone_mix(&p->tone, out, FRAME_N);
+            return true;
+        }
+        const cfg_ct_seg_t *s = &p->segs[p->idx];
+        p->left_ms = s->ms;
+        if (s->f1) { tone_set(&p->tone, DSP_FS, s->f1, s->f2, tone_amp()); tone_key(&p->tone, true); }
+        else tone_key(&p->tone, false);
+    }
+    tone_mix(&p->tone, out, FRAME_N);
+    p->left_ms -= FRAME_MS;
+    return true;
+}
+
+static const char *id_text(void)
+{
+    return g_cfg.cw_id[0] ? g_cfg.cw_id : g_cfg.callsign;
+}
+
+void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
+{
+    uint32_t t = now_ms();
+    int duplex = g_cfg.duplex;
+    bool repeat_mode = duplex == 2;
+    bool tones_on = duplex >= 1;
+    bool full = duplex >= 2;
+
+    // --- local RX and timeout timer
+    if (in->rx_active && !R.rx_prev) { R.rx_start_ms = t; R.timed_out = false; g_state.keyups++; }
+    if (in->rx_active && !R.timed_out && t - R.rx_start_ms > (uint32_t)g_cfg.tot_s * 1000) {
+        R.timed_out = true;
+        g_state.timeouts++;
+        ESP_LOGW(TAG, "RX timeout after %d s", g_cfg.tot_s);
+    }
+    bool rx_ok = in->rx_active && !R.timed_out;
+    if (rx_ok) R.rx_valid_ms = t;
+    if (!in->rx_active && R.rx_prev) {
+        if (R.timed_out) {
+            repeater_send_cw("TO");
+            R.timed_out = false;
+        } else if (tones_on && t - R.rx_start_ms > 300) {
+            R.ct_pending = g_cfg.ct_local;
+            R.ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
+        }
+    }
+    R.rx_prev = in->rx_active;
+
+    // --- network talker ended: link courtesy tone
+    if (!in->net_rx && R.net_prev && tones_on && !rx_ok) {
+        R.ct_pending = g_cfg.ct_link;
+        R.ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
+    }
+    R.net_prev = in->net_rx;
+
+    bool busy = rx_ok || in->net_rx || in->mic_ptt;
+    if (busy) R.ct_wait_ms = 0;     // someone keyed again: their unkey reschedules it
+
+    // --- courtesy tone
+    if (R.ct_wait_ms > 0 && !busy) {
+        R.ct_wait_ms -= FRAME_MS;
+        if (R.ct_wait_ms <= 0) { R.ct_wait_ms = 0; ct_start(R.ct_pending); }
+    }
+    bool tone_active = ct_run(tones);
+
+    // --- CW: queued messages, then ID.
+    // ID when there has been activity and the interval is up (or no ID yet),
+    // waiting for a quiet moment for at most id_polite_s.
+    if (!cw_active(&R.cw)) {
+        cwmsg_t m;
+        bool need_id = false;
+        if (id_text()[0] && (R.force_id || R.activity_since_id)) {
+            uint32_t ival = (uint32_t)g_cfg.id_interval_s * 1000;
+            uint32_t polite = (uint32_t)g_cfg.id_polite_s * 1000;
+            uint32_t due_since;     // how long the ID has been due
+            bool due;
+            if (!R.ever_id) { due = true; due_since = t - R.activity_ms; }
+            else { due = t - R.last_id_ms >= ival; due_since = t - R.last_id_ms - ival; }
+            if (R.force_id) need_id = !busy || due_since >= polite;
+            else if (due) need_id = !busy || due_since >= polite;
+        }
+        if (need_id) {
+            cw_start(&R.cw, id_text(), g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
+            R.cw_is_id = true;
+            R.last_id_ms = t;
+            R.ever_id = true;
+            R.activity_since_id = false;
+            R.force_id = false;
+        } else if (s_cwq && xQueueReceive(s_cwq, &m, 0) == pdTRUE) {
+            cw_start(&R.cw, m.text, g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
+            R.cw_is_id = false;
+        }
+    }
+    bool cw_on = cw_active(&R.cw);
+    if (cw_on) cw_mix(&R.cw, tones, FRAME_N);
+
+    // --- keying decision
+    bool want = (repeat_mode && rx_ok) || in->net_rx || in->mic_ptt || tone_active || cw_on;
+    if (full && R.ct_wait_ms > 0) want = true;     // keep carrier up for the courtesy tone
+    if (full && want) R.hang_until = t + g_cfg.hang_ms;
+    bool hang = full && (int32_t)(R.hang_until - t) > 0;
+    out->ptt = want || hang;
+    out->repeat_rx = repeat_mode && rx_ok;
+    out->rx_valid = rx_ok;
+    out->timed_out = R.timed_out;
+
+    if (out->ptt) {
+        if (!R.tx_prev) R.tx_start_ms = t;
+        // real traffic on the air means an ID is owed (tails and the ID itself don't count)
+        if (busy && (out->repeat_rx || in->net_rx || in->mic_ptt) && !R.activity_since_id) {
+            R.activity_since_id = true;
+            R.activity_ms = t;
+        }
+        g_state.tx_ms_total += FRAME_MS;
+    }
+    R.tx_prev = out->ptt;
+}
