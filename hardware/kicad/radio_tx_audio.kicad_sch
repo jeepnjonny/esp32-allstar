@@ -1,685 +1,1810 @@
 (kicad_sch
-  (version 20230121)
-  (generator eeschema)
-  (uuid "531df362-e326-44c9-8ab3-e411c11e548a")
-  (paper A3)
-  (title_block
-    (title "Radio TX audio")
-    (date "2026-11-28")
-    (rev "A-draft2")
-    (company "ESP32-S3 AllStar node")
-    (comment 1 "Same label name = same wire.")
-    (comment 2 "Arrow labels continue on other sheets.")
-    (comment 3 "Dashed boxes = function groups."))
-  (lib_symbols
-    (symbol
-      "Device:C"
-      (pin_numbers hide)
-      (pin_names (offset 0.254))
-      (in_bom yes)
-      (on_board yes)
-      (property "Reference" "C" (at 0.635 2.54 0) (effects (font (size 1.27 1.27)) (justify left)))
-      (property "Value" "C" (at 0.635 -2.54 0) (effects (font (size 1.27 1.27)) (justify left)))
-      (property "Footprint" "" (at 0.9652 -3.81 0) (effects (font (size 1.27 1.27)) hide))
-      (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_keywords" "cap capacitor" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_description" "Unpolarized capacitor" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_fp_filters" "C_*" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (symbol
-        "C_0_1"
-        (polyline
-          (pts (xy -2.032 -0.762) (xy 2.032 -0.762))
-          (stroke (width 0.508) (type default))
-          (fill (type none)))
-        (polyline
-          (pts (xy -2.032 0.762) (xy 2.032 0.762))
-          (stroke (width 0.508) (type default))
-          (fill (type none))))
-      (symbol
-        "C_1_1"
-        (pin
-          passive
-          line
-          (at 0 3.81 270)
-          (length 2.794)
-          (name "~" (effects (font (size 1.27 1.27))))
-          (number "1" (effects (font (size 1.27 1.27)))))
-        (pin
-          passive
-          line
-          (at 0 -3.81 90)
-          (length 2.794)
-          (name "~" (effects (font (size 1.27 1.27))))
-          (number "2" (effects (font (size 1.27 1.27)))))))
-    (symbol
-      "Jumper:SolderJumper_2_Bridged"
-      (pin_names (offset 0) hide)
-      (in_bom yes)
-      (on_board yes)
-      (property "Reference" "JP" (at 0 2.032 0) (effects (font (size 1.27 1.27))))
-      (property "Value" "SolderJumper_2_Bridged" (at 0 -2.54 0) (effects (font (size 1.27 1.27))))
-      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_keywords" "solder jumper SPST" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property
-        "ki_description"
-        "Solder Jumper, 2-pole, closed/bridged"
-        (at 0 0 0)
-        (effects (font (size 1.27 1.27)) hide))
-      (property "ki_fp_filters" "SolderJumper*Bridged*" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (symbol
-        "SolderJumper_2_Bridged_0_1"
-        (rectangle
-          (start -0.508 0.508)
-          (end 0.508 -0.508)
-          (stroke (width 0) (type default))
-          (fill (type outline)))
-        (arc
-          (start -0.254 1.016)
-          (mid -1.2656 0)
-          (end -0.254 -1.016)
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start -0.254 1.016)
-          (mid -1.2656 0)
-          (end -0.254 -1.016)
-          (stroke (width 0) (type default))
-          (fill (type outline)))
-        (polyline
-          (pts (xy -0.254 1.016) (xy -0.254 -1.016))
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (polyline
-          (pts (xy 0.254 1.016) (xy 0.254 -1.016))
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start 0.254 -1.016)
-          (mid 1.2656 0)
-          (end 0.254 1.016)
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start 0.254 -1.016)
-          (mid 1.2656 0)
-          (end 0.254 1.016)
-          (stroke (width 0) (type default))
-          (fill (type outline))))
-      (symbol
-        "SolderJumper_2_Bridged_1_1"
-        (pin
-          passive
-          line
-          (at -3.81 0 0)
-          (length 2.54)
-          (name "A" (effects (font (size 1.27 1.27))))
-          (number "1" (effects (font (size 1.27 1.27)))))
-        (pin
-          passive
-          line
-          (at 3.81 0 180)
-          (length 2.54)
-          (name "B" (effects (font (size 1.27 1.27))))
-          (number "2" (effects (font (size 1.27 1.27)))))))
-    (symbol
-      "Device:R"
-      (pin_numbers hide)
-      (pin_names (offset 0))
-      (in_bom yes)
-      (on_board yes)
-      (property "Reference" "R" (at 2.032 0 90) (effects (font (size 1.27 1.27))))
-      (property "Value" "R" (at 0 0 90) (effects (font (size 1.27 1.27))))
-      (property "Footprint" "" (at -1.778 0 90) (effects (font (size 1.27 1.27)) hide))
-      (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_keywords" "R res resistor" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_description" "Resistor" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_fp_filters" "R_*" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (symbol
-        "R_0_1"
-        (rectangle
-          (start -1.016 -2.54)
-          (end 1.016 2.54)
-          (stroke (width 0.254) (type default))
-          (fill (type none))))
-      (symbol
-        "R_1_1"
-        (pin
-          passive
-          line
-          (at 0 3.81 270)
-          (length 1.27)
-          (name "~" (effects (font (size 1.27 1.27))))
-          (number "1" (effects (font (size 1.27 1.27)))))
-        (pin
-          passive
-          line
-          (at 0 -3.81 90)
-          (length 1.27)
-          (name "~" (effects (font (size 1.27 1.27))))
-          (number "2" (effects (font (size 1.27 1.27)))))))
-    (symbol
-      "Jumper:SolderJumper_2_Open"
-      (pin_names (offset 0) hide)
-      (in_bom yes)
-      (on_board yes)
-      (property "Reference" "JP" (at 0 2.032 0) (effects (font (size 1.27 1.27))))
-      (property "Value" "SolderJumper_2_Open" (at 0 -2.54 0) (effects (font (size 1.27 1.27))))
-      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_keywords" "solder jumper SPST" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property
-        "ki_description"
-        "Solder Jumper, 2-pole, open"
-        (at 0 0 0)
-        (effects (font (size 1.27 1.27)) hide))
-      (property "ki_fp_filters" "SolderJumper*Open*" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (symbol
-        "SolderJumper_2_Open_0_1"
-        (arc
-          (start -0.254 1.016)
-          (mid -1.2656 0)
-          (end -0.254 -1.016)
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start -0.254 1.016)
-          (mid -1.2656 0)
-          (end -0.254 -1.016)
-          (stroke (width 0) (type default))
-          (fill (type outline)))
-        (polyline
-          (pts (xy -0.254 1.016) (xy -0.254 -1.016))
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (polyline
-          (pts (xy 0.254 1.016) (xy 0.254 -1.016))
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start 0.254 -1.016)
-          (mid 1.2656 0)
-          (end 0.254 1.016)
-          (stroke (width 0) (type default))
-          (fill (type none)))
-        (arc
-          (start 0.254 -1.016)
-          (mid 1.2656 0)
-          (end 0.254 1.016)
-          (stroke (width 0) (type default))
-          (fill (type outline))))
-      (symbol
-        "SolderJumper_2_Open_1_1"
-        (pin
-          passive
-          line
-          (at -3.81 0 0)
-          (length 2.54)
-          (name "A" (effects (font (size 1.27 1.27))))
-          (number "1" (effects (font (size 1.27 1.27)))))
-        (pin
-          passive
-          line
-          (at 3.81 0 180)
-          (length 2.54)
-          (name "B" (effects (font (size 1.27 1.27))))
-          (number "2" (effects (font (size 1.27 1.27)))))))
-    (symbol
-      "power:GND"
-      (power)
-      (pin_names (offset 0))
-      (in_bom yes)
-      (on_board yes)
-      (property "Reference" "#PWR" (at 0 -6.35 0) (effects (font (size 1.27 1.27)) hide))
-      (property "Value" "GND" (at 0 -3.81 0) (effects (font (size 1.27 1.27))))
-      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property "ki_keywords" "global power" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-      (property
-        "ki_description"
-        "Power symbol creates a global label with name \"GND\" , ground"
-        (at 0 0 0)
-        (effects (font (size 1.27 1.27)) hide))
-      (symbol
-        "GND_0_1"
-        (polyline
-          (pts (xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27))
-          (stroke (width 0) (type default))
-          (fill (type none))))
-      (symbol
-        "GND_1_1"
-        (pin
-          power_in
-          line
-          (at 0 0 270)
-          (length 0)
-          hide
-          (name "GND" (effects (font (size 1.27 1.27))))
-          (number "1" (effects (font (size 1.27 1.27))))))))
-  (text
-    "Radio TX audio"
-    (at 20 22 0)
-    (effects (font (size 3.5 3.5) bold) (justify left bottom))
-    (uuid "3d65bc8a-1863-404e-b053-7b25f1887bfa"))
-  (rectangle
-    (start 20.32 31.75)
-    (end 152.2 97.184)
-    (stroke (width 0.2) (type dash))
-    (fill (type none))
-    (uuid "6f0bf285-a519-49ec-a5e7-832b5a4dbb74"))
-  (text
-    "TX level and pad"
-    (at 22.32 36.75 0)
-    (effects (font (size 2.0 2.0) bold) (justify left bottom))
-    (uuid "6bd51d74-bee8-404d-9330-5c37ff8d77c5"))
-  (text
-    "Solder jumpers select full level or a 30 dB pad for mic-level radio inputs."
-    (at 22.32 39.349999999999994 0)
-    (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "c6fd0553-81d7-4c27-8e54-99724e66d182"))
-  (symbol
-    (lib_id "Device:C")
-    (at 44.45 52.07 90)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "37531b7e-b6d2-4ed0-a249-b8695824b4d9")
-    (property "Reference" "C67" (at 44.45 48.437999999999995 90) (effects (font (size 1.27 1.27))))
-    (property "Value" "10u" (at 44.45 56.702000000000005 90) (effects (font (size 1.27 1.27))))
-    (property
-      "Footprint"
-      "Capacitor_SMD:C_0805_2012Metric"
-      (at 44.45 52.07 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 44.45 52.07 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "DC block" (at 44.45 52.07 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 44.45 52.07 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "0b7832d9-96df-423f-b620-10e5510f1455"))
-    (pin "2" (uuid "f9ad6e78-a936-48b4-a89b-a6856d59c2fa"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "C67")
-          (unit 1)))))
-  (wire
-    (pts (xy 40.64 52.07) (xy 38.1 52.07))
-    (stroke (width 0) (type default))
-    (uuid "b1a08b03-3888-4418-919d-87638ff14714"))
-  (global_label
-    "DAC_OUTL"
-    (shape bidirectional)
-    (at 38.1 52.07 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right))
-    (uuid "82e89aa8-ffb9-4af4-9072-ff6cc0c30bdb")
-    (property
-      "Intersheetrefs"
-      "${INTERSHEET_REFS}"
-      (at 38.1 52.07 0)
-      (effects (font (size 1.27 1.27)) hide)))
-  (wire
-    (pts (xy 48.26 52.07) (xy 50.8 52.07))
-    (stroke (width 0) (type default))
-    (uuid "112b7538-627e-4268-8b34-036cfd33793a"))
-  (label
-    "TX_A"
-    (at 50.8 52.07 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left bottom))
-    (uuid "dd5a5114-4174-48bd-9579-644de355c9e2"))
-  (symbol
-    (lib_id "Jumper:SolderJumper_2_Bridged")
-    (at 71.12 54.61 0)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "6577a6c9-00f3-45d1-8036-dae90ecd860e")
-    (property
-      "Reference"
-      "JP5"
-      (at 70.61200000000001 49.294000000000004 0)
-      (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Value"
-      "Bridged"
-      (at 70.61200000000001 51.794000000000004 0)
-      (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Footprint"
-      "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
-      (at 71.12 54.61 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 71.12 54.61 0) (effects (font (size 1.27 1.27)) hide))
-    (property
-      "Note"
-      "Bridged = full level. Cut and close JP below for 30 dB pad (mic-level / 1200-baud DATA IN)"
-      (at 71.12 54.61 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 71.12 54.61 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "d8e5ed9c-6428-43e6-8407-1772dbf2e614"))
-    (pin "2" (uuid "8a035b43-5714-45e0-945c-375fd86951e0"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "JP5")
-          (unit 1)))))
-  (wire
-    (pts (xy 67.31 54.61) (xy 64.77 54.61))
-    (stroke (width 0) (type default))
-    (uuid "bd01dde1-4937-4c14-a6a2-2a3d3ca4e44c"))
-  (label
-    "TX_A"
-    (at 64.77 54.61 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right bottom))
-    (uuid "d2ad469e-cd30-48c2-95f9-c41f421f16b8"))
-  (wire
-    (pts (xy 74.93 54.61) (xy 77.47 54.61))
-    (stroke (width 0) (type default))
-    (uuid "674806ef-dcab-45ba-8a59-9378e869bcd1"))
-  (label
-    "TX_B"
-    (at 77.47 54.61 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left bottom))
-    (uuid "f092ac5f-05df-4d42-8ef1-2cefd97a2225"))
-  (symbol
-    (lib_id "Device:R")
-    (at 102.87 50.8 90)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "cc09c498-79ca-4f4f-8bf0-5ce03782a401")
-    (property "Reference" "R64" (at 102.87 48.184 90) (effects (font (size 1.27 1.27))))
-    (property "Value" "10k" (at 102.87 54.416 90) (effects (font (size 1.27 1.27))))
-    (property
-      "Footprint"
-      "Resistor_SMD:R_0603_1608Metric"
-      (at 102.87 50.8 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 102.87 50.8 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "pad series" (at 102.87 50.8 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 102.87 50.8 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "0c759e06-45e5-45a3-9a33-80fa28f6b449"))
-    (pin "2" (uuid "fbd1bbe8-d5de-458c-b98c-7ca13446bd48"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "R64")
-          (unit 1)))))
-  (wire
-    (pts (xy 99.06 50.8) (xy 96.52 50.8))
-    (stroke (width 0) (type default))
-    (uuid "9068d053-1f95-47a0-93bc-c580b1de964e"))
-  (label
-    "TX_A"
-    (at 96.52 50.8 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right bottom))
-    (uuid "81ab208e-6ff0-4087-9f06-aa86e944ddde"))
-  (wire
-    (pts (xy 106.68 50.8) (xy 109.22 50.8))
-    (stroke (width 0) (type default))
-    (uuid "a7aca805-d595-453d-b1a1-eba81ec1c641"))
-  (label
-    "TX_B"
-    (at 109.22 50.8 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left bottom))
-    (uuid "9670bb0c-41a2-4937-b23f-d4484f423dcd"))
-  (symbol
-    (lib_id "Jumper:SolderJumper_2_Open")
-    (at 128.27 54.61 0)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "ae8e43c5-e17a-4e61-8e08-1a96fa7f65a1")
-    (property
-      "Reference"
-      "JP6"
-      (at 128.01600000000002 49.294000000000004 0)
-      (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Value"
-      "Open"
-      (at 128.01600000000002 51.794000000000004 0)
-      (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Footprint"
-      "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
-      (at 128.27 54.61 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 128.27 54.61 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "Close for 30 dB pad" (at 128.27 54.61 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 128.27 54.61 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "f6047743-69ce-4cfa-9fb0-33ef82e638d4"))
-    (pin "2" (uuid "5f0ae6b4-7836-4f4f-ae72-8a1d3b1173ae"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "JP6")
-          (unit 1)))))
-  (wire
-    (pts (xy 124.46 54.61) (xy 121.92 54.61))
-    (stroke (width 0) (type default))
-    (uuid "f3897b4c-262e-411c-9189-e348120a6527"))
-  (label
-    "TX_B"
-    (at 121.92 54.61 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right bottom))
-    (uuid "3af87787-555d-4fb9-8020-95c2a0e766d7"))
-  (wire
-    (pts (xy 132.08 54.61) (xy 134.62 54.61))
-    (stroke (width 0) (type default))
-    (uuid "1e953a93-0da8-4107-abe5-054eff1fe1b3"))
-  (label
-    "TX_PAD_SH"
-    (at 134.62 54.61 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left bottom))
-    (uuid "b9659ec7-276a-4331-ae47-61bdc7fdcaab"))
-  (symbol
-    (lib_id "Device:R")
-    (at 29.21 78.74 0)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "41b2ddc5-9d5f-4579-b63b-56693278f50c")
-    (property "Reference" "R65" (at 31.726 77.47 0) (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Value"
-      "330"
-      (at 31.726 80.00999999999999 0)
-      (effects (font (size 1.27 1.27)) (justify left)))
-    (property
-      "Footprint"
-      "Resistor_SMD:R_0603_1608Metric"
-      (at 29.21 78.74 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 29.21 78.74 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "pad shunt" (at 29.21 78.74 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 29.21 78.74 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "5941fc2c-c068-4ea2-b5a2-1385a177d678"))
-    (pin "2" (uuid "5e704e2b-95a5-4f10-8840-14d04ffbcaf7"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "R65")
-          (unit 1)))))
-  (wire
-    (pts (xy 29.21 74.93) (xy 29.21 72.39))
-    (stroke (width 0) (type default))
-    (uuid "b066eef4-97cf-4651-b26d-4f01677a68b4"))
-  (label
-    "TX_PAD_SH"
-    (at 29.21 72.39 90)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left bottom))
-    (uuid "681de48e-3389-4e17-8243-351ce157cdab"))
-  (wire
-    (pts (xy 29.21 82.55) (xy 29.21 85.09))
-    (stroke (width 0) (type default))
-    (uuid "02d411ec-6d11-4b7b-9637-9dd0b30af4d5"))
-  (symbol
-    (lib_id "power:GND")
-    (at 29.21 85.09 0)
-    (unit 1)
-    (in_bom no)
-    (on_board yes)
-    (dnp no)
-    (uuid "63219e8e-f8c8-4bdb-b0c9-4cf247835090")
-    (property "Reference" "#PWR001" (at 29.21 85.09 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Value" "GND" (at 29.21 88.9 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "" (at 29.21 85.09 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 29.21 85.09 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "d61b61cb-c1fe-4044-a249-983e68e7f3c1"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "#PWR001")
-          (unit 1)))))
-  (rectangle
-    (start 157.48 31.75)
-    (end 235.48 64.382)
-    (stroke (width 0.2) (type dash))
-    (fill (type none))
-    (uuid "58485ba8-5818-4fae-83a0-a52aaea49296"))
-  (text
-    "Build-out resistors"
-    (at 159.48 36.75 0)
-    (effects (font (size 2.0 2.0) bold) (justify left bottom))
-    (uuid "15a54467-0ad2-47e4-a031-15fb5cdc6cd7"))
-  (text
-    "1k to each connector so one shorted cable can't load the"
-    (at 159.48 39.349999999999994 0)
-    (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "e43bf831-aacf-44cc-b0e7-509ac5f38df2"))
-  (text
-    "other."
-    (at 159.48 41.65 0)
-    (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "9fd4a957-a787-4b21-b8ae-2b2df5a64469"))
-  (symbol
-    (lib_id "Device:R")
-    (at 173.99 53.34 90)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "3d41f6f3-45f4-40e5-affd-07b1b992fa20")
-    (property "Reference" "R66" (at 173.99 50.724000000000004 90) (effects (font (size 1.27 1.27))))
-    (property "Value" "1k" (at 173.99 56.956 90) (effects (font (size 1.27 1.27))))
-    (property
-      "Footprint"
-      "Resistor_SMD:R_0603_1608Metric"
-      (at 173.99 53.34 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 173.99 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "build-out" (at 173.99 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 173.99 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "c2343d9f-4758-4dd6-87ea-59987deaa5ad"))
-    (pin "2" (uuid "b070a5d2-c857-4900-8de0-e1d5cfeb3a5f"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "R66")
-          (unit 1)))))
-  (wire
-    (pts (xy 170.18 53.34) (xy 167.64 53.34))
-    (stroke (width 0) (type default))
-    (uuid "0719fc49-9f40-46bd-a9ef-05bce477e172"))
-  (label
-    "TX_B"
-    (at 167.64 53.34 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right bottom))
-    (uuid "6bf1a2c0-2c22-4016-a938-130be61ec7dc"))
-  (wire
-    (pts (xy 177.8 53.34) (xy 180.34 53.34))
-    (stroke (width 0) (type default))
-    (uuid "db89bfb8-9331-4f27-8936-f80ffbc2a78b"))
-  (global_label
-    "DB9_TX"
-    (shape bidirectional)
-    (at 180.34 53.34 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left))
-    (uuid "dd7e9ecf-af71-45ff-9824-fa428a38c512")
-    (property
-      "Intersheetrefs"
-      "${INTERSHEET_REFS}"
-      (at 180.34 53.34 0)
-      (effects (font (size 1.27 1.27)) hide)))
-  (symbol
-    (lib_id "Device:R")
-    (at 205.74 53.34 90)
-    (unit 1)
-    (in_bom yes)
-    (on_board yes)
-    (dnp no)
-    (uuid "ef9cc850-b395-47fb-bf8e-e026dc8959ce")
-    (property "Reference" "R67" (at 205.74 50.724000000000004 90) (effects (font (size 1.27 1.27))))
-    (property "Value" "1k" (at 205.74 56.956 90) (effects (font (size 1.27 1.27))))
-    (property
-      "Footprint"
-      "Resistor_SMD:R_0603_1608Metric"
-      (at 205.74 53.34 0)
-      (effects (font (size 1.27 1.27)) hide))
-    (property "Datasheet" "" (at 205.74 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (property "Note" "build-out" (at 205.74 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (property "LCSC" "" (at 205.74 53.34 0) (effects (font (size 1.27 1.27)) hide))
-    (pin "1" (uuid "4b00444b-1e9e-4464-85fb-cc7e8ba62d7e"))
-    (pin "2" (uuid "3d62b510-2bb4-4971-be41-fbb762e698da"))
-    (instances
-      (project
-        "allstar_node"
-        (path
-          "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
-          (reference "R67")
-          (unit 1)))))
-  (wire
-    (pts (xy 201.93 53.34) (xy 199.39 53.34))
-    (stroke (width 0) (type default))
-    (uuid "9aa716fe-34f5-4446-a380-45d610feb8a9"))
-  (label
-    "TX_B"
-    (at 199.39 53.34 180)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify right bottom))
-    (uuid "66d8aaef-7533-4572-a40e-d2632c999e07"))
-  (wire
-    (pts (xy 209.55 53.34) (xy 212.09 53.34))
-    (stroke (width 0) (type default))
-    (uuid "888d83e8-4877-42c8-8f63-576af900726a"))
-  (global_label
-    "DIN_TX"
-    (shape bidirectional)
-    (at 212.09 53.34 0)
-    (fields_autoplaced)
-    (effects (font (size 1.27 1.27)) (justify left))
-    (uuid "c3102541-758e-41ec-b3e7-c61b3a5f4a52")
-    (property
-      "Intersheetrefs"
-      "${INTERSHEET_REFS}"
-      (at 212.09 53.34 0)
-      (effects (font (size 1.27 1.27)) hide))))
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "531df362-e326-44c9-8ab3-e411c11e548a")
+	(paper "A3")
+	(title_block
+		(title "Radio TX audio")
+		(date "2026-11-28")
+		(rev "A-draft2")
+		(company "ESP32-S3 AllStar node")
+		(comment 1 "Same label name = same wire.")
+		(comment 2 "Arrow labels continue on other sheets.")
+		(comment 3 "Dashed boxes = function groups.")
+	)
+	(lib_symbols
+		(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762) (xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762) (xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Jumper:SolderJumper_2_Bridged"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "JP"
+				(at 0 2.032 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SolderJumper_2_Bridged"
+				(at 0 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Solder Jumper, 2-pole, closed/bridged"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "solder jumper SPST"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "SolderJumper*Bridged*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "SolderJumper_2_Bridged_0_1"
+				(rectangle
+					(start -0.508 0.508)
+					(end 0.508 -0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.254 1.016) (xy -0.254 -1.016)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 1.016) (xy 0.254 -1.016)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Bridged_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Jumper:SolderJumper_2_Open"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "JP"
+				(at 0 2.032 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SolderJumper_2_Open"
+				(at 0 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Solder Jumper, 2-pole, open"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "solder jumper SPST"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "SolderJumper*Open*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "SolderJumper_2_Open_0_1"
+				(polyline
+					(pts
+						(xy -0.254 1.016) (xy -0.254 -1.016)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 1.016) (xy 0.254 -1.016)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Open_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "power:GND"
+			(power)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(hide yes)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(rectangle
+		(start 157.48 31.75)
+		(end 235.48 64.382)
+		(stroke
+			(width 0.2)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid 58485ba8-5818-4fae-83a0-a52aaea49296)
+	)
+	(rectangle
+		(start 20.32 31.75)
+		(end 152.2 97.184)
+		(stroke
+			(width 0.2)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid 6f0bf285-a519-49ec-a5e7-832b5a4dbb74)
+	)
+	(text "Build-out resistors"
+		(exclude_from_sim no)
+		(at 159.48 36.75 0)
+		(effects
+			(font
+				(size 2 2)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "15a54467-0ad2-47e4-a031-15fb5cdc6cd7")
+	)
+	(text "Radio TX audio"
+		(exclude_from_sim no)
+		(at 20 22 0)
+		(effects
+			(font
+				(size 3.5 3.5)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "3d65bc8a-1863-404e-b053-7b25f1887bfa")
+	)
+	(text "TX level and pad"
+		(exclude_from_sim no)
+		(at 22.32 36.75 0)
+		(effects
+			(font
+				(size 2 2)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "6bd51d74-bee8-404d-9330-5c37ff8d77c5")
+	)
+	(text "other."
+		(exclude_from_sim no)
+		(at 159.48 41.65 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "9fd4a957-a787-4b21-b8ae-2b2df5a64469")
+	)
+	(text "Solder jumpers select full level or a 30 dB pad for mic-level radio inputs."
+		(exclude_from_sim no)
+		(at 22.32 39.35 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "c6fd0553-81d7-4c27-8e54-99724e66d182")
+	)
+	(text "1k to each connector so one shorted cable can't load the"
+		(exclude_from_sim no)
+		(at 159.48 39.35 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "e43bf831-aacf-44cc-b0e7-509ac5f38df2")
+	)
+	(wire
+		(pts
+			(xy 29.21 82.55) (xy 29.21 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "02d411ec-6d11-4b7b-9637-9dd0b30af4d5")
+	)
+	(wire
+		(pts
+			(xy 170.18 53.34) (xy 167.64 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0719fc49-9f40-46bd-a9ef-05bce477e172")
+	)
+	(wire
+		(pts
+			(xy 48.26 52.07) (xy 50.8 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "112b7538-627e-4268-8b34-036cfd33793a")
+	)
+	(wire
+		(pts
+			(xy 132.08 54.61) (xy 134.62 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1e953a93-0da8-4107-abe5-054eff1fe1b3")
+	)
+	(wire
+		(pts
+			(xy 74.93 54.61) (xy 77.47 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "674806ef-dcab-45ba-8a59-9378e869bcd1")
+	)
+	(wire
+		(pts
+			(xy 209.55 53.34) (xy 212.09 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "888d83e8-4877-42c8-8f63-576af900726a")
+	)
+	(wire
+		(pts
+			(xy 99.06 50.8) (xy 96.52 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9068d053-1f95-47a0-93bc-c580b1de964e")
+	)
+	(wire
+		(pts
+			(xy 201.93 53.34) (xy 199.39 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9aa716fe-34f5-4446-a380-45d610feb8a9")
+	)
+	(wire
+		(pts
+			(xy 106.68 50.8) (xy 109.22 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a7aca805-d595-453d-b1a1-eba81ec1c641")
+	)
+	(wire
+		(pts
+			(xy 29.21 74.93) (xy 29.21 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b066eef4-97cf-4651-b26d-4f01677a68b4")
+	)
+	(wire
+		(pts
+			(xy 40.64 52.07) (xy 38.1 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b1a08b03-3888-4418-919d-87638ff14714")
+	)
+	(wire
+		(pts
+			(xy 67.31 54.61) (xy 64.77 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bd01dde1-4937-4c14-a6a2-2a3d3ca4e44c")
+	)
+	(wire
+		(pts
+			(xy 177.8 53.34) (xy 180.34 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "db89bfb8-9331-4f27-8936-f80ffbc2a78b")
+	)
+	(wire
+		(pts
+			(xy 124.46 54.61) (xy 121.92 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f3897b4c-262e-411c-9189-e348120a6527")
+	)
+	(label "TX_B"
+		(at 121.92 54.61 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "3af87787-555d-4fb9-8020-95c2a0e766d7")
+	)
+	(label "TX_B"
+		(at 199.39 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "66d8aaef-7533-4572-a40e-d2632c999e07")
+	)
+	(label "TX_PAD_SH"
+		(at 29.21 72.39 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "681de48e-3389-4e17-8243-351ce157cdab")
+	)
+	(label "TX_B"
+		(at 167.64 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6bf1a2c0-2c22-4016-a938-130be61ec7dc")
+	)
+	(label "TX_A"
+		(at 96.52 50.8 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "81ab208e-6ff0-4087-9f06-aa86e944ddde")
+	)
+	(label "TX_B"
+		(at 109.22 50.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9670bb0c-41a2-4937-b23f-d4484f423dcd")
+	)
+	(label "TX_PAD_SH"
+		(at 134.62 54.61 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b9659ec7-276a-4331-ae47-61bdc7fdcaab")
+	)
+	(label "TX_A"
+		(at 64.77 54.61 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "d2ad469e-cd30-48c2-95f9-c41f421f16b8")
+	)
+	(label "TX_A"
+		(at 50.8 52.07 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "dd5a5114-4174-48bd-9579-644de355c9e2")
+	)
+	(label "TX_B"
+		(at 77.47 54.61 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f092ac5f-05df-4d42-8ef1-2cefd97a2225")
+	)
+	(global_label "DAC_OUTL"
+		(shape bidirectional)
+		(at 38.1 52.07 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "82e89aa8-ffb9-4af4-9072-ff6cc0c30bdb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 38.1 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "DIN_TX"
+		(shape bidirectional)
+		(at 212.09 53.34 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c3102541-758e-41ec-b3e7-c61b3a5f4a52")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 212.09 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "DB9_TX"
+		(shape bidirectional)
+		(at 180.34 53.34 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "dd7e9ecf-af71-45ff-9824-fa428a38c512")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 180.34 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 44.45 52.07 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "37531b7e-b6d2-4ed0-a249-b8695824b4d9")
+		(property "Reference" "C67"
+			(at 44.45 48.438 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10u"
+			(at 44.45 56.702 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 44.45 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 44.45 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 44.45 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "DC block"
+			(at 44.45 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 44.45 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0b7832d9-96df-423f-b620-10e5510f1455")
+		)
+		(pin "2"
+			(uuid "f9ad6e78-a936-48b4-a89b-a6856d59c2fa")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "C67")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 173.99 53.34 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3d41f6f3-45f4-40e5-affd-07b1b992fa20")
+		(property "Reference" "R66"
+			(at 173.99 50.724 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1k"
+			(at 173.99 56.956 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 173.99 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 173.99 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 173.99 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "build-out"
+			(at 173.99 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 173.99 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c2343d9f-4758-4dd6-87ea-59987deaa5ad")
+		)
+		(pin "2"
+			(uuid "b070a5d2-c857-4900-8de0-e1d5cfeb3a5f")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "R66")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 29.21 78.74 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "41b2ddc5-9d5f-4579-b63b-56693278f50c")
+		(property "Reference" "R65"
+			(at 31.726 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "330"
+			(at 31.726 80.01 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 29.21 78.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 29.21 78.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 29.21 78.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "pad shunt"
+			(at 29.21 78.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 29.21 78.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "5941fc2c-c068-4ea2-b5a2-1385a177d678")
+		)
+		(pin "2"
+			(uuid "5e704e2b-95a5-4f10-8840-14d04ffbcaf7")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "R65")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 29.21 85.09 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "63219e8e-f8c8-4bdb-b0c9-4cf247835090")
+		(property "Reference" "#PWR001"
+			(at 29.21 85.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 29.21 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 29.21 85.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 29.21 85.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 29.21 85.09 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d61b61cb-c1fe-4044-a249-983e68e7f3c1")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "#PWR001")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Jumper:SolderJumper_2_Bridged")
+		(at 71.12 54.61 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "6577a6c9-00f3-45d1-8036-dae90ecd860e")
+		(property "Reference" "JP5"
+			(at 70.612 49.294 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Bridged"
+			(at 70.612 51.794 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+			(at 71.12 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 71.12 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 71.12 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Bridged = full level. Cut and close JP below for 30 dB pad (mic-level / 1200-baud DATA IN)"
+			(at 71.12 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 71.12 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "d8e5ed9c-6428-43e6-8407-1772dbf2e614")
+		)
+		(pin "2"
+			(uuid "8a035b43-5714-45e0-945c-375fd86951e0")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "JP5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Jumper:SolderJumper_2_Open")
+		(at 128.27 54.61 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ae8e43c5-e17a-4e61-8e08-1a96fa7f65a1")
+		(property "Reference" "JP6"
+			(at 128.016 49.294 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Open"
+			(at 128.016 51.794 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"
+			(at 128.27 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 128.27 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 128.27 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Close for 30 dB pad"
+			(at 128.27 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 128.27 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "f6047743-69ce-4cfa-9fb0-33ef82e638d4")
+		)
+		(pin "2"
+			(uuid "5f0ae6b4-7836-4f4f-ae72-8a1d3b1173ae")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "JP6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 102.87 50.8 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "cc09c498-79ca-4f4f-8bf0-5ce03782a401")
+		(property "Reference" "R64"
+			(at 102.87 48.184 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 102.87 54.416 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 102.87 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 102.87 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 102.87 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "pad series"
+			(at 102.87 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 102.87 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0c759e06-45e5-45a3-9a33-80fa28f6b449")
+		)
+		(pin "2"
+			(uuid "fbd1bbe8-d5de-458c-b98c-7ca13446bd48")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "R64")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 205.74 53.34 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ef9cc850-b395-47fb-bf8e-e026dc8959ce")
+		(property "Reference" "R67"
+			(at 205.74 50.724 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1k"
+			(at 205.74 56.956 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 205.74 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 205.74 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 205.74 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "build-out"
+			(at 205.74 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 205.74 53.34 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4b00444b-1e9e-4464-85fb-cc7e8ba62d7e")
+		)
+		(pin "2"
+			(uuid "3d62b510-2bb4-4971-be41-fbb762e698da")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/222285c3-8c0c-4fce-9174-855f23d2289b/531df362-e326-44c9-8ab3-e411c11e548a"
+					(reference "R67")
+					(unit 1)
+				)
+			)
+		)
+	)
+)
