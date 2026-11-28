@@ -1,0 +1,15 @@
+* COS / CTCSS input buffer: 33k series, 47k B-E, MMBT3904, 10k pull-up to 3V3 at GPIO
+.model Q3904 NPN(IS=6.734f BF=416.4 VAF=74.03 IKF=66.78m ISE=6.734f NE=1.259 BR=.7371 RB=10 RC=1 CJE=4.493p CJC=3.638p TF=301.2p TR=239.5n XTB=1.5)
+.model D4148 D(IS=2.52n RS=0.568 N=1.752 BV=100 IBV=100u CJO=4p)
+VCC vcc 0 3.3
+VIN in 0 0
+R1 in b 33k
+R2 b 0 47k
+D1 0 b D4148
+Q1 gpio b 0 Q3904
+R3 vcc gpio 10k
+.control
+dc VIN -12 15 0.05
+wrdata cos_dc.txt v(gpio) i(VIN)
+.endc
+.end

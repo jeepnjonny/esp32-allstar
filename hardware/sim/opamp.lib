@@ -1,0 +1,9 @@
+* Generic single-supply rail-to-rail op-amp macromodel (LMV358-class)
+* Pins: in+ in- out vcc vee.  Open-loop gain 100 dB, GBW ~1 MHz (dominant pole 10 Hz), output clamps 50 mV from rails.
+.subckt RROPAMP inp inn out vcc vee
+Rin inp inn 10Meg
+Gm 0 n1 inp inn 1m
+R1 n1 0 100Meg
+C1 n1 0 159p
+Bo out 0 V = max(min(V(n1)+ (V(vcc)+V(vee))/2 , V(vcc)-0.05), V(vee)+0.05)
+.ends

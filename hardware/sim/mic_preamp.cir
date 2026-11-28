@@ -1,0 +1,32 @@
+* Speaker-mic electret preamp: non-inverting, ~30 dB, 150 Hz - 3.4 kHz
+.include opamp.lib
+V5 v5 0 5
+V33 v33 0 3.3
+* mid-rail reference
+RA v5 vref 10k
+RB vref 0 10k
+CR vref 0 47u
+* electret: bias 3.3V -> 1k -> 47u -> 2.2k -> mic ; mic modeled as AC current source (FET drain) + 2.2k
+RF1 v33 bf 1k
+CF1 bf 0 47u
+RB2 bf mic 2.2k
+Imic mic 0 dc 0.5m ac 1 sin(0 9u 1k)
+* the electret current swing 9 uA * 2.2k ~ 20 mV peak at mic node
+C1 mic inp 1u
+R4 inp vref 100k
+XU1 inp inn out v5 0 RROPAMP
+Rf out inn 100k
+Cf out inn 470p
+Rg inn g 3.3k
+Cg g vref 330n
+* to PCM1808 input (approx 20k input impedance to its internal bias)
+R5 out adc 100
+C5 adc adcin 10u
+Rload adcin 0 20k
+.control
+ac dec 50 10 100k
+wrdata mic_ac.txt v(adcin)
+tran 10u 60m
+wrdata mic_tran.txt v(adcin) v(mic)
+.endc
+.end
