@@ -144,8 +144,8 @@ bool wifi_set_credentials(const char *ssid, const char *pass)
     secret_set("wifi_ssid", ssid);
     secret_set("wifi_pass", pass ? pass : "");
     wifi_config_t sta = { 0 };
-    strncpy((char *)sta.sta.ssid, ssid, sizeof(sta.sta.ssid));
-    if (pass) strncpy((char *)sta.sta.password, pass, sizeof(sta.sta.password));
+    memcpy(sta.sta.ssid, ssid, strnlen(ssid, sizeof(sta.sta.ssid)));
+    if (pass) memcpy(sta.sta.password, pass, strnlen(pass, sizeof(sta.sta.password)));
     sta.sta.scan_method = WIFI_FAST_SCAN;
     sta.sta.threshold.authmode = pass && pass[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
     s_have_creds = true;
@@ -220,8 +220,8 @@ void wifi_start(void)
     esp_wifi_set_mode(WIFI_MODE_STA);
     if (s_have_creds) {
         wifi_config_t sta = { 0 };
-        strncpy((char *)sta.sta.ssid, ssid, sizeof(sta.sta.ssid));
-        strncpy((char *)sta.sta.password, pass, sizeof(sta.sta.password));
+        memcpy(sta.sta.ssid, ssid, strnlen(ssid, sizeof(sta.sta.ssid)));
+        memcpy(sta.sta.password, pass, strnlen(pass, sizeof(sta.sta.password)));
         sta.sta.scan_method = WIFI_FAST_SCAN;
         esp_wifi_set_config(WIFI_IF_STA, &sta);
     }
