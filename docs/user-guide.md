@@ -1,0 +1,446 @@
+# esp32-allstar user guide
+
+This guide covers firmware version 0.2. It explains how to set up and run
+the node: first-time setup, connecting the radio, linking to other nodes,
+the repeater controller, DTMF commands, phone apps, Ethernet, AREDN and
+firmware updates.
+
+> **Draft.** The firmware hasn't been run on the finished hardware yet.
+> Levels, thresholds and some AllStarLink details may change after bench
+> testing. Sections that depend on that testing are marked *(to confirm)*.
+
+## Contents
+
+1. [What the node does](#1-what-the-node-does)
+2. [What you need](#2-what-you-need)
+3. [Connections](#3-connections)
+4. [First-time setup](#4-first-time-setup)
+5. [The web interface](#5-the-web-interface)
+6. [Setting up the radio port](#6-setting-up-the-radio-port)
+7. [Front-panel mic and speaker](#7-front-panel-mic-and-speaker)
+8. [Repeater controller](#8-repeater-controller)
+9. [Linking to other nodes](#9-linking-to-other-nodes)
+10. [DTMF commands](#10-dtmf-commands)
+11. [Phone apps](#11-phone-apps)
+12. [Networking: WiFi, Ethernet and port forwarding](#12-networking-wifi-ethernet-and-port-forwarding)
+13. [AREDN mesh mode](#13-aredn-mesh-mode)
+14. [Firmware updates](#14-firmware-updates)
+15. [Backup, restore and reset](#15-backup-restore-and-reset)
+16. [Status light and button](#16-status-light-and-button)
+17. [Troubleshooting](#17-troubleshooting)
+18. [Safety features](#18-safety-features)
+
+---
+
+## 1. What the node does
+
+The node is a complete AllStarLink node and repeater controller in one small
+box. There is no Raspberry Pi and no Asterisk. It:
+
+- connects one radio (a repeater, or a simplex or link radio) to the
+  AllStarLink network,
+- runs a repeater controller with hang time, courtesy tones, CW ID and
+  timeout timers,
+- links to up to 6 other nodes at once (hard limit 10),
+- accepts phone apps such as IAXRpt, Zoiper and DVSwitch Mobile,
+- takes DTMF commands from the radio or from a hand mic on the front panel,
+- has a front-panel speaker and mic jack, so it can also be used as a desk
+  station,
+- works on WiFi, on wired Ethernet with the plug-in module, or on an AREDN
+  mesh network.
+
+## 2. What you need
+
+- The node, its 12 V power supply and the WiFi antenna.
+- A radio with a data or accessory port (6-pin mini-DIN "data" jack, or the
+  DB9 radio port wired to your radio). The radio provides audio, PTT and
+  ideally a carrier detect (COS / squelch) signal.
+- An AllStarLink node number and its node password, from the AllStarLink
+  portal (allstarlink.org). Not needed for AREDN-only use.
+- A phone or computer with a web browser, for setup.
+- Optional: a Kenwood-style speaker mic (K1 plug), the Ethernet add-on
+  module and a network cable.
+
+## 3. Connections
+
+| Connector | Use |
+|---|---|
+| Power | 12 V DC |
+| SMA | WiFi antenna. Always connect it before powering up. |
+| Mini-DIN 6 | Radio data port: audio in and out, PTT, squelch |
+| DB9 | Radio port for radios without a data jack (wired to your radio) |
+| K1 mic jack | Kenwood-style speaker mic or hand mic |
+| Panel speaker | Built in |
+| Ethernet socket | Optional W5500 Ethernet add-on module |
+| USB-C | Firmware flashing and the debug console |
+
+**Mini-DIN 6 (standard radio data jack).** The node uses pin 1 (audio to
+radio), pin 2 (ground), pin 3 (PTT), pin 4 (flat receive audio, sometimes
+labelled 9600), pin 5 (de-emphasized receive audio, sometimes labelled
+1200) and pin 6 (squelch / COS). Choose pin 4 or pin 5 with the
+*RX audio source* setting.
+
+**DB9.** The DB9 pinout is printed on the board's hardware page *(to
+confirm against the final board)*. Its receive audio is on pin 5.
+
+Use one radio port at a time. Both share the same PTT and transmit audio.
+
+## 4. First-time setup
+
+1. Connect the antenna, the radio and power. The status light turns blue
+   after a few seconds: the node is in setup mode.
+2. On your phone, join the WiFi network **ASL-xxxx** (no password). The
+   setup page opens on its own. If it doesn't, browse to
+   `http://192.168.4.1/`.
+3. Choose an **admin password** (8 characters or more). You'll need it to
+   log in from now on.
+4. Pick your **WiFi network** and enter its password. If you're using
+   Ethernet instead, plug in the cable and skip this; see
+   [section 12](#12-networking-wifi-ethernet-and-port-forwarding).
+5. The node joins your network. Find its address: look in your router's
+   list of connected devices for **allstar-node**, or key **\*81** on the
+   radio and the node sends its IP address in CW.
+6. Browse to that address and log in.
+7. On **Settings**, fill in at least:
+   - *Node number* and *Node password* (from the AllStarLink portal),
+   - *Callsign* (used for the CW ID),
+   - the **Radio port** section (see [section 6](#6-setting-up-the-radio-port)),
+   - the **Repeater** section (see [section 8](#8-repeater-controller)).
+8. On the dashboard, *Registration* should show *registered* within a few
+   minutes.
+
+The setup network comes back on its own if the node can't reach any network
+for 3 minutes, or when you hold the button for 5 seconds.
+
+## 5. The web interface
+
+| Page | What's there |
+|---|---|
+| Dashboard | Activity lights (receive, transmit, PTT), audio meters, connected links, network and registration status |
+| Connect | Link to or drop a node, and the list of DTMF commands |
+| Settings | All node, network, radio, front-panel and repeater settings. Grey hints under each setting explain it. Settings that don't apply to your choices are hidden. |
+| Peers & phones | Static peers (for AREDN or fixed links) and phone app users |
+| DTMF commands | Edit the command codes and macros |
+| Courtesy tones | The tones sent after a local user and after a link user |
+| System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
+
+Changes to the network settings take effect after a restart. The page tells
+you when one is needed.
+
+To let people see the dashboard without logging in, turn on *Read-only
+dashboard without login* under Settings > System.
+
+## 6. Setting up the radio port
+
+All of these are under **Settings > Radio port**.
+
+**RX audio source.** Pick the pin your receive audio is on. Use flat audio
+(mini-DIN pin 4) if you want the node to decode CTCSS itself; turn on
+*De-emphasize RX audio* in that case so voices don't sound thin.
+
+**Carrier detect source.** How the node knows someone is transmitting:
+
+| Choice | Use when |
+|---|---|
+| COS on DB9 / COS on mini-DIN | The radio has a squelch or COS output. Best choice. Set *COS active high* to match the radio. |
+| CTCSS detect pin | The radio has a tone-decoder output. |
+| CTCSS firmware decode | The node listens for the tone itself. Needs flat audio. Set *CTCSS decode tone*. |
+| VOX | No squelch signal at all. Set the *VOX threshold* just above the noise. |
+| None | Receive is ignored (for testing). |
+
+With COS you can also require the CTCSS tone, so carriers without the tone
+don't open the repeater.
+
+**Levels.**
+
+1. *RX gain*: talk into the radio while watching the RX meter on the
+   dashboard. Adjust until normal speech peaks around -12 dBFS.
+2. *TX gain*: on the System page, run the **10 s PTT test**. It transmits a
+   1 kHz tone. Adjust *TX gain* until the deviation is right for your radio
+   (about 3 kHz for a wide channel, 2.5 kHz narrow).
+
+**CTCSS encode.** To send a tone with your transmissions, set *CTCSS encode
+tone* (mixed into the audio) or turn on *Assert CTCSS encode pin* if your
+radio generates the tone itself.
+
+## 7. Front-panel mic and speaker
+
+Under **Settings > Front panel audio**:
+
+- *Microphone*: choose **Hand mic or speaker mic** when one is plugged in,
+  or **None** to ignore the mic jack. The panel speaker still plays either
+  way.
+- *Mic PTT wiring*: leave on *Detect automatically* unless PTT misbehaves.
+- *Speaker volume* sets both the panel speaker and a speaker mic's speaker.
+- *Panel speaker* turns the built-in speaker on or off. DTMF **\*90** and
+  **\*91** do the same. A plugged-in speaker mic's speaker always plays.
+
+Pressing the mic's PTT transmits on the radio and to all links, like a local
+user. DTMF keyed on a hand mic with a keypad works as commands.
+
+## 8. Repeater controller
+
+Under **Settings > Repeater**.
+
+**Duplex mode.**
+
+| Mode | Behaviour |
+|---|---|
+| 0 | Half-duplex node. No courtesy tones. For simplex link radios. |
+| 1 | Half-duplex with courtesy tones. |
+| 2 | Full-duplex repeater. Local users are repeated. The normal choice for a repeater. |
+| 3 | Full duplex, but local users aren't repeated (link-only audio). |
+| 4 | Full duplex, courtesy tone only. |
+
+**Hang time** keeps the transmitter up after a user unkeys, so the next
+person can reply without the repeater dropping.
+
+**Courtesy tones** play after a user unkeys: one tone for local users and
+another for link users, so listeners can tell where the last talker was.
+Edit them on the **Courtesy tones** page. Each tone has up to 4 segments,
+and a segment can be two tones at once. *Courtesy tone delay* sets the pause
+before the tone.
+
+**CW ID.** The node identifies at the *ID interval* (default 9.5 minutes)
+while it's in use, and waits up to *Wait for a gap before ID* seconds for a
+pause so it doesn't talk over someone. *CW ID text* defaults to the
+callsign. Set the speed, pitch and level to taste. **\*80** sends the ID
+right away.
+
+**Timeouts.**
+
+- *RX timeout timer*: a local user who talks longer than this stops being
+  repeated until they unkey.
+- *Max continuous TX*: the transmitter is dropped for 1 second after this
+  long, before the hardware's 3-minute limit trips.
+
+## 9. Linking to other nodes
+
+**From the web.** On **Connect**, enter a node number and choose:
+
+- *Transceive*: you hear them and they hear you.
+- *Monitor only*: you hear them, they don't hear you.
+- *Permanent*: transceive, and the node reconnects by itself if the link
+  drops.
+
+Connected links appear on the dashboard with their status, the time since
+they last keyed, and link quality.
+
+**At startup.** *Auto-connect node at boot* (Settings > AllStar) links a
+node every time the node starts, and relinks it if it drops.
+
+**Inbound links.** Other nodes can link to yours when UDP port 4569 is
+forwarded to the node (see [section 12](#12-networking-wifi-ethernet-and-port-forwarding)).
+The node checks that each incoming node really comes from the address
+AllStarLink lists for it. You can limit who links with the allow and deny
+lists, and set *Maximum links*.
+
+To test your setup, link to the **parrot, node 55553**. It plays back what
+you say.
+
+## 10. DTMF commands
+
+Key a command on the radio or the front-panel mic. A command ends with
+**#**, or after 2 seconds without a key. The default commands:
+
+| Command | Action |
+|---|---|
+| \*1 *node* | Disconnect a node |
+| \*2 *node* | Connect a node, monitor only |
+| \*3 *node* | Connect a node, transceive |
+| \*4 *node* | Connect a node permanently |
+| \*70 | Number of links, in CW |
+| \*71 | Disconnect all links |
+| \*80 | Send ID now |
+| \*81 | Send the node's IP address in CW |
+| \*90 / \*91 | Panel speaker off / on |
+
+For example, **\*32000** connects to node 2000.
+
+**Changing commands.** On the **DTMF commands** page you can change any
+code, add codes (for example a second code for the same action), remove
+codes, and add the front-panel *mic off / mic on* actions. Codes start with
+\* and have 1 to 6 more digits (0 to 9, A to D). When two codes overlap the
+longer one wins, so \*3 and \*31 can both exist. *Restore defaults* brings
+back the table above.
+
+**Macros** are shortcuts: a macro code runs another command. For example,
+\*51 can run \*355553 to link the parrot.
+
+DTMF tones are muted from the repeater audio and the links unless you turn
+off *Mute DTMF tones*. You can turn off commands from the radio or from the
+mic separately under Settings > DTMF.
+
+## 11. Phone apps
+
+IAX2 phone apps such as IAXRpt, Zoiper or DVSwitch Mobile can connect
+straight to the node.
+
+1. On **Peers & phones**, add a user with a username and callsign, save,
+   then set its password.
+2. Forward UDP port 4569 to the node if the phone will connect from outside
+   your network.
+3. In the app, enter:
+   - Server: the node's public address (or its local IP on your network)
+   - Port: 4569
+   - Username and password: as set above
+   - Number to call: your node number
+   - Codec: µ-law (ulaw)
+
+The phone shows up in the link list while it's connected and counts as a
+link.
+
+## 12. Networking: WiFi, Ethernet and port forwarding
+
+**Connection** (Settings > Network) chooses how the node connects:
+
+| Choice | Behaviour |
+|---|---|
+| WiFi | The default. |
+| Ethernet add-on | Wired only. The node doesn't join WiFi. |
+| Ethernet, with WiFi as backup | Wired when the cable is connected; WiFi when it isn't. |
+
+**The Ethernet add-on** is a small W5500 module that plugs into the socket
+on the board. Turn the power off before fitting it. If the setting asks for
+Ethernet but no module is found, the dashboard says so and the node uses
+WiFi. In Ethernet-only mode, if no network comes up within 30 seconds the
+setup network starts so you can still reach the node.
+
+**WiFi** power saving is always off, to keep audio smooth. The dashboard
+shows the signal strength. Below about -70 dBm, expect dropouts on links.
+
+**Static address.** *IP address: Static* sets a fixed address, netmask,
+gateway and DNS server. With Ethernet, the static address is used on
+Ethernet and backup WiFi uses automatic addressing. A DHCP reservation on
+your router does the same job and is usually easier.
+
+**Port forwarding.** For other nodes and phone apps to reach you, forward
+**UDP 4569** (or your *IAX2 UDP port*) on your router to the node's
+address. Outbound links work without it.
+
+## 13. AREDN mesh mode
+
+Set *Network mode* to **AREDN mesh**. The node then doesn't register with
+AllStarLink or use internet DNS. It links only to and from the nodes in the
+**Static peers** table (Peers & phones): node number, host name or IP on the
+mesh, and port.
+
+Connecting the node to an AREDN node over Ethernet (using the add-on) is the
+most reliable way to join a mesh. WiFi works too, if the mesh node offers a
+WiFi access point.
+
+## 14. Firmware updates
+
+Updates are on the **System** page, in the **Firmware** box. It shows the
+running version, the previous version still stored on the node, and how the
+last update went.
+
+**Online update.** Press **Check for updates**. The node asks GitHub for
+the newest release and shows its version and release notes. Press
+**Install** to download and install it. The node needs internet access for
+this.
+
+**From a file.** Download `esp32-allstar.bin` from the
+[releases page](https://github.com/jeepnjonny/esp32-allstar/releases) (or
+build it yourself), choose it under **Install from a file**, and press
+**Upload and install**. The node checks that the file is firmware for this
+node before writing anything. The `-full.bin` file is for first-time
+flashing over USB, not for this.
+
+During any update:
+
+- all links are dropped and the transmitter is allowed to unkey first,
+- a progress bar shows the download or upload,
+- the node restarts on the new version and the page reloads by itself.
+
+Settings are kept across updates.
+
+**Automatic rollback.** A new version has to show working audio and a
+network connection within 5 minutes. If it doesn't, the node goes back to
+the previous version by itself, and the Firmware box says what happened.
+
+**Switch back.** **Switch back to** *version* restarts the node on the
+previous version stored on it.
+
+**First-time flashing over USB.** Connect USB-C and use the ESP web flasher
+or esptool to write `esp32-allstar-full.bin` at address 0:
+
+```sh
+esptool.py --chip esp32s3 write_flash 0x0 esp32-allstar-full.bin
+```
+
+## 15. Backup, restore and reset
+
+On the **System** page:
+
+- **Download backup** saves all settings as a file. Passwords aren't
+  included.
+- **Restore** loads a backup file and shows exactly what will change before
+  you apply it.
+- **Reboot** restarts the node.
+- **Factory reset** erases all settings and passwords (type RESET to
+  confirm). The node then starts in setup mode.
+
+Holding the button for 15 seconds also does a factory reset.
+
+## 16. Status light and button
+
+| Light | Meaning |
+|---|---|
+| Dim green | Idle, network up, no links |
+| Green-cyan | One or more links connected |
+| Yellow | Receiving (radio or front-panel mic) |
+| Orange | Transmitting |
+| Blue | Setup network is on |
+| Magenta | No network |
+| Red | PTT fault: transmitter disabled |
+
+| Button | Action |
+|---|---|
+| Hold 5 s | Start the setup network (ASL-xxxx) |
+| Hold 15 s | Factory reset |
+
+## 17. Troubleshooting
+
+**Registration says it failed.** Check the node number and node password
+against the AllStarLink portal. Make sure the node has internet access and
+*Network mode* is *Internet*. Registration retries every 3 minutes.
+
+**Nobody can link in.** Check the UDP 4569 port forward and that your
+router gives the node the same address every time. Outbound links working
+but inbound not is almost always the port forward.
+
+**Choppy audio on links.** Check WiFi signal strength on the dashboard, or
+use Ethernet. The links table shows packet loss and late packets for each
+link.
+
+**The repeater doesn't key, or keys by itself.** Check the *Carrier detect
+source* and *COS active high* setting. Watch the RX light on the dashboard
+while someone transmits.
+
+**The light is red (PTT fault).** The node saw the transmitter in a state it
+didn't ask for, or its audio stopped. Check the radio cable, then restart.
+See [section 18](#18-safety-features).
+
+**I forgot the admin password.** Hold the button for 15 seconds for a
+factory reset, then set up again (restore your backup afterwards).
+
+**Logs.** System > Diagnostics > **Show log** shows the node's recent log.
+The same log comes out of the USB-C port as a serial console.
+
+## 18. Safety features
+
+A stuck transmitter is the worst thing a repeater controller can do, so the
+node has several independent guards:
+
+- **Hardware heartbeat.** The PTT circuit only stays keyed while the
+  firmware keeps toggling a heartbeat signal. If the firmware stops, the
+  transmitter drops within a fraction of a second.
+- **Hardware time limit.** The circuit itself unkeys after about 3 minutes
+  of continuous transmit.
+- **Firmware TX limit.** The firmware drops TX for 1 second before the
+  hardware limit is reached (*Max continuous TX*).
+- **PTT readback.** The node reads back the real PTT line and shows a fault
+  if it doesn't match what was asked for.
+- **Audio watchdog.** If the audio stops running, PTT is released.
+- **Updates** wait for the transmitter to unkey before writing.

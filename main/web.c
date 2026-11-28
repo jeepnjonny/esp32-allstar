@@ -19,6 +19,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "ota.h"
 #include "esp_app_desc.h"
 #include "esp_random.h"
 #include "esp_system.h"
@@ -178,11 +179,15 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddStringToObject(j, "version", esp_app_get_description()->version);
     cJSON_AddNumberToObject(j, "uptime", uptime_s());
     cJSON *n = cJSON_AddObjectToObject(j, "net");
-    cJSON_AddBoolToObject(n, "up", g_state.wifi_up);
+    cJSON_AddBoolToObject(n, "up", g_state.net_up);
     cJSON_AddBoolToObject(n, "ap", g_state.ap_mode);
     cJSON_AddNumberToObject(n, "rssi", g_state.rssi);
     cJSON_AddStringToObject(n, "ip", g_state.ip);
     cJSON_AddStringToObject(n, "mode", g_cfg.net_mode == NET_AREDN ? "aredn" : "internet");
+    cJSON_AddStringToObject(n, "via", g_state.eth_up ? "ethernet" : g_state.sta_up ? "wifi" : "none");
+    cJSON_AddBoolToObject(n, "eth_present", g_state.eth_present);
+    cJSON_AddBoolToObject(n, "eth_link", g_state.eth_link);
+    cJSON_AddBoolToObject(n, "wifi_up", g_state.sta_up);
     cJSON *rg = cJSON_AddObjectToObject(j, "reg");
     cJSON_AddBoolToObject(rg, "enabled", g_cfg.reg_enable && g_cfg.net_mode == NET_INTERNET);
     cJSON_AddBoolToObject(rg, "ok", g_state.reg_ok);
@@ -350,6 +355,10 @@ static esp_err_t h_config_post(httpd_req_t *r)
     char old_node[64];
     strcpy(old_node, g_cfg.node);
     int old_port = g_cfg.iax_port, old_mode = g_cfg.net_mode;
+    // network interface settings are applied at boot
+    char old_net[512];
+    snprintf(old_net, sizeof(old_net), "%d|%d|%s|%s|%s|%s|%s", g_cfg.net_iface, g_cfg.static_ip, g_cfg.ip,
+             g_cfg.netmask, g_cfg.gateway, g_cfg.dns, g_cfg.hostname);
     bool ok = config_from_json(&g_cfg, j, err, sizeof(err));
     cJSON_Delete(j);
     if (!ok) return send_err(r, "400 Bad Request", err);
@@ -359,7 +368,10 @@ static esp_err_t h_config_post(httpd_req_t *r)
     if (strcmp(old_node, g_cfg.node) != 0 || old_mode != g_cfg.net_mode) asl_http_kick();
     cJSON *o = cJSON_CreateObject();
     cJSON_AddBoolToObject(o, "ok", true);
-    cJSON_AddBoolToObject(o, "reboot_needed", old_port != g_cfg.iax_port);
+    char new_net[512];
+    snprintf(new_net, sizeof(new_net), "%d|%d|%s|%s|%s|%s|%s", g_cfg.net_iface, g_cfg.static_ip, g_cfg.ip,
+             g_cfg.netmask, g_cfg.gateway, g_cfg.dns, g_cfg.hostname);
+    cJSON_AddBoolToObject(o, "reboot_needed", old_port != g_cfg.iax_port || strcmp(old_net, new_net) != 0);
     return send_json(r, o);
 }
 
@@ -491,30 +503,52 @@ static esp_err_t h_factory(httpd_req_t *r)
 static esp_err_t h_ota(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
-    links_lock();
-    int up = links_count_up();
-    links_unlock();
-    if (g_state.ptt_out || up > 0) return send_err(r, "409 Conflict", "unlink and wait for the transmitter to drop before updating");
-    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
-    esp_ota_handle_t h;
-    if (!p || esp_ota_begin(p, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK) return send_err(r, "500 Internal Server Error", "OTA begin failed");
-    char *buf = malloc(4096);
+    char err[128];
+    ota_up_t *u = ota_up_begin(r->content_len, err, sizeof(err));
+    if (!u) return send_err(r, "409 Conflict", err);
+    uint8_t *buf = malloc(4096);
     int left = r->content_len;
     bool ok = buf != NULL;
+    if (!ok) snprintf(err, sizeof(err), "out of memory");
     while (ok && left > 0) {
-        int n = httpd_req_recv(r, buf, left < 4096 ? left : 4096);
+        int n = httpd_req_recv(r, (char *)buf, left < 4096 ? left : 4096);
         if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
-        if (n <= 0 || esp_ota_write(h, buf, n) != ESP_OK) { ok = false; break; }
+        if (n <= 0) { snprintf(err, sizeof(err), "upload interrupted"); ok = false; break; }
+        ok = ota_up_write(u, buf, n, err, sizeof(err));
         left -= n;
     }
     free(buf);
-    if (!ok) { esp_ota_abort(h); return send_err(r, "400 Bad Request", "upload failed"); }
-    if (esp_ota_end(h) != ESP_OK) return send_err(r, "400 Bad Request", "image is not valid");
-    esp_ota_set_boot_partition(p);
-    ESP_LOGW(TAG, "OTA written to %s, rebooting", p->label);
-    send_ok(r);
-    xTaskCreate(reboot_later, "reboot", 2048, NULL, 5, NULL);
-    return ESP_OK;
+    if (!ok) { ota_up_abort(u, err); return send_err(r, "400 Bad Request", err); }
+    if (!ota_up_finish(u, err, sizeof(err))) return send_err(r, "400 Bad Request", err);
+    return send_ok(r);              // ota.c reboots in a moment
+}
+
+static esp_err_t h_ota_info(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return send_json(r, ota_info_json());
+}
+
+static esp_err_t h_ota_check(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return send_json(r, ota_check_json());
+}
+
+static esp_err_t h_ota_install(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char err[128];
+    if (!ota_install_latest(err, sizeof(err))) return send_err(r, "409 Conflict", err);
+    return send_ok(r);
+}
+
+static esp_err_t h_ota_switch(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char err[128];
+    if (!ota_switch_other(err, sizeof(err))) return send_err(r, "409 Conflict", err);
+    return send_ok(r);
 }
 
 // ---- websocket ------------------------------------------------------------------
@@ -607,6 +641,10 @@ void web_start(void)
         { "/api/reboot",         HTTP_POST, h_reboot },
         { "/api/factory_reset",  HTTP_POST, h_factory },
         { "/api/ota",            HTTP_POST, h_ota },
+        { "/api/ota",            HTTP_GET,  h_ota_info },
+        { "/api/ota/check",      HTTP_POST, h_ota_check },
+        { "/api/ota/install",    HTTP_POST, h_ota_install },
+        { "/api/ota/switch",     HTTP_POST, h_ota_switch },
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_srv, &uris[i]);
     httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };

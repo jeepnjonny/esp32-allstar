@@ -6,6 +6,8 @@ registration, the repeater controller and the web UI all run on the chip.
 
 Licensed under GPLv3 (see `LICENSE`).
 
+**Using the node:** see the [user guide](docs/user-guide.md).
+
 > **Status: first draft, not yet run on hardware.** It builds cleanly with
 > ESP-IDF 5.5 and the host unit tests pass. Everything that talks to real
 > radios or real AllStar nodes still needs the Phase 0 bench work listed at
@@ -40,11 +42,20 @@ Licensed under GPLv3 (see `LICENSE`).
 - **Speaker mic** (Kenwood K1): PTT sensing by sleeve or mic-line style, mic
   audio to radio and links, speaker monitor. Panel speaker on/off by web
   setting or DTMF.
+- **Networking**: WiFi (power save off), or the optional W5500 Ethernet
+  add-on module, alone or with WiFi as backup. Ethernet is preferred when
+  both are up.
+- **Firmware updates**: upload a `.bin` or install the latest GitHub
+  release from the System page. Images are checked (ESP32-S3, this project)
+  before writing; a new image must show running audio and a network within
+  5 minutes or the bootloader rolls back. The previous version can be booted
+  by hand.
 - **Web UI**: live dashboard over a WebSocket (indicators, meters, links),
-  connect/disconnect, all settings, peers, phone users, courtesy tones,
-  macros, WiFi, OTA with automatic rollback, backup/restore with a diff,
-  logs, 10 s PTT test. First boot opens a setup portal (`ASL-<node>`), which
-  also comes back if WiFi is down for 3 minutes or the button is held 5 s.
+  connect/disconnect, all settings, peers, phone users, courtesy tones, an
+  editable DTMF command table and macros, WiFi, firmware updates,
+  backup/restore with a diff, logs, 10 s PTT test. First boot opens a setup
+  portal (`ASL-<node>`), which also comes back if the network is down for 3
+  minutes or the button is held 5 s.
 
 ## DTMF commands
 
@@ -60,8 +71,9 @@ Licensed under GPLv3 (see `LICENSE`).
 | `*81` | Send the node's IP address in CW |
 | `*90` / `*91` | Panel speaker off / on |
 
-A command ends with `#` or 2 seconds of silence. Macros (for example
-`*51` → `*355553`) are set on the *Tones & macros* page.
+These are the defaults. Codes can be changed on the *DTMF commands* page,
+which also has front-panel mic on/off actions and macros (for example
+`*51` → `*355553`). A command ends with `#` or 2 seconds of silence.
 
 ## Building
 
@@ -80,7 +92,18 @@ Host unit tests (no ESP-IDF needed):
 make -C tests/host
 ```
 
-GitHub Actions runs both on every push and uploads the firmware images.
+The console is the native USB Serial/JTAG port (UART0's pins go to the
+Ethernet socket).
+
+GitHub Actions runs both on every push and uploads the firmware images,
+including `esp32-allstar-full.bin` (merged, flash at 0x0).
+
+### Releasing
+
+Bump `version.txt`, merge, then push a matching tag (`git tag v0.2.0 &&
+git push origin v0.2.0`). CI builds and publishes a GitHub release with
+`esp32-allstar.bin` and `esp32-allstar-full.bin`. Nodes see it under
+*System > Check for updates*.
 
 ## First-time setup
 
@@ -105,6 +128,8 @@ GitHub Actions runs both on every push and uploads the firmware images.
 | `main/links.c` | Link table, link manager, auto/permanent connect |
 | `main/node_lookup.c` | Static peers, DNS SRV node lookup |
 | `main/asl_http.c` | ASL3 registration and stats |
+| `main/wifi.c`, `eth.c` | WiFi, setup portal, W5500 Ethernet add-on |
+| `main/ota.c` | Firmware upload, GitHub release updates, rollback |
 | `main/commands.c` | DTMF command execution |
 | `main/config.c` | Settings (JSON in NVS) and secrets |
 | `main/web.c`, `web/index.html` | Web UI and API |

@@ -10,13 +10,14 @@
 #include "safety.h"
 #include "commands.h"
 #include "wifi.h"
+#include "eth.h"
+#include "ota.h"
 #include "web.h"
 #include "asl_http.h"
 #include "logbuf.h"
 #include "nvs_flash.h"
 #include "esp_log.h"
 #include "esp_timer.h"
-#include "esp_ota_ops.h"
 #include "esp_app_desc.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -33,7 +34,7 @@ static void led_status(void)
     else if (g_state.ptt_out)  board_led(40, 8, 0);       // orange: transmitting
     else if (g_state.rx_active || g_state.mic_ptt) board_led(30, 30, 0);   // yellow: receiving
     else if (g_state.ap_mode)  board_led(0, 0, 40);       // blue: setup portal
-    else if (!g_state.wifi_up) board_led(20, 0, 20);      // magenta: no network
+    else if (!g_state.net_up) board_led(20, 0, 20);      // magenta: no network
     else if (links_count_up()) board_led(0, 30, 10);      // green-cyan: linked
     else                       board_led(0, 12, 0);       // dim green: idle
 }
@@ -52,6 +53,7 @@ void app_main(void)
         nvs_flash_init();
     }
     config_init();
+    ota_init();
     links_init();
     repeater_init();
     commands_start();
@@ -61,30 +63,15 @@ void app_main(void)
     safety_start();
 
     wifi_start();
+    eth_start();
     iax2_start();
     linkmgr_start();
     asl_http_start();
     web_start();
 
-    // OTA rollback: mark this image good after 60 s of healthy running
-    const esp_partition_t *run = esp_ota_get_running_partition();
-    esp_ota_img_states_t st;
-    bool pending = esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
-    uint32_t start = now_ms();
-
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(250));
         led_status();
-        if (pending && now_ms() - start > 60000) {
-            bool healthy = g_state.audio_frames > 2500 && (g_state.wifi_up || g_state.ap_mode);
-            if (healthy) {
-                esp_ota_mark_app_valid_cancel_rollback();
-                ESP_LOGI(TAG, "new firmware marked valid");
-            } else {
-                ESP_LOGE(TAG, "new firmware unhealthy, rolling back");
-                esp_ota_mark_app_invalid_rollback_and_reboot();
-            }
-            pending = false;
-        }
+        ota_health_tick();
     }
 }

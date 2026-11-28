@@ -284,7 +284,7 @@ static void linkmgr_task(void *arg)
             }
         }
         uint32_t t = now_ms();
-        if (!boot_done && (int32_t)(t - boot_connect_at) >= 0 && (g_state.wifi_up)) {
+        if (!boot_done && (int32_t)(t - boot_connect_at) >= 0 && (g_state.net_up)) {
             boot_done = true;
             if (g_cfg.autoconnect[0]) {
                 ESP_LOGI(TAG, "auto-connecting %s", g_cfg.autoconnect);
@@ -293,7 +293,7 @@ static void linkmgr_task(void *arg)
         }
         // permanent links: reconnect when dropped
         for (int i = 0; i < MAX_PERM; i++) {
-            if (!s_perm[i].node[0] || !g_state.wifi_up) continue;
+            if (!s_perm[i].node[0] || !g_state.net_up) continue;
             links_lock();
             bool present = links_find_node(s_perm[i].node) >= 0;
             links_unlock();

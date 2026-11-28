@@ -20,6 +20,7 @@ typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
 
 enum { COS_NONE, COS_DB9, COS_DIN, COS_VOX, COS_CTCSS_HW, COS_CTCSS_FW };
 enum { NET_INTERNET, NET_AREDN };
+enum { IFACE_WIFI, IFACE_ETH, IFACE_ETH_WIFI };
 enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
 
 // X(key, type, member, default, min, max, group, label, options)
@@ -37,6 +38,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(deny_list,       S, deny_list,       "",       0, 0,    "AllStar",  "Deny these nodes (comma list)", "") \
     X(require_token,   B, require_token,   1,        0, 1,    "AllStar",  "Require IAX2 call tokens on inbound calls", "") \
     X(net_mode,        E, net_mode,        0,        0, 1,    "Network",  "Network mode", "Internet (ASL registration)|AREDN mesh (static peers, no registration)") \
+    X(net_iface,       E, net_iface,       0,        0, 2,    "Network",  "Connection", "WiFi|Ethernet add-on|Ethernet, with WiFi as backup") \
     X(hostname,        S, hostname,        "allstar-node", 0, 0, "Network", "Hostname", "") \
     X(static_ip,       E, static_ip,       0,        0, 1,    "Network",  "IP address", "Automatic (DHCP)|Static") \
     X(ip,              S, ip,              "",       0, 0,    "Network",  "Static IP address", "") \

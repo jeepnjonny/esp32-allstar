@@ -22,7 +22,8 @@ typedef struct {
     volatile int64_t  audio_last_us;
     volatile int      audio_overruns;
     // network (owner: wifi module)
-    volatile bool  wifi_up, ap_mode;
+    volatile bool  net_up, ap_mode;     // net_up: WiFi or Ethernet has an address
+    volatile bool  eth_present, eth_link, eth_up, sta_up;
     volatile int   rssi;
     char           ip[16];
     // registration (owner: asl_http)

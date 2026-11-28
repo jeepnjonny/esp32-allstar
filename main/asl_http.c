@@ -133,7 +133,7 @@ static void asl_task(void *arg)
     char last_ip[16] = "";
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
-        if (!g_state.wifi_up || g_cfg.net_mode != NET_INTERNET) continue;
+        if (!g_state.net_up || g_cfg.net_mode != NET_INTERNET) continue;
         uint32_t t = uptime_s();
         if (strcmp(last_ip, g_state.ip) != 0) { strcpy(last_ip, g_state.ip); s_kick = true; }
         bool due = !reg_once || t - last_reg >= REG_PERIOD_S || s_kick;

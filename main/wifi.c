@@ -2,7 +2,8 @@
 // WiFi station with power save off and no background scans, plus a SoftAP
 // setup portal ("ASL-<node>") with a catch-all DNS so phones open the
 // setup page. The portal comes up when no network is configured, when the
-// station has been down for 3 minutes, or when the button is held.
+// network has been down for 3 minutes, or when the button is held.
+// Also tracks which interface (WiFi or the Ethernet add-on) is up.
 #include "wifi.h"
 #include "config.h"
 #include "node_state.h"
@@ -25,6 +26,41 @@ static const char *TAG = "wifi";
 static esp_netif_t *s_sta, *s_ap;
 static bool s_have_creds, s_portal;
 static uint32_t s_down_since;
+static char s_if_ip[2][16];
+
+void net_iface_ip(int iface, const char *ip)
+{
+    if (iface < 0 || iface > 1) return;
+    bool was_up = g_state.net_up;
+    if (ip && ip[0]) strlcpy(s_if_ip[iface], ip, sizeof(s_if_ip[iface]));
+    else s_if_ip[iface][0] = 0;
+    g_state.sta_up = s_if_ip[NET_IF_WIFI][0] != 0;
+    g_state.eth_up = s_if_ip[NET_IF_ETH][0] != 0;
+    const char *use = g_state.eth_up ? s_if_ip[NET_IF_ETH] : s_if_ip[NET_IF_WIFI];
+    strlcpy(g_state.ip, use, sizeof(g_state.ip));
+    g_state.net_up = use[0] != 0;
+    if (was_up && !g_state.net_up) s_down_since = now_ms();
+    if (ip && ip[0]) ESP_LOGI(TAG, "%s up, IP %s", iface == NET_IF_ETH ? "Ethernet" : "WiFi", ip);
+}
+
+void net_apply_static(esp_netif_t *n)
+{
+    if (!g_cfg.static_ip || !g_cfg.ip[0]) return;
+    esp_netif_dhcpc_stop(n);
+    esp_netif_ip_info_t ii = { 0 };
+    ii.ip.addr = ipaddr_addr(g_cfg.ip);
+    ii.netmask.addr = ipaddr_addr(g_cfg.netmask);
+    ii.gw.addr = ipaddr_addr(g_cfg.gateway);
+    esp_netif_set_ip_info(n, &ii);
+    if (g_cfg.dns[0]) {
+        esp_netif_dns_info_t d = { .ip.type = ESP_IPADDR_TYPE_V4 };
+        d.ip.u_addr.ip4.addr = ipaddr_addr(g_cfg.dns);
+        esp_netif_set_dns_info(n, ESP_NETIF_DNS_MAIN, &d);
+    }
+}
+
+// the station joins WiFi unless the node is set to Ethernet only
+static bool sta_wanted(void) { return s_have_creds && g_cfg.net_iface != IFACE_ETH; }
 
 static void dns_task(void *arg)
 {
@@ -87,19 +123,17 @@ static void stop_portal(void)
 
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
-    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START && s_have_creds) {
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START && sta_wanted()) {
         esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
-        if (g_state.wifi_up) s_down_since = now_ms();
-        g_state.wifi_up = false;
-        g_state.ip[0] = 0;
-        if (s_have_creds) esp_wifi_connect();
+        net_iface_ip(NET_IF_WIFI, NULL);
+        if (sta_wanted()) esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = data;
-        snprintf(g_state.ip, sizeof(g_state.ip), IPSTR, IP2STR(&e->ip_info.ip));
-        g_state.wifi_up = true;
+        char ip[16];
+        snprintf(ip, sizeof(ip), IPSTR, IP2STR(&e->ip_info.ip));
         esp_wifi_set_ps(WIFI_PS_NONE);
-        ESP_LOGI(TAG, "connected, IP %s", g_state.ip);
+        net_iface_ip(NET_IF_WIFI, ip);
         // leave the portal up for a minute so a phone in setup sees success
     }
 }
@@ -118,7 +152,7 @@ bool wifi_set_credentials(const char *ssid, const char *pass)
     esp_wifi_set_mode(s_portal ? WIFI_MODE_APSTA : WIFI_MODE_STA);
     esp_wifi_set_config(WIFI_IF_STA, &sta);
     esp_wifi_disconnect();
-    esp_wifi_connect();
+    if (sta_wanted()) esp_wifi_connect();
     return true;
 }
 
@@ -147,16 +181,19 @@ static void wifi_monitor(void *arg)
     uint32_t portal_close_at = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
-        if (g_state.wifi_up) {
+        if (g_state.net_up) {
             wifi_ap_record_t ap;
-            if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) g_state.rssi = ap.rssi;
-            if (s_portal && s_have_creds) {
+            if (g_state.sta_up && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) g_state.rssi = ap.rssi;
+            if (s_portal && (s_have_creds || g_state.eth_up)) {
                 if (!portal_close_at) portal_close_at = now_ms() + 60000;
                 else if ((int32_t)(now_ms() - portal_close_at) > 0) { stop_portal(); portal_close_at = 0; }
             }
         } else {
             portal_close_at = 0;
-            if (!s_portal && (!s_have_creds || now_ms() - s_down_since > 180000)) wifi_start_portal();
+            // WiFi only and nothing configured: right away. Ethernet gets
+            // 30 s to come up first. Otherwise after 3 minutes down.
+            uint32_t wait = sta_wanted() ? 180000 : g_cfg.net_iface == IFACE_WIFI ? 0 : 30000;
+            if (!s_portal && now_ms() - s_down_since > wait) wifi_start_portal();
         }
     }
 }
@@ -168,19 +205,9 @@ void wifi_start(void)
     s_sta = esp_netif_create_default_wifi_sta();
     s_ap = esp_netif_create_default_wifi_ap();
     esp_netif_set_hostname(s_sta, g_cfg.hostname[0] ? g_cfg.hostname : "allstar-node");
-    if (g_cfg.static_ip && g_cfg.ip[0]) {
-        esp_netif_dhcpc_stop(s_sta);
-        esp_netif_ip_info_t ii = { 0 };
-        ii.ip.addr = ipaddr_addr(g_cfg.ip);
-        ii.netmask.addr = ipaddr_addr(g_cfg.netmask);
-        ii.gw.addr = ipaddr_addr(g_cfg.gateway);
-        esp_netif_set_ip_info(s_sta, &ii);
-        if (g_cfg.dns[0]) {
-            esp_netif_dns_info_t d = { .ip.type = ESP_IPADDR_TYPE_V4 };
-            d.ip.u_addr.ip4.addr = ipaddr_addr(g_cfg.dns);
-            esp_netif_set_dns_info(s_sta, ESP_NETIF_DNS_MAIN, &d);
-        }
-    }
+    // the static address belongs to the main interface: WiFi in WiFi mode,
+    // Ethernet otherwise (eth.c applies it there; backup WiFi uses DHCP)
+    if (g_cfg.net_iface == IFACE_WIFI) net_apply_static(s_sta);
     wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&ic));
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
@@ -201,7 +228,7 @@ void wifi_start(void)
     ESP_ERROR_CHECK(esp_wifi_start());
     esp_wifi_set_ps(WIFI_PS_NONE);
     s_down_since = now_ms();
-    if (!s_have_creds) wifi_start_portal();
+    if (!s_have_creds && g_cfg.net_iface == IFACE_WIFI) wifi_start_portal();
 
     setenv("TZ", g_cfg.tz, 1);
     tzset();

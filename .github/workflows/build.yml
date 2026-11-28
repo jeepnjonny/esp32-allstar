@@ -23,12 +23,37 @@ jobs:
           idf.py set-target esp32s3
           idf.py build
           idf.py size
+          cd build && esptool.py --chip esp32s3 merge_bin -o esp32-allstar-full.bin @flash_args
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
           path: |
             build/esp32-allstar.bin
+            build/esp32-allstar-full.bin
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/ota_data_initial.bin
             build/flash_args
+
+  # Push a tag like v0.2.0 to publish a release. Nodes find it with
+  # "Check for updates" (they download esp32-allstar.bin).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [host-tests, firmware]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches version.txt
+        run: test "${GITHUB_REF_NAME#v}" = "$(tr -d '[:space:]' < version.txt)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: fw
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME" \
+            fw/esp32-allstar.bin fw/esp32-allstar-full.bin
