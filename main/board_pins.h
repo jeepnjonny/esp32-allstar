@@ -36,9 +36,17 @@
 
 #define PIN_STATUS_LED      40   // WS2812B
 #define PIN_CFG_BTN         41   // pull-up, active low
-#define PIN_SPARE           42
-#define PIN_EXP_SDA         47
-#define PIN_EXP_SCL         48
+
+// Ethernet add-on socket (W5500, WIZ850io-style), SPI2. No presence pin:
+// the driver probes the W5500 version register. These pins replace the
+// old expansion I2C (47/48) and UART0 (43/44) headers, so the console is
+// the native USB Serial/JTAG port.
+#define PIN_ETH_SCLK        47
+#define PIN_ETH_MOSI        48
+#define PIN_ETH_MISO        42
+#define PIN_ETH_CS           3   // 10k pull-up
+#define PIN_ETH_INT         44   // active low, 10k pull-up
+#define PIN_ETH_RST         43   // active low, 10k pull-up
 
 // Mux codes (B<<1 | A)
 #define RX_SEL_DB9           0

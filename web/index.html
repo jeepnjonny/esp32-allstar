@@ -17,11 +17,13 @@ nav button.on,nav button:hover{background:var(--line);color:var(--text)}
 main{max-width:1100px;margin:0 auto;padding:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
 .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:0 0 10px}
+.card h3{font-size:13px;font-weight:600;margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .ind{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--line);color:var(--dim);margin:2px 4px 2px 0;font-size:12px}
 .ind.on{background:#1f3a24;color:#9be9a8}.ind.tx{background:#4a2410;color:#ffb68a}.ind.bad{background:#4a1515;color:#ffaba8}.ind.warn{background:#3d2e0b;color:#f2cc60}
 .meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:3px 0 8px}
 .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--warn) 80%,var(--bad));width:0;transition:width .1s}
+.meter.prog i{background:var(--acc);transition:width .3s}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.kv span:nth-child(odd){color:var(--dim)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500;font-size:12px}
 input,select,textarea{background:#0d1014;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;width:100%}
@@ -119,7 +121,7 @@ function renderDashLive(){const st=S.status;if(!st||!$("#inds"))return;const p=s
   $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
   for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
   if(!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
-  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["WiFi signal",n.up?`${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})`:"none"],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
+  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
     ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`]].flat().map(x=>typeof x==="string"?h("span",{},x):x));
   const L=st.links||[];
   $("#links").replaceChildren(L.length?h("table",{},h("tr",{},...["Node","Mode","Dir","Connected","Last keyed","RX","TX","Network",""].map(t=>h("th",{},t))),
@@ -150,7 +152,8 @@ const HINTS={
   allow_list:"Comma-separated node numbers. Leave blank to allow everyone.",
   require_token:"Blocks spoofed calls. Turn off only for very old clients.",
   net_mode:"AREDN mode turns off registration and links only to the static peer table.",
-  static_ip:"Most home networks use automatic. Use static with a DHCP reservation if you forward ports.",
+  net_iface:"Ethernet needs the plug-in Ethernet module. With WiFi as backup, the node switches to WiFi when the cable is unplugged. Restart to apply.",
+  static_ip:"Most home networks use automatic. Use static with a DHCP reservation if you forward ports. With Ethernet, the static address is used on Ethernet.",
   tz:"POSIX time zone string. The default is US Mountain time.",
   rx_sel:"Which radio audio pin feeds the node. Firmware CTCSS decode needs flat audio.",
   cos_src:"How the node knows the radio is receiving a signal.",
@@ -194,7 +197,7 @@ function fieldRow(f,val){const[name,unit]=splitUnit(f.label);const inp=fieldInpu
   const row=h("div",{class:"field"+(f.type==="bool"?" sw":""),"data-row":f.key},lbl,ctl);return row}
 function readInputs(root){const o={};root.querySelectorAll("[data-key]").forEach(e=>{const t=e.dataset.type;o[e.dataset.key]=t==="bool"?e.checked:t==="string"?e.value:Number(e.value)});return o}
 function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false})}
-async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Reboot to apply the new port.":"Saved")}catch(e){toast(e.message,1)}}
+async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Restart the node (System page) to apply this change.":"Saved")}catch(e){toast(e.message,1)}}
 
 const GROUP_ORDER=["AllStar","Network","Radio port","Repeater","Front panel audio","DTMF","System"];
 function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
@@ -249,9 +252,40 @@ function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(
   app.append(box,mc)}
 
 // ---------- system ----------
+// Firmware: versions, online update from GitHub releases, file upload,
+// progress, and switching back to the previous version.
+function firmwareCard(){
+  const info=h("div",{class:"kv"}),last=h("p",{class:"muted",style:"display:none"}),res=h("div",{style:"margin-top:8px"});
+  const bar=h("div",{class:"meter prog",style:"display:none;margin-top:10px"},h("i",{})),msg=h("p",{class:"muted",style:"margin:6px 0 0"});
+  const fileIn=h("input",{type:"file",accept:".bin"}),back=h("button",{class:"b sec",style:"display:none"});
+  let timer=null;
+  const show=o=>{const r=o.running,ot=o.other;
+    info.replaceChildren(...[["Running",`${r.version} (built ${r.date})${r.pending?" - startup check in progress":""}`],["Previous version",ot.usable?`${ot.version} (built ${ot.date})`:"none"]].flat().map(x=>h("span",{},x)));
+    last.textContent=o.last?"Last update: "+o.last:"";last.style.display=o.last?"block":"none";
+    back.style.display=ot.usable?"":"none";back.textContent=ot.usable?`Switch back to ${ot.version}`:"";back.onclick=()=>{if(confirm(`Restart the node on version ${ot.version}?`))api("/api/ota/switch",{}).then(()=>{toast("Restarting");watch()}).catch(e=>toast(e.message,1))};
+    progress(o.progress)};
+  const progress=p=>{if(!p||p.state==="idle"){bar.style.display="none";msg.textContent="";return}
+    bar.style.display="block";bar.firstChild.style.width=(p.total?Math.min(100,p.done/p.total*100):p.state==="done"?100:3)+"%";
+    msg.textContent=p.msg+(p.total&&p.state!=="done"&&p.state!=="error"?` - ${(p.done/1048576).toFixed(2)} of ${(p.total/1048576).toFixed(2)} MB`:"");msg.className=p.state==="error"?"err":"muted"};
+  // poll progress, then wait out the restart and reload
+  const watch=()=>{clearInterval(timer);let gone=0;timer=setInterval(async()=>{try{const o=await api("/api/ota");if(gone){clearInterval(timer);location.reload();return}show(o);if(o.progress.state==="error")clearInterval(timer)}catch(e){gone++;msg.textContent="Restarting, this page reloads when the node is back...";msg.className="muted"}},1000)};
+  const check=async()=>{res.replaceChildren(h("p",{class:"muted"},"Checking GitHub..."));try{const c=await api("/api/ota/check",{});
+    if(c.error){res.replaceChildren(h("p",{class:"err"},"Couldn't check: "+c.error));return}
+    if(!c.newer){res.replaceChildren(h("p",{class:"okt"},`You're up to date. The newest release is ${c.latest}.`));return}
+    res.replaceChildren(h("p",{},h("b",{},`Version ${c.latest} is available`),c.published?` (released ${c.published.slice(0,10)})`:""),
+      c.notes?h("pre",{style:"max-height:200px;overflow:auto;white-space:pre-wrap"},c.notes):"",c.note?h("p",{class:"muted"},c.note):"",
+      h("button",{class:"b",onclick:()=>api("/api/ota/install",{}).then(()=>{toast("Downloading");watch()}).catch(e=>toast(e.message,1))},`Install ${c.latest}`))}catch(e){res.replaceChildren(h("p",{class:"err"},e.message))}};
+  const upload=()=>{const f=fileIn.files[0];if(!f){toast("Choose a .bin file first",1);return}const x=new XMLHttpRequest();x.open("POST","/api/ota");bar.style.display="block";msg.className="muted";
+    x.upload.onprogress=e=>{bar.firstChild.style.width=(e.loaded/e.total*100)+"%";msg.textContent=`Uploading - ${(e.loaded/1048576).toFixed(2)} of ${(e.total/1048576).toFixed(2)} MB`};
+    x.onload=()=>{if(x.status===200){toast("Installed, restarting");watch()}else{const e=JSON.parse(x.responseText||"{}").error||"Failed";msg.textContent=e;msg.className="err";toast(e,1)}};x.send(f)};
+  api("/api/ota").then(show).catch(()=>{});
+  return h("div",{class:"card"},h("h2",{},"Firmware"),info,last,
+    h("p",{class:"muted"},"Updating drops all links and restarts the node. Settings are kept. A new version has to show working audio and a network within 5 minutes, or the node goes back to the version it had before."),
+    h("h3",{},"Online update"),h("div",{class:"row"},h("button",{class:"b",onclick:check},"Check for updates"),back),res,
+    h("h3",{},"Install from a file"),h("p",{class:"muted"},"Use esp32-allstar.bin from a release or from your own build."),
+    h("div",{class:"row"},h("div",{style:"flex:1"},fileIn),h("button",{class:"b sec",onclick:upload},"Upload and install")),bar,msg)}
 function pageSystem(app){const s=(S.status&&S.status.sys)||{};
   const ssid=h("input",{value:S.cfg.secrets_set.wifi_ssid||""}),wp=h("input",{type:"password",placeholder:"password"}),dl=h("datalist",{id:"ssids"});ssid.setAttribute("list","ssids");
-  const fileIn=h("input",{type:"file",accept:".bin"}),bar=h("div",{class:"meter"},h("i",{}));
   const imp=h("input",{type:"file",accept:".json"}),diff=h("pre",{style:"display:none"});let pending=null;
   app.append(
     h("div",{class:"card"},h("h2",{},"WiFi"),h("div",{class:"field"},h("label",{},"Network"),h("div",{},ssid,dl)),h("div",{class:"field"},h("label",{},"Password"),wp),
@@ -261,9 +295,7 @@ function pageSystem(app){const s=(S.status&&S.status.sys)||{};
     h("div",{class:"card"},h("h2",{},"Radio test"),h("p",{class:"muted"},"Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),
       h("button",{class:"b",onclick:()=>api("/api/ptt_test",{}).then(()=>toast("Transmitting for 10 s"))},"10 s PTT test"),
       h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},(s.vin_mv/1000).toFixed(2)+" V at sense pin"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
-    h("div",{class:"card"},h("h2",{},"Firmware update"),h("p",{class:"muted"},`Running ${S.status.version}. Refused while transmitting or linked. Rolls back automatically if the new version isn't healthy after 60 s.`),
-      h("div",{class:"row"},h("div",{style:"flex:1"},fileIn),h("button",{class:"b",onclick:()=>{const f=fileIn.files[0];if(!f)return;const x=new XMLHttpRequest();x.open("POST","/api/ota");
-        x.upload.onprogress=e=>bar.firstChild.style.width=(e.loaded/e.total*100)+"%";x.onload=()=>{if(x.status===200){toast("Updated, rebooting");setTimeout(()=>location.reload(),15000)}else toast(JSON.parse(x.responseText||"{}").error||"Failed",1)};x.send(f)}},"Upload")),bar),
+    firmwareCard(),
     h("div",{class:"card"},h("h2",{},"Backup and restore"),h("p",{class:"muted"},"The backup leaves out passwords."),
       h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>{const c={...S.cfg};delete c.secrets_set;const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:"application/json"})),download:`node-${S.cfg.node||"config"}.json`});a.click()}},"Download backup"),
         imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(()=>{diff.style.display="none"})},"Apply restore")),diff),

@@ -12,6 +12,7 @@
 #include "iax2_proto.h"
 #include "dtmf_cmd.h"
 #include "cmd_table.h"
+#include "ota_ver.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -251,11 +252,24 @@ static void test_cmd_table(void)
     CHECK(cmd_action_by_name("connect_perm") == ACT_CONNECT_PERM && cmd_action_by_name("bogus") == ACT_NONE);
 }
 
+static void test_ver(void)
+{
+    CHECK(ver_cmp("0.2.0", "0.1.0") > 0);
+    CHECK(ver_cmp("v0.2.0", "0.2.0") == 0);
+    CHECK(ver_cmp("0.10.0", "0.9.9") > 0);
+    CHECK(ver_cmp("1.0", "1.0.0") == 0);
+    CHECK(ver_cmp("0.2.0-rc1", "0.2.0") < 0);
+    CHECK(ver_cmp("0.2.0", "0.2.0-rc2") > 0);
+    CHECK(ver_cmp("0.2.0-rc1", "0.2.0-rc2") < 0);
+    CHECK(ver_cmp("0.1.0-5-gabc-dirty", "0.1.0") < 0);
+    CHECK(ver_cmp("0.1.1", "0.1.0-5-gabc") > 0);
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
-    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table();
+    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_ver();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }
