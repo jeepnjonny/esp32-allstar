@@ -46,7 +46,7 @@ input.toggle:focus-visible,button:focus-visible,select:focus-visible,input:focus
 .center{max-width:380px;margin:60px auto}
 pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
-@media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}}
+@media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}.ex{display:none}}
 </style>
 </head>
 <body>
@@ -66,7 +66,7 @@ const S={session:null,status:null,cfg:null,schema:null,page:"dash",ws:null};
 const fmtDur=s=>{if(s<0)return"never";const d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${hh}h`:hh?`${hh}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`};
 const pct=db=>Math.max(0,Math.min(100,(db+60)/60*100));
 
-const PAGES=[["dash","Dashboard"],["connect","Connect"],["settings","Settings"],["peers","Peers & phones"],["tones","Tones & macros"],["system","System"]];
+const PAGES=[["dash","Dashboard"],["connect","Connect"],["settings","Settings"],["peers","Peers & phones"],["dtmf","DTMF commands"],["tones","Courtesy tones"],["system","System"]];
 
 function nav(){const n=$("#nav");n.innerHTML="";if(!S.session.authed){n.append(h("button",{onclick:showLogin},"Log in"));return}
   for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"",onclick:()=>{S.page=id;render()}},l));
@@ -76,7 +76,7 @@ async function boot(){
   S.session=await api("/api/session");
   if(S.session.needs_setup)return showSetup();
   if(!S.session.authed&&!S.session.public_dash)return showLogin();
-  if(S.session.authed){[S.cfg,S.schema]=await Promise.all([api("/api/config"),api("/api/schema")])}
+  if(S.session.authed){[S.cfg,S.schema,S.actions]=await Promise.all([api("/api/config"),api("/api/schema"),api("/api/actions")])}
   S.status=await api("/api/status");connectWs();render()}
 
 function connectWs(){try{const ws=new WebSocket(`ws://${location.host}/ws`);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==="status")S.status=m;else if(S.status){S.status.meters=m.meters;S.status.port=m.port}if(S.page==="dash")renderDashLive()};ws.onclose=()=>setTimeout(connectWs,2000);S.ws=ws}catch(e){}}
@@ -98,7 +98,7 @@ function showLogin(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML=""
   app.append(h("div",{class:"card center"},h("h2",{},"Log in"),h("label",{},"Admin password"),pw,msg,h("button",{class:"b",onclick:go},"Log in")))}
 
 function render(){nav();const st=S.status||{};$("#title").textContent=st.node?`Node ${st.node}`:"AllStar Node";$("#subtitle").textContent=st.callsign||"";
-  const app=$("#app");app.innerHTML="";({dash:pageDash,connect:pageConnect,settings:pageSettings,peers:pagePeers,tones:pageTones,system:pageSystem}[S.page]||pageDash)(app)}
+  const app=$("#app");app.innerHTML="";({dash:pageDash,connect:pageConnect,settings:pageSettings,peers:pagePeers,dtmf:pageDtmf,tones:pageTones,system:pageSystem}[S.page]||pageDash)(app)}
 
 // ---------- dashboard ----------
 function pageDash(app){app.append(
@@ -136,7 +136,8 @@ function pageConnect(app){const node=h("input",{placeholder:"Node number",inputm
       h("button",{class:"b sec",onclick:()=>node.value&&api("/api/disconnect",{node:node.value}).then(()=>toast("Disconnecting"))},"Disconnect"),
       h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),
       h("p",{class:"muted"},"Try 55553 (the AllStar parrot) to test your audio.")),
-    h("div",{class:"card"},h("h2",{},"Send DTMF command"),h("div",{class:"row"},h("div",{style:"flex:1"},dtmf),h("button",{class:"b",onclick:()=>api("/api/dtmf",{cmd:dtmf.value}).then(()=>toast("Sent")).catch(e=>toast(e.message,1))},"Send")),h("pre",{id:"help"})));
+    h("div",{class:"card"},h("h2",{},"Send DTMF command"),h("div",{class:"row"},h("div",{style:"flex:1"},dtmf),h("button",{class:"b",onclick:()=>api("/api/dtmf",{cmd:dtmf.value}).then(()=>toast("Sent")).catch(e=>toast(e.message,1))},"Send")),
+      h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"})));
   fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
 
 // ---------- settings (from schema) ----------
@@ -225,8 +226,27 @@ function pagePeers(app){
 function pageTones(app){const seg=[["f1","Tone 1 (Hz)","int"],["f2","Tone 2 (Hz, 0 = none)","int"],["ms","Length (ms)","int"]],b={f1:880,f2:0,ms:80};
   const lt=listEditor("Courtesy tone: local user",S.cfg.ct_local,seg,b,"Up to 4 segments. A segment with tone 0 is a gap."),nt=listEditor("Courtesy tone: link user",S.cfg.ct_link,seg,b);
   lt.append(h("button",{class:"b",onclick:()=>saveCfg({ct_local:lt.read()})},"Save"));nt.append(h("button",{class:"b",onclick:()=>saveCfg({ct_link:nt.read()})},"Save"));
-  const mc=listEditor("DTMF macros",S.cfg.macros,[["code","Code (starts with *)"],["cmd","Runs command"]],{code:"*5",cmd:""});
-  mc.append(h("button",{class:"b",onclick:()=>saveCfg({macros:mc.read()})},"Save macros"));app.append(lt,nt,mc)}
+  app.append(lt,nt)}
+
+// ---------- DTMF commands ----------
+const DEFAULT_CMDS=[["*1","disconnect"],["*2","monitor"],["*3","connect"],["*4","connect_perm"],["*70","status"],["*71","disconnect_all"],["*80","id"],["*81","say_ip"],["*90","panel_off"],["*91","panel_on"]].map(([code,action])=>({code,action}));
+function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(acts.map(a=>[a.name,a]));const tb=h("tbody");
+  const example=(code,act)=>{const a=byName[act];return a&&a.node?`${code} 2000`:code};
+  const row=c=>{const code=h("input",{value:c.code,maxlength:7,"aria-label":"Code",style:"width:84px;min-width:72px;font-variant-numeric:tabular-nums"});
+    const sel=h("select",{"aria-label":"Action"},...acts.map(a=>h("option",{value:a.name},a.label+(a.node?" (add node number)":""))));sel.value=c.action;
+    const ex=h("td",{class:"muted ex",style:"white-space:nowrap;font-variant-numeric:tabular-nums"},example(c.code,c.action));
+    const upd=()=>ex.textContent=example(code.value,sel.value);code.addEventListener("input",upd);sel.addEventListener("change",upd);
+    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value});tb.append(tr)};
+  const fill=list=>{tb.replaceChildren();list.forEach(row)};fill(S.cfg.commands||DEFAULT_CMDS);
+  const box=h("div",{class:"card"},h("h2",{},"Commands"),
+    h("p",{class:"muted"},"Key a code on the radio or the front-panel mic. A command ends with # or 2 seconds of silence. Node actions take the node number right after the code, so with *3 connect, *32000 links node 2000. The longest matching code wins, so *3 and *31 can both exist."),
+    h("table",{},h("thead",{},h("tr",{},h("th",{},"Code"),h("th",{},"Action"),h("th",{class:"ex"},"Example"),h("th"))),tb),
+    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>row({code:"*",action:"connect"})},"Add command"),
+      h("button",{class:"b sec",onclick:()=>{fill(DEFAULT_CMDS);toast("Defaults restored. Save to keep them.")}},"Restore defaults"),
+      h("button",{class:"b",onclick:()=>saveCfg({commands:[...tb.children].map(tr=>tr.read()).filter(c=>c.code.length>1)})},"Save commands")));
+  const mc=listEditor("Macros",S.cfg.macros,[["code","Code"],["cmd","Runs command"]],{code:"*5",cmd:""},"A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.");
+  mc.append(h("button",{class:"b",onclick:()=>saveCfg({macros:mc.read()})},"Save macros"));
+  app.append(box,mc)}
 
 // ---------- system ----------
 function pageSystem(app){const s=(S.status&&S.status.sys)||{};

@@ -11,6 +11,7 @@
 #include "jitter.h"
 #include "iax2_proto.h"
 #include "dtmf_cmd.h"
+#include "cmd_table.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -221,11 +222,40 @@ static void test_cmd(void)
     CHECK(cmd_calls == 2);
 }
 
+static void test_cmd_table(void)
+{
+    cfg_cmd_t t[CFG_MAX_CMDS];
+    cmd_table_defaults(t);
+    char err[96];
+    CHECK(cmd_table_valid(t, err, sizeof(err)));
+    const char *arg;
+    CHECK(cmd_match(t, "*32000", &arg) == ACT_CONNECT && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*12000", &arg) == ACT_DISCONNECT && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*3", &arg) == ACT_NONE);              // node action needs a node
+    CHECK(cmd_match(t, "*71", &arg) == ACT_DISCONNECT_ALL);    // longer code beats *7x prefix
+    CHECK(cmd_match(t, "*715", &arg) == ACT_NONE);             // no-arg action needs exact match
+    CHECK(cmd_match(t, "*91", &arg) == ACT_PANEL_ON);
+    CHECK(cmd_match(t, "*55", &arg) == ACT_NONE);
+    // remap: connect moves to *6, and *61 is a separate exact command
+    memset(t, 0, sizeof(t));
+    strcpy(t[0].code, "*6");  t[0].action = ACT_CONNECT;
+    strcpy(t[1].code, "*61"); t[1].action = ACT_DISCONNECT_ALL;
+    CHECK(cmd_table_valid(t, err, sizeof(err)));
+    CHECK(cmd_match(t, "*61", &arg) == ACT_DISCONNECT_ALL);
+    CHECK(cmd_match(t, "*612345", &arg) == ACT_CONNECT && strcmp(arg, "12345") == 0);
+    strcpy(t[2].code, "*6"); t[2].action = ACT_ID;
+    CHECK(!cmd_table_valid(t, err, sizeof(err)));              // duplicate code
+    t[2].code[0] = 0;
+    strcpy(t[3].code, "*1#"); t[3].action = ACT_ID;
+    CHECK(!cmd_table_valid(t, err, sizeof(err)));              // '#' ends commands, not allowed in codes
+    CHECK(cmd_action_by_name("connect_perm") == ACT_CONNECT_PERM && cmd_action_by_name("bogus") == ACT_NONE);
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
-    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd();
+    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

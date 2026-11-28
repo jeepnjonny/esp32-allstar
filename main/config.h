@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "cJSON.h"
+#include "cmd_table.h"
 
 #define CFG_MAX_PEERS   16
 #define CFG_MAX_PHONES  8
@@ -91,6 +92,7 @@ typedef struct {
     cfg_peer_t   peers[CFG_MAX_PEERS];
     cfg_phone_t  phones[CFG_MAX_PHONES];
     cfg_macro_t  macros[CFG_MAX_MACROS];
+    cfg_cmd_t    cmds[CFG_MAX_CMDS];
     cfg_ct_seg_t ct_local[CFG_CT_SEGS];
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
 } node_config_t;
@@ -105,6 +107,7 @@ cJSON *config_to_json(const node_config_t *c);
 // and fills err on validation failure; c is untouched in that case.
 bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
 cJSON *config_schema_json(void);
+cJSON *config_actions_json(void);       // command actions for the UI
 uint32_t config_generation(void);         // bumps on every change
 void   config_mark_changed(void);
 

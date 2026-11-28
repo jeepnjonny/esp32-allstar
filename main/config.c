@@ -35,6 +35,7 @@ void config_defaults(node_config_t *c)
 #undef X
     memcpy(c->ct_local, CT_LOCAL_DEFAULT, sizeof(c->ct_local));
     memcpy(c->ct_link, CT_LINK_DEFAULT, sizeof(c->ct_link));
+    cmd_table_defaults(c->cmds);
     // a few ASL-style macros as examples
     strcpy(c->macros[0].code, "*51"); strcpy(c->macros[0].cmd, "*355553");   // parrot test
 }
@@ -89,6 +90,14 @@ cJSON *config_to_json(const node_config_t *c)
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "code", c->macros[i].code);
         cJSON_AddStringToObject(o, "cmd", c->macros[i].cmd);
+        cJSON_AddItemToArray(a, o);
+    }
+    a = cJSON_AddArrayToObject(j, "commands");
+    for (int i = 0; i < CFG_MAX_CMDS; i++) {
+        if (!c->cmds[i].code[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "code", c->cmds[i].code);
+        cJSON_AddStringToObject(o, "action", CMD_ACTIONS[c->cmds[i].action].name);
         cJSON_AddItemToArray(a, o);
     }
     cJSON_AddItemToObject(j, "ct_local", segs_json(c->ct_local));
@@ -209,6 +218,23 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             i++;
         }
     }
+    if (ok && (v = cJSON_GetObjectItem(j, "commands"))) {
+        memset(c->cmds, 0, sizeof(c->cmds));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_CMDS) { snprintf(err, el, "at most %d commands", CFG_MAX_CMDS); ok = false; break; }
+            const char *k = cJSON_GetStringValue(cJSON_GetObjectItem(o, "code"));
+            const char *a = cJSON_GetStringValue(cJSON_GetObjectItem(o, "action"));
+            int act = a ? cmd_action_by_name(a) : ACT_NONE;
+            if (!k || strlen(k) >= sizeof(c->cmds[i].code) || act == ACT_NONE) {
+                snprintf(err, el, "command %d is invalid", i + 1); ok = false; break;
+            }
+            strcpy(c->cmds[i].code, k);
+            c->cmds[i].action = act;
+            i++;
+        }
+        if (ok) ok = cmd_table_valid(c->cmds, err, el);
+    }
     if (ok && (v = cJSON_GetObjectItem(j, "ct_local"))) ok = segs_from(v, c->ct_local, err, el);
     if (ok && (v = cJSON_GetObjectItem(j, "ct_link")))  ok = segs_from(v, c->ct_link, err, el);
 
@@ -237,6 +263,19 @@ cJSON *config_schema_json(void)
         cJSON_AddItemToArray(a, f); }
     CONFIG_FIELDS(X)
 #undef X
+    return a;
+}
+
+cJSON *config_actions_json(void)
+{
+    cJSON *a = cJSON_CreateArray();
+    for (int i = 1; i < ACT_COUNT; i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "name", CMD_ACTIONS[i].name);
+        cJSON_AddStringToObject(o, "label", CMD_ACTIONS[i].label);
+        cJSON_AddBoolToObject(o, "node", CMD_ACTIONS[i].takes_node);
+        cJSON_AddItemToArray(a, o);
+    }
     return a;
 }
 

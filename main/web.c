@@ -369,6 +369,12 @@ static esp_err_t h_schema(httpd_req_t *r)
     return send_json(r, config_schema_json());
 }
 
+static esp_err_t h_actions(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return send_json(r, config_actions_json());
+}
+
 static esp_err_t h_secrets(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
@@ -590,6 +596,7 @@ void web_start(void)
         { "/api/config",         HTTP_POST, h_config_post },
         { "/api/schema",         HTTP_GET,  h_schema },
         { "/api/secrets",        HTTP_POST, h_secrets },
+        { "/api/actions",        HTTP_GET,  h_actions },
         { "/api/connect",        HTTP_POST, h_connect },
         { "/api/disconnect",     HTTP_POST, h_disconnect },
         { "/api/dtmf",           HTTP_POST, h_dtmf },
