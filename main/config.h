@@ -37,8 +37,8 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(require_token,   B, require_token,   1,        0, 1,    "AllStar",  "Require IAX2 call tokens on inbound calls", "") \
     X(net_mode,        E, net_mode,        0,        0, 1,    "Network",  "Network mode", "Internet (ASL registration)|AREDN mesh (static peers, no registration)") \
     X(hostname,        S, hostname,        "allstar-node", 0, 0, "Network", "Hostname", "") \
-    X(static_ip,       B, static_ip,       0,        0, 1,    "Network",  "Static IP", "") \
-    X(ip,              S, ip,              "",       0, 0,    "Network",  "IP address", "") \
+    X(static_ip,       E, static_ip,       0,        0, 1,    "Network",  "IP address", "Automatic (DHCP)|Static") \
+    X(ip,              S, ip,              "",       0, 0,    "Network",  "Static IP address", "") \
     X(netmask,         S, netmask,         "255.255.255.0", 0, 0, "Network", "Netmask", "") \
     X(gateway,         S, gateway,         "",       0, 0,    "Network",  "Gateway", "") \
     X(dns,             S, dns,             "",       0, 0,    "Network",  "DNS server", "") \
@@ -58,24 +58,24 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(tx_gain_db,      F, tx_gain_db,      -6,       -40, 6,  "Radio port", "TX gain (dB)", "") \
     X(rx_deemph,       B, rx_deemph,       0,        0, 1,    "Radio port", "De-emphasize RX audio", "") \
     X(tx_preemph,      B, tx_preemph,      0,        0, 1,    "Radio port", "Pre-emphasize TX audio", "") \
-    X(kmic_enable,     B, kmic_enable,     1,        0, 1,    "Speaker mic", "Speaker mic enabled", "") \
-    X(kmic_ptt_style,  E, kmic_ptt_style,  0,        0, 2,    "Speaker mic", "PTT detection", "Auto|Sleeve to ground|Resistor on mic line") \
-    X(mic_gain_db,     F, mic_gain_db,     0,        -20, 20, "Speaker mic", "Mic gain (dB)", "") \
-    X(spk_gain_db,     F, spk_gain_db,     -6,       -40, 6,  "Speaker mic", "Speaker volume (dB)", "") \
-    X(panel_spk,       B, panel_spk,       1,        0, 1,    "Speaker mic", "Panel speaker on", "") \
+    X(kmic_enable,     E, kmic_enable,     1,        0, 1,    "Front panel audio", "Microphone", "None (ignore the mic jack)|Hand mic or speaker mic") \
+    X(kmic_ptt_style,  E, kmic_ptt_style,  0,        0, 2,    "Front panel audio", "Mic PTT wiring", "Detect automatically|PTT grounds the sleeve|PTT pulls down the mic line") \
+    X(mic_gain_db,     F, mic_gain_db,     0,        -20, 20, "Front panel audio", "Mic gain (dB)", "") \
+    X(spk_gain_db,     F, spk_gain_db,     -6,       -40, 6,  "Front panel audio", "Speaker volume (dB)", "") \
+    X(panel_spk,       B, panel_spk,       1,        0, 1,    "Front panel audio", "Panel speaker", "") \
     X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
     X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
     X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
     X(tx_max_s,        I, tx_max_s,        165,      30, 170, "Repeater", "Max continuous TX before a forced 1 s drop (s)", "") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "ID interval (s)", "") \
     X(id_polite_s,     I, id_polite_s,     30,       0, 30,  "Repeater", "Wait for a gap before ID (s)", "") \
-    X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text (blank = callsign)", "") \
+    X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text", "") \
     X(cw_wpm,          I, cw_wpm,          20,       5, 40,   "Repeater", "CW speed (WPM)", "") \
     X(cw_pitch,        I, cw_pitch,        800,      300, 1500, "Repeater", "CW pitch (Hz)", "") \
     X(cw_db,           F, cw_db,           -18,      -40, 0,  "Repeater", "CW / tone level (dBFS)", "") \
     X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
     X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
-    X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the speaker mic", "") \
+    X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "")
 

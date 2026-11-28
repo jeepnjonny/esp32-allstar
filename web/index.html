@@ -30,12 +30,23 @@ button.b{background:var(--acc);color:#04111f;border:0;border-radius:6px;padding:
 button.b.sec{background:var(--line);color:var(--text)}button.b.red{background:var(--bad);color:#fff}
 button.b:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.field{display:grid;grid-template-columns:minmax(160px,1fr) 1.2fr;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #20262d}
+.field{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid #20262d}
+.field:last-of-type{border-bottom:0}
+.field .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.field .hint{color:var(--dim);font-size:12px;line-height:1.4}
+.field.sw{grid-template-columns:1fr auto}
+.field[hidden]{display:none}
+.unit{display:flex;align-items:center;gap:6px}.unit input{flex:1;min-width:0}.unit span{color:var(--dim);font-size:12px;min-width:34px}
+input.toggle{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line);border:1px solid #3a434e;position:relative;cursor:pointer;margin:0;padding:0;transition:background .15s}
+input.toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+input.toggle:checked{background:var(--acc);border-color:var(--acc)}input.toggle:checked::after{transform:translateX(18px);background:#04111f}
+input.toggle:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.state{font-size:12px;color:var(--dim);margin-right:8px}
 .muted{color:var(--dim)}.err{color:var(--bad)}.okt{color:var(--ok)}
 .center{max-width:380px;margin:60px auto}
 pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
-@media(max-width:600px){.field{grid-template-columns:1fr}nav{margin-left:0}}
+@media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}}
 </style>
 </head>
 <body>
@@ -95,7 +106,7 @@ function pageDash(app){app.append(
     h("div",{class:"card"},h("h2",{},"Radio port"),h("div",{id:"inds"}),
       h("div",{class:"muted"},"RX"),h("div",{class:"meter"},h("i",{id:"m-rx"})),
       h("div",{class:"muted"},"TX"),h("div",{class:"meter"},h("i",{id:"m-tx"}))),
-    h("div",{class:"card"},h("h2",{},"Speaker mic"),h("div",{id:"inds2"}),
+    h("div",{class:"card"},h("h2",{},"Front panel"),h("div",{id:"inds2"}),
       h("div",{class:"muted"},"Mic"),h("div",{class:"meter"},h("i",{id:"m-mic"})),
       h("div",{class:"muted"},"Speaker"),h("div",{class:"meter"},h("i",{id:"m-spk"}))),
     h("div",{class:"card"},h("h2",{},"Node"),h("div",{class:"kv",id:"nodekv"}))),
@@ -105,10 +116,10 @@ function pageDash(app){app.append(
 function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
 function renderDashLive(){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
   $("#inds").replaceChildren(ind("COS",p.cos),ind("CTCSS",p.ctcss),ind("VOX",p.vox),ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX LIMIT",1,"warn"):"");
-  $("#inds2").replaceChildren(ind("PTT",p.mic_ptt,"tx"),ind("Panel speaker",st.sys&&st.sys.panel_spk));
+  $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
   for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
   if(!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
-  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["Network",n.up?`${n.ip}, ${n.rssi} dBm`:(n.ap?"setup portal":"down")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
+  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["WiFi signal",n.up?`${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})`:"none"],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
     ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`]].flat().map(x=>typeof x==="string"?h("span",{},x):x));
   const L=st.links||[];
   $("#links").replaceChildren(L.length?h("table",{},h("tr",{},...["Node","Mode","Dir","Connected","Last keyed","RX","TX","Network",""].map(t=>h("th",{},t))),
@@ -129,21 +140,71 @@ function pageConnect(app){const node=h("input",{placeholder:"Node number",inputm
   fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
 
 // ---------- settings (from schema) ----------
-function fieldInput(f,val){const opts=f.options?f.options.split("|"):null;let e;
-  if(f.type==="bool"){e=h("input",{type:"checkbox"});e.checked=!!val}
-  else if(f.type==="enum"){e=h("select",{},...opts.map((o,i)=>h("option",{value:i},o)));e.value=val}
-  else if(f.type==="int"||f.type==="float"){e=h("input",{type:"number",min:f.min,max:f.max,step:f.type==="float"?"0.1":"1",value:val})}
-  else e=h("input",{value:val??""});e.dataset.key=f.key;e.dataset.type=f.type;return e}
+// Short explanations shown under a setting's name.
+const HINTS={
+  node:"Your node number from the AllStarLink portal.",
+  iax_port:"Forward this UDP port to the node for inbound links and phone apps.",
+  reg_enable:"Tells AllStarLink where to find this node. Off in AREDN mode.",
+  autoconnect:"Linked when the node starts, and relinked if it drops. Blank for none.",
+  allow_list:"Comma-separated node numbers. Leave blank to allow everyone.",
+  require_token:"Blocks spoofed calls. Turn off only for very old clients.",
+  net_mode:"AREDN mode turns off registration and links only to the static peer table.",
+  static_ip:"Most home networks use automatic. Use static with a DHCP reservation if you forward ports.",
+  tz:"POSIX time zone string. The default is US Mountain time.",
+  rx_sel:"Which radio audio pin feeds the node. Firmware CTCSS decode needs flat audio.",
+  cos_src:"How the node knows the radio is receiving a signal.",
+  cos_active_high:"On if the radio's COS line goes high when it hears a signal.",
+  ctcss_tx_hz:"Sub-audible tone mixed into transmit audio. 0 for none.",
+  rx_gain_db:"Adjust until a normal voice peaks around -12 dBFS on the RX meter.",
+  tx_gain_db:"Set with the 10 s PTT test and a deviation meter.",
+  kmic_enable:"Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
+  kmic_ptt_style:"Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
+  spk_gain_db:"Sets both the panel speaker and a speaker mic's speaker. A plugged-in speaker mic always plays.",
+  panel_spk:"Also DTMF *90 (off) and *91 (on).",
+  duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
+  tot_s:"Stops repeating a user who talks longer than this.",
+  tx_max_s:"Unkeys for 1 s before the 3-minute hardware limit trips.",
+  id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
+  cw_id:"Uses the callsign when blank.",
+  dtmf_mute:"Keeps command tones off the air and off the links.",
+  public_dash:"Anyone on your network can see the dashboard without logging in.",
+};
+// Settings that only matter for some choices of another setting.
+const SHOW_IF={
+  ip:c=>c.static_ip==1, netmask:c=>c.static_ip==1, gateway:c=>c.static_ip==1, dns:c=>c.static_ip==1,
+  autoconnect_mon:c=>!!c.autoconnect,
+  reg_enable:c=>c.net_mode==0, stats_enable:c=>c.net_mode==0,
+  cos_active_high:c=>c.cos_src==1||c.cos_src==2, ctcss_and_cos:c=>c.cos_src==1||c.cos_src==2,
+  ctcss_rx_hz:c=>c.cos_src==5||c.ctcss_and_cos, vox_db:c=>c.cos_src==3, vox_hang_ms:c=>c.cos_src==3,
+  ctcss_tx_db:c=>c.ctcss_tx_hz>0,
+  kmic_ptt_style:c=>c.kmic_enable==1, mic_gain_db:c=>c.kmic_enable==1, dtmf_mic:c=>c.kmic_enable==1,
+};
+function splitUnit(label){const m=label.match(/^(.*?)\s*\(([^)]+)\)\s*$/);if(m&&/^(dB|dBFS|ms|s|Hz|WPM|Hz, 0 = off)$/.test(m[2]))return[m[1],m[2].replace(", 0 = off","")];return[label,""]}
+function fieldInput(f,val){const opts=f.options?f.options.split("|"):null;let e;const id="f-"+f.key;
+  if(f.type==="bool"){e=h("input",{type:"checkbox",class:"toggle",id,role:"switch"});e.checked=!!val}
+  else if(f.type==="enum"){e=h("select",{id},...opts.map((o,i)=>h("option",{value:i},o)));e.value=Number(val)}
+  else if(f.type==="int"||f.type==="float"){e=h("input",{type:"number",id,min:f.min,max:f.max,step:f.type==="float"?"0.1":"1",value:val,inputmode:"decimal"})}
+  else e=h("input",{id,value:val??"",autocomplete:"off"});e.dataset.key=f.key;e.dataset.type=f.type;return e}
+function fieldRow(f,val){const[name,unit]=splitUnit(f.label);const inp=fieldInput(f,val);
+  const lbl=h("div",{class:"lbl"},h("label",{for:inp.id},name),HINTS[f.key]?h("span",{class:"hint"},HINTS[f.key]):"");
+  let ctl=inp;
+  if(f.type==="bool"){const st=h("span",{class:"state"},val?"On":"Off");inp.addEventListener("change",()=>st.textContent=inp.checked?"On":"Off");ctl=h("div",{class:"row",style:"flex-wrap:nowrap"},st,inp)}
+  else if(unit)ctl=h("div",{class:"unit"},inp,h("span",{},unit));
+  const row=h("div",{class:"field"+(f.type==="bool"?" sw":""),"data-row":f.key},lbl,ctl);return row}
 function readInputs(root){const o={};root.querySelectorAll("[data-key]").forEach(e=>{const t=e.dataset.type;o[e.dataset.key]=t==="bool"?e.checked:t==="string"?e.value:Number(e.value)});return o}
+function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false})}
 async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Reboot to apply the new port.":"Saved")}catch(e){toast(e.message,1)}}
 
+const GROUP_ORDER=["AllStar","Network","Radio port","Repeater","Front panel audio","DTMF","System"];
 function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
-  for(const[g,fs]of Object.entries(groups)){const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>h("div",{class:"field"},h("label",{},f.label),fieldInput(f,S.cfg[f.key]))));
-    if(g==="AllStar")box.append(secretRow("Node password (from the ASL portal)","node_pass",S.cfg.secrets_set.node_pass));
-    box.append(h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b",onclick:()=>saveCfg(readInputs(box))},"Save "+g)));app.append(box)}
+  const names=Object.keys(groups).sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
+  for(const g of names){const fs=groups[g];const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>fieldRow(f,S.cfg[f.key])));
+    if(g==="AllStar")box.insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),box.children[2]);
+    box.append(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:()=>saveCfg(readInputs(box))},"Save")));app.append(box)}
+  app.addEventListener("input",applyVisibility);app.addEventListener("change",applyVisibility);applyVisibility();
   if(S.cfg.net_mode===1)app.prepend(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table on the Peers page."))}
-function secretRow(label,key,isSet){const i=h("input",{type:"password",placeholder:isSet?"set (leave blank to keep)":"not set"});
-  return h("div",{class:"field"},h("label",{},label),h("div",{class:"row"},h("div",{style:"flex:1"},i),h("button",{class:"b sec",onclick:()=>{if(!i.value)return;api("/api/secrets",{[key]:i.value}).then(()=>{i.value="";toast("Saved")}).catch(e=>toast(e.message,1))}},"Set")))}
+function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"s-"+key,placeholder:isSet?"set (leave blank to keep)":"not set",autocomplete:"new-password"});
+  return h("div",{class:"field"},h("div",{class:"lbl"},h("label",{for:i.id},label),hint?h("span",{class:"hint"},hint):""),h("div",{class:"row",style:"flex-wrap:nowrap"},h("div",{style:"flex:1;min-width:0"},i),h("button",{class:"b sec",onclick:()=>{if(!i.value)return;api("/api/secrets",{[key]:i.value}).then(()=>{i.value="";toast("Saved")}).catch(e=>toast(e.message,1))}},"Set")))}
 
 // ---------- peers & phones ----------
 function listEditor(title,items,cols,blank,note){const box=h("div",{class:"card"},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");
