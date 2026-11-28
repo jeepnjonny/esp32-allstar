@@ -6,3 +6,4 @@ dependencies.lock
 .vscode/
 web/node_modules/
 tests/host/test
+tests/host/test.exe

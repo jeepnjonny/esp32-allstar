@@ -349,12 +349,12 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
     l->last_rx_ms = now_ms();
     l->outbound = false;
     l->mode = LM_TRANSCEIVE;
-    strncpy(l->node, who, sizeof(l->node) - 1);
+    strlcpy(l->node, who, sizeof(l->node));
     send_ack(l, f->ts);
 
     if (ph) {
         l->kind = LK_PHONE;
-        strncpy(l->name, ph->callsign[0] ? ph->callsign : ph->user, sizeof(l->name) - 1);
+        strlcpy(l->name, ph->callsign[0] ? ph->callsign : ph->user, sizeof(l->name));
         snprintf(l->challenge, sizeof(l->challenge), "%09lu", (unsigned long)(esp_random() % 1000000000u));
         uint8_t ies[96];
         iax_ies_t w;
@@ -382,7 +382,7 @@ static void handle_text(int idx, const char *t)
         l->newkey = true;
         if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
     } else if (t[0] == 'L' && (t[1] == ' ' || t[1] == 0)) {
-        strncpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist) - 1);
+        strlcpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist));
     } else if (strncmp(t, "!DISCONNECT!", 12) == 0) {
         iax2_hangup(idx, "Remote disconnect");
     } else {
