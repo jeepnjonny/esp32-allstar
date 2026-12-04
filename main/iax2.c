@@ -750,6 +750,47 @@ static void send_voice(link_t *l, const uint8_t *data)
     l->tx_frames++;
 }
 
+// Audio from the mixer to the links. Runs in its own task, woken by the
+// audio task as soon as a frame is queued (iax2_kick), so link audio goes
+// out with no polling delay and nothing wakes up while the links are quiet.
+static TaskHandle_t s_tx_task;
+
+void iax2_kick(void)
+{
+    if (s_tx_task) xTaskNotifyGive(s_tx_task);
+}
+
+static void tx_task(void *arg)
+{
+    esp_task_wdt_add(NULL);
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));   // a frame, or a watchdog tick
+        esp_task_wdt_reset();
+        links_lock();
+        for (int i = 0; i < MAX_LINKS_HARD; i++) {
+            link_t *l = L(i);
+            if (l->state == LS_FREE) continue;
+            link_txf_t fr;
+            while (xQueueReceive(l->txq, &fr, 0) == pdTRUE) {
+                if (l->state != LS_UP || s_sock < 0) continue;
+                if (fr.kind == 0) {
+                    if (!l->tx_keyed) {
+                        send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_KEY, NULL, 0);
+                        l->tx_keyed = true;
+                    }
+                    send_voice(l, fr.data);
+                } else if (l->tx_keyed) {
+                    send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_UNKEY, NULL, 0);
+                    l->tx_keyed = false;
+                }
+            }
+        }
+        links_unlock();
+    }
+}
+
+// Timers: retransmits, call setup and link timeouts, pings, link lists.
+// All run on 100 ms or slower time scales, so every 20 ms is plenty.
 static void service_links(void)
 {
     uint32_t t = now_ms();
@@ -759,22 +800,6 @@ static void service_links(void)
         if (l->state == LS_FREE) continue;
         // a phone command also ends 2 s after its last digit
         if (l->kind == LK_PHONE && l->state == LS_UP) dtmf_cmd_tick(&l->dcmd, t);
-
-        // audio from the mixer
-        link_txf_t fr;
-        while (xQueueReceive(l->txq, &fr, 0) == pdTRUE) {
-            if (l->state != LS_UP) continue;
-            if (fr.kind == 0) {
-                if (!l->tx_keyed) {
-                    send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_KEY, NULL, 0);
-                    l->tx_keyed = true;
-                }
-                send_voice(l, fr.data);
-            } else if (l->tx_keyed) {
-                send_full(l, IAX_FT_CONTROL, IAX_CTL_RADIO_UNKEY, NULL, 0);
-                l->tx_keyed = false;
-            }
-        }
 
         // retransmissions
         for (int k = 0; k < RETX_SLOTS; k++) {
@@ -839,7 +864,7 @@ static void iax_task(void *arg)
         fd_set rf;
         FD_ZERO(&rf);
         FD_SET(s_sock, &rf);
-        struct timeval tv = { .tv_sec = 0, .tv_usec = 5000 };
+        struct timeval tv = { .tv_sec = 0, .tv_usec = 20000 };   // packets wake it at once
         if (select(s_sock + 1, &rf, NULL, NULL, &tv) > 0) {
             for (int k = 0; k < 16; k++) {
                 struct sockaddr_in from;
@@ -857,4 +882,5 @@ void iax2_start(void)
 {
     esp_fill_random(s_token_key, sizeof(s_token_key));
     xTaskCreatePinnedToCore(iax_task, "iax2_net", 8192, NULL, 17, NULL, 0);
+    xTaskCreatePinnedToCore(tx_task, "iax2_tx", 4096, NULL, 18, &s_tx_task, 0);
 }

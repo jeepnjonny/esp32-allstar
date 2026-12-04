@@ -112,7 +112,12 @@ typedef struct {
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
 } node_config_t;
 
-extern node_config_t g_cfg;
+// Settings are double-buffered: tasks read the live copy through g_cfg
+// while a change is built in the spare copy, then one pointer write swaps
+// them. A task reading a text setting (callsign, node number) mid-save sees
+// all of the old value or all of the new one, never a mix.
+extern node_config_t *volatile g_cfg_p;
+#define g_cfg (*g_cfg_p)
 
 void   config_init(void);                 // load or defaults
 bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
@@ -122,6 +127,8 @@ cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false
 // and fills err on validation failure; c is untouched in that case.
 bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
+// Apply a partial update to the live settings (through the spare buffer).
+bool   config_apply_json(const cJSON *j, char *err, int errlen);
 bool   config_check_keys(const cJSON *j, char *err, int errlen);   // API edits only
 bool   config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int errlen);  // CFG_CT_SEGS
 cJSON *config_schema_json(void);

@@ -11,6 +11,7 @@
 #include "dtmf_cmd.h"
 #include "ctcss.h"
 #include "links.h"
+#include "iax2.h"
 #include "repeater.h"
 #include "commands.h"
 #include <string.h>
@@ -40,6 +41,7 @@ static struct {
     float    rx_delay[3][FRAME_N];   // repeat-path delay for DTMF muting
     int      dtmf_hold;              // frames left to mute
     bool     link_sending[MAX_LINKS_HARD];
+    bool     links_were_sending;     // last frame had link audio: kick once more for the unkey
     int      link_idle[MAX_LINKS_HARD];
     uint32_t cfg_gen;
     int      mic_hold;               // frames of mic audio still ignored after its PTT
@@ -302,6 +304,11 @@ static void audio_task(void *arg)
                 A.link_sending[k] = false;
             }
         }
+        // wake the IAX sender if any link has audio (or an unkey) waiting
+        bool queued = false;
+        for (int k = 0; k < MAX_LINKS_HARD; k++) queued |= A.link_sending[k];
+        if (queued || A.links_were_sending) iax2_kick();
+        A.links_were_sending = queued;
 
         // --- output: interpolate, interleave, write
         interp2_run(&A.int_l, tx, o16l, FRAME_N);

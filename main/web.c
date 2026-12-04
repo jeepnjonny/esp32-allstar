@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Web UI and JSON API on esp_http_server, plus one WebSocket that pushes
-// status (1 Hz) and audio meters (10 Hz). The page is embedded in the
-// firmware image, so one OTA updates both.
+// status (1 Hz) and audio meters (5 Hz). The page is embedded in the
+// firmware image (gzip-compressed at build time), so one OTA updates both.
 #include "web.h"
 #include "config.h"
 #include "node_state.h"
@@ -41,8 +41,8 @@
 static const char *TAG = "web";
 static httpd_handle_t s_srv;
 
-extern const uint8_t index_html_start[] asm("_binary_index_html_start");
-extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
+extern const uint8_t index_gz_start[] asm("_binary_index_html_gz_start");
+extern const uint8_t index_gz_end[]   asm("_binary_index_html_gz_end");
 
 // ---- auth --------------------------------------------------------------------
 
@@ -82,9 +82,13 @@ static bool host_ok(httpd_req_t *r)
     bool ip = h[0] != 0;
     for (const char *c = h; *c; c++) if (!isdigit((unsigned char)*c) && *c != '.') ip = false;
     if (ip) return true;
+    // our own name, bare or with a local-network suffix: mDNS, AREDN, and
+    // the names home routers hand out
+    static const char *const sfx[] = { "", ".local", ".local.mesh", ".mesh", ".lan", ".home", ".home.arpa", ".localdomain" };
     const char *me = g_cfg.hostname[0] ? g_cfg.hostname : "allstar-node";
     size_t n = strlen(me);
-    if (strncasecmp(h, me, n) == 0 && (h[n] == 0 || strcasecmp(h + n, ".local") == 0)) return true;
+    if (strncasecmp(h, me, n) == 0)
+        for (size_t i = 0; i < sizeof(sfx) / sizeof(sfx[0]); i++) if (strcasecmp(h + n, sfx[i]) == 0) return true;
     ESP_LOGW(TAG, "refused request for host '%s'", h);
     return false;
 }
@@ -291,7 +295,7 @@ static cJSON *status_json(bool meters_only)
     // Spare stack per task (bytes never used since boot). Under ~500 a
     // task is close to overflowing; shown on System > Diagnostics.
     static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
-                                         "reg_stats", "ws_push", "wifi_mon", "httpd", "main", "sa818" };
+                                         "reg_stats", "ws_push", "wifi_mon", "httpd", "main", "sa818", "mdns", "iax2_tx" };
     cJSON *st = cJSON_AddObjectToObject(s, "stack_free");
     for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
         TaskHandle_t h = xTaskGetHandle(tasks[i]);
@@ -346,11 +350,27 @@ static cJSON *status_json(bool meters_only)
 
 // ---- handlers --------------------------------------------------------------------
 
+// The page is served gzip-compressed (about a third of its size) with an
+// ETag from the firmware build, so a browser that already has it gets a
+// 304 and nothing is sent. Every browser in use accepts gzip.
 static esp_err_t h_index(httpd_req_t *r)
 {
+    static char etag[20];
+    if (!etag[0]) {
+        char sha[17];
+        esp_app_get_elf_sha256(sha, sizeof(sha));
+        snprintf(etag, sizeof(etag), "\"%s\"", sha);
+    }
+    char inm[24];
+    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");   // always check, but reuse if unchanged
+    httpd_resp_set_hdr(r, "ETag", etag);
+    if (httpd_req_get_hdr_value_str(r, "If-None-Match", inm, sizeof(inm)) == ESP_OK && strcmp(inm, etag) == 0) {
+        httpd_resp_set_status(r, "304 Not Modified");
+        return httpd_resp_send(r, NULL, 0);
+    }
     httpd_resp_set_type(r, "text/html; charset=utf-8");
-    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-    return httpd_resp_send(r, (const char *)index_html_start, index_html_end - index_html_start - 1);
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    return httpd_resp_send(r, (const char *)index_gz_start, index_gz_end - index_gz_start);
 }
 
 static esp_err_t h_captive(httpd_req_t *r, httpd_err_code_t e)
@@ -459,7 +479,7 @@ static esp_err_t h_config_post(httpd_req_t *r)
     char old_net[512];
     snprintf(old_net, sizeof(old_net), "%d|%d|%s|%s|%s|%s|%s", g_cfg.net_iface, g_cfg.static_ip, g_cfg.ip,
              g_cfg.netmask, g_cfg.gateway, g_cfg.dns, g_cfg.hostname);
-    bool ok = config_from_json(&g_cfg, j, err, sizeof(err));
+    bool ok = config_apply_json(j, err, sizeof(err));
     cJSON_Delete(j);
     if (!ok) return send_err(r, "400 Bad Request", err);
     config_save();
@@ -855,17 +875,37 @@ static void ws_broadcast(const char *msg, const int *fds, int n)
     }
 }
 
+// Meter message, 5 times a second: four levels and the indicator lights as
+// bits, about 60 bytes instead of ~400 for the JSON object form. The page
+// keeps everything else from the last full status.
+static void meters_msg(char *b, size_t n)
+{
+    bool use_ctcss = g_cfg.cos_src == COS_CTCSS_HW || g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos;
+    unsigned f = g_state.rx_cos << 0 | (use_ctcss && g_state.rx_ctcss) << 1 |
+                 (g_cfg.cos_src == COS_VOX && g_state.rx_vox) << 2 | g_state.rx_active << 3 |
+                 g_state.rx_timed_out << 4 | g_state.ptt_out << 5 | g_state.ptt_sense << 6 |
+                 g_state.ptt_fault << 7 | g_state.ptt_forced_drop << 8 | (g_cfg.kmic_enable && g_state.mic_ptt) << 9;
+    snprintf(b, n, "{\"t\":\"m\",\"m\":[%d,%d,%d,%d],\"f\":%u}",
+             (int)g_state.rx_dbfs, (int)g_state.tx_dbfs, (int)g_state.mic_dbfs, (int)g_state.spk_dbfs, f);
+}
+
 static void ws_task(void *arg)
 {
     int tick = 0;
     int fds[WS_MAX];
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(100));
-        bool full = (tick++ % 10) == 0;
+        vTaskDelay(pdMS_TO_TICKS(200));
+        bool full = (tick++ % 5) == 0;            // full status once a second
         int n = ws_clients(fds);
         if (n == 0) { tick = 0; continue; }       // nobody watching: build nothing
-        cJSON *j = status_json(!full);
-        cJSON_AddStringToObject(j, "t", full ? "status" : "meters");
+        if (!full) {
+            char m[96];
+            meters_msg(m, sizeof(m));
+            ws_broadcast(m, fds, n);
+            continue;
+        }
+        cJSON *j = status_json(false);
+        cJSON_AddStringToObject(j, "t", "status");
         char *s = cJSON_PrintUnformatted(j);
         cJSON_Delete(j);
         if (s) { ws_broadcast(s, fds, n); free(s); }

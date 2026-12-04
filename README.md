@@ -103,6 +103,13 @@ make -C tests/host
 The console is the native USB Serial/JTAG port (UART0's pins go to the
 Ethernet socket).
 
+**Testing on a bare dev board.** `idf.py menuconfig` > *AllStar node: dev
+board testing* has two options for a breadboard build on an ESP32-S3
+DevKitC-1: swap the DAC data and Ethernet MOSI pins (GPIO38/48) so a v1.1
+board's RGB LED stays dark, and run the Ethernet module without its INT and
+RST lines so GPIO43/44 stay with the dev board's USB-UART chip. Leave both
+off for the real board.
+
 GitHub Actions runs both on every push and uploads the firmware images,
 including `esp32-allstar-full.bin` (merged, flash at 0x0).
 

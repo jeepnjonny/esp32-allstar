@@ -14,6 +14,7 @@
 #include "eth.h"
 #include "ota.h"
 #include "web.h"
+#include "mdns_lite.h"
 #include "asl_http.h"
 #include "logbuf.h"
 #include "nvs_flash.h"
@@ -109,6 +110,7 @@ void app_main(void)
     linkmgr_start();
     asl_http_start();
     web_start();
+    mdns_lite_start();
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(250));

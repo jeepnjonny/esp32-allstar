@@ -95,19 +95,24 @@ static bool configure(void)
 
 static void sa818_task(void *arg)
 {
-    uint32_t done_gen = 0;
+    uint32_t done_gen = 0, retry_at = 0;
     bool done = false;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(500));
         if (!g_cfg.module_enable) { g_state.module_ok = false; done = false; continue; }
-        if (done && done_gen == config_generation()) continue;
+        // after a failed setup, try again every 30 s (the module may have
+        // been powered late, or be busy)
+        bool retry = done && !g_state.module_ok && (int32_t)(now_ms() - retry_at) >= 0;
+        if (done && done_gen == config_generation() && !retry) continue;
         if (g_state.ptt_out) continue;              // never reprogram while on the air
         done_gen = config_generation();
+        bool was_retry = retry;
         bool ok = configure();
         g_state.module_ok = ok;
         done = true;
+        retry_at = now_ms() + 30000;
         if (ok) ESP_LOGI(TAG, "module set: RX %.4f TX %.4f MHz", g_cfg.module_rx_mhz, g_cfg.module_tx_mhz);
-        else    ESP_LOGE(TAG, "module setup failed (is it fitted?)");
+        else if (!was_retry) ESP_LOGE(TAG, "module setup failed (is it fitted?), retrying every 30 s");
         // a settings change while we were busy is caught on the next pass
         // because done_gen was read before configure()
     }

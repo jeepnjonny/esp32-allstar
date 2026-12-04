@@ -50,21 +50,27 @@ bool eth_start(void)
 {
     if (g_cfg.net_iface == IFACE_WIFI) {
         // Ethernet not used: hold a fitted module in reset (saves ~130 mA)
+#if PIN_ETH_RST >= 0
         gpio_config_t rc = { .pin_bit_mask = 1ULL << PIN_ETH_RST, .mode = GPIO_MODE_OUTPUT };
         gpio_set_level(PIN_ETH_RST, 0);
         gpio_config(&rc);
+#endif
         return false;
     }
 
-    // our own reset pulse: GPIO43 also wiggles during the ROM boot log
-    gpio_config_t rc = { .pin_bit_mask = 1ULL << PIN_ETH_RST, .mode = GPIO_MODE_OUTPUT };
-    gpio_config(&rc);
-    gpio_set_level(PIN_ETH_RST, 0);
-    vTaskDelay(pdMS_TO_TICKS(2));
-    gpio_set_level(PIN_ETH_RST, 1);
-    vTaskDelay(pdMS_TO_TICKS(60));            // W5500 PLL lock after reset
+#if PIN_ETH_RST >= 0
+    {
+        // our own reset pulse: GPIO43 also wiggles during the ROM boot log
+        gpio_config_t rc = { .pin_bit_mask = 1ULL << PIN_ETH_RST, .mode = GPIO_MODE_OUTPUT };
+        gpio_config(&rc);
+        gpio_set_level(PIN_ETH_RST, 0);
+        vTaskDelay(pdMS_TO_TICKS(2));
+        gpio_set_level(PIN_ETH_RST, 1);
+        vTaskDelay(pdMS_TO_TICKS(60));        // W5500 PLL lock after reset
+    }
+#endif
 
-    gpio_install_isr_service(0);              // the driver's INT handler needs it
+    if (PIN_ETH_INT >= 0) gpio_install_isr_service(0);   // the driver's INT handler needs it
     spi_bus_config_t bc = {
         .mosi_io_num = PIN_ETH_MOSI, .miso_io_num = PIN_ETH_MISO, .sclk_io_num = PIN_ETH_SCLK,
         .quadwp_io_num = -1, .quadhd_io_num = -1,
@@ -75,6 +81,7 @@ bool eth_start(void)
     };
     eth_w5500_config_t wc = ETH_W5500_DEFAULT_CONFIG(SPI2_HOST, &dc);
     wc.int_gpio_num = PIN_ETH_INT;
+    if (PIN_ETH_INT < 0) wc.poll_period_ms = 10;   // dev board build: no INT line
     eth_mac_config_t mc = ETH_MAC_DEFAULT_CONFIG();
     mc.rx_task_stack_size = 4096;
     eth_phy_config_t pc = ETH_PHY_DEFAULT_CONFIG();
