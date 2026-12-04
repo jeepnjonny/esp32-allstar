@@ -6,6 +6,7 @@
 #include "iax2_proto.h"
 #include "config.h"
 #include "node_state.h"
+#include "commands.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -189,6 +190,15 @@ void iax2_place_call(int idx)
 
 // ---- common call control ---------------------------------------------------
 
+// a complete DTMF command from a phone app (iax2 task, links lock held)
+static void on_phone_cmd(const char *cmd, void *ctx)
+{
+    link_t *l = ctx;
+    if (!g_cfg.dtmf_phone) { ESP_LOGW(TAG, "command %s from phone %s ignored (phone commands are off)", cmd, l->node); return; }
+    ESP_LOGI(TAG, "command %s from phone %s", cmd, l->node);
+    commands_submit(cmd, CMD_SRC_PHONE);
+}
+
 static void link_up(link_t *l)
 {
     l->state = LS_UP;
@@ -198,6 +208,9 @@ static void link_up(link_t *l)
     l->last_ll_ms = 0;               // send a link list right away
     ESP_LOGI(TAG, "link %s up (%s, %s)", l->node, l->outbound ? "out" : "in",
              l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
+    link_event(l->node, true, "connected (%s, %s)", l->outbound ? "outbound" : "inbound",
+               l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
+    if (l->kind == LK_PHONE) dtmf_cmd_init(&l->dcmd, on_phone_cmd, l);
     if (l->kind == LK_NODE && !l->sent_newkey) {
         static const char nk[] = "!NEWKEY!";
         send_full(l, IAX_FT_TEXT, 0, (const uint8_t *)nk, sizeof(nk));
@@ -209,6 +222,7 @@ static void drop(int idx, const char *why)
 {
     link_t *l = L(idx);
     ESP_LOGI(TAG, "link %s closed: %s", l->node, why);
+    link_event(l->node, false, "%s %s", l->state == LS_UP ? "closed:" : "failed:", why);
     bool perm = l->permanent;
     char node[12];
     strcpy(node, l->node);
@@ -618,6 +632,17 @@ static void handle_full(int idx, const iax_frame_t *f)
         handle_text(idx, t);
         break;
     }
+    case IAX_FT_DTMF_END: {
+        send_ack(l, f->ts);
+        char d = (char)f->subclass;
+        if (l->kind == LK_PHONE) {
+            ESP_LOGI(TAG, "DTMF %c from phone %s", d, l->node);
+            dtmf_cmd_digit(&l->dcmd, d, now_ms());
+        } else {
+            ESP_LOGI(TAG, "DTMF %c from node %s (commands from linked nodes are not run)", d, l->node);
+        }
+        break;
+    }
     default:
         send_ack(l, f->ts);
         break;
@@ -705,6 +730,8 @@ static void service_links(void)
     for (int i = 0; i < MAX_LINKS_HARD; i++) {
         link_t *l = L(i);
         if (l->state == LS_FREE) continue;
+        // a phone command also ends 2 s after its last digit
+        if (l->kind == LK_PHONE && l->state == LS_UP) dtmf_cmd_tick(&l->dcmd, t);
 
         // audio from the mixer
         link_txf_t fr;

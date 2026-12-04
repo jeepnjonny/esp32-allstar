@@ -59,17 +59,18 @@ void repeater_send_cw(const char *text)
 
 void repeater_force_id(void) { R.force_id = true; }
 
-static void ct_start(const cfg_ct_seg_t *segs)
+static void ct_start_p(ct_player_t *p, const cfg_ct_seg_t *segs)
 {
-    R.ct.segs = segs;
-    R.ct.idx = -1;
-    R.ct.left_ms = 0;
-    R.ct.active = true;
+    p->segs = segs;
+    p->idx = -1;
+    p->left_ms = 0;
+    p->active = true;
 }
 
-static bool ct_run(float *out)
+static void ct_start(const cfg_ct_seg_t *segs) { ct_start_p(&R.ct, segs); }
+
+static bool ct_run_p(ct_player_t *p, float *out)
 {
-    ct_player_t *p = &R.ct;
     if (!p->active) { if (p->tone.env > 0) tone_mix(&p->tone, out, FRAME_N); return p->tone.env > 0; }
     if (p->left_ms <= 0) {
         p->idx++;
@@ -87,6 +88,33 @@ static bool ct_run(float *out)
     tone_mix(&p->tone, out, FRAME_N);
     p->left_ms -= FRAME_MS;
     return true;
+}
+
+static bool ct_run(float *out) { return ct_run_p(&R.ct, out); }
+
+// ---- courtesy tone preview: front-panel speaker only, never transmitted ----
+
+static ct_player_t s_prev;
+static cfg_ct_seg_t s_prev_segs[CFG_CT_SEGS], s_prev_stage[CFG_CT_SEGS];
+static bool s_prev_req;
+static portMUX_TYPE s_prev_mux = portMUX_INITIALIZER_UNLOCKED;
+
+void repeater_preview_ct(const cfg_ct_seg_t *segs)
+{
+    taskENTER_CRITICAL(&s_prev_mux);
+    memcpy(s_prev_stage, segs, sizeof(s_prev_stage));
+    s_prev_req = true;
+    taskEXIT_CRITICAL(&s_prev_mux);
+}
+
+void repeater_preview_mix(float *spk)
+{
+    taskENTER_CRITICAL(&s_prev_mux);
+    bool start = s_prev_req;
+    if (start) { memcpy(s_prev_segs, s_prev_stage, sizeof(s_prev_segs)); s_prev_req = false; }
+    taskEXIT_CRITICAL(&s_prev_mux);
+    if (start) ct_start_p(&s_prev, s_prev_segs);
+    ct_run_p(&s_prev, spk);
 }
 
 static const char *id_text(void)

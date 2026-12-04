@@ -13,6 +13,9 @@
 #include "board.h"
 #include "logbuf.h"
 #include "asl_http.h"
+#include "repeater.h"
+#include "iax2_proto.h"
+#include "lwip/netdb.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -163,13 +166,19 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(m, "spk", (int)g_state.spk_dbfs);
     cJSON *p = cJSON_AddObjectToObject(j, "port");
     cJSON_AddBoolToObject(p, "cos", g_state.rx_cos);
-    cJSON_AddBoolToObject(p, "ctcss", g_state.rx_ctcss);
-    cJSON_AddBoolToObject(p, "vox", g_state.rx_vox);
+    // VOX and CTCSS run on the RX audio all the time; report them only when they
+    // are part of carrier detect, so input noise does not light them idle
+    bool use_ctcss = g_cfg.cos_src == COS_CTCSS_HW || g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos;
+    cJSON_AddBoolToObject(p, "ctcss", use_ctcss && g_state.rx_ctcss);
+    cJSON_AddBoolToObject(p, "vox", g_cfg.cos_src == COS_VOX && g_state.rx_vox);
     cJSON_AddBoolToObject(p, "rx", g_state.rx_active);
     cJSON_AddBoolToObject(p, "timeout", g_state.rx_timed_out);
     cJSON_AddBoolToObject(p, "ptt", g_state.ptt_out);
     cJSON_AddBoolToObject(p, "ptt_sense", g_state.ptt_sense);
     cJSON_AddBoolToObject(p, "ptt_fault", g_state.ptt_fault);
+    // which carrier-detect inputs are in use, so the dashboard shows only those
+    cJSON_AddNumberToObject(p, "cos_src", g_cfg.cos_src);
+    cJSON_AddBoolToObject(p, "ctcss_and_cos", g_cfg.ctcss_and_cos);
     cJSON_AddBoolToObject(p, "forced_drop", g_state.ptt_forced_drop);
     // the audio path ignores mic PTT when the mic is set to None; so does the UI
     cJSON_AddBoolToObject(p, "mic_ptt", g_cfg.kmic_enable && g_state.mic_ptt);
@@ -237,6 +246,19 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddItemToArray(a, o);
     }
     links_unlock();
+    // recent link events, so the Connect page can report how a request ended
+    link_event_t ev[8];
+    int ne = link_events_get(ev, 8);
+    cJSON *ea = cJSON_AddArrayToObject(j, "events");
+    for (int i = 0; i < ne; i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddNumberToObject(o, "id", ev[i].id);
+        cJSON_AddStringToObject(o, "node", ev[i].node);
+        cJSON_AddBoolToObject(o, "ok", ev[i].ok);
+        cJSON_AddStringToObject(o, "msg", ev[i].msg);
+        cJSON_AddNumberToObject(o, "age_s", (t - ev[i].ms) / 1000);
+        cJSON_AddItemToArray(ea, o);
+    }
     return j;
 }
 
@@ -488,6 +510,86 @@ static esp_err_t h_ptt_test(httpd_req_t *r)
     return send_ok(r);
 }
 
+// Plays a courtesy tone on the front-panel speaker only (not transmitted),
+// from the segments sent, so unsaved edits can be heard.
+static esp_err_t h_ct_test(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    cfg_ct_seg_t segs[CFG_CT_SEGS];
+    char err[96];
+    bool ok = config_ct_from_json(cJSON_GetObjectItem(j, "segs"), segs, err, sizeof(err));
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    repeater_preview_ct(segs);
+    return send_ok(r);
+}
+
+// Checks a static peer: resolves the host, then sends an IAX2 POKE from a
+// temporary socket. A PONG means an IAX2 server (an AllStar node) answers
+// at that address and port.
+static esp_err_t h_peer_check(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *hv = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "host")) : NULL;
+    const cJSON *pv = j ? cJSON_GetObjectItem(j, "port") : NULL;
+    int port = cJSON_IsNumber(pv) ? pv->valueint : 4569;
+    char host[64];
+    if (!hv || !hv[0] || strlen(hv) >= sizeof(host) || port <= 0 || port > 65535) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "host and port required");
+    }
+    strcpy(host, hv);
+    cJSON_Delete(j);
+
+    cJSON *o = cJSON_CreateObject();
+    struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_DGRAM }, *res = NULL;
+    if (getaddrinfo(host, NULL, &hints, &res) != 0 || !res) {
+        cJSON_AddBoolToObject(o, "reachable", false);
+        cJSON_AddStringToObject(o, "error", "cannot resolve the host name");
+        return send_json(r, o);
+    }
+    struct sockaddr_in a = *(struct sockaddr_in *)res->ai_addr;
+    freeaddrinfo(res);
+    a.sin_port = htons(port);
+    cJSON_AddStringToObject(o, "ip", inet_ntoa(a.sin_addr));
+
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) {
+        cJSON_AddBoolToObject(o, "reachable", false);
+        cJSON_AddStringToObject(o, "error", "no free socket, try again");
+        return send_json(r, o);
+    }
+    struct timeval tv = { .tv_sec = 0, .tv_usec = 200000 };
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    uint16_t call = 1 + esp_random() % 32766;
+    uint8_t b[64], rb[256];
+    size_t n = iax_build_full(b, call, 0, 0, 0, 0, IAX_FT_IAX, IAX_POKE, NULL, 0);
+    int rtt = -1;
+    for (int tries = 0; tries < 3 && rtt < 0; tries++) {
+        int64_t t0 = esp_timer_get_time();
+        sendto(s, b, n, 0, (struct sockaddr *)&a, sizeof(a));
+        while (rtt < 0 && esp_timer_get_time() - t0 < 700000) {
+            int len = recv(s, rb, sizeof(rb), 0);
+            iax_frame_t f;
+            if (len > 0 && iax_parse(rb, len, &f) && f.full && f.type == IAX_FT_IAX &&
+                f.subclass == IAX_PONG && f.dcall == call) {
+                rtt = (int)((esp_timer_get_time() - t0) / 1000);
+                uint8_t ack[16];      // acknowledge the PONG so the peer stops resending it
+                size_t an = iax_build_full(ack, call, f.scall, f.ts, 1, f.oseq + 1, IAX_FT_IAX, IAX_ACK, NULL, 0);
+                sendto(s, ack, an, 0, (struct sockaddr *)&a, sizeof(a));
+            }
+        }
+    }
+    close(s);
+    cJSON_AddBoolToObject(o, "reachable", rtt >= 0);
+    if (rtt >= 0) cJSON_AddNumberToObject(o, "rtt_ms", rtt);
+    else cJSON_AddStringToObject(o, "error", "no answer (wrong address or port, firewall, or node down)");
+    return send_json(r, o);
+}
+
 static esp_err_t h_scan(httpd_req_t *r)
 {
     if (admin_set()) REQUIRE_AUTH(r);     // open during first-time setup
@@ -668,6 +770,8 @@ void web_start(void)
         { "/api/disconnect",     HTTP_POST, h_disconnect },
         { "/api/dtmf",           HTTP_POST, h_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
+        { "/api/ct_test",        HTTP_POST, h_ct_test },
+        { "/api/peer_check",     HTTP_POST, h_peer_check },
         { "/api/wifi/scan",      HTTP_GET,  h_scan },
         { "/api/logs",           HTTP_GET,  h_logs },
         { "/api/help",           HTTP_GET,  h_help },

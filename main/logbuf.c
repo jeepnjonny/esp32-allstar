@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include <time.h>
+#include <sys/time.h>
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -12,6 +14,17 @@ static char *s_buf;
 static size_t s_head;      // total bytes ever written
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static vprintf_like_t s_orig;
+static bool s_bol = true;  // the next byte starts a line
+// The RTC keeps (drifting) time across a reset, so lines are only date-stamped
+// after SNTP has set the clock in this boot.
+static volatile bool s_clock_ok;
+void logbuf_clock_ok(void) { s_clock_ok = true; }
+
+static void put(const char *p, int n)
+{
+    for (int i = 0; i < n; i++) s_buf[(s_head + i) % LOG_CAP] = p[i];
+    s_head += n;
+}
 
 static int tee(const char *fmt, va_list ap)
 {
@@ -22,9 +35,21 @@ static int tee(const char *fmt, va_list ap)
     va_end(ap2);
     if (n > 0 && s_buf) {
         if (n > (int)sizeof(line) - 1) n = sizeof(line) - 1;
+        // Lines get the local date and time once SNTP has set the clock (the
+        // serial console keeps the time since boot in the line itself).
+        char ts[24] = "";
+        struct timeval tv;
+        gettimeofday(&tv, NULL);
+        struct tm tm;
+        if (s_clock_ok && localtime_r(&tv.tv_sec, &tm))
+            strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S ", &tm);
         taskENTER_CRITICAL(&s_mux);
-        for (int i = 0; i < n; i++) s_buf[(s_head + i) % LOG_CAP] = line[i];
-        s_head += n;
+        int start = 0;
+        for (int i = 0; i < n; i++) {
+            if (s_bol && ts[0] && line[i] != '\n') { put(line + start, i - start); put(ts, strlen(ts)); start = i; }
+            s_bol = line[i] == '\n';
+        }
+        put(line + start, n - start);
         taskEXIT_CRITICAL(&s_mux);
     }
     return s_orig ? s_orig(fmt, ap) : n;
