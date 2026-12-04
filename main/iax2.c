@@ -480,7 +480,7 @@ static void rx_voice(link_t *l, uint32_t ts, const uint8_t *p, size_t n)
 {
     if (l->state != LS_UP) return;
     l->rx_voice_ms = now_ms();
-    l->last_keyed_ms = now_ms();
+    if (l->kind != LK_PHONE) l->last_keyed_ms = now_ms();   // phones: set by the gate in links.c
     l->rx_frames++;
     taskENTER_CRITICAL(LINK_MUX(l));
     for (size_t off = 0; off + JB_FRAME <= n; off += JB_FRAME, ts += 20) jb_put(l->jb, ts, p + off);
@@ -592,8 +592,13 @@ static void handle_full(int idx, const iax_frame_t *f)
     }
     case IAX_FT_CONTROL:
         send_ack(l, f->ts);
-        if (f->subclass == IAX_CTL_RADIO_KEY) { l->rx_key_ctl = true; l->last_keyed_ms = now_ms(); }
-        else if (f->subclass == IAX_CTL_RADIO_UNKEY) l->rx_key_ctl = false;
+        if (f->subclass == IAX_CTL_RADIO_KEY) {
+            if (l->kind == LK_PHONE && !l->uses_key_ctl)
+                ESP_LOGI(TAG, "phone %s signals PTT with key/unkey", l->node);
+            l->uses_key_ctl = true;
+            l->rx_key_ctl = true;
+            l->last_keyed_ms = now_ms();
+        } else if (f->subclass == IAX_CTL_RADIO_UNKEY) l->rx_key_ctl = false;
         else if (f->subclass == IAX_CTL_HANGUP) { drop(idx, "remote hangup"); return; }
         else if (f->subclass == IAX_CTL_ANSWER && l->state == LS_CALLING) link_up(l);
         break;

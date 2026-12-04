@@ -223,7 +223,8 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddStringToObject(o, "dir", l->outbound ? "out" : "in");
         cJSON_AddBoolToObject(o, "permanent", l->permanent);
         cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
-        cJSON_AddBoolToObject(o, "rx", l->rx_key_ctl || (t - l->rx_voice_ms < 200 && l->rx_voice_ms));
+        bool recent = l->rx_voice_ms && t - l->rx_voice_ms < 200;
+        cJSON_AddBoolToObject(o, "rx", l->kind == LK_PHONE ? recent && l->rx_heard : l->rx_key_ctl || recent);
         cJSON_AddBoolToObject(o, "tx", l->tx_keyed);
         cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (t - l->last_keyed_ms) / 1000 : -1);
         cJSON_AddNumberToObject(o, "rtt", l->rtt_ms);
