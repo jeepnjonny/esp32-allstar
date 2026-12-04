@@ -31,6 +31,7 @@ static struct {
     uint32_t activity_ms;
     bool     ever_id;
     bool     force_id;
+    bool     no_pl;                 // current transmission is an ID without CTCSS
     uint32_t tx_start_ms;
     bool     tx_prev;
 } R;
@@ -165,24 +166,31 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
     bool tone_active = ct_run(tones);
 
     // --- CW: queued messages, then ID.
-    // ID when there has been activity and the interval is up (or no ID yet),
-    // waiting for a quiet moment for at most id_polite_s.
+    // In-use ID: when there has been activity and the interval is up (or no
+    // ID yet), waiting for a quiet moment for at most id_polite_s, but never
+    // past 10 minutes from the last ID.
+    // Idle ID: optional, when nothing has been on the air for id_idle_s.
     if (!cw_active(&R.cw)) {
         cwmsg_t m;
-        bool need_id = false;
+        bool need_id = false, idle_id = false;
         if (id_text()[0] && (R.force_id || R.activity_since_id)) {
             uint32_t ival = (uint32_t)g_cfg.id_interval_s * 1000;
             uint32_t polite = (uint32_t)g_cfg.id_polite_s * 1000;
+            if (ival + polite > 600000) polite = ival < 600000 ? 600000 - ival : 0;
             uint32_t due_since;     // how long the ID has been due
             bool due;
             if (!R.ever_id) { due = true; due_since = t - R.activity_ms; }
             else { due = t - R.last_id_ms >= ival; due_since = t - R.last_id_ms - ival; }
             if (R.force_id) need_id = !busy || due_since >= polite;
             else if (due) need_id = !busy || due_since >= polite;
+        } else if (id_text()[0] && g_cfg.id_idle_s > 0 && !busy && !tone_active &&
+                   R.ct_wait_ms == 0 && t - R.last_id_ms >= (uint32_t)g_cfg.id_idle_s * 1000) {
+            need_id = idle_id = true;
         }
         if (need_id) {
             cw_start(&R.cw, id_text(), g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
             R.cw_is_id = true;
+            if (!(idle_id ? g_cfg.id_idle_ctcss : g_cfg.id_ctcss)) R.no_pl = true;
             R.last_id_ms = t;
             R.ever_id = true;
             R.activity_since_id = false;
@@ -204,6 +212,12 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
     out->repeat_rx = repeat_mode && rx_ok;
     out->rx_valid = rx_ok;
     out->timed_out = R.timed_out;
+
+    // An ID set to go without CTCSS keeps the tone off for the rest of that
+    // transmission (ID and hang tail), unless real traffic comes along.
+    bool traffic = out->repeat_rx || in->net_rx || in->mic_ptt;
+    if (!out->ptt || traffic) R.no_pl = false;
+    out->ctcss_mute = R.no_pl;
 
     if (out->ptt) {
         if (!R.tx_prev) R.tx_start_ms = t;
