@@ -13,16 +13,21 @@ void ctcss_init(ctcss_det_t *c, float tone_hz)
 bool ctcss_process(ctcss_det_t *c, const float *x, int n)
 {
     if (c->tone <= 0) return false;
-    const int W = FRAME_N * CTCSS_WIN_FRAMES;
-    memmove(c->buf, c->buf + n, (W - n) * sizeof(float));
-    float *dst = c->buf + W - n;
-    for (int i = 0; i < n; i++) dst[i] = biquad_run(&c->lp2, biquad_run(&c->lp1, x[i]));
+    const int W = FRAME_N / CTCSS_DECIM * CTCSS_WIN_FRAMES, nd = n / CTCSS_DECIM;
+    memmove(c->buf, c->buf + nd, (W - nd) * sizeof(float));
+    float *dst = c->buf + W - nd;
+    // The low-pass runs on every sample (it is also the anti-alias filter:
+    // voice at 1.9 kHz, which would fold onto 100 Hz, is ~70 dB down).
+    for (int i = 0; i < n; i++) {
+        float v = biquad_run(&c->lp2, biquad_run(&c->lp1, x[i]));
+        if (i % CTCSS_DECIM == CTCSS_DECIM - 1) dst[i / CTCSS_DECIM] = v;
+    }
     if (c->frames < CTCSS_WIN_FRAMES) { c->frames++; return false; }
 
-    float p  = goertzel_power(c->buf, W, DSP_FS, c->tone);
+    float p  = goertzel_power(c->buf, W, CTCSS_FS, c->tone);
     // neighbours ~6% away: adjacent EIA tones are 3-7% apart
-    float pl = goertzel_power(c->buf, W, DSP_FS, c->tone * 0.94f);
-    float ph = goertzel_power(c->buf, W, DSP_FS, c->tone * 1.06f);
+    float pl = goertzel_power(c->buf, W, CTCSS_FS, c->tone * 0.94f);
+    float ph = goertzel_power(c->buf, W, CTCSS_FS, c->tone * 1.06f);
     float total = 0;
     for (int i = 0; i < W; i++) total += c->buf[i] * c->buf[i];
     float tone_e = 2.0f * p / W;

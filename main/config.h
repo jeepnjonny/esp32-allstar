@@ -39,6 +39,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(require_token,   B, require_token,   1,        0, 1,    "AllStar",  "Require IAX2 call tokens on inbound calls", "") \
     X(net_mode,        E, net_mode,        0,        0, 1,    "Network",  "Network mode", "Internet (ASL registration)|AREDN mesh (static peers, no registration)") \
     X(net_iface,       E, net_iface,       0,        0, 2,    "Network",  "Connection", "WiFi|Ethernet add-on|Ethernet, with WiFi as backup") \
+    X(wifi_tx_dbm,     I, wifi_tx_dbm,     17,       8, 20,   "Network",  "WiFi transmit power (dBm)", "") \
     X(hostname,        S, hostname,        "allstar-node", 0, 0, "Network", "Hostname", "") \
     X(static_ip,       E, static_ip,       0,        0, 1,    "Network",  "IP address", "Automatic (DHCP)|Static") \
     X(ip,              S, ip,              "",       0, 0,    "Network",  "Static IP address", "") \
@@ -47,7 +48,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dns,             S, dns,             "",       0, 0,    "Network",  "DNS server", "") \
     X(ntp,             S, ntp,             "pool.ntp.org", 0, 0, "Network", "NTP server", "") \
     X(tz,              S, tz,              "MST7MDT,M3.2.0,M11.1.0", 0, 0, "Network", "Time zone (POSIX TZ)", "") \
-    X(rx_sel,          E, rx_sel,          0,        0, 2,    "Radio port", "RX audio source", "DB9 pin 5|Mini-DIN pin 4 (flat)|Mini-DIN pin 5 (de-emphasized)") \
+    X(rx_sel,          E, rx_sel,          0,        0, 3,    "Radio port", "RX audio source", "DB9 pin 5|Mini-DIN pin 4 (flat)|Mini-DIN pin 5 (de-emphasized)|Built-in radio module") \
     X(cos_src,         E, cos_src,         1,        0, 5,    "Radio port", "Carrier detect source", "None|COS on DB9|COS on mini-DIN|VOX|CTCSS detect pin|CTCSS firmware decode") \
     X(cos_active_high, B, cos_active_high, 1,        0, 1,    "Radio port", "COS active high", "") \
     X(ctcss_and_cos,   B, ctcss_and_cos,   0,        0, 1,    "Radio port", "Also require CTCSS (firmware) with COS", "") \
@@ -69,7 +70,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
     X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
     X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
-    X(tx_max_s,        I, tx_max_s,        165,      30, 170, "Repeater", "TX time-out: max continuous TX before a forced 1 s drop (s)", "") \
+    X(tx_max_s,        I, tx_max_s,        120,      30, 600, "Repeater", "TX time-out (s)", "") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "ID interval (s)", "") \
     X(id_polite_s,     I, id_polite_s,     30,       0, 30,  "Repeater", "Wait for a gap before ID (s)", "") \
     X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text", "") \
@@ -82,7 +83,17 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
-    X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "")
+    X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
+    X(module_enable,   B, module_enable,   0,        0, 1,    "Radio module", "SA818 / DRA818 module fitted", "") \
+    X(module_rx_mhz,   F, module_rx_mhz,   146.52,   134, 480, "Radio module", "Receive frequency (MHz)", "") \
+    X(module_tx_mhz,   F, module_tx_mhz,   146.52,   134, 480, "Radio module", "Transmit frequency (MHz)", "") \
+    X(module_rx_tone,  F, module_rx_tone,  0,        0, 260, "Radio module", "Receive CTCSS tone (Hz, 0 = none)", "") \
+    X(module_tx_tone,  F, module_tx_tone,  0,        0, 260, "Radio module", "Transmit CTCSS tone (Hz, 0 = none)", "") \
+    X(module_squelch,  I, module_squelch,  4,        0, 8,   "Radio module", "Squelch level (0 = open)", "") \
+    X(module_bw,       E, module_bw,       1,        0, 1,   "Radio module", "Channel width", "12.5 kHz (narrow)|25 kHz (wide)") \
+    X(module_volume,   I, module_volume,   6,        1, 8,   "Radio module", "Module audio level", "") \
+    X(module_high_power, B, module_high_power, 0,     0, 1,   "Radio module", "High power (1 W; 0.5 W on USB power)", "") \
+    X(module_filters,  B, module_filters,  0,        0, 1,   "Radio module", "Use the module's emphasis and high-pass filters", "")
 
 typedef struct {
 #define X_S(m) char m[64];
@@ -101,7 +112,12 @@ typedef struct {
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
 } node_config_t;
 
-extern node_config_t g_cfg;
+// Settings are double-buffered: tasks read the live copy through g_cfg
+// while a change is built in the spare copy, then one pointer write swaps
+// them. A task reading a text setting (callsign, node number) mid-save sees
+// all of the old value or all of the new one, never a mix.
+extern node_config_t *volatile g_cfg_p;
+#define g_cfg (*g_cfg_p)
 
 void   config_init(void);                 // load or defaults
 bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
@@ -111,6 +127,8 @@ cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false
 // and fills err on validation failure; c is untouched in that case.
 bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
+// Apply a partial update to the live settings (through the spare buffer).
+bool   config_apply_json(const cJSON *j, char *err, int errlen);
 bool   config_check_keys(const cJSON *j, char *err, int errlen);   // API edits only
 bool   config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int errlen);  // CFG_CT_SEGS
 cJSON *config_schema_json(void);

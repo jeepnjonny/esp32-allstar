@@ -8,11 +8,13 @@
 #include "audio.h"
 #include "repeater.h"
 #include "safety.h"
+#include "sa818.h"
 #include "commands.h"
 #include "wifi.h"
 #include "eth.h"
 #include "ota.h"
 #include "web.h"
+#include "mdns_lite.h"
 #include "asl_http.h"
 #include "logbuf.h"
 #include "nvs_flash.h"
@@ -100,6 +102,7 @@ void app_main(void)
     // the repeater runs without the network: audio and safety come first
     audio_start();
     safety_start();
+    sa818_start();
 
     wifi_start();
     eth_start();
@@ -107,6 +110,7 @@ void app_main(void)
     linkmgr_start();
     asl_http_start();
     web_start();
+    mdns_lite_start();
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(250));

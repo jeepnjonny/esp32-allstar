@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Web UI and JSON API on esp_http_server, plus one WebSocket that pushes
-// status (1 Hz) and audio meters (10 Hz). The page is embedded in the
-// firmware image, so one OTA updates both.
+// status (1 Hz) and audio meters (5 Hz). The page is embedded in the
+// firmware image (gzip-compressed at build time), so one OTA updates both.
 #include "web.h"
 #include "config.h"
 #include "node_state.h"
@@ -15,6 +15,10 @@
 #include "asl_http.h"
 #include "repeater.h"
 #include "iax2_proto.h"
+#include "authlimit.h"
+#include "lwip/sockets.h"
+#include <strings.h>
+#include <ctype.h>
 #include "lwip/netdb.h"
 #include <string.h>
 #include <stdio.h>
@@ -37,16 +41,57 @@
 static const char *TAG = "web";
 static httpd_handle_t s_srv;
 
-extern const uint8_t index_html_start[] asm("_binary_index_html_start");
-extern const uint8_t index_html_end[]   asm("_binary_index_html_end");
+extern const uint8_t index_gz_start[] asm("_binary_index_html_gz_start");
+extern const uint8_t index_gz_end[]   asm("_binary_index_html_gz_end");
 
 // ---- auth --------------------------------------------------------------------
 
 #define SESS_N 4
 #define SESS_TTL_S (12 * 3600)
 static struct { char tok[33]; uint32_t exp; } s_sess[SESS_N];
-static int s_fail;
-static uint32_t s_lock_until;
+
+// The client's IPv4 address (0 if unknown), for the login attempt limit.
+static uint32_t peer_ip(httpd_req_t *r)
+{
+    struct sockaddr_storage ss;
+    socklen_t len = sizeof(ss);
+    if (getpeername(httpd_req_to_sockfd(r), (struct sockaddr *)&ss, &len) != 0) return 0;
+    if (ss.ss_family == AF_INET) return ((struct sockaddr_in *)&ss)->sin_addr.s_addr;
+#if LWIP_IPV6
+    if (ss.ss_family == AF_INET6) {        // IPv4 clients show up as ::ffff:a.b.c.d
+        const uint32_t *w = ((struct sockaddr_in6 *)&ss)->sin6_addr.un.u32_addr;
+        return w[3];
+    }
+#endif
+    return 0;
+}
+
+// DNS-rebinding guard: a web page elsewhere can point its own domain name at
+// the node's address and then talk to it from the owner's browser. The
+// browser still sends that foreign name in the Host header, so only accept
+// requests addressed to an IP literal or to the node's own name. Setup mode
+// skips this: the captive portal has to answer any name.
+static bool host_ok(httpd_req_t *r)
+{
+    if (g_state.ap_mode) return true;
+    char h[96];
+    if (httpd_req_get_hdr_value_str(r, "Host", h, sizeof(h)) != ESP_OK) return true;   // HTTP/1.0: no Host
+    if (h[0] == '[') return true;                    // IPv6 literal
+    char *colon = strchr(h, ':');
+    if (colon) *colon = 0;                           // drop the port
+    bool ip = h[0] != 0;
+    for (const char *c = h; *c; c++) if (!isdigit((unsigned char)*c) && *c != '.') ip = false;
+    if (ip) return true;
+    // our own name, bare or with a local-network suffix: mDNS, AREDN, and
+    // the names home routers hand out
+    static const char *const sfx[] = { "", ".local", ".local.mesh", ".mesh", ".lan", ".home", ".home.arpa", ".localdomain" };
+    const char *me = g_cfg.hostname[0] ? g_cfg.hostname : "allstar-node";
+    size_t n = strlen(me);
+    if (strncasecmp(h, me, n) == 0)
+        for (size_t i = 0; i < sizeof(sfx) / sizeof(sfx[0]); i++) if (strcasecmp(h + n, sfx[i]) == 0) return true;
+    ESP_LOGW(TAG, "refused request for host '%s'", h);
+    return false;
+}
 
 static void hex(const uint8_t *b, int n, char *out)
 {
@@ -94,19 +139,44 @@ static bool check_password(const char *pw)
     return diff == 0;
 }
 
-static bool authed(httpd_req_t *r)
+// The request's session token (from the sid cookie), or "" if none.
+static void req_token(httpd_req_t *r, char tok[33])
 {
+    tok[0] = 0;
     char c[200];
-    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) != ESP_OK) return false;
+    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) != ESP_OK) return;
     char *p = strstr(c, "sid=");
-    if (!p) return false;
-    p += 4;
-    char tok[33] = { 0 };
-    strncpy(tok, p, 32);
+    if (p) { strncpy(tok, p + 4, 32); tok[32] = 0; }
+}
+
+static bool token_valid(const char *tok)
+{
+    if (!tok[0]) return false;
     uint32_t t = uptime_s();
     for (int i = 0; i < SESS_N; i++)
         if (s_sess[i].tok[0] && t < s_sess[i].exp && strcmp(s_sess[i].tok, tok) == 0) return true;
     return false;
+}
+
+static bool authed(httpd_req_t *r)
+{
+    char tok[33];
+    req_token(r, tok);
+    return token_valid(tok);
+}
+
+// Start a session for this browser (replacing the oldest) and set its cookie.
+static void new_session(httpd_req_t *r)
+{
+    int slot = 0;
+    for (int i = 0; i < SESS_N; i++) if (s_sess[i].exp < s_sess[slot].exp) slot = i;
+    uint8_t b[16];
+    esp_fill_random(b, sizeof(b));
+    hex(b, 16, s_sess[slot].tok);
+    s_sess[slot].exp = uptime_s() + SESS_TTL_S;
+    char ck[96];
+    snprintf(ck, sizeof(ck), "sid=%s; Path=/; HttpOnly; SameSite=Strict", s_sess[slot].tok);
+    httpd_resp_set_hdr(r, "Set-Cookie", ck);
 }
 
 static esp_err_t send_json(httpd_req_t *r, cJSON *j)
@@ -217,8 +287,20 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(s, "ptt_faults", g_state.ptt_faults);
     // supply voltage: VIN_SENSE is VIN through a 100k / 22k divider
     cJSON_AddNumberToObject(s, "supply_mv", g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0);
+    cJSON_AddBoolToObject(s, "supply_low", g_state.supply_low);
+    cJSON_AddBoolToObject(s, "usb_only", g_state.usb_only);
+    if (g_cfg.module_enable) cJSON_AddBoolToObject(s, "module_ok", g_state.module_ok);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
+    // Spare stack per task (bytes never used since boot). Under ~500 a
+    // task is close to overflowing; shown on System > Diagnostics.
+    static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
+                                         "reg_stats", "ws_push", "wifi_mon", "httpd", "main", "sa818", "mdns", "iax2_tx" };
+    cJSON *st = cJSON_AddObjectToObject(s, "stack_free");
+    for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
+        TaskHandle_t h = xTaskGetHandle(tasks[i]);
+        if (h) cJSON_AddNumberToObject(st, tasks[i], uxTaskGetStackHighWaterMark(h));
+    }
 
     cJSON *a = cJSON_AddArrayToObject(j, "links");
     uint32_t t = now_ms();
@@ -268,11 +350,27 @@ static cJSON *status_json(bool meters_only)
 
 // ---- handlers --------------------------------------------------------------------
 
+// The page is served gzip-compressed (about a third of its size) with an
+// ETag from the firmware build, so a browser that already has it gets a
+// 304 and nothing is sent. Every browser in use accepts gzip.
 static esp_err_t h_index(httpd_req_t *r)
 {
+    static char etag[20];
+    if (!etag[0]) {
+        char sha[17];
+        esp_app_get_elf_sha256(sha, sizeof(sha));
+        snprintf(etag, sizeof(etag), "\"%s\"", sha);
+    }
+    char inm[24];
+    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");   // always check, but reuse if unchanged
+    httpd_resp_set_hdr(r, "ETag", etag);
+    if (httpd_req_get_hdr_value_str(r, "If-None-Match", inm, sizeof(inm)) == ESP_OK && strcmp(inm, etag) == 0) {
+        httpd_resp_set_status(r, "304 Not Modified");
+        return httpd_resp_send(r, NULL, 0);
+    }
     httpd_resp_set_type(r, "text/html; charset=utf-8");
-    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-    return httpd_resp_send(r, (const char *)index_html_start, index_html_end - index_html_start - 1);
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    return httpd_resp_send(r, (const char *)index_gz_start, index_gz_end - index_gz_start);
 }
 
 static esp_err_t h_captive(httpd_req_t *r, httpd_err_code_t e)
@@ -306,26 +404,18 @@ static esp_err_t h_status(httpd_req_t *r)
 
 static esp_err_t h_login(httpd_req_t *r)
 {
-    uint32_t t = uptime_s();
-    if (t < s_lock_until) return send_err(r, "429 Too Many Requests", "too many attempts, wait a minute");
+    uint32_t ip = peer_ip(r);
+    if (authlimit_blocked(ip)) return send_err(r, "429 Too Many Requests", "too many attempts, wait 5 minutes");
     cJSON *j = read_json(r);
     const char *pw = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "password")) : NULL;
     bool ok = pw && check_password(pw);
     cJSON_Delete(j);
     if (!ok) {
-        if (++s_fail >= 5) { s_fail = 0; s_lock_until = t + 60; }
+        authlimit_fail(ip);
         return send_err(r, "403 Forbidden", "wrong password");
     }
-    s_fail = 0;
-    int slot = 0;
-    for (int i = 0; i < SESS_N; i++) if (s_sess[i].exp < s_sess[slot].exp) slot = i;
-    uint8_t b[16];
-    esp_fill_random(b, sizeof(b));
-    hex(b, 16, s_sess[slot].tok);
-    s_sess[slot].exp = t + SESS_TTL_S;
-    char ck[96];
-    snprintf(ck, sizeof(ck), "sid=%s; Path=/; HttpOnly; SameSite=Strict", s_sess[slot].tok);
-    httpd_resp_set_hdr(r, "Set-Cookie", ck);
+    authlimit_ok(ip);
+    new_session(r);
     return send_ok(r);
 }
 
@@ -389,7 +479,7 @@ static esp_err_t h_config_post(httpd_req_t *r)
     char old_net[512];
     snprintf(old_net, sizeof(old_net), "%d|%d|%s|%s|%s|%s|%s", g_cfg.net_iface, g_cfg.static_ip, g_cfg.ip,
              g_cfg.netmask, g_cfg.gateway, g_cfg.dns, g_cfg.hostname);
-    bool ok = config_from_json(&g_cfg, j, err, sizeof(err));
+    bool ok = config_apply_json(j, err, sizeof(err));
     cJSON_Delete(j);
     if (!ok) return send_err(r, "400 Bad Request", err);
     config_save();
@@ -431,9 +521,15 @@ static esp_err_t h_secrets(httpd_req_t *r)
         }
         asl_http_kick();
     }
-    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "admin_password"))) && !set_admin_password(v)) {
-        cJSON_Delete(j);
-        return send_err(r, "400 Bad Request", "admin password must be 8 to 64 characters");
+    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "admin_password")))) {
+        if (!set_admin_password(v)) {
+            cJSON_Delete(j);
+            return send_err(r, "400 Bad Request", "admin password must be 8 to 64 characters");
+        }
+        // New password: sign out every other browser (their live status
+        // connections close on the next push) and keep this one signed in.
+        memset(s_sess, 0, sizeof(s_sess));
+        new_session(r);
     }
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_ssid"));
     if (ssid && !wifi_set_credentials(ssid, cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_pass")))) {
@@ -704,16 +800,20 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 // listed here get pushes.
 #define WS_MAX 8
 static int s_ws_fd[WS_MAX];
+static char s_ws_tok[WS_MAX][33];     // the session each socket signed in with ("" = public dashboard)
 static int s_ws_n;
 static portMUX_TYPE s_ws_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static esp_err_t h_ws(httpd_req_t *r)
 {
     if (r->method == HTTP_GET) {
-        if (!g_cfg.public_dash && !authed(r)) return ESP_FAIL;    // closes the socket
+        char tok[33];
+        req_token(r, tok);
+        if (!token_valid(tok)) tok[0] = 0;
+        if (!host_ok(r) || (!g_cfg.public_dash && !tok[0])) return ESP_FAIL;    // closes the socket
         int fd = httpd_req_to_sockfd(r);
         portENTER_CRITICAL(&s_ws_mux);
-        if (s_ws_n < WS_MAX) s_ws_fd[s_ws_n++] = fd;
+        if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
         portEXIT_CRITICAL(&s_ws_mux);
         return ESP_OK;
     }
@@ -734,22 +834,31 @@ static void ws_send_job(void *arg)
     free(j);
 }
 
-// Drop sockets that have closed (the fd is no longer a WebSocket) and
-// return how many listeners are left, with their fds copied to out.
+// Drop sockets that have closed (the fd is no longer a WebSocket), close
+// sockets whose session has ended (logout, password change, expiry) unless
+// the dashboard is public, and return how many listeners are left, with
+// their fds copied to out.
 static int ws_clients(int out[WS_MAX])
 {
+    static char tok[WS_MAX][33];
     int n = 0;
     portENTER_CRITICAL(&s_ws_mux);
-    for (int i = 0; i < s_ws_n; i++) out[i] = s_ws_fd[i];
+    for (int i = 0; i < s_ws_n; i++) { out[i] = s_ws_fd[i]; memcpy(tok[i], s_ws_tok[i], 33); }
     n = s_ws_n;
     portEXIT_CRITICAL(&s_ws_mux);
     int keep = 0;
-    for (int i = 0; i < n; i++)
-        if (httpd_ws_get_fd_info(s_srv, out[i]) == HTTPD_WS_CLIENT_WEBSOCKET) out[keep++] = out[i];
+    for (int i = 0; i < n; i++) {
+        if (httpd_ws_get_fd_info(s_srv, out[i]) != HTTPD_WS_CLIENT_WEBSOCKET) continue;
+        if (!g_cfg.public_dash && !token_valid(tok[i])) { httpd_sess_trigger_close(s_srv, out[i]); continue; }
+        out[keep] = out[i];
+        memcpy(tok[keep], tok[i], 33);
+        keep++;
+    }
     portENTER_CRITICAL(&s_ws_mux);
     // keep sockets that h_ws added while we were checking (they sit past n)
-    for (int i = n; i < s_ws_n && keep < WS_MAX; i++) out[keep++] = s_ws_fd[i];
+    for (int i = n; i < s_ws_n && keep < WS_MAX; i++) { out[keep] = s_ws_fd[i]; memcpy(tok[keep], s_ws_tok[i], 33); keep++; }
     memcpy(s_ws_fd, out, keep * sizeof(int));
+    memcpy(s_ws_tok, tok, keep * 33);
     s_ws_n = keep;
     portEXIT_CRITICAL(&s_ws_mux);
     return keep;
@@ -766,17 +875,37 @@ static void ws_broadcast(const char *msg, const int *fds, int n)
     }
 }
 
+// Meter message, 5 times a second: four levels and the indicator lights as
+// bits, about 60 bytes instead of ~400 for the JSON object form. The page
+// keeps everything else from the last full status.
+static void meters_msg(char *b, size_t n)
+{
+    bool use_ctcss = g_cfg.cos_src == COS_CTCSS_HW || g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos;
+    unsigned f = g_state.rx_cos << 0 | (use_ctcss && g_state.rx_ctcss) << 1 |
+                 (g_cfg.cos_src == COS_VOX && g_state.rx_vox) << 2 | g_state.rx_active << 3 |
+                 g_state.rx_timed_out << 4 | g_state.ptt_out << 5 | g_state.ptt_sense << 6 |
+                 g_state.ptt_fault << 7 | g_state.ptt_forced_drop << 8 | (g_cfg.kmic_enable && g_state.mic_ptt) << 9;
+    snprintf(b, n, "{\"t\":\"m\",\"m\":[%d,%d,%d,%d],\"f\":%u}",
+             (int)g_state.rx_dbfs, (int)g_state.tx_dbfs, (int)g_state.mic_dbfs, (int)g_state.spk_dbfs, f);
+}
+
 static void ws_task(void *arg)
 {
     int tick = 0;
     int fds[WS_MAX];
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(100));
-        bool full = (tick++ % 10) == 0;
+        vTaskDelay(pdMS_TO_TICKS(200));
+        bool full = (tick++ % 5) == 0;            // full status once a second
         int n = ws_clients(fds);
         if (n == 0) { tick = 0; continue; }       // nobody watching: build nothing
-        cJSON *j = status_json(!full);
-        cJSON_AddStringToObject(j, "t", full ? "status" : "meters");
+        if (!full) {
+            char m[96];
+            meters_msg(m, sizeof(m));
+            ws_broadcast(m, fds, n);
+            continue;
+        }
+        cJSON *j = status_json(false);
+        cJSON_AddStringToObject(j, "t", "status");
         char *s = cJSON_PrintUnformatted(j);
         cJSON_Delete(j);
         if (s) { ws_broadcast(s, fds, n); free(s); }
@@ -784,6 +913,14 @@ static void ws_task(void *arg)
 }
 
 // ---- start ------------------------------------------------------------------------
+
+// Every API and page handler runs behind this: Host header check first.
+static esp_err_t h_guard(httpd_req_t *r)
+{
+    if (!host_ok(r)) return send_err(r, "421 Misdirected Request", "use the node's address or name");
+    esp_err_t (*h)(httpd_req_t *) = r->user_ctx;
+    return h(r);
+}
 
 void web_start(void)
 {
@@ -828,7 +965,12 @@ void web_start(void)
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
     };
-    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) httpd_register_uri_handler(s_srv, &uris[i]);
+    for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
+        httpd_uri_t u = uris[i];
+        u.user_ctx = (void *)u.handler;      // h_guard calls the real handler
+        u.handler = h_guard;
+        httpd_register_uri_handler(s_srv, &u);
+    }
     httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };
     httpd_register_uri_handler(s_srv, &ws);
     httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);

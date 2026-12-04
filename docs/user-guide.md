@@ -97,10 +97,13 @@ Use one radio port at a time. Both share the same PTT and transmit audio.
 4. Pick your **WiFi network** and enter its password. If you're using
    Ethernet instead, plug in the cable and skip this; see
    [section 12](#12-networking-wifi-ethernet-and-port-forwarding).
-5. The node joins your network. Find its address: look in your router's
-   list of connected devices for **allstar-node**, or key **\*81** on the
+5. The node joins your network. Reconnect your phone or computer to that
+   network and browse to **http://allstar-node.local/** (the name follows
+   *Hostname* under Settings > Network). Some Android phones and older
+   Windows PCs don't support `.local` names; then find the node's address
+   in your router's list of connected devices, or key **\*81** on the
    radio and the node sends its IP address in CW.
-6. Browse to that address and log in.
+6. Log in.
 7. On **Settings**, fill in at least:
    - *Node number* and *Node password* (from the AllStarLink portal),
    - *Callsign* (used for the CW ID),
@@ -125,7 +128,13 @@ for 3 minutes, or when you hold the button for 5 seconds.
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
 Changes to the network settings take effect after a restart. The page tells
-you when one is needed.
+you when one is needed. If a value is out of range, the setting is marked
+in red and nothing is saved. Leaving a page with unsaved changes asks
+first. On a phone the page tabs sit in a bar along the bottom.
+
+**Login.** After 5 wrong passwords from one device, that device has to wait
+5 minutes; other devices can still log in. Changing the admin password logs
+out every other browser.
 
 To let people see the dashboard without logging in, turn on *Read-only
 dashboard without login* under Settings > System.
@@ -162,6 +171,23 @@ don't open the repeater.
 **CTCSS encode.** To send a tone with your transmissions, set *CTCSS encode
 tone* (mixed into the audio) or turn on *Assert CTCSS encode pin* if your
 radio generates the tone itself.
+
+**Built-in radio module (optional).** The board has room for an SA818 or
+DRA818 1 W VHF or UHF module, so the node can work without an external
+radio. If one is fitted:
+
+1. Close the solder jumper that sends the module's squelch to the mini-DIN
+   COS input, and leave the mini-DIN unplugged.
+2. Under **Settings > Radio module**, turn on *SA818 / DRA818 module
+   fitted* and set the frequencies, CTCSS tones, squelch and channel width.
+   The node programs the module at power-up and whenever you save.
+3. Under **Settings > Radio port**, set *RX audio source* to *Built-in radio
+   module* and *Carrier detect source* to *COS on mini-DIN*, with *COS
+   active high* off.
+
+System > Radio test shows *Radio module: set up* once the module has
+answered. *High power* (1 W) only applies with the DC input connected: on
+USB power alone the module stays at 0.5 W.
 
 ## 7. Front-panel mic and speaker
 
@@ -211,8 +237,11 @@ right away.
 
 - *RX timeout timer*: a local user who talks longer than this stops being
   repeated until they unkey.
-- *Max continuous TX*: the transmitter is dropped for 1 second after this
-  long, before the hardware's 3-minute limit trips.
+- *TX time-out* (default 120 s, 30 to 600 s): after this long keyed
+  without a break, the transmitter stays off until whatever was keeping it
+  up (a stuck carrier detect, a link that never stops talking, a held mic)
+  has been quiet for 1 second. Then the node sends **TOT** in CW and works
+  normally again. The dashboard shows *TX TIME-OUT* while it's holding.
 
 ## 9. Linking to other nodes
 
@@ -288,7 +317,8 @@ straight to the node.
    - Codec: µ-law (ulaw)
 
 The phone shows up in the link list while it's connected and counts as a
-link.
+link. After 5 wrong passwords from one address, phone logins from there are
+refused for 5 minutes.
 
 ## 12. Networking: WiFi, Ethernet and port forwarding
 
@@ -308,6 +338,8 @@ setup network starts so you can still reach the node.
 
 **WiFi** power saving is always off, to keep audio smooth. The dashboard
 shows the signal strength. Below about -70 dBm, expect dropouts on links.
+*WiFi transmit power* is 17 dBm by default, which keeps RF out of the
+radio audio; raise it to 20 dBm if the node is far from the access point.
 
 **Static address.** *IP address: Static* sets a fixed address, netmask,
 gateway and DNS server. With Ethernet, the static address is used on
@@ -447,10 +479,14 @@ node has several independent guards:
 - **Hardware heartbeat.** The PTT circuit only stays keyed while the
   firmware keeps toggling a heartbeat signal. If the firmware stops, the
   transmitter drops within a fraction of a second.
-- **TX time-out.** After *Max continuous TX* seconds keyed without a
-  break, the node drops TX for 1 second. It always runs. If the part of
-  the firmware that runs it ever stops, the heartbeat stops too and the
-  transmitter drops.
+- **TX time-out.** After *TX time-out* seconds keyed without a break, the
+  transmitter stays off until the input goes quiet (see
+  [section 8](#8-repeater-controller)). It always runs and can't be turned
+  off. If the part of the firmware that runs it ever stops, the heartbeat
+  stops too and the transmitter drops.
+- **Watchdog.** If the audio, safety or network part of the firmware hangs
+  for 5 seconds, the node restarts. System > Diagnostics shows *Last
+  restart: watchdog* afterwards.
 - **PTT readback.** The node reads back the real PTT line and shows a fault
   if it doesn't match what was asked for.
 - **Audio watchdog.** If the audio stops running, PTT is released.

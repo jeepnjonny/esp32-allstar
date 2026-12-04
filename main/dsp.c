@@ -84,6 +84,9 @@ void preemph_run(emph_t *e, float *x, int n)
 }
 
 static float rs_h[RS_TAPS];
+// Interpolator phases: even and odd taps of rs_h (see interp2_run).
+#define RS_PH ((RS_TAPS + 1) / 2)
+static float rs_he[RS_PH], rs_ho[RS_PH];
 
 void resamp_init_tables(void)
 {
@@ -98,6 +101,10 @@ void resamp_init_tables(void)
         sum += rs_h[i];
     }
     for (int i = 0; i < RS_TAPS; i++) rs_h[i] /= sum;
+    for (int i = 0; i < RS_PH; i++) {
+        rs_he[i] = 2.0f * rs_h[2 * i];                            // x2: zero-stuffing halves the gain
+        rs_ho[i] = 2 * i + 1 < RS_TAPS ? 2.0f * rs_h[2 * i + 1] : 0;
+    }
 }
 
 static inline float rs_push(resamp_t *r, float v)
@@ -128,11 +135,24 @@ void decim2_run(resamp_t *r, const float *in, float *out, int n_out)
     }
 }
 
+// 1:2 interpolation, polyphase form. Upsampling by zero-stuffing and
+// filtering wastes half the work multiplying zeros: an even output only
+// meets the even taps, an odd output only the odd taps, so each output is
+// a 24-tap dot product over the 8 kHz input history instead of 47 taps.
 void interp2_run(resamp_t *r, const float *in, float *out, int n_in)
 {
     for (int i = 0; i < n_in; i++) {
-        out[2 * i]     = 2.0f * rs_push(r, in[i]);
-        out[2 * i + 1] = 2.0f * rs_push(r, 0.0f);
+        r->hist[r->pos] = r->hist[r->pos + RS_PH] = in[i];
+        if (++r->pos >= RS_PH) r->pos = 0;
+        const float *h = &r->hist[r->pos];      // oldest .. newest
+        float e = 0, o = 0;
+        for (int k = 0; k < RS_PH; k++) {
+            float x = h[RS_PH - 1 - k];         // newest first
+            e += rs_he[k] * x;
+            o += rs_ho[k] * x;
+        }
+        out[2 * i] = e;
+        out[2 * i + 1] = o;
     }
 }
 

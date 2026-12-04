@@ -13,7 +13,9 @@
 static const char *TAG = "config";
 #define CFG_VERSION 1
 
-node_config_t g_cfg;
+static node_config_t s_cfg_buf[2];
+node_config_t *volatile g_cfg_p = &s_cfg_buf[0];
+static uint32_t s_swap_ms;
 static uint32_t s_gen;
 static SemaphoreHandle_t s_lock;
 
@@ -241,6 +243,21 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
 
     if (ok) memcpy(dst, c, sizeof(*c));
     free(c);
+    return ok;
+}
+
+bool config_apply_json(const cJSON *j, char *err, int el)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    // A reader may still hold a pointer into the copy we are about to
+    // reuse; reads take microseconds, so 50 ms since the last swap is ample.
+    int32_t since = (int32_t)(now_ms() - s_swap_ms);
+    if (since >= 0 && since < 50) vTaskDelay(pdMS_TO_TICKS(50 - since));
+    node_config_t *cur = g_cfg_p, *spare = cur == &s_cfg_buf[0] ? &s_cfg_buf[1] : &s_cfg_buf[0];
+    memcpy(spare, cur, sizeof(*spare));
+    bool ok = config_from_json(spare, j, err, el);
+    if (ok) { g_cfg_p = spare; s_swap_ms = now_ms(); config_mark_changed(); }
+    xSemaphoreGive(s_lock);
     return ok;
 }
 
