@@ -35,6 +35,13 @@
 #define PIN_I2S_DIN         39   // from PCM1808
 
 #define PIN_STATUS_LED      40   // WS2812B
+
+// ESP32-S3 dev boards (DevKitC-1 and clones) carry their own WS2812 RGB LED:
+// on GPIO48 on v1.0 boards, GPIO38 on v1.1. Our board has no LED on either
+// pin, but on a dev board it would light up from a floating pin or from the
+// Ethernet/I2S signals that share those pins, so board_init() turns it off.
+#define PIN_DEVKIT_LED_V10  48   // shared with PIN_ETH_MOSI
+#define PIN_DEVKIT_LED_V11  38   // shared with PIN_I2S_DOUT
 #define PIN_CFG_BTN         41   // pull-up, active low
 
 // Ethernet add-on socket (W5500, WIZ850io-style), SPI2. No presence pin:

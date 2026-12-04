@@ -480,7 +480,9 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     REQUIRE_AUTH(r);
     cJSON *j = read_json(r);
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
-    if (!node || strcmp(node, "all") == 0) linkmgr_disconnect_all();
+    // a missing or malformed body must not drop every link: "all" is explicit
+    if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    if (strcmp(node, "all") == 0) linkmgr_disconnect_all();
     else linkmgr_disconnect(node);
     cJSON_Delete(j);
     return send_ok(r);

@@ -30,6 +30,37 @@ static void in_pin(int pin, bool pullup)
     gpio_config(&c);
 }
 
+// WS2812 bit timings at a 10 MHz RMT resolution (0.1 us per tick)
+static const rmt_bytes_encoder_config_t WS2812_BITS = {
+    .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },   // 0.3 us high, 0.9 us low
+    .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },   // 0.9 us high, 0.3 us low
+    .flags.msb_first = 1,
+};
+
+// Turn off a dev board's onboard RGB LED: send it one "all off" pixel, then
+// hold the pin low so noise on a floating pin can't clock in new colours.
+// Ethernet (GPIO48) and I2S (GPIO38) take the pins over later if they are
+// used; their traffic can still flash the LED on a dev board, which only
+// removing the LED (or its jumper) can stop.
+static void devkit_led_off(int pin)
+{
+    rmt_channel_handle_t ch = NULL;
+    rmt_encoder_handle_t enc = NULL;
+    rmt_tx_channel_config_t rc = {
+        .gpio_num = pin, .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 10000000, .mem_block_symbols = 48, .trans_queue_depth = 1,
+    };
+    static const uint8_t off[3] = { 0, 0, 0 };
+    rmt_transmit_config_t tc = { .loop_count = 0 };
+    if (rmt_new_tx_channel(&rc, &ch) == ESP_OK && rmt_new_bytes_encoder(&WS2812_BITS, &enc) == ESP_OK &&
+        rmt_enable(ch) == ESP_OK && rmt_transmit(ch, enc, off, sizeof(off), &tc) == ESP_OK) {
+        rmt_tx_wait_all_done(ch, 10);
+    }
+    if (ch) { rmt_disable(ch); rmt_del_channel(ch); }
+    if (enc) rmt_del_encoder(enc);
+    out_pin(pin, 0);                  // low for >50 us latches the "off" pixel
+}
+
 void board_init(void)
 {
     // PTT first and off. The pin has an external pull-down too.
@@ -43,6 +74,9 @@ void board_init(void)
     out_pin(PIN_PANEL_SPK_EN, 0);
     out_pin(PIN_RX_SEL_A, 1);         // mute position until configured
     out_pin(PIN_RX_SEL_B, 1);
+
+    devkit_led_off(PIN_DEVKIT_LED_V10);
+    devkit_led_off(PIN_DEVKIT_LED_V11);
 
     in_pin(PIN_COS_DB9, false);
     in_pin(PIN_COS_DIN, false);
@@ -64,12 +98,7 @@ void board_init(void)
         .resolution_hz = 10000000, .mem_block_symbols = 48, .trans_queue_depth = 2,
     };
     if (rmt_new_tx_channel(&rc, &s_led_ch) == ESP_OK) {
-        rmt_bytes_encoder_config_t bc = {
-            .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },   // 0.3/0.9 us
-            .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },   // 0.9/0.3 us
-            .flags.msb_first = 1,
-        };
-        rmt_new_bytes_encoder(&bc, &s_led_enc);
+        rmt_new_bytes_encoder(&WS2812_BITS, &s_led_enc);
         rmt_enable(s_led_ch);
     }
     ESP_LOGI(TAG, "board init done");
