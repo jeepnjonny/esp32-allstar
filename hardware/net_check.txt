@@ -9,4 +9,4 @@ U5.41 connected to GND without explicit intent
 J1.A9 connected to VBUS without explicit intent
 J1.B4 connected to VBUS without explicit intent
 J1.B9 connected to VBUS without explicit intent
-nets 174
+nets 156

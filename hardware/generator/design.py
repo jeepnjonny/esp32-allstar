@@ -65,8 +65,8 @@ add('U','Regulator_Linear','XC6206PxxxMR','XC6206P332MR','Package_TO_SOT_SMD:SOT
 B='ESP32-S3 module'
 esp={'2':'+3V3','1':'GND','3':'ESP_EN','27':'BOOT_BTN','39':'KMIC_MIC_SENSE','38':'KMIC_PTT_SENSE','15':'ETH_CS','4':'VIN_SENSE',
  '5':'COS_DB9','6':'COS_DIN','7':'CTCSS_DET','12':'PTT_SENSE','17':'PTT_REQ','18':'PTT_HB','19':'CTCSS_ENC','20':'RX_SEL_A','21':'RX_SEL_B',
- '22':'DAC_XSMT','8':'PANEL_SPK_EN','9':None,'10':'I2S_MCLK_ESP','11':'I2S_BCLK','13':'USB_DN','14':'USB_DP','23':'I2S_WS',
- '31':'I2S_DOUT','32':'I2S_DIN','33':'STATUS_LED','34':'DRA_UART_RX','35':'ETH_MISO','37':'ETH_RST','36':'ETH_INT','26':'DRA_HL_CTL','16':'DRA_UART_TX',
+ '22':'DAC_XSMT','8':'PANEL_SPK_EN','9':'LED_TX','10':'I2S_MCLK_ESP','11':'I2S_BCLK','13':'USB_DN','14':'USB_DP','23':'I2S_WS',
+ '31':'I2S_DOUT','32':'I2S_DIN','33':'LED_STATUS','34':'DRA_UART_RX','35':'ETH_MISO','37':'ETH_RST','36':'ETH_INT','26':'DRA_HL_CTL','16':'DRA_UART_TX',
  '24':'ETH_SCLK','25':'ETH_MOSI','28':None,'29':None,'30':None}
 grp('ESP32-S3 module','Pin labels name each signal; the same label elsewhere is the same wire.')
 add('U','RF_Module','ESP32-S3-WROOM-1','ESP32-S3-WROOM-1U-N16R8','RF_Module:ESP32-S3-WROOM-1U',esp,B,'u.FL antenna -> SMA bulkhead. IO35-37 used by octal PSRAM: leave NC.')
@@ -77,10 +77,9 @@ add('SW','Switch','SW_Push','RESET','Button_Switch_SMD:SW_SPST_TL3342',{'1':'ESP
 R('10k','+3V3','BOOT_BTN')
 grp('Front-panel CONFIG button (also BOOT)','On GPIO0. Hold while powering up = USB download mode (recovery). While running: hold 3 s = setup hotspot, 10 s = factory reset.')
 add('SW','Switch','SW_Push','CONFIG','Button_Switch_THT:SW_PUSH_6mm',{'1':'BOOT_BTN','2':'GND'},B,'Front panel, on GPIO0: hold at power-up = download mode; while running 3 s = setup hotspot, 10 s = factory reset')
-grp('Status LED','WS2812B RGB LED, fed from 5 V through a diode so 3.3 V data is read correctly.')
-DIODE('+5V','LED_5V','1N4148W','Drops WS2812 supply to ~4.3 V so 3.3 V data is a valid high')
-add('D','LED','WS2812B','WS2812B','LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm',{'1':'LED_5V','3':'GND','4':'LED_DIN','2':None},B,'Status LED')
-R('330','STATUS_LED','LED_DIN'); R('10k','LED_DIN','GND','holds LED data low while GPIO40 floats at boot'); C('100n','LED_5V','GND'); C('10u','LED_5V','GND','local reservoir for LED PWM current')
+grp('Status LEDs','Two plain LEDs, active high: green = status (GPIO40), red = transmit (GPIO16). Place at the front edge under light pipes.')
+add('D','Device','LED','GREEN','LED_SMD:LED_0603_1608Metric',{'1':'GND','2':'LED_G_A'},B,'status'); R('1k','LED_STATUS','LED_G_A')
+add('D','Device','LED','RED','LED_SMD:LED_0603_1608Metric',{'1':'GND','2':'LED_R_A'},B,'transmit'); R('1k','LED_TX','LED_R_A')
 # ---------------- AUDIO CONVERTERS ----------------
 B='Audio converters (PCM1808 ADC, PCM5102A DAC)'
 grp('PCM1808 ADC (audio in)','Left channel = radio receive audio, right channel = speaker-mic audio.')
@@ -109,8 +108,8 @@ for sig,src,gpio,t in [('COS_DB9','DB9_COS','COS_DB9','COS input buffer (DB9 pin
     R('10k','+5V',sig+'_PU','open-collector pull-up'); SJ(sig+'_PU',src,False,'Close for open-collector '+sig)
     R('33k',src,sig+'_B'); R('47k',sig+'_B','GND'); C('1n',sig+'_B','GND','stops RF rectifying in the transistor'); DIODE('GND',sig+'_B','1N4148W','reverse clamp')
     NPN(sig+'_B',gpio,'GND','threshold ~1.1 V, 0.34 mA at 12 V (simulated)'); R('10k','+3V3',gpio)
-# PTT output with hardware heartbeat + max TOT
-grp('PTT output and safety timers','PTT keys only while the firmware asks AND sends a heartbeat. A hardware timer drops PTT after ~180 s no matter what.')
+# PTT output with hardware heartbeat
+grp('PTT output','PTT keys only while the firmware holds PTT_REQ high AND keeps pulsing the heartbeat (monostable below). Firmware enforces the time-out timer.')
 NMOS('PTT_GATE','PTT_OUT','GND','AO3400A','PTT: open drain, 30 V')
 TVS('GND','PTT_OUT','SMAJ15A','PTT line clamp: ~24 V clamp, under the AO3400A 30 V rating')
 R('100k','PTT_GATE','GND','gate held low at boot/reset')
@@ -119,14 +118,6 @@ R('100k','PTT_REQ','GND','PTT_REQ low during boot')
 grp('PTT heartbeat monostable','PTT stays on only while firmware holds PTT_REQ high AND keeps pulsing PTT_HB (pulses must arrive within ~470 ms).')
 add('U','74xGxx','74LVC1G123','74LVC1G123DCUR','Package_SO:VSSOP-8_2.3x2mm_P0.5mm',{'1':'GND','2':'PTT_HB','3':'PTT_REQ','5':'PTT_ON','6':'HB_CEXT','7':'HB_RCEXT','4':'GND','8':'+3V3'},B,'Retriggerable monostable: Q high only while PTT_REQ high AND PTT_HB rising edges keep arriving. tw ~ 470 ms.')
 R('470k','+3V3','HB_RCEXT'); C('1u','HB_CEXT','HB_RCEXT','timing, X7R'); C('100n','+3V3','GND')
-grp('Hardware maximum transmit timer','74HC4060 counts while PTT is on and forces PTT off after about 180 s, even if the firmware hangs.')
-NPN('TOT_INV_B','TOT_RST','GND','inverter: counter held in reset while not transmitting'); R('10k','PTT_ON','TOT_INV_B'); R('10k','+3V3','TOT_RST')
-add('U','74xx','74HC4060','74HC4060','Package_SO:SOIC-16_3.9x9.9mm_P1.27mm',{'16':'+3V3','8':'GND','12':'TOT_RST','11':'TOT_OSC_IN','10':'TOT_OSC_RT','9':'TOT_OSC_CT','3':'TOT_EXPIRED','1':None,'2':None,'4':None,'5':None,'6':None,'7':None,'13':None,'14':None,'15':None},B,'Hardware max transmit timer: ~45 Hz RC osc, Q14 high after ~180 s, latched by D to pin 11')
-R('100k','TOT_OSC_RT','TOT_OSC_CT_R','Rt'); C('100n','TOT_OSC_CT','TOT_OSC_CT_R','Ct  (f=1/(2.2RtCt)=45 Hz)')
-R('1M','TOT_OSC_IN','TOT_OSC_CT_R','Rs')
-DIODE('TOT_EXPIRED','TOT_OSC_IN','1N4148W','latches Q14 high by stopping oscillator')
-C('100n','+3V3','GND')
-NPN('TOT_KILL_B','PTT_GATE','GND','pulls PTT gate low when timer expires'); R('10k','TOT_EXPIRED','TOT_KILL_B')
 # CTCSS encode output
 grp('CTCSS encode control',"Open-drain output to switch the radio's tone encoder.")
 NMOS('CTCSS_ENC','DB9_CTCSS_ENC','GND','2N7002','CTCSS encode control, open drain active low'); R('100k','CTCSS_ENC','GND')

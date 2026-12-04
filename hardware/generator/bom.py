@@ -3,7 +3,7 @@ import design
 LCSC={'AO3400A':('C20917','Basic'),'AO3401A':('C15127','Basic'),'MMBT3904':('C20526','Basic'),'2N7002':('C8545','Basic'),'1N4148W':('C81598','Basic'),
 'SS34':('C8678','Basic'),'AMS1117-3.3':('C6186','Basic'),'LMV358IDR':('C63813','Extended'),'LM386MX-1':('C23573','Extended'),'74HC4052PW':('C5646','Extended'),
 '74HC4060':('C5649','Extended'),'74LVC1G123DCUR':('C352969','Extended'),'PCM1808PWR':('C55513','Extended'),'PCM5102APWR':('C107671','Extended'),
-'AP63201WU':('C2071044','Extended'),'USBLC6-2SC6':('C7519','Extended'),'WS2812B':('C114586','Extended'),'XC6206P332MR':('C5446','Basic'),'ESD9B5.0':('C111566','Extended (check)'),'10uH':('C2046332','check (SRN6045TA-100M)'),
+'AP63201WU':('C2071044','Extended'),'USBLC6-2SC6':('C7519','Extended'),'GREEN':('C72043','Basic (check)'),'RED':('C2286','Basic (check)'),'XC6206P332MR':('C5446','Basic'),'ESD9B5.0':('C111566','Extended (check)'),'10uH':('C2046332','check (SRN6045TA-100M)'),
 'PTC 1.5A 24V':('C22392774','check'),'600R 500mA':('C1017','Basic'),'600R 2A':('C21519','Extended'),'68nH':('C86135','Extended'),'75nH':('C7522059','Extended (check)'),'1uH':('','DNP'),
 'SA818S-V / DRA818V':('C51897911','out of stock at LCSC; buy SA818S/DRA818 from AliExpress, hand-solder'),'RADIO ANT (SMA)':('C5632268','check fit to footprint'),'SMBJ18A':('C168805','Extended'),'SMAJ15A':('C693535','Extended'),
 'ESP32-S3-WROOM-1U-N16R8':('C3013946','Extended'),'USB-C 5V':('C165948','Extended'),

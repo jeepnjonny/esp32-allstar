@@ -1,7 +1,7 @@
 Comment,Designator,Qty,Footprint,LCSC,JLC_type,Assembly,Note
 1uH,L5,1,L_0603_1608Metric,,DNP,DNP,static bleed (DNP until tested)
 0,R17,1,R_0603_1608Metric,C21189,Basic,DNP,DNP option: clock the DAC from MCLK (256 fs) instead of its PLL
-10k,"R42,R45,R48",3,R_0603_1608Metric,C25804,Basic,DNP,divider bottom
+10k,"R37,R40,R43",3,R_0603_1608Metric,C25804,Basic,DNP,divider bottom
 RESET,SW1,1,SW_SPST_TL3342,C318884,Basic,DNP,DNP: pads only. Power-cycling does the same job.
 ETH J2,J10,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J2. Module draws ~130 mA at 3.3 V.
 DC 6-15V,J2,1,BarrelJack_Horizontal,C16214,Extended,Hand-solder (through-hole),"5.5x2.1 mm, centre positive. Rear panel. Hand-solder."
@@ -13,23 +13,24 @@ K1 SPK 2.5 mm,J7,1,Jack_2.5mm_Horizontal_TBD,C5123153,Extended,Hand-solder (thro
 PANEL SPEAKER,J8,1,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,C131337,Extended,Hand-solder (through-hole),40 mm 8 ohm speaker on top panel
 ETH J1,J9,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J1. Row spacing to J2: measure a real module before layout. Use low-profile sockets (box height).
 CONFIG,SW2,1,SW_PUSH_6mm,C183624,Extended,Hand-solder (through-hole),"Front panel, on GPIO0: hold at power-up = download mode; while running 3 s = setup hotspot, 10 s = factory reset"
-SA818S-V / DRA818V,U13,1,SA818_TBD,C51897911,"out of stock at LCSC; buy SA818S/DRA818 from AliExpress, hand-solder",Hand-solder (through-hole),SA818S-V C51897911 (VHF) or SA818S-U; DRA818 from AliExpress. Footprint from the LCSC/EasyEDA model. Hand-solder.
+SA818S-V / DRA818V,U12,1,SA818_TBD,C51897911,"out of stock at LCSC; buy SA818S/DRA818 from AliExpress, hand-solder",Hand-solder (through-hole),SA818S-V C51897911 (VHF) or SA818S-U; DRA818 from AliExpress. Footprint from the LCSC/EasyEDA model. Hand-solder.
 10u,"C1,C2",2,C_1206_3216Metric,C13585,Basic,JLC assembly,25V
-10u,"C10,C14,C18,C24,C25,C27,C29,C34,C61,C64,C65,C79,C81,C83,C85,C86",16,C_0805_2012Metric,C15850,Basic,JLC assembly,
-1u,"C17,C22,C33,C50,C55,C57,C59,C74,C77",9,C_0805_2012Metric,C28323,Basic,JLC assembly,
-100n,"C3,C4,C9,C12,C15,C19,C21,C23,C26,C28,C30,C35,C36,C51,C52,C53,C60,C62,C68,C69,C91",21,C_0603_1608Metric,C14663,Basic,JLC assembly,
-2.2u,"C31,C32",2,C_0603_1608Metric,C23630,Basic,JLC assembly,"charge pump flying cap, 0603 X5R"
-1n,"C47,C48,C49,C54,C56,C58,C63,C66,C73,C80,C82,C84",12,C_0603_1608Metric,C1588,Basic,JLC assembly,stops RF rectifying in the transistor
-100p,"C5,C37,C38,C39,C40,C41,C42,C43,C44,C45,C46,C70,C71,C72,C75",15,C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
-22u,"C6,C7,C11,C20,C67,C78,C90",7,C_0805_2012Metric,C45783,Basic,JLC assembly,10V
-470p,C76,1,C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
-220u,"C8,C13,C16,C87,C89",5,CP_Elec_6.3x5.4,C3345,Extended,JLC assembly,bulk
-47n,C88,1,C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
+10u,"C10,C14,C18,C23,C25,C27,C32,C57,C60,C61,C75,C77,C79,C81,C82",15,C_0805_2012Metric,C15850,Basic,JLC assembly,
+1u,"C17,C22,C31,C48,C51,C53,C55,C70,C73",9,C_0805_2012Metric,C28323,Basic,JLC assembly,
+2.2u,"C29,C30",2,C_0603_1608Metric,C23630,Basic,JLC assembly,"charge pump flying cap, 0603 X5R"
+100n,"C3,C4,C9,C12,C15,C19,C21,C24,C26,C28,C33,C34,C49,C56,C58,C64,C65,C87",18,C_0603_1608Metric,C14663,Basic,JLC assembly,
+1n,"C45,C46,C47,C50,C52,C54,C59,C62,C69,C76,C78,C80",12,C_0603_1608Metric,C1588,Basic,JLC assembly,stops RF rectifying in the transistor
+100p,"C5,C35,C36,C37,C38,C39,C40,C41,C42,C43,C44,C66,C67,C68,C71",15,C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
+22u,"C6,C7,C11,C20,C63,C74,C86",7,C_0805_2012Metric,C45783,Basic,JLC assembly,10V
+470p,C72,1,C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
+220u,"C8,C13,C16,C83,C85",5,CP_Elec_6.3x5.4,C3345,Extended,JLC assembly,bulk
+47n,C84,1,C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
 SMBJ18A,D1,1,D_SMB,C168805,Extended,JLC assembly,"Clamps DC input transients; 18 V standoff so 13.8-15 V supplies never conduct, clamps below the buck 32 V limit"
-ESD9B5.0,"D11,D12,D13",3,D_SOD-923,C111566,Extended (check),JLC assembly,"bidirectional 5 V ESD, front-panel jack"
+ESD9B5.0,"D10,D11,D12",3,D_SOD-923,C111566,Extended (check),JLC assembly,"bidirectional 5 V ESD, front-panel jack"
 SS34,"D2,D3",2,D_SMA,C8678,Basic,JLC assembly,Reverse-polarity protection
-1N4148W,"D4,D6,D7,D8,D10",5,D_SOD-123,C81598,Basic,JLC assembly,Drops WS2812 supply to ~4.3 V so 3.3 V data is a valid high
-WS2812B,D5,1,LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,C114586,Extended,JLC assembly,Status LED
+GREEN,D4,1,LED_0603_1608Metric,C72043,Basic (check),JLC assembly,status
+RED,D5,1,LED_0603_1608Metric,C2286,Basic (check),JLC assembly,transmit
+1N4148W,"D6,D7,D8",3,D_SOD-123,C81598,Basic,JLC assembly,reverse clamp
 SMAJ15A,D9,1,D_SMA,C693535,Extended,JLC assembly,"PTT line clamp: ~24 V clamp, under the AO3400A 30 V rating"
 PTC 1.5A 24V,"F1,F2",2,Fuse_1812_4532Metric,C22392774,check,JLC assembly,
 600R 500mA,FB1,1,L_0805_2012Metric,C1017,Basic,JLC assembly,RF choke to the K1 speaker
@@ -38,33 +39,32 @@ Open,"JP1,JP2,JP3,JP4,JP6",5,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JL
 Bridged,JP5,1,SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,,,JLC assembly,Bridged = full level. Cut and close JP below for 30 dB pad (mic-level / 1200-baud DATA IN)
 10uH,L1,1,L_Bourns_SRN6045TA,C2046332,check (SRN6045TA-100M),JLC assembly,Isat >= 2.5 A (datasheet 5 V design value)
 AO3401A,Q1,1,SOT-23,C15127,Basic,JLC assembly,Ideal-diode style USB path: on when no DC input; body diode blocks back-feed into USB
-MMBT3904,"Q2,Q3,Q4,Q6,Q7",5,SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
-AO3400A,"Q5,Q9",2,SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
-2N7002,Q8,1,SOT-23,C8545,Basic,JLC assembly,"CTCSS encode control, open drain active low"
+MMBT3904,"Q2,Q3,Q4",3,SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
+AO3400A,"Q5,Q7",2,SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
+2N7002,Q6,1,SOT-23,C8545,Basic,JLC assembly,"CTCSS encode control, open drain active low"
 5.1k,"R1,R2",2,R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
-330,"R12,R69",2,R_0603_1608Metric,C23138,Basic,JLC assembly,
+1k,"R12,R13,R31,R51,R54,R56,R65,R66,R68,R70",10,R_0603_1608Metric,C21190,Basic,JLC assembly,
 33,R14,1,R_0603_1608Metric,C23140,Basic,JLC assembly,MCLK series termination at ESP32 end
 0,R16,1,R_0603_1608Metric,C21189,Basic,JLC assembly,SCK low = internal PLL from BCK (default)
-33k,"R19,R23,R27,R72",4,R_0603_1608Metric,C4216,Basic,JLC assembly,
+33k,"R19,R23,R27,R67",4,R_0603_1608Metric,C4216,Basic,JLC assembly,
 47k,"R20,R24,R28",3,R_0603_1608Metric,C25819,Basic,JLC assembly,
-100k,"R3,R7,R30,R32,R33,R37,R40,R60,R62,R63,R76",11,R_0603_1608Metric,C25803,Basic,JLC assembly,
-1k,"R31,R56,R59,R61,R70,R71,R73,R75",8,R_0603_1608Metric,C21190,Basic,JLC assembly,from monostable Q
+100k,"R3,R7,R30,R32,R33,R35,R55,R57,R58,R71",10,R_0603_1608Metric,C25803,Basic,JLC assembly,
 470k,R34,1,R_0603_1608Metric,C23178,Basic,JLC assembly,
-1M,"R38,R43,R46,R49",4,R_0603_1608Metric,C22935,Basic,JLC assembly,Rs
-10k,"R4,R10,R11,R13,R15,R18,R21,R22,R25,R26,R29,R35,R36,R39,R50,R51,R53,R58,R65,R66,R68,R77,R78,R79",24,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
-2.2k,"R41,R44,R47,R57",4,R_0603_1608Metric,C4190,Basic,JLC assembly,RF/ESD filter with 1 nF; divider top for hot sources
+2.2k,"R36,R39,R42,R52",4,R_0603_1608Metric,C4190,Basic,JLC assembly,RF/ESD filter with 1 nF; divider top for hot sources
+1M,"R38,R41,R44",3,R_0603_1608Metric,C22935,Basic,JLC assembly,bias
+10k,"R4,R10,R11,R15,R18,R21,R22,R25,R26,R29,R45,R46,R48,R53,R60,R61,R63,R72,R73,R74",20,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
+30k,R47,1,R_0603_1608Metric,C22984,Basic,JLC assembly,Rf
+3.3k,"R49,R59",2,R_0603_1608Metric,C22978,Basic,JLC assembly,Rg x10
 150k,R5,1,R_0603_1608Metric,C22807,Basic,JLC assembly,Vout = 0.8*(1+150/27) = 5.24 V
-30k,R52,1,R_0603_1608Metric,C22984,Basic,JLC assembly,Rf
-3.3k,"R54,R64",2,R_0603_1608Metric,C22978,Basic,JLC assembly,Rg x10
-100,"R55,R67",2,R_0603_1608Metric,C22775,Basic,JLC assembly,
+100,"R50,R62",2,R_0603_1608Metric,C22775,Basic,JLC assembly,
 27k,R6,1,R_0603_1608Metric,C22967,Basic,JLC assembly,
-10,R74,1,R_0603_1608Metric,C22859,Basic,JLC assembly,
+330,R64,1,R_0603_1608Metric,C23138,Basic,JLC assembly,pad shunt
+10,R69,1,R_0603_1608Metric,C22859,Basic,JLC assembly,
 22k,R8,1,R_0603_1608Metric,C31850,Basic,JLC assembly,
 4.7,R9,1,R_0603_1608Metric,C23164,Basic,JLC assembly,"Analog 5 V RC filter (PCM1808 VCC, op-amps), ~60 mV drop"
 USBLC6-2SC6,U1,1,SOT-23-6,C7519,Extended,JLC assembly,USB ESD
-74HC4052PW,U10,1,TSSOP-16_4.4x5mm_P0.65mm,C5646,Extended,JLC assembly,"BA=00 DB9 RX, 01 DIN pin 4, 10 DIN pin 5, 11 SA818/DRA818 module (or mute when not fitted). Runs on 3.3 V so ESP32 logic levels are valid."
-LMV358IDR,U11,1,SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = radio RX buffer, unit B = speaker-mic preamp"
-LM386MX-1,U12,1,SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
+LMV358IDR,U10,1,SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = radio RX buffer, unit B = speaker-mic preamp"
+LM386MX-1,U11,1,SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
 AP63201WU,U2,1,TSOT-23-6,C2071044,Extended,JLC assembly,"Buck 6-15 V -> 5.2 V, 2 A, forced PWM"
 AMS1117-3.3,U3,1,SOT-223-3_TabPin2,C6186,Basic,JLC assembly,3.3 V logic and WiFi. JLC basic.
 XC6206P332MR,U4,1,SOT-23,C5446,Basic,JLC assembly,"Analog 3.3 V LDO (PCM5102A, mux, mic bias), ~20 mA"
@@ -72,25 +72,25 @@ ESP32-S3-WROOM-1U-N16R8,U5,1,ESP32-S3-WROOM-1U,C3013946,Extended,JLC assembly,u.
 PCM1808PWR,U6,1,TSSOP-14_4.4x5mm_P0.65mm,C55513,Extended,JLC assembly,"Slave mode (MD0=MD1=0), I2S (FMT=0). L = radio RX, R = speaker mic."
 PCM5102APWR,U7,1,TSSOP-20_4.4x6.5mm_P0.65mm,C107671,Extended,JLC assembly,"SCK tied low: internal PLL from BCK. FMT=0 I2S, FLT=0, DEMP=0. L = radio TX, R = speakers."
 74LVC1G123DCUR,U8,1,VSSOP-8_2.3x2mm_P0.5mm,C352969,Extended,JLC assembly,Retriggerable monostable: Q high only while PTT_REQ high AND PTT_HB rising edges keep arriving. tw ~ 470 ms.
-74HC4060,U9,1,SOIC-16_3.9x9.9mm_P1.27mm,C5649,Extended,JLC assembly,"Hardware max transmit timer: ~45 Hz RC osc, Q14 high after ~180 s, latched by D to pin 11"
-10u,C101,1,C_0805_2012Metric,C15850,Basic,Optional radio module sheet (fit only with SA818/DRA818),coupling
-1u,C103,1,C_0805_2012Metric,C28323,Basic,Optional radio module sheet (fit only with SA818/DRA818),coupling
-22p,"C104,C107",2,C_0603_1608Metric,C1653,Basic (check),Optional radio module sheet (fit only with SA818/DRA818),"C1, C0G"
-39p,"C105,C106",2,C_0603_1608Metric,C53278,check,Optional radio module sheet (fit only with SA818/DRA818),"C3, C0G"
-220u,C92,1,CP_Elec_6.3x5.4,C3345,Extended,Optional radio module sheet (fit only with SA818/DRA818),TX current reservoir
-22u,C93,1,C_0805_2012Metric,C45783,Basic,Optional radio module sheet (fit only with SA818/DRA818),
-100n,C94,1,C_0603_1608Metric,C14663,Basic,Optional radio module sheet (fit only with SA818/DRA818),
-100p,"C95,C96,C97,C98,C99,C100,C102",7,C_0603_1608Metric,C14858,Basic,Optional radio module sheet (fit only with SA818/DRA818),RF bypass at pin 8
-SS34,D14,1,D_SMA,C8678,Basic,Optional radio module sheet (fit only with SA818/DRA818),"drops 5 V to ~4.6 V, blocks back-feed"
-1N4148W,D15,1,D_SOD-123,C81598,Basic,Optional radio module sheet (fit only with SA818/DRA818),module keys when PTT_OUT pulls low; blocks external radio voltage
+74HC4052PW,U9,1,TSSOP-16_4.4x5mm_P0.65mm,C5646,Extended,JLC assembly,"BA=00 DB9 RX, 01 DIN pin 4, 10 DIN pin 5, 11 SA818/DRA818 module (or mute when not fitted). Runs on 3.3 V so ESP32 logic levels are valid."
+22p,"C100,C103",2,C_0603_1608Metric,C1653,Basic (check),Optional radio module sheet (fit only with SA818/DRA818),"C1, C0G"
+39p,"C101,C102",2,C_0603_1608Metric,C53278,check,Optional radio module sheet (fit only with SA818/DRA818),"C3, C0G"
+220u,C88,1,CP_Elec_6.3x5.4,C3345,Extended,Optional radio module sheet (fit only with SA818/DRA818),TX current reservoir
+22u,C89,1,C_0805_2012Metric,C45783,Basic,Optional radio module sheet (fit only with SA818/DRA818),
+100n,C90,1,C_0603_1608Metric,C14663,Basic,Optional radio module sheet (fit only with SA818/DRA818),
+100p,"C91,C92,C93,C94,C95,C96,C98",7,C_0603_1608Metric,C14858,Basic,Optional radio module sheet (fit only with SA818/DRA818),RF bypass at pin 8
+10u,C97,1,C_0805_2012Metric,C15850,Basic,Optional radio module sheet (fit only with SA818/DRA818),coupling
+1u,C99,1,C_0805_2012Metric,C28323,Basic,Optional radio module sheet (fit only with SA818/DRA818),coupling
+SS34,D13,1,D_SMA,C8678,Basic,Optional radio module sheet (fit only with SA818/DRA818),"drops 5 V to ~4.6 V, blocks back-feed"
+1N4148W,D14,1,D_SOD-123,C81598,Basic,Optional radio module sheet (fit only with SA818/DRA818),module keys when PTT_OUT pulls low; blocks external radio voltage
 600R 2A,FB2,1,L_0805_2012Metric,C21519,Extended,Optional radio module sheet (fit only with SA818/DRA818),2 A bead: keeps module TX current pulses off the +5V rail
 RADIO ANT (SMA),J11,1,SMA_Samtec_SMA-J-P-X-ST-EM1_EdgeMount,C5632268,check fit to footprint,Optional radio module sheet (fit only with SA818/DRA818),50 ohm grounded coplanar trace with via fence from module to SMA
 Open,JP7,1,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,Optional radio module sheet (fit only with SA818/DRA818),Close when the module is fitted (uses the mini-DIN COS channel)
 68nH,"L2,L4",2,L_0603_1608Metric,C86135,Extended,Optional radio module sheet (fit only with SA818/DRA818),"L2, wire-wound (Murata LQW18AN68NG00D)"
 75nH,L3,1,L_0603_1608Metric,C7522059,Extended (check),Optional radio module sheet (fit only with SA818/DRA818),"L4, wire-wound (LQW18AN75N)"
-2N7002,Q10,1,SOT-23,C8545,Basic,Optional radio module sheet (fit only with SA818/DRA818),"H/L: on = low power 0.5 W, off (floating) = 1 W. Never drive H/L high."
-10k,"R80,R81,R84",3,R_0603_1608Metric,C25804,Basic,Optional radio module sheet (fit only with SA818/DRA818),PD high = module on (no internal pull-up per datasheets)
-100k,R82,1,R_0603_1608Metric,C25803,Basic,Optional radio module sheet (fit only with SA818/DRA818),GPIO45 strap must be low at boot
-1k,"R83,R85,R86,R89",4,R_0603_1608Metric,C21190,Basic,Optional radio module sheet (fit only with SA818/DRA818),9600 8N1 AT commands; limits back-powering an unpowered module
-1M,R87,1,R_0603_1608Metric,C22935,Basic,Optional radio module sheet (fit only with SA818/DRA818),bias
-47k,R88,1,R_0603_1608Metric,C25819,Basic,Optional radio module sheet (fit only with SA818/DRA818),TX level divider top
+2N7002,Q8,1,SOT-23,C8545,Basic,Optional radio module sheet (fit only with SA818/DRA818),"H/L: on = low power 0.5 W, off (floating) = 1 W. Never drive H/L high."
+10k,"R75,R76,R79",3,R_0603_1608Metric,C25804,Basic,Optional radio module sheet (fit only with SA818/DRA818),PD high = module on (no internal pull-up per datasheets)
+100k,R77,1,R_0603_1608Metric,C25803,Basic,Optional radio module sheet (fit only with SA818/DRA818),GPIO45 strap must be low at boot
+1k,"R78,R80,R81,R84",4,R_0603_1608Metric,C21190,Basic,Optional radio module sheet (fit only with SA818/DRA818),9600 8N1 AT commands; limits back-powering an unpowered module
+1M,R82,1,R_0603_1608Metric,C22935,Basic,Optional radio module sheet (fit only with SA818/DRA818),bias
+47k,R83,1,R_0603_1608Metric,C25819,Basic,Optional radio module sheet (fit only with SA818/DRA818),TX level divider top

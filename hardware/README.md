@@ -50,8 +50,13 @@ The panel review linked above explains each change.
   - The PTT clamp is now an SMAJ15A, which clamps below the FET's 30 V.
   - PTT_SENSE read-back resistor 1k changed to 100k, so a misconfigured GPIO8 can't key the transmitter.
   - 10k pull-down on the LED data line.
+- **Jonny's decisions (2026-12-04):**
+  - Keep the LMV358.
+  - The WS2812B is replaced by two plain 0603 LEDs: green status on GPIO40 and red transmit on GPIO16. Put them at the front edge under light pipes.
+  - The 74HC4060 hardware time-out timer is removed. The heartbeat monostable still drops PTT within about 470 ms if the CPU hangs, and the time-out timer runs in firmware.
+  - **The board is 4-layer:** signal / solid GND / power / signal.
 - **Cost:**
-  - Extended (loading-fee) parts on the main board: 22 down to 18. Removed: both ferrites, the 2.2 uF, 330 nF and 47 uF parts, and the separate 100 uF electrolytic. Added: one ESD diode type.
+  - Extended (loading-fee) parts on the main board: 22 down to 16, with the WS2812B and 74HC4060 gone. Removed: both ferrites, the 2.2 uF, 330 nF and 47 uF parts, and the separate 100 uF electrolytic. Added: one ESD diode type.
   - Out-of-stock parts replaced: the WS2812B (now C114586) and the 220 uF electrolytic (now C3345).
 
 ## Changes in draft 2
@@ -70,7 +75,7 @@ The panel review linked above explains each change.
    - buck and power in one corner;
    - the module, its antenna connector and the optional SA818 in another;
    - audio in the middle, away from both.
-   4 layers is about $5 more per order and is worth it.
+   The board is 4-layer (decided 2026-12-04). Layer 2 is unbroken ground under everything; route audio on layer 1 over it.
 2. **Buck:** keep the input-cap, IC and SW loop tiny. Don't route audio near or under L1.
 3. **Return currents:** don't let the AMS1117, ESP32, W5500 or SA818 return currents cross under the op-amps, mux, ADC or mic bias. The LM386 returns to its own local area by its bulk capacitor.
 4. **Digital lines:** keep MCLK, BCLK and WS short, with the 33 ohm at the ESP end. Keep them and the SPI lines at least 3 mm from analog traces.

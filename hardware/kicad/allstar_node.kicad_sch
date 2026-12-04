@@ -1,7 +1,7 @@
 (kicad_sch
   (version 20230121)
   (generator eeschema)
-  (uuid "67ecd9ca-cfb9-4232-8a0e-dedfee7e8126")
+  (uuid "701de0f3-575f-45eb-8269-d020baedeb12")
   (paper A3)
   (title_block
     (title "ESP32-S3 AllStar node")
@@ -15,7 +15,7 @@
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "1c978e99-893c-410c-9f7d-ad2e73198014")
+    (uuid "3cabb13b-5419-4d05-aeac-edf41f2dd34d")
     (property
       "Sheetname"
       "Power input and regulators"
@@ -26,14 +26,14 @@
       "power_input_and_regulators.kicad_sch"
       (at 250 54.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "2")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "2")))))
   (sheet
     (at 350 145)
     (size 55 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "9e729cca-b1f3-4bfe-b393-4f90c84a96fc")
+    (uuid "ce3d642e-009c-470c-b94d-7d88cc50ba67")
     (property
       "Sheetname"
       "ESP32-S3 module"
@@ -44,14 +44,14 @@
       "esp32_s3_module.kicad_sch"
       (at 350 169.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "3")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "3")))))
   (sheet
     (at 250 145)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "c8a34930-f54b-48e0-ba41-5c1349629a62")
+    (uuid "34a97599-4601-41b3-a914-d4600a3826f6")
     (property
       "Sheetname"
       "Audio converters (PCM1808 ADC, PCM5102A DAC)"
@@ -62,14 +62,14 @@
       "audio_converters_pcm1808_adc_pcm5102a_da.kicad_sch"
       (at 250 169.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "4")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "4")))))
   (sheet
     (at 30 200)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "fb797934-d4d6-4d70-8e18-ad81dafa894d")
+    (uuid "82221862-546c-4fb3-93fd-b04e1122e719")
     (property
       "Sheetname"
       "Radio port: DB9 (RC210 pinout) and mini-DIN-6"
@@ -80,14 +80,14 @@
       "radio_port_db9_rc210_pinout_and_mini_din.kicad_sch"
       (at 30 224.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "5")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "5")))))
   (sheet
     (at 140 145)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "1094121d-b3d0-4d60-a44c-b9e067319f10")
+    (uuid "8a8b0ba9-d5ed-4236-9a0d-acd0d806e4c6")
     (property
       "Sheetname"
       "Radio RX audio: input select + buffer"
@@ -98,14 +98,14 @@
       "radio_rx_audio_input_select_buffer.kicad_sch"
       (at 140 169.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "6")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "6")))))
   (sheet
     (at 30 85)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "f54eef9b-c917-40f7-af07-dd7d52f098f1")
+    (uuid "4f4d5028-6fdf-4355-a717-92fb0a2b08b7")
     (property
       "Sheetname"
       "Speaker mic (Kenwood K1) and preamp"
@@ -116,14 +116,14 @@
       "speaker_mic_kenwood_k1_and_preamp.kicad_sch"
       (at 30 109.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "7")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "7")))))
   (sheet
     (at 140 200)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "518a5c65-795d-4146-aa14-dc8cc616de49")
+    (uuid "f8b8f0e3-ec64-48d9-be4c-e631777d19d3")
     (property
       "Sheetname"
       "Radio TX audio"
@@ -134,14 +134,14 @@
       "radio_tx_audio.kicad_sch"
       (at 140 224.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "8")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "8")))))
   (sheet
     (at 140 85)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "e7563fc9-ebf1-43ac-b1e6-1135fbb319d4")
+    (uuid "7657a9e3-2b43-48e3-82b6-153b1652276c")
     (property
       "Sheetname"
       "Speaker amplifier (one LM386 for mic speaker + panel speaker)"
@@ -152,14 +152,14 @@
       "speaker_amplifier_one_lm386_for_mic_spea.kicad_sch"
       (at 140 109.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "9")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "9")))))
   (sheet
     (at 350 200)
     (size 55 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "ae739e05-d7d1-42c9-a4c9-825a39d21d7d")
+    (uuid "2ec1d546-2647-45b8-86fe-aadc8613007c")
     (property
       "Sheetname"
       "Ethernet add-on (WIZ850io socket)"
@@ -170,14 +170,14 @@
       "ethernet_add_on_wiz850io_socket.kicad_sch"
       (at 350 224.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "10")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "10")))))
   (sheet
     (at 30 30)
     (size 75 24)
     (fields_autoplaced)
     (stroke (width 0.3) (type solid))
     (fill (color 0 0 0 0.0))
-    (uuid "423698fc-e9ac-417c-8e7f-462ac5f37de1")
+    (uuid "e2724132-0ad3-4f48-bb57-6a96ec14681e")
     (property
       "Sheetname"
       "Optional radio module (SA818 / DRA818, 1 W VHF or UHF)"
@@ -188,305 +188,305 @@
       "optional_radio_module_sa818_dra818_1_w_v.kicad_sch"
       (at 30 54.6 0)
       (effects (font (size 1.0 1.0)) (justify left top)))
-    (instances (project "allstar_node" (path "/67ecd9ca-cfb9-4232-8a0e-dedfee7e8126" (page "11")))))
+    (instances (project "allstar_node" (path "/701de0f3-575f-45eb-8269-d020baedeb12" (page "11")))))
   (text
     "DC 6-15 V or USB-C 5 V -> +5V, +3V3, +5VA, +3.3VA (used on every sheet)"
     (at 252 36.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "6518122c-a072-4f0d-8589-3f3462410ccb"))
+    (uuid "349d7127-882c-48ea-a59f-a34ed87089ab"))
   (text
     "page 2"
     (at 252 52 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "47c217e0-08ff-45ca-ad27-ae6e527b2793"))
+    (uuid "1a297057-5e5b-4a8e-b132-aabd240cc8e8"))
   (text
     "WiFi, IAX2, web UI, repeater logic"
     (at 352 151.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "2e1acf4b-316c-4096-a645-b33260c26e25"))
+    (uuid "9a007b5d-7aed-4f0d-99a9-4be9c9a04cd3"))
   (text
     "page 3"
     (at 352 167 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "1f9789d3-56b1-4d2a-a3e2-9f1f38535e2e"))
+    (uuid "c55d91f4-dcd4-4fdf-9255-f013f236c0f3"))
   (text
     "PCM1808 ADC + PCM5102A DAC, 16 kHz I2S"
     (at 252 151.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "df050db8-70e4-447a-bcb3-1835c5641ed2"))
+    (uuid "26e84aac-4a0c-48b2-9012-1f480caa97b2"))
   (text
     "page 4"
     (at 252 167 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "e7a433dc-c195-4672-9fa6-1e3a973d0137"))
+    (uuid "8ee3da00-bbc3-43f4-805f-f05bf710ffe5"))
   (text
-    "DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with hardware"
+    "DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with"
     (at 32 206.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "68014603-2563-463e-9b66-8a6f53a7a724"))
+    (uuid "90615b12-f211-431b-a368-a07ef6f2e66a"))
   (text
-    "timers"
+    "heartbeat gate"
     (at 32 209.2 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "7ceb861c-61de-4ead-8333-2c4e7dbb2723"))
+    (uuid "2121cde2-a1be-45ca-8c8b-6ec19b6d719f"))
   (text
     "page 5"
     (at 32 222 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "5f0657c3-ee86-4e6b-8d04-8f621dc3cc6a"))
+    (uuid "611abecf-84e3-4424-8fd9-96256273fcca"))
   (text
     "Picks DB9 / DIN 9600 / DIN 1200 audio, buffers with x1/x4/x10"
     (at 142 151.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "c6f5c5f7-b621-4f38-b429-bb98b2010e3a"))
+    (uuid "cfb7c262-bbc4-46a6-972f-408e0ccb9728"))
   (text
     "gain"
     (at 142 154.2 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "4ba79da6-fdaf-4d09-bd1e-03b9b691f297"))
+    (uuid "7a480a98-fd38-4879-84fb-1644062ec4a1"))
   (text
     "page 6"
     (at 142 167 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "79a200ed-1602-4cc4-ab77-895ccf95eb20"))
+    (uuid "d61d7e4e-bdc7-4a56-933d-8c29ab2b2239"))
   (text
     "Front-panel K1 jacks, mic bias, PTT sense, 30 dB mic preamp"
     (at 32 91.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "87d630ba-595a-4703-bbda-b90dc0374bb0"))
+    (uuid "42ed9a29-1c7a-472a-a07a-f284527257dd"))
   (text
     "page 7"
     (at 32 107 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "dfeb246e-1b0a-420b-bbd7-78d4be670a1c"))
+    (uuid "29c354f3-4c2a-454f-bb1a-5be326c3eebd"))
   (text
     "DAC level, optional 30 dB pad, build-out resistors"
     (at 142 206.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "7b9b0d56-6f67-4ec9-9f29-2b94aa627ec8"))
+    (uuid "18c162c4-d0c6-4902-aa89-1f9da5d515e0"))
   (text
     "page 8"
     (at 142 222 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "2eea9196-4819-48c9-90f4-f3690d130ace"))
+    (uuid "bf631e6f-48f2-42d5-a015-f0bac057d592"))
   (text
     "LM386: speaker-mic speaker + switchable panel speaker"
     (at 142 91.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "fcded62f-598d-4b5a-bb5f-0d6f1a1632ce"))
+    (uuid "6e67328c-ce8f-4fd4-bd26-30788ba513d0"))
   (text
     "page 9"
     (at 142 107 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "0998b821-cf21-4db8-b5a5-7dea287eac29"))
+    (uuid "08e6399d-efef-4abf-9a9b-64bc0e7f28ec"))
   (text
     "Optional WIZ850io plug-in module"
     (at 352 206.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "55c4588d-6ec5-41a9-9849-d98def39d79e"))
+    (uuid "50c3e626-b41d-4f23-83a5-53cef6b3f9e7"))
   (text
     "page 10"
     (at 352 222 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "b127a0f4-0e5f-455e-b6e5-171abced3037"))
+    (uuid "796bcbbc-1042-4a3b-bb93-5f424f603226"))
   (text
     "Optional 1 W VHF/UHF module with harmonic filter. Uses RX mux"
     (at 32 36.0 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "e7898108-5458-4007-ab30-824e7867144a"))
+    (uuid "009df128-f68f-4c2b-bce3-5726c5d0c12f"))
   (text
     "input 4, TX audio, PTT_OUT and the DIN COS buffer"
     (at 32 39.2 0)
     (effects (font (size 1.6 1.6)) (justify left bottom))
-    (uuid "74fa9479-27c8-4dca-b789-7c4ca98c8be2"))
+    (uuid "2f66a3f9-c0e2-4da9-ba37-d90344cc717d"))
   (text
     "page 11"
     (at 32 52 0)
     (effects (font (size 1.4 1.4) bold) (justify left bottom))
-    (uuid "d10d8b80-c01f-4f78-99fc-6c0eea824c71"))
+    (uuid "ebf57a1b-8ed0-4f95-84d5-8f9ae3a62833"))
   (polyline
     (pts (xy 105 204) (xy 122 204) (xy 122 157) (xy 140 157))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "a07de378-6245-46a8-aac8-80c09881da1e"))
+    (uuid "f31d0efa-9e7b-4f2a-b470-47f96ebb2fce"))
   (polyline
     (pts (xy 137.5 158.2) (xy 140 157) (xy 137.5 155.8))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "aee5ba11-6f20-4626-8b31-fd7f8142aa08"))
+    (uuid "75d6208b-cb8a-4bf2-80d5-aac5b4c3bb5f"))
   (text
     "RX audio"
     (at 107 202 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "d3410fdb-75f5-4782-b0fd-1b88578a060c"))
+    (uuid "a9fd97f8-334f-400d-9e24-3d28813e71b3"))
   (polyline
     (pts (xy 215 157) (xy 250 157))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "af093ca7-34f8-4edf-b6fd-319b2fc50866"))
+    (uuid "c331a6fc-6ac9-4722-95e0-7f2fc77f4d11"))
   (polyline
     (pts (xy 247.5 158.2) (xy 250 157) (xy 247.5 155.8))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "554d1c6e-49c4-434c-be0a-7eea69e9a32a"))
+    (uuid "2700e9da-1dd3-4373-9985-7835e496f761"))
   (text
     "RX to ADC L"
     (at 217 155 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "dffaf096-7deb-4e83-96f0-5d327d3e7c1c"))
+    (uuid "10fe532d-bbfb-46ed-a323-4e794759ba5b"))
   (polyline
     (pts (xy 67 109) (xy 67 128) (xy 240 128) (xy 240 151) (xy 250 151))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "395328a0-76d0-44ca-a6f6-9834bef7c0bb"))
+    (uuid "428cad41-8708-4265-ab3b-ed8045f0a0dc"))
   (polyline
     (pts (xy 247.5 152.2) (xy 250 151) (xy 247.5 149.8))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "3379bc6f-1363-452b-aff4-012e6a1b591b"))
+    (uuid "6cede2ce-fd4c-4ff3-80fd-f0cd1bd643ca"))
   (text
     "Mic preamp to ADC R"
     (at 120 126 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "bee0ee2c-5b16-4152-b536-115138a213c9"))
+    (uuid "2b183eca-dda5-4d27-b382-fcea7b6a74ea"))
   (polyline
     (pts (xy 287 145) (xy 287 97) (xy 215 97))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "0833e26d-0322-4b6a-bfe6-c789f775ac54"))
+    (uuid "5471d4d6-4a53-47b9-a40f-ec12998bceea"))
   (polyline
     (pts (xy 217.5 95.8) (xy 215 97) (xy 217.5 98.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "3ec28d22-e9c2-44f4-bd20-89c6412f3b5d"))
+    (uuid "d526c0f3-67fc-4dda-af1c-ecb8d94da76b"))
   (text
     "DAC R (speaker audio)"
     (at 217 95 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "be1d558f-3b15-47c4-b415-a72885993dce"))
+    (uuid "f8f5aa1b-f555-4a06-b949-3edca7af3924"))
   (polyline
     (pts (xy 140 97) (xy 105 97))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "9481e357-0fac-457f-aaa4-cf80b6bbb5a8"))
+    (uuid "639462e1-5302-413d-977f-186cfc96af09"))
   (polyline
     (pts (xy 107.5 95.8) (xy 105 97) (xy 107.5 98.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "5b48c918-aed1-4bfd-9419-83197b6ab374"))
+    (uuid "9204fd6b-bfa5-4a21-9a38-34d21efbd3d6"))
   (text
     "SPK_OUT"
     (at 112 95 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "56bf6ed4-4b3b-4737-ae7c-12dd5184c241"))
+    (uuid "a4bf2fa9-883d-438e-adab-84cce88e41a7"))
   (polyline
     (pts (xy 270 169) (xy 270 212) (xy 215 212))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "cafbcd29-8d92-4f02-899b-5062a5b2b4e3"))
+    (uuid "b6d30273-1571-4c4d-b242-dfca1627a02d"))
   (polyline
     (pts (xy 217.5 210.8) (xy 215 212) (xy 217.5 213.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "5e287ea9-0106-4203-b037-81a157b37a6d"))
+    (uuid "56c8e070-40a7-4f8a-9659-d74ff794c945"))
   (text
     "DAC L (TX audio)"
     (at 217 210 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "6b8c81fc-83c8-4f60-b332-4c8533c6abf2"))
+    (uuid "f7603acf-11b1-4dd7-8594-cc43e3499969"))
   (polyline
     (pts (xy 140 216) (xy 105 216))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "348c1d56-2e7d-4e56-8152-fab2a83b6227"))
+    (uuid "e9321f8d-9710-4599-ada3-a73d1fb7d5d4"))
   (polyline
     (pts (xy 107.5 214.8) (xy 105 216) (xy 107.5 217.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "cdcdb208-7959-4cc9-94af-754440bf3709"))
+    (uuid "a7b29986-e8ac-4a93-8361-daef5c7ea998"))
   (text
     "TX audio"
     (at 110 214 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "e64e8057-6b54-43d5-8fa6-1087e07bdf80"))
+    (uuid "8854ea26-03e8-4d47-b40a-f5011679d30d"))
   (polyline
     (pts (xy 325 157) (xy 350 157))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "b39b2a24-de70-48cc-a044-c73a42c411c9"))
+    (uuid "0e600c91-88d1-4355-964e-f57030cdefb3"))
   (polyline
     (pts (xy 347.5 158.2) (xy 350 157) (xy 347.5 155.8))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "92ae6051-e39a-4d21-b480-ee8672e0fafd"))
+    (uuid "00659a36-1c7b-4f07-a794-accb05ae75eb"))
   (polyline
     (pts (xy 327.5 155.8) (xy 325 157) (xy 327.5 158.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "ec5c2d2e-aa7b-474c-b37c-c40018a5c907"))
+    (uuid "0c6915aa-38a9-4441-8f84-d9aecba95470"))
   (text
     "I2S"
     (at 330 155 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "0f5171c1-4a22-407a-933d-089ca239cbac"))
+    (uuid "cb81375e-de37-4106-8928-aadc78c63c27"))
   (polyline
     (pts (xy 67 224) (xy 67 245) (xy 412 245) (xy 412 157) (xy 405 157))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "b249eab5-a0ab-4b1d-95c9-853970ed58e0"))
+    (uuid "c945eb42-89d0-4777-a35b-33b31a97ceef"))
   (polyline
     (pts (xy 407.5 155.8) (xy 405 157) (xy 407.5 158.2))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "93150401-72b0-487b-b7ac-37e37149fbcc"))
+    (uuid "0dca831e-f3e2-49d6-912f-60229ab5e898"))
   (polyline
     (pts (xy 68.2 226.5) (xy 67 224) (xy 65.8 226.5))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "888c43a7-beb4-4633-ad97-85c4f417453a"))
+    (uuid "f492e4af-b083-43e8-8018-b29ad1e380f7"))
   (text
     "COS, CTCSS, PTT request + heartbeat, RX source select"
     (at 120 243 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "59a9c288-998e-4ae4-a762-e74cd19c2523"))
+    (uuid "9b9c1b5b-ccf8-4d46-ba6f-c23c98e250b7"))
   (polyline
     (pts (xy 377 169) (xy 377 200))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "d01b42a7-2b66-467e-b59e-9c8c82b131e5"))
+    (uuid "3341e53d-f007-402a-977d-3e007b66c4d2"))
   (polyline
     (pts (xy 375.8 197.5) (xy 377 200) (xy 378.2 197.5))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "068fb5af-48cc-4986-999d-e6cfcb2f68b8"))
+    (uuid "9e2cbbe9-fcf2-48d5-aff8-9bedef9c938a"))
   (polyline
     (pts (xy 378.2 171.5) (xy 377 169) (xy 375.8 171.5))
     (stroke (width 0.35) (type default))
     (fill (type none))
-    (uuid "6dc19067-e099-46ab-afa0-7679c15ac985"))
+    (uuid "8f714990-542c-4950-9f26-7919723b64f1"))
   (text
     "SPI"
     (at 379 186 0)
     (effects (font (size 1.5 1.5)) (justify left bottom))
-    (uuid "aebf69bb-fc36-4b3e-9516-d81f59f56b1e"))
+    (uuid "b297992f-9c8f-437f-914c-1887a0e861ba"))
   (text
     "ESP32-S3 AllStar node - rev A draft 3 (2026-12-04) - block diagram"
     (at 130 18 0)
     (effects (font (size 3.2 3.2) bold) (justify left bottom))
-    (uuid "5327d5fe-2902-4119-a823-3bb8b3e8e0fe"))
+    (uuid "325c4d99-24c8-43a5-822a-2f9d986e8f37"))
   (text
     "Each box is a sheet. Double-click (or go to the page number) to open it. Arrows show the main signal paths; every connection is listed on the sheets."
     (at 20 262 0)
     (effects (font (size 1.8 1.8)) (justify left bottom))
-    (uuid "c30500a0-6cd8-441f-b4fe-18395b4137e3"))
+    (uuid "9dfa3af5-c699-4f6c-a2ef-5fe9febee228"))
   (text
-    "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with a hard limit of about 180 s (74HC4060)."
+    "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with the time-out timer in firmware."
     (at 20 268 0)
     (effects (font (size 1.8 1.8)) (justify left bottom))
-    (uuid "ed0e2a6f-2cee-4951-8170-30b60c89851b"))
+    (uuid "ab4109fb-1140-4f44-b8ca-eedc282b9127"))
   (text
     "Status: generated from the design script, net check clean, ERC run (see README). Not yet breadboard-verified."
     (at 20 274 0)
     (effects (font (size 1.8 1.8)) (justify left bottom))
-    (uuid "8f79d006-cbc3-48dc-bb34-37fbab616b0c"))
+    (uuid "078d54c9-79cc-41fd-94fa-55438c6a8280"))
   (sheet_instances (path "/" (page "1"))))

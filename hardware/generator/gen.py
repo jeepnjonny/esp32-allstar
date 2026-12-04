@@ -9,7 +9,7 @@ PROJECT='allstar_node'
 ROOT=str(uuid.uuid4())
 U=lambda: str(uuid.uuid4())
 POWER={'GND','+5V','+3V3','+5VA','+3.3VA','VBUS'}
-FLAGS=['GND','+5V','+5VA','VBUS','VIN_DC','LED_5V','DRA_VCC']
+FLAGS=['GND','+5V','+5VA','VBUS','VIN_DC','DRA_VCC']
 def g(v): return round(round(v/1.27)*1.27,2)
 items=[]; libsyms={}
 def libsym(lib,sym):
@@ -245,7 +245,7 @@ POS={  # block-name prefix -> (x, y, w, desc)
  'Radio RX':(140,145,75,'Picks DB9 / DIN 9600 / DIN 1200 audio, buffers with x1/x4/x10 gain'),
  'Audio conv':(250,145,75,'PCM1808 ADC + PCM5102A DAC, 16 kHz I2S'),
  'ESP32':(350,145,55,'WiFi, IAX2, web UI, repeater logic'),
- 'Radio port':(30,200,75,'DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with hardware timers'),
+ 'Radio port':(30,200,75,'DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with heartbeat gate'),
  'Radio TX':(140,200,75,'DAC level, optional 30 dB pad, build-out resistors'),
  'Ethernet':(350,200,55,'Optional WIZ850io plug-in module'),
  'Optional radio':(30,30,75,'Optional 1 W VHF/UHF module with harmonic filter. Uses RX mux input 4, TX audio, PTT_OUT and the DIN COS buffer'),
@@ -285,7 +285,7 @@ arrow([(67,224),(67,245),(412,245),(412,157),(405,157)],'COS, CTCSS, PTT request
 arrow([(377,169),(377,200)],'SPI',379,186,both=True)
 text('ESP32-S3 AllStar node - rev A draft 3 (2026-12-04) - block diagram',130,18,3.2)
 notes=["Each box is a sheet. Double-click (or go to the page number) to open it. Arrows show the main signal paths; every connection is listed on the sheets.",
- "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with a hard limit of about 180 s (74HC4060).",
+ "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with the time-out timer in firmware.",
  "Status: generated from the design script, net check clean, ERC run (see README). Not yet breadboard-verified."]
 for k,t in enumerate(notes): text(t,20,262+k*6,1.8,bold=False)
 root=['kicad_sch',['version',20230121],['generator','eeschema'],['uuid',S(ROOT)],['paper','A3'],
