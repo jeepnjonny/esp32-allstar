@@ -29,6 +29,11 @@ CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=n
 CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=n
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
 CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y
+# Socket budget: httpd 7 clients + listen + ctrl (9), IAX2, SNTP, portal DNS,
+# node lookup, HTTPS registration, OTA download. At the default 10, lwIP ran
+# out before httpd reached its own limit, so new connections were reset and
+# httpd's LRU purge never fired: the web UI stayed down until reboot.
+CONFIG_LWIP_MAX_SOCKETS=16
 
 # Brownout + core dump
 CONFIG_ESP_BROWNOUT_DET=y

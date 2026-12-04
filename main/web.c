@@ -627,6 +627,8 @@ void web_start(void)
     c.task_priority = 5;
     c.stack_size = 8192;
     c.max_uri_handlers = 32;
+    // keep this below CONFIG_LWIP_MAX_SOCKETS minus the other sockets (see
+    // sdkconfig.defaults) so httpd hits its own limit first and LRU purge works
     c.max_open_sockets = 7;
     c.lru_purge_enable = true;
     c.uri_match_fn = httpd_uri_match_wildcard;
