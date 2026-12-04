@@ -9,6 +9,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "jitter.h"
+#include "dtmf_cmd.h"
 
 #define MAX_LINKS_HARD 10
 
@@ -63,6 +64,7 @@ typedef struct {
     bool         uses_key_ctl;   // the remote announced NEWKEY or sent RADIO_KEY
     bool         rx_heard;       // the last frame pulled passed the gate
     uint32_t     vox_until_ms;   // phones without key signalling: VOX hang
+    dtmf_cmd_t   dcmd;           // phones: collects DTMF digits into commands
     char         challenge[24];
     uint8_t      token[64];
     size_t       token_len;
@@ -100,6 +102,12 @@ void  linkmgr_link_dropped(const char *node, bool was_permanent);
 bool  link_audio_pull(int i, float *out8k);   // false if no audio this frame
 void  link_audio_push(int i, const float *in8k);
 void  link_audio_unkey(int i);
+
+// Recent link events (connected, closed and why, lookup failed...) for the
+// web UI, so a connect request can report how it ended. Any task.
+typedef struct { uint32_t id, ms; bool ok; char node[12]; char msg[56]; } link_event_t;
+void  link_event(const char *node, bool ok, const char *fmt, ...);
+int   link_events_get(link_event_t *out, int max);   // oldest first
 
 // "L" link list text for peer i (caller holds lock)
 void  links_build_linklist(int except, char *out, size_t cap);

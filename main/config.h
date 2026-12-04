@@ -79,6 +79,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
     X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
+    X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "")
 
@@ -109,6 +110,7 @@ cJSON *config_to_json(const node_config_t *c);
 // and fills err on validation failure; c is untouched in that case.
 bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
 bool   config_check_keys(const cJSON *j, char *err, int errlen);   // API edits only
+bool   config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int errlen);  // CFG_CT_SEGS
 cJSON *config_schema_json(void);
 cJSON *config_actions_json(void);       // command actions for the UI
 uint32_t config_generation(void);         // bumps on every change

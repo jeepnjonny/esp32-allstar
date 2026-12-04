@@ -264,6 +264,8 @@ bool config_check_keys(const cJSON *j, char *err, int el)
     return true;
 }
 
+bool config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int el) { return segs_from(a, segs, err, el); }
+
 cJSON *config_schema_json(void)
 {
     cJSON *a = cJSON_CreateArray();

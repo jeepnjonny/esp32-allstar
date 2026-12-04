@@ -7,6 +7,7 @@
 #include "wifi.h"
 #include "config.h"
 #include "node_state.h"
+#include "logbuf.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,6 +204,16 @@ cJSON *wifi_scan_json(void)
     return a;
 }
 
+static void on_time_sync(struct timeval *tv)
+{
+    (void)tv;
+    bool first = false;
+    static bool done;
+    if (!done) { done = first = true; }
+    logbuf_clock_ok();
+    if (first) ESP_LOGI(TAG, "clock set by NTP");
+}
+
 static void wifi_monitor(void *arg)
 {
     uint32_t portal_close_at = 0;
@@ -261,6 +272,7 @@ void wifi_start(void)
     tzset();
     esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
     esp_sntp_setservername(0, g_cfg.ntp[0] ? g_cfg.ntp : "pool.ntp.org");
+    esp_sntp_set_time_sync_notification_cb(on_time_sync);
     esp_sntp_init();
     xTaskCreatePinnedToCore(wifi_monitor, "wifi_mon", 3072, NULL, 4, NULL, 0);
 }

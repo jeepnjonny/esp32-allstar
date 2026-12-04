@@ -237,6 +237,7 @@ static void audio_task(void *arg)
                 if (net_ok[k]) for (int i = 0; i < FRAME_N; i++) spk[i] += net[k][i];
             for (int i = 0; i < FRAME_N; i++) spk[i] += tones[i];
         }
+        repeater_preview_mix(spk);                      // courtesy tone test, speaker only
         float sg = db_to_lin(g_cfg.spk_gain_db);
         for (int i = 0; i < FRAME_N; i++) spk[i] *= sg;
         soft_limit(spk, FRAME_N);

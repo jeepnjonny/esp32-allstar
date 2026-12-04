@@ -7,6 +7,7 @@
 #include "ulaw.h"
 #include <string.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include "esp_log.h"
 #include "esp_heap_caps.h"
@@ -158,6 +159,38 @@ void link_audio_unkey(int i)
     xQueueSend(l->txq, &f, 0);
 }
 
+// ---- recent link events --------------------------------------------------
+
+#define EV_N 8
+static link_event_t s_ev[EV_N];
+static uint32_t s_ev_id;
+static portMUX_TYPE s_ev_mux = portMUX_INITIALIZER_UNLOCKED;
+
+void link_event(const char *node, bool ok, const char *fmt, ...)
+{
+    link_event_t e = { .ok = ok, .ms = now_ms() };
+    strlcpy(e.node, node, sizeof(e.node));
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(e.msg, sizeof(e.msg), fmt, ap);
+    va_end(ap);
+    taskENTER_CRITICAL(&s_ev_mux);
+    e.id = ++s_ev_id;
+    s_ev[e.id % EV_N] = e;
+    taskEXIT_CRITICAL(&s_ev_mux);
+}
+
+int link_events_get(link_event_t *out, int max)
+{
+    int n = 0;
+    taskENTER_CRITICAL(&s_ev_mux);
+    uint32_t last = s_ev_id, first = last >= EV_N ? last - EV_N + 1 : 1;
+    if (max < EV_N && last - first + 1 > (uint32_t)max) first = last - max + 1;
+    for (uint32_t id = first; id <= last && id; id++) out[n++] = s_ev[id % EV_N];
+    taskEXIT_CRITICAL(&s_ev_mux);
+    return n;
+}
+
 // ---- link manager --------------------------------------------------------
 
 typedef enum { RQ_CONNECT, RQ_DISCONNECT, RQ_DISCONNECT_ALL, RQ_INBOUND, RQ_DROPPED } rq_kind_t;
@@ -216,8 +249,16 @@ bool node_allowed(const char *node)
 
 static void do_connect(const char *node, link_mode_t mode, bool permanent)
 {
-    if (strcmp(node, g_cfg.node) == 0) { ESP_LOGW(TAG, "refusing to link to ourselves"); return; }
-    if (!node_allowed(node)) { ESP_LOGW(TAG, "node %s blocked by allow/deny list", node); return; }
+    if (strcmp(node, g_cfg.node) == 0) {
+        ESP_LOGW(TAG, "refusing to link to ourselves");
+        link_event(node, false, "that is this node's own number");
+        return;
+    }
+    if (!node_allowed(node)) {
+        ESP_LOGW(TAG, "node %s blocked by allow/deny list", node);
+        link_event(node, false, "blocked by the allow/deny list");
+        return;
+    }
     links_lock();
     int i = links_find_node(node);
     if (i >= 0) {
@@ -225,11 +266,18 @@ static void do_connect(const char *node, link_mode_t mode, bool permanent)
         g_links[i].mode = mode;
         g_links[i].permanent = permanent;
         links_unlock();
+        link_event(node, true, "already linked, now %s%s", mode == LM_MONITOR ? "monitor" : "transceive",
+                   permanent ? ", permanent" : "");
         if (permanent) perm_set(node, mode, true);
         return;
     }
     i = links_alloc();
-    if (i < 0) { links_unlock(); ESP_LOGW(TAG, "no free link for %s", node); return; }
+    if (i < 0) {
+        links_unlock();
+        ESP_LOGW(TAG, "no free link for %s", node);
+        link_event(node, false, "no free link (limit is %d)", g_cfg.max_links);
+        return;
+    }
     link_t *l = &g_links[i];
     strncpy(l->node, node, sizeof(l->node) - 1);
     l->kind = LK_NODE;
@@ -244,7 +292,11 @@ static void do_connect(const char *node, link_mode_t mode, bool permanent)
     bool ok = node_lookup(node, &a);
     links_lock();
     if (l->state == LS_LOOKUP && strcmp(l->node, node) == 0) {
-        if (!ok) { ESP_LOGW(TAG, "lookup failed for %s", node); links_free(i); }
+        if (!ok) {
+            ESP_LOGW(TAG, "lookup failed for %s", node);
+            link_event(node, false, "lookup failed: node unknown or not registered");
+            links_free(i);
+        }
         else { l->addr = a; iax2_place_call(i); }
     }
     links_unlock();
@@ -263,7 +315,10 @@ static void do_inbound(int idx)
     bool ok = node_allowed(node);
     struct sockaddr_in a;
     if (ok) ok = node_lookup(node, &a) && a.sin_addr.s_addr == from.sin_addr.s_addr;
-    if (!ok) ESP_LOGW(TAG, "inbound %s from %s rejected (address check)", node, inet_ntoa(from.sin_addr));
+    if (!ok) {
+        ESP_LOGW(TAG, "inbound %s from %s rejected (address check)", node, inet_ntoa(from.sin_addr));
+        link_event(node, false, "inbound call refused (address check)");
+    }
 
     links_lock();
     if (l->state == LS_AUTH_PENDING && strcmp(l->node, node) == 0) {

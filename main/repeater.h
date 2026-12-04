@@ -3,6 +3,7 @@
 // local repeat, hang timer, courtesy tones, CW ID, RX timeout.
 #pragma once
 #include <stdbool.h>
+#include "config.h"          // cfg_ct_seg_t
 
 typedef struct {
     bool rx_active;    // local carrier (COS/VOX/CTCSS as configured)
@@ -22,3 +23,6 @@ void repeater_reload(void);                         // after config change
 void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tx_tones);  // tones added into tx_tones
 void repeater_send_cw(const char *text);            // queue a CW message (thread-safe)
 void repeater_force_id(void);
+// courtesy tone test: plays segs (CFG_CT_SEGS) on the front-panel speaker only
+void repeater_preview_ct(const cfg_ct_seg_t *segs);   // any task
+void repeater_preview_mix(float *spk);                // audio task, adds into spk
