@@ -372,7 +372,8 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
         iax_ie_u32(&w, IAX_IE_DATETIME, dt);
     }
     reg_reply(a, f, IAX_REGACK, ies, w.len);
-    ESP_LOGI(TAG, "phone user '%s' registered from %s:%u", ph->user, inet_ntoa(a->sin_addr), ntohs(a->sin_port));
+    ESP_LOGI(TAG, "phone user '%s' %s from %s:%u", ph->user, f->subclass == IAX_REGREL ? "unregistered" : "registered",
+             inet_ntoa(a->sin_addr), ntohs(a->sin_port));
 }
 
 static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
@@ -646,7 +647,8 @@ static void handle_packet(const struct sockaddr_in *a, const uint8_t *b, size_t 
                 break;
             }
         }
-    } else if (f.type == IAX_FT_IAX && f.subclass == IAX_REGREQ) {
+    } else if (f.type == IAX_FT_IAX && (f.subclass == IAX_REGREQ || f.subclass == IAX_REGREL)) {
+        // a release (app closing) is authenticated and acknowledged the same way
         handle_regreq(a, &f);
     } else if (f.dcall == 0 || (f.type == IAX_FT_IAX && f.subclass == IAX_NEW)) {
         if (f.type == IAX_FT_IAX && f.subclass == IAX_NEW) handle_new(a, &f);
