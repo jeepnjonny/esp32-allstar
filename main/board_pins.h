@@ -35,7 +35,9 @@
 #define PIN_I2S_DOUT        38   // to PCM5102A
 #define PIN_I2S_DIN         39   // from PCM1808
 
-#define PIN_STATUS_LED      40   // WS2812B
+// Front-panel LEDs, plain GPIO, active high (each through 1k)
+#define PIN_STATUS_LED      40   // green: network / setup state
+#define PIN_TX_LED          16   // red: transmitting (blinks on a PTT fault)
 
 // ESP32-S3 dev boards (DevKitC-1 and clones) carry their own WS2812 RGB LED:
 // on GPIO48 on v1.0 boards, GPIO38 on v1.1. Our board has no LED on either

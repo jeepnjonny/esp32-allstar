@@ -20,6 +20,7 @@ typedef struct {
     volatile bool  ota_busy;            // firmware is being written: TX locked out
     volatile bool  req_portal, req_factory_reset;   // button actions, run by the main loop
     volatile int   ptt_test_ms;         // >0: web PTT test running
+    volatile uint32_t safety_last_ms;   // now_ms() of the safety task's last tick
     // health
     volatile uint32_t audio_frames;
     volatile uint32_t audio_last_ms;    // now_ms() of the last frame (32-bit: no torn reads)

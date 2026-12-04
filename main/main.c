@@ -31,16 +31,21 @@ node_state_t g_state;
 uint32_t now_ms(void)   { return (uint32_t)(esp_timer_get_time() / 1000); }
 uint32_t uptime_s(void) { return (uint32_t)(esp_timer_get_time() / 1000000); }
 
+// Green status LED, called every 250 ms. One colour, so states are blink
+// patterns. The red TX LED is driven by the safety task, which knows the
+// PTT state within 10 ms.
 static void led_status(void)
 {
-    if (!g_cfg.status_led)     board_led(0, 0, 0);        // turned off in Settings > System
-    else if (g_state.ptt_fault)     board_led(64, 0, 0);       // red: PTT fault
-    else if (g_state.ptt_out)  board_led(40, 8, 0);       // orange: transmitting
-    else if (g_state.rx_active || g_state.mic_ptt) board_led(30, 30, 0);   // yellow: receiving
-    else if (g_state.ap_mode)  board_led(0, 0, 40);       // blue: setup portal
-    else if (!g_state.net_up) board_led(20, 0, 20);      // magenta: no network
-    else if (links_count_up()) board_led(0, 30, 10);      // green-cyan: linked
-    else                       board_led(0, 12, 0);       // dim green: idle
+    static uint8_t tick;                  // 250 ms steps
+    tick++;
+    bool on;
+    if (!g_cfg.status_led)    on = false;                 // turned off in Settings > System
+    else if (g_state.ap_mode) on = tick & 1;              // fast blink: setup network is on
+    else if (!g_state.net_up) on = (tick & 7) < 4;        // slow blink: no network
+    else if (g_state.rx_active || g_state.mic_ptt)
+                              on = (tick & 3) != 0;       // short off-flicker: receiving
+    else                      on = true;                  // steady: network up, ready
+    board_status_led(on);
 }
 
 static const char *reset_reason_text(esp_reset_reason_t r)

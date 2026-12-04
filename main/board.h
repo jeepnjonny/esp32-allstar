@@ -16,4 +16,5 @@ bool board_cos_din(void);
 bool board_ctcss_det(void);
 bool board_button(void);                  // true = pressed
 int  board_adc_mv(int pin);               // ADC1 pins only
-void board_led(uint8_t r, uint8_t g, uint8_t b);
+void board_status_led(bool on);           // green front-panel LED
+void board_tx_led(bool on);               // red front-panel LED

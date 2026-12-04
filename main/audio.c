@@ -315,9 +315,13 @@ static void audio_task(void *arg)
         // PTT heartbeat: one edge per 20 ms frame while the safety task has
         // PTT_REQ up. The hardware gate needs an edge at least every ~300 ms,
         // so if this loop stalls for any reason the radio unkeys by itself.
-        if (g_state.ptt_out) board_toggle_hb();
+        // The safety task runs the only TX time-out, so the heartbeat also
+        // stops if that task hasn't ticked for 100 ms: a hung safety task
+        // can't leave the radio keyed with no time-out watching it.
+        uint32_t now = now_ms();
+        if (g_state.ptt_out && (int32_t)(now - g_state.safety_last_ms) < 100) board_toggle_hb();
         g_state.audio_frames++;
-        g_state.audio_last_ms = now_ms();
+        g_state.audio_last_ms = now;
     }
 }
 

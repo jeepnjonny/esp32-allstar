@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PTT safety task (10 ms tick). It decides PTT_REQ: the repeater's request,
-// gated by a running audio task, the continuous-TX limit (shorter than the
-// hardware maximum timeout) and an OTA lockout. The heartbeat that keeps the
+// gated by a running audio task, the continuous-TX limit and an OTA lockout.
+// The board has no hardware time-out timer, so the tx_max_s limit here is
+// the only TX time-out and always runs (the setting can't go below 30 s or
+// be turned off). The audio task stops the heartbeat if this task stops
+// ticking, so a hung safety task also unkeys the radio. The heartbeat that keeps the
 // hardware gate open is toggled by the audio task on every frame (audio.c),
 // so if audio stops for any reason the gate unkeys the radio by itself.
 // This task also checks the PTT readback, samples the speaker-mic PTT and
@@ -41,6 +44,7 @@ static void safety_task(void *arg)
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
         esp_task_wdt_reset();
         uint32_t t = now_ms();
+        g_state.safety_last_ms = t;           // the audio task checks this before each heartbeat edge
 
         // audio watchdog: no frame for 200 ms means the audio task is stuck
         bool audio_ok = g_state.audio_frames > 0 && (int32_t)(t - g_state.audio_last_ms) < 200;   // signed: the stamp may be newer than t
@@ -49,7 +53,7 @@ static void safety_task(void *arg)
         if (g_state.ptt_test_ms > 0) { g_state.ptt_test_ms -= TICK_MS; want = audio_ok; }
         if (g_state.ota_busy) want = false;     // flash writes stall audio: never TX during an update
 
-        // continuous TX limit: force a 1 s drop so the hardware TOT never trips
+        // continuous TX limit (the only TX time-out): force a 1 s drop
         if (want && prev_out && tx_start && t - tx_start > (uint32_t)g_cfg.tx_max_s * 1000) {
             ESP_LOGW(TAG, "continuous TX limit %d s reached, dropping PTT for 1 s", g_cfg.tx_max_s);
             drop_until = t + 1000;
@@ -75,9 +79,9 @@ static void safety_task(void *arg)
             }
             g_state.ptt_fault = true;
             fault_until = t + 5000;           // keep the fault visible for 5 s
-            // Requested but not keyed: the hardware gate or max-TOT timer has
-            // tripped and stays latched while PTT_REQ is high. Drop the request
-            // for 150 ms to reset both, then let TX resume.
+            // Requested but not keyed: the heartbeat gate (74LVC1G123) timed
+            // out, e.g. after an audio stall, and stays latched while PTT_REQ
+            // is high. Drop the request for 150 ms to reset it, then resume.
             if (want && !sense) {
                 drop_until = t + 150;
                 mismatch_ms = 0;
@@ -85,6 +89,10 @@ static void safety_task(void *arg)
         } else if (g_state.ptt_fault && mismatch_ms == 0 && (int32_t)(t - fault_until) >= 0) {
             g_state.ptt_fault = false;
         }
+
+        // red TX LED: on while keyed, fast blink (4 Hz) on a PTT fault
+        bool red = g_state.ptt_fault ? ((t / 125) & 1) : sense;
+        board_tx_led(g_cfg.status_led && red);
 
         // speaker mic and supply, 50 Hz
         adc_ms += TICK_MS;

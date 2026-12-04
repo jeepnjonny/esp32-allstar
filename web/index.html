@@ -238,12 +238,12 @@ const HINTS={
   panel_spk:"Also DTMF *90 (off) and *91 (on).",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
   tot_s:"Stops repeating a user who talks longer than this.",
-  tx_max_s:"Unkeys for 1 s before the 3-minute hardware limit trips.",
+  tx_max_s:"The transmit time-out. After this long keyed without a break, the node unkeys for 1 second.",
   id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
   cw_id:"Uses the callsign when blank.",
   dtmf_mute:"Keeps command tones off the air and off the links.",
   public_dash:"Anyone on your network can see the dashboard without logging in.",
-  status_led:"The colour light on the front panel. Turn it off for a dark room or to save a little power.",
+  status_led:"The green status and red TX lights on the front panel. Turn them off for a dark room or to save a little power.",
 };
 // Settings that only matter for some choices of another setting.
 const SHOW_IF={

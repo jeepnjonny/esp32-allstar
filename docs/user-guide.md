@@ -26,7 +26,7 @@ firmware updates.
 13. [AREDN mesh mode](#13-aredn-mesh-mode)
 14. [Firmware updates](#14-firmware-updates)
 15. [Backup, restore and reset](#15-backup-restore-and-reset)
-16. [Status light and button](#16-status-light-and-button)
+16. [Status lights and button](#16-status-lights-and-button)
 17. [Troubleshooting](#17-troubleshooting)
 18. [Safety features](#18-safety-features)
 
@@ -87,7 +87,7 @@ Use one radio port at a time. Both share the same PTT and transmit audio.
 
 ## 4. First-time setup
 
-1. Connect the antenna, the radio and power. The status light turns blue
+1. Connect the antenna, the radio and power. The green light blinks fast
    after a few seconds: the node is in setup mode.
 2. On your phone, join the WiFi network **ASL-xxxx** (no password). The
    setup page opens on its own. If it doesn't, browse to
@@ -383,19 +383,23 @@ On the **System** page:
 
 Holding the button for 15 seconds also does a factory reset.
 
-## 16. Status light and button
+## 16. Status lights and button
 
-| Light | Meaning |
+The front panel has two lights.
+
+| Green light | Meaning |
 |---|---|
-| Dim green | Idle, network up, no links |
-| Green-cyan | One or more links connected |
-| Yellow | Receiving (radio or front-panel mic) |
-| Orange | Transmitting |
-| Blue | Setup network is on |
-| Magenta | No network |
-| Red | PTT fault: transmitter disabled |
+| Steady | Network up, ready |
+| Steady with quick dips | Receiving (radio or front-panel mic) |
+| Slow blink | No network |
+| Fast blink | Setup network is on |
 
-You can turn the light off under Settings > System > *Status light*.
+| Red light | Meaning |
+|---|---|
+| Steady | Transmitting |
+| Fast blink | PTT fault: transmitter disabled |
+
+You can turn both lights off under Settings > System > *Front-panel lights*.
 
 The CONFIG button works while the node is running:
 
@@ -425,7 +429,7 @@ link.
 source* and *COS active high* setting. Watch the RX light on the dashboard
 while someone transmits.
 
-**The light is red (PTT fault).** The node saw the transmitter in a state it
+**The red light blinks fast (PTT fault).** The node saw the transmitter in a state it
 didn't ask for, or its audio stopped. Check the radio cable, then restart.
 See [section 18](#18-safety-features).
 
@@ -443,10 +447,10 @@ node has several independent guards:
 - **Hardware heartbeat.** The PTT circuit only stays keyed while the
   firmware keeps toggling a heartbeat signal. If the firmware stops, the
   transmitter drops within a fraction of a second.
-- **Hardware time limit.** The circuit itself unkeys after about 3 minutes
-  of continuous transmit.
-- **Firmware TX limit.** The firmware drops TX for 1 second before the
-  hardware limit is reached (*Max continuous TX*).
+- **TX time-out.** After *Max continuous TX* seconds keyed without a
+  break, the node drops TX for 1 second. It always runs. If the part of
+  the firmware that runs it ever stops, the heartbeat stops too and the
+  transmitter drops.
 - **PTT readback.** The node reads back the real PTT line and shows a fault
   if it doesn't match what was asked for.
 - **Audio watchdog.** If the audio stops running, PTT is released.

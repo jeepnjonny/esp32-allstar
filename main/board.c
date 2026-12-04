@@ -12,8 +12,6 @@
 static const char *TAG = "board";
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_cali;
-static rmt_channel_handle_t s_led_ch;
-static rmt_encoder_handle_t s_led_enc;
 static bool s_hb;
 
 static void out_pin(int pin, int level)
@@ -31,7 +29,7 @@ static void in_pin(int pin, bool pullup)
     gpio_config(&c);
 }
 
-// WS2812 bit timings at a 10 MHz RMT resolution (0.1 us per tick)
+// Dev-board WS2812 bit timings at a 10 MHz RMT resolution (0.1 us per tick)
 static const rmt_bytes_encoder_config_t WS2812_BITS = {
     .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },   // 0.3 us high, 0.9 us low
     .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },   // 0.9 us high, 0.3 us low
@@ -84,6 +82,8 @@ void board_init(void)
     out_pin(PIN_RX_SEL_A, 0);         // DB9 until configured; RX is muted digitally
     out_pin(PIN_RX_SEL_B, 0);
     out_pin(PIN_SA818_HL, 1);         // optional module: low power until told otherwise
+    out_pin(PIN_STATUS_LED, 0);       // front-panel LEDs off until the main loop sets them
+    out_pin(PIN_TX_LED, 0);
     esp_register_shutdown_handler(shutdown_safe);
 
     devkit_led_off(PIN_DEVKIT_LED_V10);
@@ -103,14 +103,6 @@ void board_init(void)
     adc_cali_curve_fitting_config_t cf = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     if (adc_cali_create_scheme_curve_fitting(&cf, &s_cali) != ESP_OK) s_cali = NULL;
 
-    rmt_tx_channel_config_t rc = {
-        .gpio_num = PIN_STATUS_LED, .clk_src = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz = 10000000, .mem_block_symbols = 48, .trans_queue_depth = 2,
-    };
-    if (rmt_new_tx_channel(&rc, &s_led_ch) == ESP_OK) {
-        rmt_new_bytes_encoder(&WS2812_BITS, &s_led_enc);
-        rmt_enable(s_led_ch);
-    }
     ESP_LOGI(TAG, "board init done");
 }
 
@@ -141,15 +133,5 @@ int board_adc_mv(int pin)
     return raw * 3100 / 4095;
 }
 
-void board_led(uint8_t r, uint8_t g, uint8_t b)
-{
-    if (!s_led_ch) return;
-    static uint8_t grb[3];
-    static bool sent;
-    if (sent && grb[0] == g && grb[1] == r && grb[2] == b) return;   // unchanged: nothing to send
-    rmt_tx_wait_all_done(s_led_ch, 5);    // the RMT reads grb while it sends
-    grb[0] = g; grb[1] = r; grb[2] = b;   // WS2812 wants green, red, blue
-    sent = true;
-    rmt_transmit_config_t tc = { .loop_count = 0 };
-    rmt_transmit(s_led_ch, s_led_enc, grb, sizeof(grb), &tc);
-}
+void board_status_led(bool on)    { gpio_set_level(PIN_STATUS_LED, on); }
+void board_tx_led(bool on)        { gpio_set_level(PIN_TX_LED, on); }
