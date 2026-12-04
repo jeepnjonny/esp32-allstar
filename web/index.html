@@ -224,7 +224,7 @@ function fieldRow(f,val){const[name,unit]=splitUnit(f.label);const inp=fieldInpu
   const row=h("div",{class:"field"+(f.type==="bool"?" sw":""),"data-row":f.key},lbl,ctl);return row}
 function readInputs(root){const o={};root.querySelectorAll("[data-key]").forEach(e=>{const t=e.dataset.type;o[e.dataset.key]=t==="bool"?e.checked:t==="string"?e.value:Number(e.value)});return o}
 function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false})}
-async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Restart the node (System page) to apply this change.":"Saved")}catch(e){toast(e.message,1)}}
+async function saveCfg(patch){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Restart the node (System page) to apply this change.":"Saved");return true}catch(e){toast(e.message,1);return false}}
 
 const GROUP_ORDER=["AllStar","Network","Radio port","Repeater","Front panel audio","DTMF","System"];
 function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
@@ -335,13 +335,13 @@ function pageSystem(app){const s=(S.status&&S.status.sys)||{};
     firmwareCard(),
     h("div",{class:"card"},h("h2",{},"Backup and restore"),h("p",{class:"muted"},"The backup leaves out passwords."),
       h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>{const c={...S.cfg};delete c.secrets_set;const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:"application/json"})),download:`node-${S.cfg.node||"config"}.json`});a.click()}},"Download backup"),
-        imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(()=>{diff.style.display="none"})},"Apply restore")),diff),
+        imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(ok=>{if(ok)diff.style.display="none"})},"Apply restore")),diff),
     h("div",{class:"card"},h("h2",{},"Diagnostics"),h("div",{class:"kv"},h("span",{},"Internal RAM free (min)"),h("span",{},`${s.heap_int/1024|0} KB (${s.heap_int_min/1024|0} KB)`),h("span",{},"PSRAM free"),h("span",{},`${s.heap_psram/1024|0} KB`),
         h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
       h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{$("#log").textContent=t;$("#log").scrollTop=1e9})},"Show log")),h("pre",{id:"log"})),
     h("div",{class:"card"},h("h2",{},"Restart"),h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>api("/api/reboot",{}).then(()=>{toast("Rebooting");setTimeout(()=>location.reload(),12000)})},"Reboot"),
       h("button",{class:"b red",onclick:()=>{if(prompt('Type RESET to erase all settings and passwords')==="RESET")api("/api/factory_reset",{}).then(()=>toast("Erased, rebooting"))}},"Factory reset"))));
-  imp.addEventListener("change",async()=>{const f=imp.files[0];if(!f)return;try{const n=JSON.parse(await f.text());const lines=[];for(const[k,v]of Object.entries(n)){if(k==="version")continue;if(JSON.stringify(v)!==JSON.stringify(S.cfg[k]))lines.push(`${k}: ${JSON.stringify(S.cfg[k])} -> ${JSON.stringify(v)}`)}
+  imp.addEventListener("change",async()=>{const f=imp.files[0];if(!f)return;try{const n=JSON.parse(await f.text());const lines=[];for(const[k,v]of Object.entries(n)){if(k==="version")continue;if(!(k in S.cfg)){lines.push(`${k}: not a setting on this firmware, the node will refuse this backup`);continue}if(JSON.stringify(v)!==JSON.stringify(S.cfg[k]))lines.push(`${k}: ${JSON.stringify(S.cfg[k])} -> ${JSON.stringify(v)}`)}
     diff.textContent=lines.length?lines.join("\n"):"No differences.";diff.style.display="block";pending=n;delete pending.version;$("#apply").disabled=!lines.length}catch(e){toast("Not a valid backup file",1)}})}
 
 // Give every password input a Show/Hide toggle, so users can check what they typed.

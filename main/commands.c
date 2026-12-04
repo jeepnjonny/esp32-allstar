@@ -42,6 +42,13 @@ void commands_submit(const char *cmd, cmd_src_t src)
     if (s_q) xQueueSend(s_q, &m, 0);
 }
 
+bool commands_known(const char *c)
+{
+    for (int i = 0; i < CFG_MAX_MACROS; i++)
+        if (g_cfg.macros[i].code[0] && strcmp(g_cfg.macros[i].code, c) == 0) return true;
+    return cmd_match(g_cfg.cmds, c, NULL) != ACT_NONE;
+}
+
 static void ack(void) { repeater_send_cw("R"); }
 static void nak(void) { repeater_send_cw("?"); }
 
@@ -95,6 +102,7 @@ static void execute(const char *c, int depth)
         ack();
         return;
     default:
+        ESP_LOGW(TAG, "unknown command %s", c);
         nak();
         return;
     }

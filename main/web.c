@@ -353,6 +353,7 @@ static esp_err_t h_config_post(httpd_req_t *r)
     cJSON *j = read_json(r);
     if (!j) return send_err(r, "400 Bad Request", "bad JSON");
     char err[96];
+    if (!config_check_keys(j, err, sizeof(err))) { cJSON_Delete(j); return send_err(r, "400 Bad Request", err); }
     char old_node[64];
     strcpy(old_node, g_cfg.node);
     int old_port = g_cfg.iax_port, old_mode = g_cfg.net_mode;
@@ -459,6 +460,12 @@ static esp_err_t h_dtmf(httpd_req_t *r)
     cJSON *j = read_json(r);
     const char *c = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "cmd")) : NULL;
     if (!c || c[0] != '*') { cJSON_Delete(j); return send_err(r, "400 Bad Request", "command must start with *"); }
+    if (!commands_known(c)) {
+        char e[48];
+        snprintf(e, sizeof(e), "unknown command %.20s", c);
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", e);
+    }
     commands_submit(c, CMD_SRC_WEB);
     cJSON_Delete(j);
     return send_ok(r);

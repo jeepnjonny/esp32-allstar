@@ -108,6 +108,7 @@ cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false
 // and fills err on validation failure; c is untouched in that case.
 bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
+bool   config_check_keys(const cJSON *j, char *err, int errlen);   // API edits only
 cJSON *config_schema_json(void);
 cJSON *config_actions_json(void);       // command actions for the UI
 uint32_t config_generation(void);         // bumps on every change
