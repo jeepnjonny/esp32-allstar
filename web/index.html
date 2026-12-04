@@ -255,10 +255,16 @@ function pagePeers(app){
   const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["host","Host or IP"],["port","Port","int"]],{node:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.");
   peers.append(h("button",{class:"b",onclick:()=>saveCfg({peers:peers.read()})},"Save peers"));
   const phones=listEditor("Phone app users",S.cfg.phones,[["user","Username"],["callsign","Callsign"],["enabled","Enabled","bool"]],{user:"",callsign:"",enabled:true},"For IAXRpt, Zoiper or DVSwitch Mobile connecting straight to this node with a username and password (MD5 login). Forward UDP "+S.cfg.iax_port+" to the node.");
-  phones.append(h("button",{class:"b",onclick:()=>saveCfg({phones:phones.read()})},"Save users"));
-  const pu=h("input",{placeholder:"username"}),pp=h("input",{type:"password",placeholder:"password"});
-  const ps=S.cfg.secrets_set.phones||{};
-  phones.append(h("p",{class:"muted"},"Passwords set: "+(Object.entries(ps).map(([u,v])=>`${u} ${v?"yes":"NO"}`).join(", ")||"none")),h("div",{class:"row"},h("div",{},pu),h("div",{},pp),h("button",{class:"b sec",onclick:()=>api("/api/secrets",{phone:{user:pu.value,pass:pp.value}}).then(()=>{pp.value="";toast("Password set")})},"Set password")));
+  // passwords go to saved users only; the status line follows every save
+  const status=h("p",{class:"muted"}),pu=h("select",{"aria-label":"Phone user"}),pp=h("input",{type:"password",placeholder:"password"});
+  const setb=h("button",{class:"b sec",onclick:()=>{const u=pu.value;if(!pp.value)return toast("Enter a password",1);
+    api("/api/secrets",{phone:{user:u,pass:pp.value}}).then(()=>{pp.value="";(S.cfg.secrets_set.phones=S.cfg.secrets_set.phones||{})[u]=true;refresh();toast("Password set for "+u)}).catch(e=>toast(e.message,1))}},"Set password");
+  const refresh=()=>{const ps=S.cfg.secrets_set.phones||{},us=(S.cfg.phones||[]).map(p=>p.user).filter(Boolean),cur=pu.value;
+    status.textContent=us.length?"Passwords set: "+us.map(u=>`${u} ${ps[u]?"yes":"NO"}`).join(", "):"No users saved yet. Add one and press Save users, then set its password.";
+    pu.replaceChildren(...us.map(u=>h("option",{value:u},u)));if(us.includes(cur))pu.value=cur;
+    pu.disabled=pp.disabled=setb.disabled=!us.length};
+  phones.append(h("button",{class:"b",onclick:()=>saveCfg({phones:phones.read()}).then(ok=>ok&&refresh())},"Save users"));
+  phones.append(status,h("div",{class:"row"},h("div",{},pu),h("div",{},pp),setb));refresh();
   app.append(peers,phones)}
 
 // ---------- tones & macros ----------

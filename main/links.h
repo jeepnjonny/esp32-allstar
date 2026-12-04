@@ -59,6 +59,10 @@ typedef struct {
     bool         tx_keyed, rx_key_ctl, newkey, sent_newkey;
     uint32_t     rx_voice_ms;    // last voice frame received
     uint32_t     last_keyed_ms;  // last time the remote talked
+    // heard only while keyed (key/unkey signalling), or for phones without it while there is sound
+    bool         uses_key_ctl;   // the remote announced NEWKEY or sent RADIO_KEY
+    bool         rx_heard;       // the last frame pulled passed the gate
+    uint32_t     vox_until_ms;   // phones without key signalling: VOX hang
     char         challenge[24];
     uint8_t      token[64];
     size_t       token_len;

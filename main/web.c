@@ -223,9 +223,11 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddStringToObject(o, "dir", l->outbound ? "out" : "in");
         cJSON_AddBoolToObject(o, "permanent", l->permanent);
         cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
-        cJSON_AddBoolToObject(o, "rx", l->rx_key_ctl || (t - l->rx_voice_ms < 200 && l->rx_voice_ms));
+        bool recent = l->rx_voice_ms && t - l->rx_voice_ms < 200;
+        cJSON_AddBoolToObject(o, "rx", l->uses_key_ctl ? l->rx_key_ctl : recent && l->rx_heard);
         cJSON_AddBoolToObject(o, "tx", l->tx_keyed);
-        cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (t - l->last_keyed_ms) / 1000 : -1);
+        // -1 = never; the cast keeps -1 from becoming 4294967295 in the unsigned expression
+        cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (double)((t - l->last_keyed_ms) / 1000) : -1.0);
         cJSON_AddNumberToObject(o, "rtt", l->rtt_ms);
         cJSON_AddNumberToObject(o, "jb_ms", l->jb->target_ms);
         cJSON_AddNumberToObject(o, "lost", l->jb->lost);
@@ -416,7 +418,15 @@ static esp_err_t h_secrets(httpd_req_t *r)
     if (ph) {
         const char *u = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "user"));
         const char *p = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "pass"));
-        if (u && p && strlen(u) < 24) {
+        bool known = false;
+        for (int i = 0; u && i < CFG_MAX_PHONES && !known; i++)
+            known = g_cfg.phones[i].user[0] && strcmp(g_cfg.phones[i].user, u) == 0;
+        // iax2.c reads phone passwords into a 64-byte buffer
+        const char *bad = !u || !known ? "unknown phone user: add and save the user first" :
+                          !p || !p[0] ? "phone password is empty" :
+                          strlen(p) > 63 ? "phone password must be at most 63 characters" : NULL;
+        if (bad) { cJSON_Delete(j); return send_err(r, "400 Bad Request", bad); }
+        {
             char key[32];
             snprintf(key, sizeof(key), "ph_%s", u);
             if (!secret_set(key, p)) {

@@ -6,6 +6,7 @@
 #include "node_lookup.h"
 #include "ulaw.h"
 #include <string.h>
+#include <math.h>
 #include <stdio.h>
 #include "esp_log.h"
 #include "esp_heap_caps.h"
@@ -100,6 +101,21 @@ void links_build_linklist(int except, char *out, size_t cap)
 
 // ---- audio side ----------------------------------------------------------
 
+// Audio can arrive while the remote is not talking: app_rpt nodes stream link
+// audio continuously and signal keying with RADIO_KEY/UNKEY (announced with
+// !NEWKEY!), and phone apps may stream silence for the whole call. A link that
+// signals keying is heard only while keyed. Otherwise a node is heard whenever
+// audio arrives (old nodes send audio only while keyed), and a phone only while
+// there is sound (VOX, 400 ms hang). Treating idle audio as talk held the
+// repeater and every other link keyed, and a parrot never heard an unkey.
+static bool rx_gate(link_t *l, float peak, uint32_t t)
+{
+    if (l->uses_key_ctl) return l->rx_key_ctl;
+    if (l->kind != LK_PHONE) return true;
+    if (peak > 0.004f) l->vox_until_ms = t + 400;          // about -48 dBFS
+    return (int32_t)(l->vox_until_ms - t) > 0;
+}
+
 bool link_audio_pull(int i, float *out)
 {
     link_t *l = &g_links[i];
@@ -108,9 +124,16 @@ bool link_audio_pull(int i, float *out)
     taskENTER_CRITICAL(LINK_MUX(l));
     bool ok = jb_get(l->jb, f);
     taskEXIT_CRITICAL(LINK_MUX(l));
-    if (!ok) return false;
-    for (int k = 0; k < JB_FRAME; k++) out[k] = ulaw_decode(f[k]) * (1.0f / 32768.0f);
-    return true;
+    if (!ok) { l->rx_heard = false; return false; }
+    float peak = 0;
+    for (int k = 0; k < JB_FRAME; k++) {
+        out[k] = ulaw_decode(f[k]) * (1.0f / 32768.0f);
+        peak = fmaxf(peak, fabsf(out[k]));
+    }
+    uint32_t t = now_ms();
+    l->rx_heard = rx_gate(l, peak, t);
+    if (l->rx_heard) l->last_keyed_ms = t;
+    return l->rx_heard;
 }
 
 void link_audio_push(int i, const float *in)
