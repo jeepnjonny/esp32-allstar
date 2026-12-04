@@ -4,9 +4,9 @@ WARNINGS 8
 J1.A12 connected to GND without explicit intent
 J1.B1 connected to GND without explicit intent
 J1.B12 connected to GND without explicit intent
-U4.40 connected to GND without explicit intent
-U4.41 connected to GND without explicit intent
+U5.40 connected to GND without explicit intent
+U5.41 connected to GND without explicit intent
 J1.A9 connected to VBUS without explicit intent
 J1.B4 connected to VBUS without explicit intent
 J1.B9 connected to VBUS without explicit intent
-nets 151
+nets 174

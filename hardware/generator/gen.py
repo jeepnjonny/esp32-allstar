@@ -9,7 +9,7 @@ PROJECT='allstar_node'
 ROOT=str(uuid.uuid4())
 U=lambda: str(uuid.uuid4())
 POWER={'GND','+5V','+3V3','+5VA','+3.3VA','VBUS'}
-FLAGS=['GND','+5V','+5VA','+3.3VA','VBUS','VIN_DC','AMP_5V','LED_5V']
+FLAGS=['GND','+5V','+5VA','VBUS','VIN_DC','LED_5V','DRA_VCC']
 def g(v): return round(round(v/1.27)*1.27,2)
 items=[]; libsyms={}
 def libsym(lib,sym):
@@ -157,7 +157,7 @@ def poly(pts,width=0.3):
     items.append(['polyline',['pts']+[['xy',x,y] for x,y in pts],['stroke',['width',width],['type','default']],['fill',['type','none']],['uuid',S(U())]])
 def sch_doc(uuid_,title,paper,body,page_items):
     return ['kicad_sch',['version',20230121],['generator','eeschema'],['uuid',S(uuid_)],paper,
-     ['title_block',['title',S(title)],['date',S(datetime.date.today().isoformat())],['rev',S('A-draft2')],['company',S('ESP32-S3 AllStar node')],
+     ['title_block',['title',S(title)],['date',S(datetime.date.today().isoformat())],['rev',S('A-draft3')],['company',S('ESP32-S3 AllStar node')],
       ['comment',1,S('Same label name = same wire.')],
       ['comment',2,S('Arrow labels continue on other sheets.')],
       ['comment',3,S('Dashed boxes = function groups.')]],
@@ -248,6 +248,7 @@ POS={  # block-name prefix -> (x, y, w, desc)
  'Radio port':(30,200,75,'DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with hardware timers'),
  'Radio TX':(140,200,75,'DAC level, optional 30 dB pad, build-out resistors'),
  'Ethernet':(350,200,55,'Optional WIZ850io plug-in module'),
+ 'Optional radio':(30,30,75,'Optional 1 W VHF/UHF module with harmonic filter. Uses RX mux input 4, TX audio, PTT_OUT and the DIN COS buffer'),
 }
 H=24
 root_items=[]; items.clear()
@@ -282,13 +283,13 @@ arrow([(140,216),(105,216)],'TX audio',110,214)
 arrow([(325,157),(350,157)],'I2S',330,155,both=True)
 arrow([(67,224),(67,245),(412,245),(412,157),(405,157)],'COS, CTCSS, PTT request + heartbeat, RX source select',120,243,both=True)
 arrow([(377,169),(377,200)],'SPI',379,186,both=True)
-text('ESP32-S3 AllStar node - rev A draft 2 (2026-11-28) - block diagram',20,18,3.2)
+text('ESP32-S3 AllStar node - rev A draft 3 (2026-12-04) - block diagram',130,18,3.2)
 notes=["Each box is a sheet. Double-click (or go to the page number) to open it. Arrows show the main signal paths; every connection is listed on the sheets.",
  "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with a hard limit of about 180 s (74HC4060).",
  "Status: generated from the design script, net check clean, ERC run (see README). Not yet breadboard-verified."]
 for k,t in enumerate(notes): text(t,20,262+k*6,1.8,bold=False)
 root=['kicad_sch',['version',20230121],['generator','eeschema'],['uuid',S(ROOT)],['paper','A3'],
-     ['title_block',['title',S('ESP32-S3 AllStar node')],['date',S(datetime.date.today().isoformat())],['rev',S('A-draft2')],['comment',1,S('Block diagram: each box is a sheet')]],
+     ['title_block',['title',S('ESP32-S3 AllStar node')],['date',S(datetime.date.today().isoformat())],['rev',S('A-draft3')],['comment',1,S('Block diagram: each box is a sheet')]],
      ['lib_symbols']]+root_items+list(items)+[['sheet_instances',['path',S('/'),['page',S('1')]]]]
 open('allstar_node.kicad_sch','w').write(dump(root)+'\n')
 open('allstar_node.kicad_pro','w').write('{"meta":{"filename":"allstar_node.kicad_pro","version":1},"sheets":[],"text_variables":{}}\n')
