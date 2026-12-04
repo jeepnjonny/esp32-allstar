@@ -1,7 +1,7 @@
 (kicad_sch
-	(version 20250114)
+	(version 20260306)
 	(generator "eeschema")
-	(generator_version "9.0")
+	(generator_version "10.0")
 	(uuid "222285c3-8c0c-4fce-9174-855f23d2289b")
 	(paper "A3")
 	(title_block
@@ -22,7 +22,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 043ca48b-22e8-4b2f-b21f-d1ea4808a3fc)
+		(uuid "043ca48b-22e8-4b2f-b21f-d1ea4808a3fc")
 	)
 	(polyline
 		(pts
@@ -35,7 +35,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 14f9f979-2137-435e-855a-fd5b2b6d3c57)
+		(uuid "14f9f979-2137-435e-855a-fd5b2b6d3c57")
 	)
 	(polyline
 		(pts
@@ -48,7 +48,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 21740226-9f0a-4ad6-a75e-47b15757c25a)
+		(uuid "21740226-9f0a-4ad6-a75e-47b15757c25a")
 	)
 	(polyline
 		(pts
@@ -61,7 +61,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 3d403dc5-e6a7-43eb-8e60-d2a6944d9aad)
+		(uuid "3d403dc5-e6a7-43eb-8e60-d2a6944d9aad")
 	)
 	(polyline
 		(pts
@@ -74,7 +74,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 4164559d-288b-4766-86c5-d447890e85b8)
+		(uuid "4164559d-288b-4766-86c5-d447890e85b8")
 	)
 	(polyline
 		(pts
@@ -87,7 +87,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 5449a60a-45b1-4947-9770-98496b4d96e1)
+		(uuid "5449a60a-45b1-4947-9770-98496b4d96e1")
 	)
 	(polyline
 		(pts
@@ -100,7 +100,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 55f2beab-1606-47c3-9c20-a4a515e53e57)
+		(uuid "55f2beab-1606-47c3-9c20-a4a515e53e57")
 	)
 	(polyline
 		(pts
@@ -113,7 +113,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 63220b32-dc60-4d90-8d46-882aa6958d7d)
+		(uuid "63220b32-dc60-4d90-8d46-882aa6958d7d")
 	)
 	(polyline
 		(pts
@@ -126,7 +126,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 8c9ab55c-6ca3-46ce-ba43-e4ee33d38230)
+		(uuid "8c9ab55c-6ca3-46ce-ba43-e4ee33d38230")
 	)
 	(polyline
 		(pts
@@ -139,7 +139,7 @@
 		(fill
 			(type none)
 		)
-		(uuid 9be1850f-3745-4e31-afc7-9c21ea3a8463)
+		(uuid "9be1850f-3745-4e31-afc7-9c21ea3a8463")
 	)
 	(polyline
 		(pts
@@ -152,7 +152,7 @@
 		(fill
 			(type none)
 		)
-		(uuid a2bcd691-df3f-4736-81cb-ed74dbef80e8)
+		(uuid "a2bcd691-df3f-4736-81cb-ed74dbef80e8")
 	)
 	(polyline
 		(pts
@@ -165,7 +165,7 @@
 		(fill
 			(type none)
 		)
-		(uuid c1bcd7a4-92be-4d06-a004-8ae981796da8)
+		(uuid "c1bcd7a4-92be-4d06-a004-8ae981796da8")
 	)
 	(polyline
 		(pts
@@ -178,7 +178,7 @@
 		(fill
 			(type none)
 		)
-		(uuid de00fbec-55c1-4d59-af4f-3b3a60dc24b8)
+		(uuid "de00fbec-55c1-4d59-af4f-3b3a60dc24b8")
 	)
 	(polyline
 		(pts
@@ -191,7 +191,7 @@
 		(fill
 			(type none)
 		)
-		(uuid edfe864e-9e31-46ab-8cbe-a561a7c58b78)
+		(uuid "edfe864e-9e31-46ab-8cbe-a561a7c58b78")
 	)
 	(polyline
 		(pts
@@ -204,7 +204,7 @@
 		(fill
 			(type none)
 		)
-		(uuid f049177a-7212-4e1c-8c48-5afb4370f5b0)
+		(uuid "f049177a-7212-4e1c-8c48-5afb4370f5b0")
 	)
 	(polyline
 		(pts
@@ -217,7 +217,7 @@
 		(fill
 			(type none)
 		)
-		(uuid f61a4034-c87a-486a-98cd-21a5bad43949)
+		(uuid "f61a4034-c87a-486a-98cd-21a5bad43949")
 	)
 	(polyline
 		(pts
@@ -230,7 +230,7 @@
 		(fill
 			(type none)
 		)
-		(uuid f6fc81ea-3136-4053-a1e0-1737f66f5305)
+		(uuid "f6fc81ea-3136-4053-a1e0-1737f66f5305")
 	)
 	(polyline
 		(pts
@@ -243,7 +243,7 @@
 		(fill
 			(type none)
 		)
-		(uuid fcceb937-e273-4639-8630-9e73ca5914e4)
+		(uuid "fcceb937-e273-4639-8630-9e73ca5914e4")
 	)
 	(text "DAC R (speaker audio)"
 		(exclude_from_sim no)
@@ -692,11 +692,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "0aa046c6-8840-4ff4-a8e9-2565cf84ff88")
 		(property "Sheetname" "Ethernet add-on (WIZ850io socket)"
 			(at 350 199.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -707,6 +709,8 @@
 		)
 		(property "Sheetfile" "ethernet_add_on_wiz850io_socket.kicad_sch"
 			(at 350 224.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -735,11 +739,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "0cfca29c-b9d1-45a5-8c36-6e35d32495f0")
 		(property "Sheetname" "Speaker mic (Kenwood K1) and preamp"
 			(at 30 84.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -750,6 +756,8 @@
 		)
 		(property "Sheetfile" "speaker_mic_kenwood_k1_and_preamp.kicad_sch"
 			(at 30 109.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -778,11 +786,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "2619a600-d688-476b-9189-1fbc6771b263")
 		(property "Sheetname" "Audio converters (PCM1808 ADC, PCM5102A DAC)"
 			(at 250 144.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -793,6 +803,8 @@
 		)
 		(property "Sheetfile" "audio_converters_pcm1808_adc_pcm5102a_da.kicad_sch"
 			(at 250 169.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -821,11 +833,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "333c209b-dfa1-4b40-871c-3049dd0d6bff")
 		(property "Sheetname" "ESP32-S3 module"
 			(at 350 144.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -836,6 +850,8 @@
 		)
 		(property "Sheetfile" "esp32_s3_module.kicad_sch"
 			(at 350 169.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -864,11 +880,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "531df362-e326-44c9-8ab3-e411c11e548a")
 		(property "Sheetname" "Radio TX audio"
 			(at 140 199.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -879,6 +897,8 @@
 		)
 		(property "Sheetfile" "radio_tx_audio.kicad_sch"
 			(at 140 224.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -907,11 +927,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "54262e92-6a94-4c83-a95b-45ba12cc2364")
 		(property "Sheetname" "Power input and regulators"
 			(at 250 29.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -922,6 +944,8 @@
 		)
 		(property "Sheetfile" "power_input_and_regulators.kicad_sch"
 			(at 250 54.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -950,11 +974,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "75199b80-28e6-43ca-9cfc-e02571ff91b3")
 		(property "Sheetname" "Radio RX audio: input select + buffer"
 			(at 140 144.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -965,6 +991,8 @@
 		)
 		(property "Sheetfile" "radio_rx_audio_input_select_buffer.kicad_sch"
 			(at 140 169.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -993,11 +1021,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "df3a1ff9-b321-4977-a01f-06c366b76fc5")
 		(property "Sheetname" "Speaker amplifier (one LM386 for mic speaker + panel speaker)"
 			(at 140 84.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -1008,6 +1038,8 @@
 		)
 		(property "Sheetfile" "speaker_amplifier_one_lm386_for_mic_spea.kicad_sch"
 			(at 140 109.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
@@ -1036,11 +1068,13 @@
 			(type solid)
 		)
 		(fill
-			(color 0 0 0 0.0000)
+			(color 0 0 0 0)
 		)
 		(uuid "e5d1b6c8-6553-4193-96f4-737bd9918287")
 		(property "Sheetname" "Radio port: DB9 (RC210 pinout) and mini-DIN-6"
 			(at 30 199.3 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.8 1.8)
@@ -1051,6 +1085,8 @@
 		)
 		(property "Sheetfile" "radio_port_db9_rc210_pinout_and_mini_din.kicad_sch"
 			(at 30 224.6 0)
+			(show_name no)
+			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1 1)
