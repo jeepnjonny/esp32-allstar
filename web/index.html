@@ -45,6 +45,9 @@ input.toggle:checked{background:var(--acc);border-color:var(--acc)}input.toggle:
 input.toggle:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .state{font-size:12px;color:var(--dim);margin-right:8px}
 .muted{color:var(--dim)}.err{color:var(--bad)}.okt{color:var(--ok)}
+.pw{position:relative;width:100%}.pw input{padding-right:58px}
+.pw button{position:absolute;right:3px;top:50%;transform:translateY(-50%);background:none;border:0;border-radius:4px;color:var(--acc);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;cursor:pointer}
+.pw button:hover{background:var(--line)}.pw input:disabled+button{display:none}
 .center{max-width:380px;margin:60px auto}
 pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
@@ -315,6 +318,15 @@ function pageSystem(app){const s=(S.status&&S.status.sys)||{};
       h("button",{class:"b red",onclick:()=>{if(prompt('Type RESET to erase all settings and passwords')==="RESET")api("/api/factory_reset",{}).then(()=>toast("Erased, rebooting"))}},"Factory reset"))));
   imp.addEventListener("change",async()=>{const f=imp.files[0];if(!f)return;try{const n=JSON.parse(await f.text());const lines=[];for(const[k,v]of Object.entries(n)){if(k==="version")continue;if(JSON.stringify(v)!==JSON.stringify(S.cfg[k]))lines.push(`${k}: ${JSON.stringify(S.cfg[k])} -> ${JSON.stringify(v)}`)}
     diff.textContent=lines.length?lines.join("\n"):"No differences.";diff.style.display="block";pending=n;delete pending.version;$("#apply").disabled=!lines.length}catch(e){toast("Not a valid backup file",1)}})}
+
+// Give every password input a Show/Hide toggle, so users can check what they typed.
+// Wraps inputs as pages render them; callers keep their reference to the input.
+function addShowToggle(i){if(i.parentNode.classList.contains("pw"))return;
+  const b=h("button",{type:"button","aria-label":"Show password","aria-pressed":"false"},"Show"),w=h("div",{class:"pw"});
+  b.addEventListener("click",()=>{const show=i.type==="password";i.type=show?"text":"password";b.textContent=show?"Hide":"Show";
+    b.setAttribute("aria-pressed",String(show));b.setAttribute("aria-label",(show?"Hide":"Show")+" password");i.focus()});
+  i.replaceWith(w);w.append(i,b)}
+new MutationObserver(()=>document.querySelectorAll('input[type=password]').forEach(addShowToggle)).observe(document.body,{childList:true,subtree:true});
 
 boot().catch(e=>{$("#app").innerHTML="";$("#app").append(h("p",{class:"err"},"Could not reach the node: "+e.message))});
 </script>
