@@ -143,5 +143,5 @@ static void mdns_task(void *arg)
 
 void mdns_lite_start(void)
 {
-    xTaskCreatePinnedToCore(mdns_task, "mdns", 3072, NULL, 2, NULL, 0);
+    xTaskCreatePinnedToCore(mdns_task, "mdns", 4096, NULL, 2, NULL, 0);
 }
