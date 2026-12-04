@@ -243,6 +243,27 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
     return ok;
 }
 
+// Rejects keys that are not settings, so a typo in an edit or a hand-edited
+// backup is reported instead of silently ignored. Only for edits through the
+// API: the stored config is loaded leniently, so a setting renamed in newer
+// firmware does not throw the whole stored config away.
+bool config_check_keys(const cJSON *j, char *err, int el)
+{
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "ct_local", "ct_link" };
+    if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
+    const cJSON *it;
+    cJSON_ArrayForEach(it, j) {
+        const char *k = it->string;
+        bool known = false;
+#define X(key, t, m, d, mn, mx, g, l, o) known = known || strcmp(k, #key) == 0;
+        CONFIG_FIELDS(X)
+#undef X
+        for (size_t i = 0; !known && i < sizeof(extra) / sizeof(extra[0]); i++) known = strcmp(k, extra[i]) == 0;
+        if (!known) { snprintf(err, el, "unknown setting \"%.40s\"", k); return false; }
+    }
+    return true;
+}
+
 cJSON *config_schema_json(void)
 {
     cJSON *a = cJSON_CreateArray();
