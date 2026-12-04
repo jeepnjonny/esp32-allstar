@@ -204,11 +204,20 @@ function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.gro
   const names=Object.keys(groups).sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
   for(const g of names){const fs=groups[g];const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>fieldRow(f,S.cfg[f.key])));
     if(g==="AllStar")box.insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),box.children[2]);
-    box.append(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:()=>saveCfg(readInputs(box))},"Save")));app.append(box)}
+    // Save also stores any secret typed in this card, so it is not silently dropped
+    box.append(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:async()=>{
+      try{for(const s of box.querySelectorAll("input[data-secret]"))await saveSecret(s)}catch(e){return toast(e.message,1)}
+      saveCfg(readInputs(box))}},"Save")));app.append(box)}
   app.addEventListener("input",applyVisibility);app.addEventListener("change",applyVisibility);applyVisibility();
   if(S.cfg.net_mode===1)app.prepend(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table on the Peers page."))}
-function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"s-"+key,placeholder:isSet?"set (leave blank to keep)":"not set",autocomplete:"new-password"});
-  return h("div",{class:"field"},h("div",{class:"lbl"},h("label",{for:i.id},label),hint?h("span",{class:"hint"},hint):""),h("div",{class:"row",style:"flex-wrap:nowrap"},h("div",{style:"flex:1;min-width:0"},i),h("button",{class:"b sec",onclick:()=>{if(!i.value)return;api("/api/secrets",{[key]:i.value}).then(()=>{i.value="";toast("Saved")}).catch(e=>toast(e.message,1))}},"Set")))}
+const SET_PH="set (leave blank to keep)";
+// Store one secret input's value, then show it as set (the cached config
+// would otherwise keep saying "not set" until a full page reload).
+async function saveSecret(i){if(!i.value)return false;const key=i.dataset.secret;
+  await api("/api/secrets",{[key]:i.value});
+  i.value="";i.placeholder=SET_PH;if(S.cfg&&S.cfg.secrets_set)S.cfg.secrets_set[key]=true;return true}
+function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"s-"+key,"data-secret":key,placeholder:isSet?SET_PH:"not set",autocomplete:"new-password"});
+  return h("div",{class:"field"},h("div",{class:"lbl"},h("label",{for:i.id},label),hint?h("span",{class:"hint"},hint):""),h("div",{class:"row",style:"flex-wrap:nowrap"},h("div",{style:"flex:1;min-width:0"},i),h("button",{class:"b sec",onclick:()=>saveSecret(i).then(ok=>ok&&toast(label+" saved")).catch(e=>toast(e.message,1))},"Set")))}
 
 // ---------- peers & phones ----------
 function listEditor(title,items,cols,blank,note){const box=h("div",{class:"card"},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");

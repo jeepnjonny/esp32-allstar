@@ -393,13 +393,23 @@ static esp_err_t h_secrets(httpd_req_t *r)
     cJSON *j = read_json(r);
     if (!j) return send_err(r, "400 Bad Request", "bad JSON");
     const char *v;
-    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "node_pass")))) { secret_set("node_pass", v); asl_http_kick(); }
+    if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "node_pass")))) {
+        // the config page reads it back through an 80-byte buffer
+        if (strlen(v) >= 80 || !secret_set("node_pass", v)) {
+            cJSON_Delete(j);
+            return send_err(r, "400 Bad Request", "could not store the node password");
+        }
+        asl_http_kick();
+    }
     if ((v = cJSON_GetStringValue(cJSON_GetObjectItem(j, "admin_password"))) && !set_admin_password(v)) {
         cJSON_Delete(j);
         return send_err(r, "400 Bad Request", "admin password must be 8 to 64 characters");
     }
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_ssid"));
-    if (ssid) wifi_set_credentials(ssid, cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_pass")));
+    if (ssid && !wifi_set_credentials(ssid, cJSON_GetStringValue(cJSON_GetObjectItem(j, "wifi_pass")))) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "WiFi name must be 1 to 31 characters, password at most 63");
+    }
     const cJSON *ph = cJSON_GetObjectItem(j, "phone");
     if (ph) {
         const char *u = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "user"));
@@ -407,7 +417,10 @@ static esp_err_t h_secrets(httpd_req_t *r)
         if (u && p && strlen(u) < 24) {
             char key[32];
             snprintf(key, sizeof(key), "ph_%s", u);
-            secret_set(key, p);
+            if (!secret_set(key, p)) {
+                cJSON_Delete(j);
+                return send_err(r, "500 Internal Server Error", "could not store the phone password");
+            }
         }
     }
     cJSON_Delete(j);
