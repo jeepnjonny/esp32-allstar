@@ -5,11 +5,9 @@
 #include "dsp.h"
 #include "cw.h"
 #include <string.h>
-#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
-static const char *TAG = "rpt";
 #define FRAME_MS 20
 
 typedef struct {
@@ -134,8 +132,7 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
     if (in->rx_active && !R.rx_prev) { R.rx_start_ms = t; R.timed_out = false; g_state.keyups++; }
     if (in->rx_active && !R.timed_out && t - R.rx_start_ms > (uint32_t)g_cfg.tot_s * 1000) {
         R.timed_out = true;
-        g_state.timeouts++;
-        ESP_LOGW(TAG, "RX timeout after %d s", g_cfg.tot_s);
+        g_state.timeouts++;         // logged by the main loop: no logging on the audio path
     }
     bool rx_ok = in->rx_active && !R.timed_out;
     if (rx_ok) R.rx_valid_ms = t;

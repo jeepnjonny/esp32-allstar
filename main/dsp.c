@@ -111,10 +111,19 @@ static inline float rs_push(resamp_t *r, float v)
     return acc;
 }
 
+// add a sample to the history without computing an output
+static inline void rs_store(resamp_t *r, float v)
+{
+    r->hist[r->pos] = r->hist[r->pos + RS_TAPS] = v;
+    if (++r->pos >= RS_TAPS) r->pos = 0;
+}
+
 void decim2_run(resamp_t *r, const float *in, float *out, int n_out)
 {
+    // 2:1 decimation keeps every second filter output, so the other half
+    // is never computed: the first sample of each pair is only stored.
     for (int i = 0; i < n_out; i++) {
-        rs_push(r, in[2 * i]);
+        rs_store(r, in[2 * i]);
         out[i] = rs_push(r, in[2 * i + 1]);
     }
 }

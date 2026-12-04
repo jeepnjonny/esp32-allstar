@@ -69,7 +69,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
     X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
     X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
-    X(tx_max_s,        I, tx_max_s,        165,      30, 170, "Repeater", "Max continuous TX before a forced 1 s drop (s)", "") \
+    X(tx_max_s,        I, tx_max_s,        165,      30, 170, "Repeater", "TX time-out: max continuous TX before a forced 1 s drop (s)", "") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "ID interval (s)", "") \
     X(id_polite_s,     I, id_polite_s,     30,       0, 30,  "Repeater", "Wait for a gap before ID (s)", "") \
     X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text", "") \
@@ -81,7 +81,8 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
-    X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "")
+    X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
+    X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "")
 
 typedef struct {
 #define X_S(m) char m[64];
@@ -103,7 +104,8 @@ typedef struct {
 extern node_config_t g_cfg;
 
 void   config_init(void);                 // load or defaults
-bool   config_save(void);                 // write current g_cfg
+bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
+void   config_tick(void);                 // main loop: finish a deferred save
 void   config_defaults(node_config_t *c);
 cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false

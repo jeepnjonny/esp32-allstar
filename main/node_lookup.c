@@ -183,7 +183,7 @@ bool node_lookup(const char *node, struct sockaddr_in *out)
         strcpy(s_cache[slot].node, node);
         s_cache[slot].addr = *out;
         s_cache[slot].at = t ? t : 1;
-        ESP_LOGI(TAG, "%s -> %s:%d", node, inet_ntoa(out->sin_addr), ntohs(out->sin_port));
+        ESP_LOGI(TAG, "%s -> %s:%d", node, IP_STR(out->sin_addr), ntohs(out->sin_port));
     }
     return ok;
 }

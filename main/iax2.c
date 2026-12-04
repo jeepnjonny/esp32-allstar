@@ -184,7 +184,7 @@ void iax2_place_call(int idx)
     l->state = LS_CALLING;
     l->created_ms = now_ms();
     l->last_rx_ms = now_ms();
-    ESP_LOGI(TAG, "calling %s at %s:%d", l->node, inet_ntoa(l->addr.sin_addr), ntohs(l->addr.sin_port));
+    ESP_LOGI(TAG, "calling %s at %s:%d", l->node, IP_STR(l->addr.sin_addr), ntohs(l->addr.sin_port));
     send_new(l);
 }
 
@@ -267,6 +267,10 @@ void iax2_accept(int idx)
     iax_ie_u32(&w, IAX_IE_FORMAT, IAX_FMT_ULAW);
     send_full(l, IAX_FT_IAX, IAX_ACCEPT, ies, w.len);
     send_full(l, IAX_FT_CONTROL, IAX_CTL_ANSWER, NULL, 0);
+    // the node checked out: an older link to it (from its old address) is stale
+    for (int i = 0; i < MAX_LINKS_HARD; i++)
+        if (i != idx && L(i)->state != LS_FREE && L(i)->kind != LK_PHONE && strcmp(L(i)->node, l->node) == 0)
+            drop(i, "replaced by new call");
     link_up(l);
 }
 
@@ -294,6 +298,17 @@ static const cfg_phone_t *find_phone(const char *user)
     return NULL;
 }
 
+// Rejections and junk come from the internet, so they are logged at most
+// once every 2 s each: a flood must not fill the log or the console.
+static uint32_t s_last_ignored;
+static bool log_ok(uint32_t *last)
+{
+    uint32_t t = now_ms();
+    if (*last && t - *last < 2000) return false;
+    *last = t ? t : 1;
+    return true;
+}
+
 static void reject_new(const struct sockaddr_in *a, const iax_frame_t *f, const char *cause)
 {
     uint8_t ies[96];
@@ -302,7 +317,8 @@ static void reject_new(const struct sockaddr_in *a, const iax_frame_t *f, const 
     iax_ie_str(&w, IAX_IE_CAUSE, cause);
     iax_ie_u8(&w, IAX_IE_CAUSECODE, 21);
     send_apathetic(a, 1, f->scall, f->ts, 0, 1, IAX_REJECT, ies, w.len);
-    ESP_LOGW(TAG, "rejected call from %s:%u: %s", inet_ntoa(a->sin_addr), ntohs(a->sin_port), cause);
+    static uint32_t last;
+    if (log_ok(&last)) ESP_LOGW(TAG, "rejected call from %s:%u: %s", IP_STR(a->sin_addr), ntohs(a->sin_port), cause);
 }
 
 // ---- phone registration ------------------------------------------------------
@@ -327,7 +343,8 @@ static void reg_reject(const struct sockaddr_in *a, const iax_frame_t *f, const 
     iax_ie_str(&w, IAX_IE_CAUSE, cause);
     iax_ie_u8(&w, IAX_IE_CAUSECODE, 29);
     reg_reply(a, f, IAX_REGREJ, ies, w.len);
-    ESP_LOGW(TAG, "registration from %s user '%s' refused: %s", inet_ntoa(a->sin_addr), user, cause);
+    static uint32_t last_reg;
+    if (log_ok(&last_reg)) ESP_LOGW(TAG, "registration from %s user '%s' refused: %s", IP_STR(a->sin_addr), user, cause);
 }
 
 static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
@@ -387,7 +404,7 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
     }
     reg_reply(a, f, IAX_REGACK, ies, w.len);
     ESP_LOGI(TAG, "phone user '%s' %s from %s:%u", ph->user, f->subclass == IAX_REGREL ? "unregistered" : "registered",
-             inet_ntoa(a->sin_addr), ntohs(a->sin_port));
+             IP_STR(a->sin_addr), ntohs(a->sin_port));
 }
 
 static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
@@ -434,8 +451,11 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
 
     const char *who = ph ? ph->user : ie.calling_number;
     int dup = links_find_node(who);
-    if (dup >= 0 && !ph) {
-        // the far end is reconnecting: drop the stale call
+    if (dup >= 0 && !ph && L(dup)->addr.sin_addr.s_addr == a->sin_addr.s_addr) {
+        // the same node at the same address is reconnecting: drop the stale call.
+        // A call from a different address waits for the address check, and
+        // replaces the old link in iax2_accept() only if that check passes;
+        // otherwise anyone could knock a link off by claiming its number.
         drop(dup, "replaced by new call");
     }
     int idx = links_alloc();
@@ -465,11 +485,11 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
         iax_ie_str(&w, IAX_IE_USERNAME, ph->user);
         send_full(l, IAX_FT_IAX, IAX_AUTHREQ, ies, w.len);
         l->state = LS_AUTH_PENDING;
-        ESP_LOGI(TAG, "phone login from %s user %s", inet_ntoa(a->sin_addr), ph->user);
+        ESP_LOGI(TAG, "phone login from %s user %s", IP_STR(a->sin_addr), ph->user);
     } else {
         l->kind = LK_NODE;
         l->state = LS_AUTH_PENDING;
-        ESP_LOGI(TAG, "inbound link from node %s at %s", who, inet_ntoa(a->sin_addr));
+        ESP_LOGI(TAG, "inbound link from node %s at %s", who, IP_STR(a->sin_addr));
         linkmgr_inbound_check(idx);
     }
 }
@@ -679,8 +699,8 @@ static void handle_packet(const struct sockaddr_in *a, const uint8_t *b, size_t 
         if (f.type == IAX_FT_IAX && f.subclass == IAX_NEW) handle_new(a, &f);
         else if (f.type == IAX_FT_IAX && f.subclass == IAX_POKE)
             send_apathetic(a, 1, f.scall, f.ts, 0, 1, IAX_PONG, NULL, 0);
-        else ESP_LOGW(TAG, "ignored frame type %u subclass %lu from %s:%u", f.type,
-                      (unsigned long)f.subclass, inet_ntoa(a->sin_addr), ntohs(a->sin_port));
+        else if (log_ok(&s_last_ignored)) ESP_LOGW(TAG, "ignored frame type %u subclass %lu from %s:%u", f.type,
+                      (unsigned long)f.subclass, IP_STR(a->sin_addr), ntohs(a->sin_port));
     } else {
         int found = -1;
         for (int i = 0; i < MAX_LINKS_HARD; i++) {
@@ -790,7 +810,7 @@ static void service_links(void)
 
 static void iax_task(void *arg)
 {
-    uint8_t buf[1500];
+    static uint8_t buf[1500];       // one receive buffer, kept off this task's stack
     for (;;) {
         if (s_sock < 0) {
             s_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);

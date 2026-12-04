@@ -19,6 +19,9 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_app_desc.h"
+#include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "cJSON.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -28,16 +31,44 @@ node_state_t g_state;
 uint32_t now_ms(void)   { return (uint32_t)(esp_timer_get_time() / 1000); }
 uint32_t uptime_s(void) { return (uint32_t)(esp_timer_get_time() / 1000000); }
 
+// Green status LED, called every 250 ms. One colour, so states are blink
+// patterns. The red TX LED is driven by the safety task, which knows the
+// PTT state within 10 ms.
 static void led_status(void)
 {
-    if (g_state.ptt_fault)     board_led(64, 0, 0);       // red: PTT fault
-    else if (g_state.ptt_out)  board_led(40, 8, 0);       // orange: transmitting
-    else if (g_state.rx_active || g_state.mic_ptt) board_led(30, 30, 0);   // yellow: receiving
-    else if (g_state.ap_mode)  board_led(0, 0, 40);       // blue: setup portal
-    else if (!g_state.net_up) board_led(20, 0, 20);      // magenta: no network
-    else if (links_count_up()) board_led(0, 30, 10);      // green-cyan: linked
-    else                       board_led(0, 12, 0);       // dim green: idle
+    static uint8_t tick;                  // 250 ms steps
+    tick++;
+    bool on;
+    if (!g_cfg.status_led)    on = false;                 // turned off in Settings > System
+    else if (g_state.ap_mode) on = tick & 1;              // fast blink: setup network is on
+    else if (!g_state.net_up) on = (tick & 7) < 4;        // slow blink: no network
+    else if (g_state.rx_active || g_state.mic_ptt)
+                              on = (tick & 3) != 0;       // short off-flicker: receiving
+    else                      on = true;                  // steady: network up, ready
+    board_status_led(on);
 }
+
+static const char *reset_reason_text(esp_reset_reason_t r)
+{
+    switch (r) {
+    case ESP_RST_POWERON:  return "power on";
+    case ESP_RST_SW:       return "restart (settings, update or reboot)";
+    case ESP_RST_PANIC:    return "crash (panic)";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "watchdog";
+    case ESP_RST_BROWNOUT: return "brownout (supply dipped)";
+    case ESP_RST_DEEPSLEEP:return "deep sleep";
+    case ESP_RST_EXT:      return "reset button";
+    case ESP_RST_USB:      return "USB";
+    default:               return "unknown";
+    }
+}
+
+// cJSON builds the status pushes, settings and the GitHub release list.
+// Put those allocations in PSRAM so they don't eat internal RAM, which
+// WiFi, lwIP and TLS need. Falls back to internal RAM if PSRAM is full.
+static void *json_malloc(size_t n) { return heap_caps_malloc_prefer(n, 2, MALLOC_CAP_SPIRAM, MALLOC_CAP_DEFAULT); }
 
 void app_main(void)
 {
@@ -46,6 +77,14 @@ void app_main(void)
     logbuf_init();
     const esp_app_desc_t *app = esp_app_get_description();
     ESP_LOGI(TAG, "esp32-allstar %s (GPLv3)", app->version);
+    esp_reset_reason_t rr = esp_reset_reason();
+    g_state.reset_reason = reset_reason_text(rr);
+    if (rr == ESP_RST_BROWNOUT || rr == ESP_RST_PANIC || rr == ESP_RST_TASK_WDT || rr == ESP_RST_INT_WDT || rr == ESP_RST_WDT)
+        ESP_LOGW(TAG, "last reset: %s", g_state.reset_reason);
+    else
+        ESP_LOGI(TAG, "last reset: %s", g_state.reset_reason);
+    cJSON_Hooks hooks = { .malloc_fn = json_malloc, .free_fn = free };
+    cJSON_InitHooks(&hooks);
 
     esp_err_t e = nvs_flash_init();
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -73,5 +112,19 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(250));
         led_status();
         ota_health_tick();
+        config_tick();
+        // events raised in the audio task, logged here so the real-time path never logs
+        static uint32_t seen_timeouts;
+        if (g_state.timeouts != seen_timeouts) {
+            seen_timeouts = g_state.timeouts;
+            ESP_LOGW(TAG, "RX timeout after %d s", g_cfg.tot_s);
+        }
+        // CONFIG button actions, flagged by the safety task
+        if (g_state.req_portal) { g_state.req_portal = false; wifi_start_portal(); }
+        if (g_state.req_factory_reset) {
+            board_set_ptt(false);
+            config_factory_reset();
+            esp_restart();
+        }
     }
 }

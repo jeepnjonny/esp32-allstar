@@ -60,6 +60,8 @@ button.net:hover{border-color:#3a434e}button.net.on{border-color:var(--acc);back
 .sig i:nth-child(1){height:30%}.sig i:nth-child(2){height:55%}.sig i:nth-child(3){height:80%}.sig i:nth-child(4){height:100%}
 .sig.s1 i:nth-child(-n+1),.sig.s2 i:nth-child(-n+2),.sig.s3 i:nth-child(-n+3),.sig.s4 i{background:var(--acc)}
 pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
+body.offline::before{content:"Lost contact with the node. Reconnecting\2026";display:block;background:var(--bad);color:#fff;text-align:center;padding:6px;font-weight:600}
+body.offline .ind,body.offline .meter{opacity:.35}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
 @media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}.ex{display:none}
   main{padding:10px}.card{padding:12px}
@@ -78,13 +80,18 @@ pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10
   <nav id="nav"></nav>
 </header>
 <main id="app"><p class="muted">Loading…</p></main>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="class")e.className=v;else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+// <label> tied to its input, so screen readers name the field and tapping the label focuses it
+let labSeq=0;const lab=(text,inp)=>{if(!inp.id)inp.id="in"+(++labSeq);return h("label",{for:inp.id},text)};
 const toast=(m,bad)=>{const t=$("#toast");t.textContent=m;t.style.color=bad?"var(--bad)":"";t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3500)};
-async function api(path,body,raw){const o=body===undefined?{}:{method:"POST",headers:raw?{}:{"Content-Type":"application/json"},body:raw?body:JSON.stringify(body)};const r=await fetch(path,o);let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||r.statusText);return j}
+async function api(path,body,raw){const o=body===undefined?{}:{method:"POST",headers:raw?{}:{"Content-Type":"application/json"},body:raw?body:JSON.stringify(body)};const r=await fetch(path,o);let j=null;try{j=await r.json()}catch(e){}
+  // session expired or logged out elsewhere: go to the login page instead of failing quietly
+  if(r.status===401&&path!=="/api/login"&&S.session&&S.session.authed){S.session.authed=false;showLogin()}
+  if(!r.ok)throw new Error((j&&j.error)||r.statusText);return j}
 const S={session:null,status:null,cfg:null,schema:null,page:"dash",ws:null};
 const fmtDur=s=>{if(s<0)return"never";const d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${hh}h`:hh?`${hh}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`};
 const pct=db=>Math.max(0,Math.min(100,(db+60)/60*100));
@@ -92,7 +99,7 @@ const pct=db=>Math.max(0,Math.min(100,(db+60)/60*100));
 const PAGES=[["dash","Dashboard"],["connect","Connect"],["settings","Settings"],["peers","Peers & phones"],["dtmf","DTMF commands"],["tones","Courtesy tones"],["system","System"]];
 
 function nav(){const n=$("#nav");n.innerHTML="";if(!S.session.authed){n.append(h("button",{onclick:showLogin},"Log in"));return}
-  for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"",onclick:()=>{S.page=id;render()}},l));
+  for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"","aria-current":S.page===id?"page":false,onclick:()=>{S.page=id;render()}},l));
   // Log out sits apart from the page tabs, in the header's top-right corner
   const old=$("#logout");if(old)old.remove();
   $("header").append(h("button",{id:"logout",onclick:async()=>{await api("/api/logout",{});location.reload()}},"Log out"))}
@@ -104,7 +111,15 @@ async function boot(){
   if(S.session.authed){[S.cfg,S.schema,S.actions]=await Promise.all([api("/api/config"),api("/api/schema"),api("/api/actions")])}
   S.status=await api("/api/status");connectWs();render()}
 
-function connectWs(){try{const ws=new WebSocket(`ws://${location.host}/ws`);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==="status")S.status=m;else if(S.status){S.status.meters=m.meters;S.status.port=m.port}if(S.page==="dash")renderDashLive()};ws.onclose=()=>setTimeout(connectWs,2000);S.ws=ws}catch(e){}}
+// Live updates. On loss: show an offline banner, retry with backoff (1 s to 10 s).
+// On reconnect: log in again if the session expired, reload if the firmware changed.
+let wsDelay=1000;
+function setOffline(off){S.wsDown=off;document.body.classList.toggle("offline",off)}
+function connectWs(){let ws;try{ws=new WebSocket(`ws://${location.host}/ws`)}catch(e){setTimeout(connectWs,wsDelay);return}
+  ws.onopen=async()=>{const was=S.wsDown;wsDelay=1000;setOffline(false);if(!was)return;
+    try{const se=await api("/api/session");if(S.session.authed&&!se.authed)return showLogin();const st=await api("/api/status");if(S.status&&st.version!==S.status.version)return location.reload();S.status=st;if(S.page==="dash")renderDashLive()}catch(e){}};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}const full=m.t==="status";if(full)S.status=m;else if(S.status){S.status.meters=m.meters;S.status.port=m.port}if(S.page==="dash")renderDashLive(full)};
+  ws.onclose=()=>{if(S.ws!==ws)return;setOffline(true);setTimeout(connectWs,wsDelay);wsDelay=Math.min(wsDelay*2,10000)};S.ws=ws}
 
 // WiFi network picker: scan, tap a network to fill ssid, focus the password.
 // The ssid input stays editable for hidden networks.
@@ -128,8 +143,8 @@ function showSetup(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML=""
   const pw=h("input",{type:"password",placeholder:"8 characters or more"}),pw2=h("input",{type:"password"}),ssid=h("input",{placeholder:"pick above, or type a hidden network's name",autocapitalize:"none",autocorrect:"off",spellcheck:"false"}),wp=h("input",{type:"password",placeholder:"password"}),msg=h("p",{class:"err"});
   app.append(h("div",{class:"card center"},h("h2",{},"First-time setup"),
     h("p",{class:"muted"},"Set the admin password and join your WiFi network. There is no default password."),
-    h("label",{},"Admin password"),pw,h("label",{},"Repeat password"),pw2,h("hr",{style:"border-color:var(--line)"}),
-    h("label",{},"WiFi network"),wifiPicker(ssid,wp,true),ssid,h("label",{},"WiFi password"),wp,msg,
+    lab("Admin password",pw),pw,lab("Repeat password",pw2),pw2,h("hr",{style:"border-color:var(--line)"}),
+    h("label",{for:ssid.id||(ssid.id="setup-ssid")},"WiFi network"),wifiPicker(ssid,wp,true),ssid,lab("WiFi password",wp),wp,msg,
     h("button",{class:"b",onclick:async()=>{if(pw.value!==pw2.value){msg.textContent="Passwords don't match";return}
       try{await api("/api/setup",{admin_password:pw.value,ssid:ssid.value,wifi_pass:wp.value});app.innerHTML="";
         app.append(h("div",{class:"card center"},h("h2",{},"Saved"),h("p",{},"The node is joining your network. Reconnect your phone or computer to that network and open the node at its new address (shown in your router, or key *81 on the radio to hear it in CW)."),h("button",{class:"b",onclick:()=>location.reload()},"Log in here")))}catch(e){msg.textContent=e.message}}},"Save")))}
@@ -137,7 +152,7 @@ function showSetup(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML=""
 function showLogin(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML="";const pw=h("input",{type:"password",autofocus:true}),msg=h("p",{class:"err"});
   const go=async()=>{try{await api("/api/login",{password:pw.value});location.reload()}catch(e){msg.textContent=e.message}};
   pw.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-  app.append(h("div",{class:"card center"},h("h2",{},"Log in"),h("label",{},"Admin password"),pw,msg,h("button",{class:"b",onclick:go},"Log in")))}
+  app.append(h("div",{class:"card center"},h("h2",{},"Log in"),lab("Admin password",pw),pw,msg,h("button",{class:"b",onclick:go},"Log in")))}
 
 function render(){nav();const st=S.status||{};$("#title").textContent=st.node?`Node ${st.node}`:"AllStar Node";$("#subtitle").textContent=st.callsign||"";
   const app=$("#app");app.innerHTML="";({dash:pageDash,connect:pageConnect,settings:pageSettings,peers:pagePeers,dtmf:pageDtmf,tones:pageTones,system:pageSystem}[S.page]||pageDash)(app)}
@@ -156,12 +171,14 @@ function pageDash(app){app.append(
   renderDashLive()}
 
 function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
-function renderDashLive(){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
+// full=false (10 Hz meter messages): only meters and lights. The node box and the
+// links table are rebuilt on full status (1 Hz), so their buttons stay clickable.
+function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
   const cs=p.cos_src,useCos=cs===1||cs===2,useVox=cs===3,useCt=cs===4||cs===5||p.ctcss_and_cos;
   $("#inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX LIMIT",1,"warn"):"");
   $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
   for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
-  if(!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
+  if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
   $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
     ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`]].flat().map(x=>typeof x==="string"?h("span",{},x):x));
   const L=st.links||[];
@@ -221,11 +238,12 @@ const HINTS={
   panel_spk:"Also DTMF *90 (off) and *91 (on).",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
   tot_s:"Stops repeating a user who talks longer than this.",
-  tx_max_s:"Unkeys for 1 s before the 3-minute hardware limit trips.",
+  tx_max_s:"The transmit time-out. After this long keyed without a break, the node unkeys for 1 second.",
   id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
   cw_id:"Uses the callsign when blank.",
   dtmf_mute:"Keeps command tones off the air and off the links.",
   public_dash:"Anyone on your network can see the dashboard without logging in.",
+  status_led:"The green status and red TX lights on the front panel. Turn them off for a dark room or to save a little power.",
 };
 // Settings that only matter for some choices of another setting.
 const SHOW_IF={
@@ -353,9 +371,12 @@ function firmwareCard(){
     res.replaceChildren(h("p",{},h("b",{},`Version ${c.latest} is available`),c.published?` (released ${c.published.slice(0,10)})`:""),
       c.notes?h("pre",{style:"max-height:200px;overflow:auto;white-space:pre-wrap"},c.notes):"",c.note?h("p",{class:"muted"},c.note):"",
       h("button",{class:"b",onclick:()=>api("/api/ota/install",{}).then(()=>{toast("Downloading");watch()}).catch(e=>toast(e.message,1))},`Install ${c.latest}`))}catch(e){res.replaceChildren(h("p",{class:"err"},e.message))}};
-  const upload=()=>{const f=fileIn.files[0];if(!f){toast("Choose a .bin file first",1);return}const x=new XMLHttpRequest();x.open("POST","/api/ota");bar.style.display="block";msg.className="muted";
+  const upload=e=>{const f=fileIn.files[0];if(!f){toast("Choose a .bin file first",1);return}const btn=e.target;btn.disabled=true;
+    const fail=m=>{btn.disabled=false;msg.textContent=m;msg.className="err";toast(m,1)};
+    const x=new XMLHttpRequest();x.open("POST","/api/ota");x.timeout=180000;bar.style.display="block";msg.className="muted";
+    x.onerror=()=>fail("Upload failed: lost contact with the node");x.ontimeout=()=>fail("Upload timed out");
     x.upload.onprogress=e=>{bar.firstChild.style.width=(e.loaded/e.total*100)+"%";msg.textContent=`Uploading - ${(e.loaded/1048576).toFixed(2)} of ${(e.total/1048576).toFixed(2)} MB`};
-    x.onload=()=>{if(x.status===200){toast("Installed, restarting");watch()}else{const e=JSON.parse(x.responseText||"{}").error||"Failed";msg.textContent=e;msg.className="err";toast(e,1)}};x.send(f)};
+    x.onload=()=>{if(x.status===200){toast("Installed, restarting");watch();return}let m="Failed ("+x.status+")";try{m=JSON.parse(x.responseText).error||m}catch(e){}fail(m)};x.send(f)};
   api("/api/ota").then(show).catch(()=>{});
   return h("div",{class:"card"},h("h2",{},"Firmware"),info,last,
     h("p",{class:"muted"},"Updating drops all links and restarts the node. Settings are kept. A new version has to show working audio and a network within 5 minutes, or the node goes back to the version it had before."),
@@ -367,19 +388,19 @@ function pageSystem(app){const s=(S.status&&S.status.sys)||{};
   const imp=h("input",{type:"file",accept:".json"}),diff=h("pre",{style:"display:none"});let pending=null;
   app.append(
     h("div",{class:"card"},h("h2",{},"WiFi"),wifiPicker(ssid,wp,false,"Network audio may drop for a few seconds."),
-      h("div",{class:"field"},h("label",{},"Network"),ssid),h("div",{class:"field"},h("label",{},"Password"),wp),
+      h("div",{class:"field"},lab("Network",ssid),ssid),h("div",{class:"field"},lab("Password",wp),wp),
       h("div",{class:"row",style:"margin-top:8px"},
         h("button",{class:"b",onclick:()=>api("/api/secrets",{wifi_ssid:ssid.value,wifi_pass:wp.value}).then(()=>toast("Joining "+ssid.value))},"Join"))),
     h("div",{class:"card"},h("h2",{},"Admin password"),secretRow("New password (8+ characters)","admin_password",true)),
     h("div",{class:"card"},h("h2",{},"Radio test"),h("p",{class:"muted"},"Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),
       h("button",{class:"b",onclick:()=>api("/api/ptt_test",{}).then(()=>toast("Transmitting for 10 s"))},"10 s PTT test"),
-      h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},(s.vin_mv/1000).toFixed(2)+" V at sense pin"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
+      h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},s.supply_mv?(s.supply_mv/1000).toFixed(1)+" V":"not measured"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
     firmwareCard(),
     h("div",{class:"card"},h("h2",{},"Backup and restore"),h("p",{class:"muted"},"The backup leaves out passwords."),
       h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>{const c={...S.cfg};delete c.secrets_set;const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:"application/json"})),download:`node-${S.cfg.node||"config"}.json`});a.click()}},"Download backup"),
         imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(ok=>{if(ok)diff.style.display="none"})},"Apply restore")),diff),
     h("div",{class:"card"},h("h2",{},"Diagnostics"),h("div",{class:"kv"},h("span",{},"Internal RAM free (min)"),h("span",{},`${s.heap_int/1024|0} KB (${s.heap_int_min/1024|0} KB)`),h("span",{},"PSRAM free"),h("span",{},`${s.heap_psram/1024|0} KB`),
-        h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
+        h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Last restart"),h("span",{},s.reset_reason||"unknown"),h("span",{},"PTT faults since restart"),h("span",{},String(s.ptt_faults||0)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
       h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{$("#log").textContent=t;$("#log").scrollTop=1e9})},"Show log"),
         h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{const d=new Date(),p=x=>String(x).padStart(2,"0");
           h("a",{href:URL.createObjectURL(new Blob([t],{type:"text/plain"})),download:`node-${S.cfg.node||"log"}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.log`}).click()})},"Download log")),h("pre",{id:"log"})),

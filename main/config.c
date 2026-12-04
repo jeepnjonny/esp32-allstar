@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config.h"
+#include "node_state.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -302,8 +303,21 @@ cJSON *config_actions_json(void)
     return a;
 }
 
+// Writing NVS can erase a flash sector, which stalls both cores (including
+// the audio task that drives the PTT heartbeat) for up to a few hundred ms.
+// So while the radio is transmitting the write waits: the new settings are
+// already live in RAM, and config_tick() stores them once PTT is down.
+static volatile bool s_save_pending;
+
 bool config_save(void)
 {
+    if (g_state.ptt_out) {
+        s_save_pending = true;
+        config_mark_changed();
+        ESP_LOGI(TAG, "transmitting: settings applied, saving after unkey");
+        return true;
+    }
+    s_save_pending = false;
     cJSON *j = config_to_json(&g_cfg);
     char *s = cJSON_PrintUnformatted(j);
     cJSON_Delete(j);
@@ -320,6 +334,11 @@ bool config_save(void)
     config_mark_changed();
     ESP_LOGI(TAG, "saved (%s)", ok ? "ok" : "FAILED");
     return ok;
+}
+
+void config_tick(void)
+{
+    if (s_save_pending && !g_state.ptt_out) config_save();
 }
 
 void config_init(void)

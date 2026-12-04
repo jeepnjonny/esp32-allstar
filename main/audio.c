@@ -42,6 +42,11 @@ static struct {
     bool     link_sending[MAX_LINKS_HARD];
     int      link_idle[MAX_LINKS_HARD];
     uint32_t cfg_gen;
+    int      mic_hold;               // frames of mic audio still ignored after its PTT
+    bool     mic_ptt_prev;
+    bool     filters_ready;          // fixed filters set up (once)
+    float    ctcss_rx_hz, vox_db, ctcss_tx_hz, ctcss_tx_db;   // settings the detectors were built with
+    int      vox_hang_ms;
 } A;
 
 static volatile bool s_reload;
@@ -53,17 +58,37 @@ void audio_test_tone(int seconds)
     A.test_frames = seconds * 50;
 }
 
+// Called at start and after every settings change (including *90/*91 and
+// mic on/off by DTMF). Detectors are rebuilt only when their own settings
+// changed: resetting the CTCSS or VOX detector mid-transmission would drop
+// COS for a moment and send a courtesy tone.
 static void apply_config(void)
 {
-    hpf6_init(&A.hpf_rx, DSP_FS, 300);
-    hpf6_init(&A.hpf_mic, DSP_FS, 300);
-    deemph_init(&A.deemph, DSP_FS);
-    preemph_init(&A.preemph, DSP_FS);
-    ctcss_init(&A.ctcss, g_cfg.ctcss_rx_hz);
-    vox_init(&A.vox, g_cfg.vox_db, g_cfg.vox_hang_ms);
-    tone_set(&A.ctcss_enc, DSP_FS, g_cfg.ctcss_tx_hz, 0, db_to_lin(g_cfg.ctcss_tx_db));
-    tone_key(&A.ctcss_enc, false);
-    tone_set(&A.test, DSP_FS, 1000, 0, db_to_lin(-10));
+    if (!A.filters_ready) {               // fixed filters: set up once
+        hpf6_init(&A.hpf_rx, DSP_FS, 300);    // 300 Hz voice high-pass, keeps CTCSS out
+        hpf6_init(&A.hpf_mic, DSP_FS, 300);
+        deemph_init(&A.deemph, DSP_FS);
+        preemph_init(&A.preemph, DSP_FS);
+        tone_set(&A.test, DSP_FS, 1000, 0, db_to_lin(-10));
+        A.ctcss_rx_hz = A.ctcss_tx_hz = -1;   // force the first build of everything below
+        A.vox_hang_ms = -1;
+        A.filters_ready = true;
+    }
+    if (g_cfg.ctcss_rx_hz != A.ctcss_rx_hz) {
+        ctcss_init(&A.ctcss, g_cfg.ctcss_rx_hz);
+        A.ctcss_rx_hz = g_cfg.ctcss_rx_hz;
+    }
+    if (g_cfg.vox_db != A.vox_db || g_cfg.vox_hang_ms != A.vox_hang_ms) {
+        vox_init(&A.vox, g_cfg.vox_db, g_cfg.vox_hang_ms);
+        A.vox_db = g_cfg.vox_db;
+        A.vox_hang_ms = g_cfg.vox_hang_ms;
+    }
+    if (g_cfg.ctcss_tx_hz != A.ctcss_tx_hz || g_cfg.ctcss_tx_db != A.ctcss_tx_db) {
+        tone_set(&A.ctcss_enc, DSP_FS, g_cfg.ctcss_tx_hz, 0, db_to_lin(g_cfg.ctcss_tx_db));
+        tone_key(&A.ctcss_enc, false);
+        A.ctcss_tx_hz = g_cfg.ctcss_tx_hz;
+        A.ctcss_tx_db = g_cfg.ctcss_tx_db;
+    }
     board_set_rx_sel(g_cfg.rx_sel);
     board_set_panel_spk(g_cfg.panel_spk);
     A.cfg_gen = config_generation();
@@ -131,8 +156,7 @@ static void audio_task(void *arg)
     dtmf_init(&A.dtmf_rx);
     dtmf_init(&A.dtmf_mic);
     dtmf_cmd_init(&A.cmd, on_command, NULL);
-    board_set_dac_mute(false);
-    board_set_amp(true);
+    board_set_dac_mute(false);            // the LM386 is always powered; XSMT is the mute
 
     for (;;) {
         size_t got = 0;
@@ -165,6 +189,11 @@ static void audio_task(void *arg)
         float micg = db_to_lin(g_cfg.mic_gain_db);
         for (int i = 0; i < FRAME_N; i++) mic[i] *= micg;
         hpf6_run(&A.hpf_mic, mic, FRAME_N);
+        // The PTT switch shares the mic's sleeve/line, so pressing it puts a
+        // click on the audio: ignore the mic for 260 ms (13 frames) after PTT.
+        if (mic_ptt && !A.mic_ptt_prev) A.mic_hold = 13;
+        A.mic_ptt_prev = mic_ptt;
+        if (A.mic_hold > 0) { A.mic_hold--; memset(mic, 0, sizeof(mic)); }
         g_state.mic_dbfs = block_dbfs(mic, FRAME_N);
 
         // --- DTMF (commands and muting)
@@ -283,8 +312,16 @@ static void audio_task(void *arg)
         }
         size_t w;
         i2s_channel_write(s_tx, s_outbuf, sizeof(s_outbuf), &w, pdMS_TO_TICKS(40));
+        // PTT heartbeat: one edge per 20 ms frame while the safety task has
+        // PTT_REQ up. The hardware gate needs an edge at least every ~300 ms,
+        // so if this loop stalls for any reason the radio unkeys by itself.
+        // The safety task runs the only TX time-out, so the heartbeat also
+        // stops if that task hasn't ticked for 100 ms: a hung safety task
+        // can't leave the radio keyed with no time-out watching it.
+        uint32_t now = now_ms();
+        if (g_state.ptt_out && (int32_t)(now - g_state.safety_last_ms) < 100) board_toggle_hb();
         g_state.audio_frames++;
-        g_state.audio_last_us = esp_timer_get_time();
+        g_state.audio_last_ms = now;
     }
 }
 

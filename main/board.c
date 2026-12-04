@@ -7,12 +7,11 @@
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 static const char *TAG = "board";
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_cali;
-static rmt_channel_handle_t s_led_ch;
-static rmt_encoder_handle_t s_led_enc;
 static bool s_hb;
 
 static void out_pin(int pin, int level)
@@ -30,24 +29,69 @@ static void in_pin(int pin, bool pullup)
     gpio_config(&c);
 }
 
+// Dev-board WS2812 bit timings at a 10 MHz RMT resolution (0.1 us per tick)
+static const rmt_bytes_encoder_config_t WS2812_BITS = {
+    .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },   // 0.3 us high, 0.9 us low
+    .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },   // 0.9 us high, 0.3 us low
+    .flags.msb_first = 1,
+};
+
+// Turn off a dev board's onboard RGB LED: send it one "all off" pixel, then
+// hold the pin low so noise on a floating pin can't clock in new colours.
+// Ethernet (GPIO48) and I2S (GPIO38) take the pins over later if they are
+// used; their traffic can still flash the LED on a dev board, which only
+// removing the LED (or its jumper) can stop.
+static void devkit_led_off(int pin)
+{
+    rmt_channel_handle_t ch = NULL;
+    rmt_encoder_handle_t enc = NULL;
+    rmt_tx_channel_config_t rc = {
+        .gpio_num = pin, .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 10000000, .mem_block_symbols = 48, .trans_queue_depth = 1,
+    };
+    static const uint8_t off[3] = { 0, 0, 0 };
+    rmt_transmit_config_t tc = { .loop_count = 0 };
+    if (rmt_new_tx_channel(&rc, &ch) == ESP_OK && rmt_new_bytes_encoder(&WS2812_BITS, &enc) == ESP_OK &&
+        rmt_enable(ch) == ESP_OK && rmt_transmit(ch, enc, off, sizeof(off), &tc) == ESP_OK) {
+        rmt_tx_wait_all_done(ch, 10);
+    }
+    if (ch) { rmt_disable(ch); rmt_del_channel(ch); }
+    if (enc) rmt_del_encoder(enc);
+    out_pin(pin, 0);                  // low for >50 us latches the "off" pixel
+}
+
+static void shutdown_safe(void)
+{
+    // esp_restart() runs this (OTA, factory reset, reboot): unkey and mute
+    // first. On a panic or hang the hardware heartbeat gate unkeys instead.
+    gpio_set_level(PIN_PTT_REQ, 0);
+    gpio_set_level(PIN_DAC_XSMT, 0);
+}
+
 void board_init(void)
 {
-    // PTT first and off. The pin has an external pull-down too.
+    // PTT readback is an input before anything else: it sits behind 100k
+    // on the PTT gate, so it must never be driven.
+    in_pin(PIN_PTT_SENSE, false);
+    // PTT next, and off. The pin has an external pull-down too.
     out_pin(PIN_PTT_REQ, 0);
     out_pin(PIN_PTT_HB, 0);
-    gpio_config_t od = { .pin_bit_mask = 1ULL << PIN_CTCSS_ENC, .mode = GPIO_MODE_OUTPUT_OD };
-    gpio_set_level(PIN_CTCSS_ENC, 1);
-    gpio_config(&od);
+    out_pin(PIN_CTCSS_ENC, 0);        // drives a 2N7002 gate: low = encoder off
     out_pin(PIN_DAC_XSMT, 0);         // muted until audio runs
-    out_pin(PIN_AMP_EN, 0);
     out_pin(PIN_PANEL_SPK_EN, 0);
-    out_pin(PIN_RX_SEL_A, 1);         // mute position until configured
-    out_pin(PIN_RX_SEL_B, 1);
+    out_pin(PIN_RX_SEL_A, 0);         // DB9 until configured; RX is muted digitally
+    out_pin(PIN_RX_SEL_B, 0);
+    out_pin(PIN_SA818_HL, 1);         // optional module: low power until told otherwise
+    out_pin(PIN_STATUS_LED, 0);       // front-panel LEDs off until the main loop sets them
+    out_pin(PIN_TX_LED, 0);
+    esp_register_shutdown_handler(shutdown_safe);
+
+    devkit_led_off(PIN_DEVKIT_LED_V10);
+    devkit_led_off(PIN_DEVKIT_LED_V11);
 
     in_pin(PIN_COS_DB9, false);
     in_pin(PIN_COS_DIN, false);
     in_pin(PIN_CTCSS_DET, false);
-    in_pin(PIN_PTT_SENSE, false);
     in_pin(PIN_CFG_BTN, true);
 
     adc_oneshot_unit_init_cfg_t u = { .unit_id = ADC_UNIT_1 };
@@ -59,19 +103,6 @@ void board_init(void)
     adc_cali_curve_fitting_config_t cf = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     if (adc_cali_create_scheme_curve_fitting(&cf, &s_cali) != ESP_OK) s_cali = NULL;
 
-    rmt_tx_channel_config_t rc = {
-        .gpio_num = PIN_STATUS_LED, .clk_src = RMT_CLK_SRC_DEFAULT,
-        .resolution_hz = 10000000, .mem_block_symbols = 48, .trans_queue_depth = 2,
-    };
-    if (rmt_new_tx_channel(&rc, &s_led_ch) == ESP_OK) {
-        rmt_bytes_encoder_config_t bc = {
-            .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },   // 0.3/0.9 us
-            .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },   // 0.9/0.3 us
-            .flags.msb_first = 1,
-        };
-        rmt_new_bytes_encoder(&bc, &s_led_enc);
-        rmt_enable(s_led_ch);
-    }
     ESP_LOGI(TAG, "board init done");
 }
 
@@ -82,9 +113,8 @@ void board_set_rx_sel(int sel)
 }
 
 void board_set_panel_spk(bool on) { gpio_set_level(PIN_PANEL_SPK_EN, on); }
-void board_set_amp(bool on)       { gpio_set_level(PIN_AMP_EN, on); }
 void board_set_dac_mute(bool m)   { gpio_set_level(PIN_DAC_XSMT, !m); }
-void board_set_ctcss_enc(bool on) { gpio_set_level(PIN_CTCSS_ENC, !on); }
+void board_set_ctcss_enc(bool on) { gpio_set_level(PIN_CTCSS_ENC, on); }
 void board_set_ptt(bool on)       { gpio_set_level(PIN_PTT_REQ, on); }
 void board_toggle_hb(void)        { s_hb = !s_hb; gpio_set_level(PIN_PTT_HB, s_hb); }
 bool board_ptt_sense(void)        { return gpio_get_level(PIN_PTT_SENSE); }
@@ -103,11 +133,5 @@ int board_adc_mv(int pin)
     return raw * 3100 / 4095;
 }
 
-void board_led(uint8_t r, uint8_t g, uint8_t b)
-{
-    if (!s_led_ch) return;
-    static uint8_t grb[3];
-    grb[0] = g; grb[1] = r; grb[2] = b;
-    rmt_transmit_config_t tc = { .loop_count = 0 };
-    rmt_transmit(s_led_ch, s_led_enc, grb, sizeof(grb), &tc);
-}
+void board_status_led(bool on)    { gpio_set_level(PIN_STATUS_LED, on); }
+void board_tx_led(bool on)        { gpio_set_level(PIN_TX_LED, on); }

@@ -62,6 +62,7 @@ static void do_register(void)
     char *json = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     memset(pw, 0, sizeof(pw));
+    if (!json) { snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return; }
 
     char resp[512] = { 0 };
     body_t b = { resp, 0, sizeof(resp) };
@@ -70,6 +71,7 @@ static void do_register(void)
         .crt_bundle_attach = esp_crt_bundle_attach, .event_handler = on_evt, .user_data = &b,
     };
     esp_http_client_handle_t c = esp_http_client_init(&hc);
+    if (!c) { free(json); snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return; }
     esp_http_client_set_header(c, "Content-Type", "application/json");
     esp_http_client_set_post_field(c, json, strlen(json));
     esp_err_t err = esp_http_client_perform(c);

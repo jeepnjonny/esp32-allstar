@@ -214,6 +214,10 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(s, "keyups", g_state.keyups);
     cJSON_AddNumberToObject(s, "tx_s", g_state.tx_ms_total / 1000);
     cJSON_AddNumberToObject(s, "timeouts", g_state.timeouts);
+    cJSON_AddNumberToObject(s, "ptt_faults", g_state.ptt_faults);
+    // supply voltage: VIN_SENSE is VIN through a 100k / 22k divider
+    cJSON_AddNumberToObject(s, "supply_mv", g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0);
+    cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
 
     cJSON *a = cJSON_AddArrayToObject(j, "links");
@@ -241,7 +245,7 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddNumberToObject(o, "jb_ms", l->jb->target_ms);
         cJSON_AddNumberToObject(o, "lost", l->jb->lost);
         cJSON_AddNumberToObject(o, "late", l->jb->late);
-        cJSON_AddStringToObject(o, "ip", inet_ntoa(l->addr.sin_addr));
+        cJSON_AddStringToObject(o, "ip", IP_STR(l->addr.sin_addr));
         cJSON_AddStringToObject(o, "linked", l->linklist);
         cJSON_AddItemToArray(a, o);
     }
@@ -467,7 +471,10 @@ static esp_err_t h_connect(httpd_req_t *r)
     cJSON *j = read_json(r);
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     const char *mode = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "mode")) : NULL;
-    if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    if (!node || !node[0] || strlen(node) > 11 || strspn(node, "0123456789") != strlen(node)) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "node number must be digits");
+    }
     bool mon = mode && mode[0] == 'M';
     bool perm = mode && mode[0] == 'P';
     linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
@@ -480,7 +487,9 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     REQUIRE_AUTH(r);
     cJSON *j = read_json(r);
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
-    if (!node || strcmp(node, "all") == 0) linkmgr_disconnect_all();
+    // a missing or malformed body must not drop every link: "all" is explicit
+    if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    if (strcmp(node, "all") == 0) linkmgr_disconnect_all();
     else linkmgr_disconnect(node);
     cJSON_Delete(j);
     return send_ok(r);
@@ -554,7 +563,7 @@ static esp_err_t h_peer_check(httpd_req_t *r)
     struct sockaddr_in a = *(struct sockaddr_in *)res->ai_addr;
     freeaddrinfo(res);
     a.sin_port = htons(port);
-    cJSON_AddStringToObject(o, "ip", inet_ntoa(a.sin_addr));
+    cJSON_AddStringToObject(o, "ip", IP_STR(a.sin_addr));
 
     int s = socket(AF_INET, SOCK_DGRAM, 0);
     if (s < 0) {
@@ -643,10 +652,13 @@ static esp_err_t h_ota(httpd_req_t *r)
     int left = r->content_len;
     bool ok = buf != NULL;
     if (!ok) snprintf(err, sizeof(err), "out of memory");
+    int stalls = 0;
     while (ok && left > 0) {
         int n = httpd_req_recv(r, (char *)buf, left < 4096 ? left : 4096);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        // a stalled browser must not hold the (only) web server task forever
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++stalls <= 3) continue;
         if (n <= 0) { snprintf(err, sizeof(err), "upload interrupted"); ok = false; break; }
+        stalls = 0;
         ok = ota_up_write(u, buf, n, err, sizeof(err));
         left -= n;
     }
@@ -686,11 +698,24 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 
 // ---- websocket ------------------------------------------------------------------
 
+// WebSocket clients allowed to receive status pushes. esp_http_server has
+// already sent the 101 upgrade when h_ws first runs, so answering 401 there
+// is not enough: a refused socket is closed (ESP_FAIL) and only sockets
+// listed here get pushes.
+#define WS_MAX 8
+static int s_ws_fd[WS_MAX];
+static int s_ws_n;
+static portMUX_TYPE s_ws_mux = portMUX_INITIALIZER_UNLOCKED;
+
 static esp_err_t h_ws(httpd_req_t *r)
 {
     if (r->method == HTTP_GET) {
-        if (!g_cfg.public_dash && !authed(r)) return send_err(r, "401 Unauthorized", "login required");
-        return ESP_OK;              // handshake done
+        if (!g_cfg.public_dash && !authed(r)) return ESP_FAIL;    // closes the socket
+        int fd = httpd_req_to_sockfd(r);
+        portENTER_CRITICAL(&s_ws_mux);
+        if (s_ws_n < WS_MAX) s_ws_fd[s_ws_n++] = fd;
+        portEXIT_CRITICAL(&s_ws_mux);
+        return ESP_OK;
     }
     httpd_ws_frame_t f = { 0 };
     uint8_t b[64];
@@ -709,13 +734,30 @@ static void ws_send_job(void *arg)
     free(j);
 }
 
-static void ws_broadcast(const char *msg)
+// Drop sockets that have closed (the fd is no longer a WebSocket) and
+// return how many listeners are left, with their fds copied to out.
+static int ws_clients(int out[WS_MAX])
 {
-    size_t n = 8;
-    int fds[8];
-    if (httpd_get_client_list(s_srv, &n, fds) != ESP_OK) return;
-    for (size_t i = 0; i < n; i++) {
-        if (httpd_ws_get_fd_info(s_srv, fds[i]) != HTTPD_WS_CLIENT_WEBSOCKET) continue;
+    int n = 0;
+    portENTER_CRITICAL(&s_ws_mux);
+    for (int i = 0; i < s_ws_n; i++) out[i] = s_ws_fd[i];
+    n = s_ws_n;
+    portEXIT_CRITICAL(&s_ws_mux);
+    int keep = 0;
+    for (int i = 0; i < n; i++)
+        if (httpd_ws_get_fd_info(s_srv, out[i]) == HTTPD_WS_CLIENT_WEBSOCKET) out[keep++] = out[i];
+    portENTER_CRITICAL(&s_ws_mux);
+    // keep sockets that h_ws added while we were checking (they sit past n)
+    for (int i = n; i < s_ws_n && keep < WS_MAX; i++) out[keep++] = s_ws_fd[i];
+    memcpy(s_ws_fd, out, keep * sizeof(int));
+    s_ws_n = keep;
+    portEXIT_CRITICAL(&s_ws_mux);
+    return keep;
+}
+
+static void ws_broadcast(const char *msg, const int *fds, int n)
+{
+    for (int i = 0; i < n; i++) {
         ws_job_t *j = malloc(sizeof(*j));
         if (!j) continue;
         j->fd = fds[i];
@@ -727,14 +769,17 @@ static void ws_broadcast(const char *msg)
 static void ws_task(void *arg)
 {
     int tick = 0;
+    int fds[WS_MAX];
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(100));
         bool full = (tick++ % 10) == 0;
+        int n = ws_clients(fds);
+        if (n == 0) { tick = 0; continue; }       // nobody watching: build nothing
         cJSON *j = status_json(!full);
         cJSON_AddStringToObject(j, "t", full ? "status" : "meters");
         char *s = cJSON_PrintUnformatted(j);
         cJSON_Delete(j);
-        if (s) { ws_broadcast(s); free(s); }
+        if (s) { ws_broadcast(s, fds, n); free(s); }
     }
 }
 
