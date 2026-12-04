@@ -48,7 +48,13 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 
 bool eth_start(void)
 {
-    if (g_cfg.net_iface == IFACE_WIFI) return false;
+    if (g_cfg.net_iface == IFACE_WIFI) {
+        // Ethernet not used: hold a fitted module in reset (saves ~130 mA)
+        gpio_config_t rc = { .pin_bit_mask = 1ULL << PIN_ETH_RST, .mode = GPIO_MODE_OUTPUT };
+        gpio_set_level(PIN_ETH_RST, 0);
+        gpio_config(&rc);
+        return false;
+    }
 
     // our own reset pulse: GPIO43 also wiggles during the ROM boot log
     gpio_config_t rc = { .pin_bit_mask = 1ULL << PIN_ETH_RST, .mode = GPIO_MODE_OUTPUT };
@@ -83,6 +89,11 @@ bool eth_start(void)
         if (mac) mac->del(mac);
         if (phy) phy->del(phy);
         spi_bus_free(SPI2_HOST);
+        // no module: park the released pins. MOSI low keeps a dev board's
+        // RGB LED (GPIO48 on DevKitC v1.0) dark; MISO would otherwise float.
+        gpio_set_direction(PIN_ETH_MOSI, GPIO_MODE_OUTPUT);
+        gpio_set_level(PIN_ETH_MOSI, 0);
+        gpio_set_pull_mode(PIN_ETH_MISO, GPIO_PULLDOWN_ONLY);
         return false;
     }
     g_state.eth_present = true;

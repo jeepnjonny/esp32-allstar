@@ -316,7 +316,7 @@ static void do_inbound(int idx)
     struct sockaddr_in a;
     if (ok) ok = node_lookup(node, &a) && a.sin_addr.s_addr == from.sin_addr.s_addr;
     if (!ok) {
-        ESP_LOGW(TAG, "inbound %s from %s rejected (address check)", node, inet_ntoa(from.sin_addr));
+        ESP_LOGW(TAG, "inbound %s from %s rejected (address check)", node, IP_STR(from.sin_addr));
         link_event(node, false, "inbound call refused (address check)");
     }
 

@@ -7,6 +7,7 @@
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 static const char *TAG = "board";
 static adc_oneshot_unit_handle_t s_adc;
@@ -61,19 +62,29 @@ static void devkit_led_off(int pin)
     out_pin(pin, 0);                  // low for >50 us latches the "off" pixel
 }
 
+static void shutdown_safe(void)
+{
+    // esp_restart() runs this (OTA, factory reset, reboot): unkey and mute
+    // first. On a panic or hang the hardware heartbeat gate unkeys instead.
+    gpio_set_level(PIN_PTT_REQ, 0);
+    gpio_set_level(PIN_DAC_XSMT, 0);
+}
+
 void board_init(void)
 {
-    // PTT first and off. The pin has an external pull-down too.
+    // PTT readback is an input before anything else: it sits behind 100k
+    // on the PTT gate, so it must never be driven.
+    in_pin(PIN_PTT_SENSE, false);
+    // PTT next, and off. The pin has an external pull-down too.
     out_pin(PIN_PTT_REQ, 0);
     out_pin(PIN_PTT_HB, 0);
-    gpio_config_t od = { .pin_bit_mask = 1ULL << PIN_CTCSS_ENC, .mode = GPIO_MODE_OUTPUT_OD };
-    gpio_set_level(PIN_CTCSS_ENC, 1);
-    gpio_config(&od);
+    out_pin(PIN_CTCSS_ENC, 0);        // drives a 2N7002 gate: low = encoder off
     out_pin(PIN_DAC_XSMT, 0);         // muted until audio runs
-    out_pin(PIN_AMP_EN, 0);
     out_pin(PIN_PANEL_SPK_EN, 0);
-    out_pin(PIN_RX_SEL_A, 1);         // mute position until configured
-    out_pin(PIN_RX_SEL_B, 1);
+    out_pin(PIN_RX_SEL_A, 0);         // DB9 until configured; RX is muted digitally
+    out_pin(PIN_RX_SEL_B, 0);
+    out_pin(PIN_SA818_HL, 1);         // optional module: low power until told otherwise
+    esp_register_shutdown_handler(shutdown_safe);
 
     devkit_led_off(PIN_DEVKIT_LED_V10);
     devkit_led_off(PIN_DEVKIT_LED_V11);
@@ -81,7 +92,6 @@ void board_init(void)
     in_pin(PIN_COS_DB9, false);
     in_pin(PIN_COS_DIN, false);
     in_pin(PIN_CTCSS_DET, false);
-    in_pin(PIN_PTT_SENSE, false);
     in_pin(PIN_CFG_BTN, true);
 
     adc_oneshot_unit_init_cfg_t u = { .unit_id = ADC_UNIT_1 };
@@ -111,9 +121,8 @@ void board_set_rx_sel(int sel)
 }
 
 void board_set_panel_spk(bool on) { gpio_set_level(PIN_PANEL_SPK_EN, on); }
-void board_set_amp(bool on)       { gpio_set_level(PIN_AMP_EN, on); }
 void board_set_dac_mute(bool m)   { gpio_set_level(PIN_DAC_XSMT, !m); }
-void board_set_ctcss_enc(bool on) { gpio_set_level(PIN_CTCSS_ENC, !on); }
+void board_set_ctcss_enc(bool on) { gpio_set_level(PIN_CTCSS_ENC, on); }
 void board_set_ptt(bool on)       { gpio_set_level(PIN_PTT_REQ, on); }
 void board_toggle_hb(void)        { s_hb = !s_hb; gpio_set_level(PIN_PTT_HB, s_hb); }
 bool board_ptt_sense(void)        { return gpio_get_level(PIN_PTT_SENSE); }
@@ -136,7 +145,11 @@ void board_led(uint8_t r, uint8_t g, uint8_t b)
 {
     if (!s_led_ch) return;
     static uint8_t grb[3];
-    grb[0] = g; grb[1] = r; grb[2] = b;
+    static bool sent;
+    if (sent && grb[0] == g && grb[1] == r && grb[2] == b) return;   // unchanged: nothing to send
+    rmt_tx_wait_all_done(s_led_ch, 5);    // the RMT reads grb while it sends
+    grb[0] = g; grb[1] = r; grb[2] = b;   // WS2812 wants green, red, blue
+    sent = true;
     rmt_transmit_config_t tc = { .loop_count = 0 };
     rmt_transmit(s_led_ch, s_led_enc, grb, sizeof(grb), &tc);
 }

@@ -81,7 +81,8 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
-    X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "")
+    X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
+    X(status_led,      B, status_led,      1,        0, 1,    "System", "Status light", "")
 
 typedef struct {
 #define X_S(m) char m[64];
@@ -103,7 +104,8 @@ typedef struct {
 extern node_config_t g_cfg;
 
 void   config_init(void);                 // load or defaults
-bool   config_save(void);                 // write current g_cfg
+bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
+void   config_tick(void);                 // main loop: finish a deferred save
 void   config_defaults(node_config_t *c);
 cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false

@@ -243,6 +243,7 @@ const HINTS={
   cw_id:"Uses the callsign when blank.",
   dtmf_mute:"Keeps command tones off the air and off the links.",
   public_dash:"Anyone on your network can see the dashboard without logging in.",
+  status_led:"The colour light on the front panel. Turn it off for a dark room or to save a little power.",
 };
 // Settings that only matter for some choices of another setting.
 const SHOW_IF={
@@ -393,13 +394,13 @@ function pageSystem(app){const s=(S.status&&S.status.sys)||{};
     h("div",{class:"card"},h("h2",{},"Admin password"),secretRow("New password (8+ characters)","admin_password",true)),
     h("div",{class:"card"},h("h2",{},"Radio test"),h("p",{class:"muted"},"Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),
       h("button",{class:"b",onclick:()=>api("/api/ptt_test",{}).then(()=>toast("Transmitting for 10 s"))},"10 s PTT test"),
-      h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},(s.vin_mv/1000).toFixed(2)+" V at sense pin"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
+      h("div",{class:"kv",style:"margin-top:10px"},h("span",{},"Supply"),h("span",{},s.supply_mv?(s.supply_mv/1000).toFixed(1)+" V":"not measured"),h("span",{},"Mic sense"),h("span",{},s.mic_sense_mv+" mV"),h("span",{},"Mic PTT sense"),h("span",{},s.ptt_sense_mv+" mV"))),
     firmwareCard(),
     h("div",{class:"card"},h("h2",{},"Backup and restore"),h("p",{class:"muted"},"The backup leaves out passwords."),
       h("div",{class:"row"},h("button",{class:"b sec",onclick:()=>{const c={...S.cfg};delete c.secrets_set;const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:"application/json"})),download:`node-${S.cfg.node||"config"}.json`});a.click()}},"Download backup"),
         imp,h("button",{class:"b",id:"apply",disabled:true,onclick:()=>pending&&saveCfg(pending).then(ok=>{if(ok)diff.style.display="none"})},"Apply restore")),diff),
     h("div",{class:"card"},h("h2",{},"Diagnostics"),h("div",{class:"kv"},h("span",{},"Internal RAM free (min)"),h("span",{},`${s.heap_int/1024|0} KB (${s.heap_int_min/1024|0} KB)`),h("span",{},"PSRAM free"),h("span",{},`${s.heap_psram/1024|0} KB`),
-        h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
+        h("span",{},"Audio overruns"),h("span",{},String(s.audio_overruns)),h("span",{},"Last restart"),h("span",{},s.reset_reason||"unknown"),h("span",{},"PTT faults since restart"),h("span",{},String(s.ptt_faults||0)),h("span",{},"Key-ups / TX time / timeouts"),h("span",{},`${s.keyups} / ${fmtDur(s.tx_s)} / ${s.timeouts}`)),
       h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{$("#log").textContent=t;$("#log").scrollTop=1e9})},"Show log"),
         h("button",{class:"b sec",onclick:()=>fetch("/api/logs").then(r=>r.text()).then(t=>{const d=new Date(),p=x=>String(x).padStart(2,"0");
           h("a",{href:URL.createObjectURL(new Blob([t],{type:"text/plain"})),download:`node-${S.cfg.node||"log"}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.log`}).click()})},"Download log")),h("pre",{id:"log"})),

@@ -16,10 +16,13 @@ typedef struct {
     // PTT (owner: safety task)
     volatile bool  ptt_want;            // repeater wants TX (owner: audio)
     volatile bool  ptt_out, ptt_sense, ptt_fault, ptt_forced_drop;
+    volatile uint32_t ptt_faults;       // readback faults since boot
+    volatile bool  ota_busy;            // firmware is being written: TX locked out
+    volatile bool  req_portal, req_factory_reset;   // button actions, run by the main loop
     volatile int   ptt_test_ms;         // >0: web PTT test running
     // health
     volatile uint32_t audio_frames;
-    volatile int64_t  audio_last_us;
+    volatile uint32_t audio_last_ms;    // now_ms() of the last frame (32-bit: no torn reads)
     volatile int      audio_overruns;
     // network (owner: wifi module)
     volatile bool  net_up, ap_mode;     // net_up: WiFi or Ethernet has an address
@@ -33,9 +36,15 @@ typedef struct {
     // counters
     volatile uint32_t keyups, tx_ms_total, timeouts, cmds;
     volatile uint32_t boot_s;
+    const char    *reset_reason;        // why the chip last restarted
 } node_state_t;
 
 extern node_state_t g_state;
+
+// "1.2.3.4" for log lines and JSON. inet_ntoa() shares one static buffer
+// between all tasks; this gives each call its own (valid to the end of the
+// statement it is used in).
+#define IP_STR(in_addr) inet_ntoa_r((in_addr), (char[16]){0}, 16)
 
 uint32_t now_ms(void);
 uint32_t uptime_s(void);

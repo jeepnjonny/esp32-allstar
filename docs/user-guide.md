@@ -395,10 +395,17 @@ Holding the button for 15 seconds also does a factory reset.
 | Magenta | No network |
 | Red | PTT fault: transmitter disabled |
 
+You can turn the light off under Settings > System > *Status light*.
+
+The CONFIG button works while the node is running:
+
 | Button | Action |
 |---|---|
 | Hold 5 s | Start the setup network (ASL-xxxx) |
 | Hold 15 s | Factory reset |
+
+Don't hold it while powering up: that puts the chip into USB download mode
+for flashing. If that happens by accident, release it and power-cycle.
 
 ## 17. Troubleshooting
 

@@ -44,6 +44,9 @@ static bool s_pending;
 static void set_msg(int state, const char *fmt, const char *a)
 {
     s_state = state;
+    // TX stays locked out from the start of a write until the reboot; an
+    // error ends the update, so the radio may key again.
+    if (state == OTA_ERROR) g_state.ota_busy = false;
     snprintf(s_msg, sizeof(s_msg), fmt, a ? a : "");
 }
 
@@ -152,6 +155,7 @@ bool ota_prepare(char *err, size_t n)
     if (up) linkmgr_disconnect_all();
     for (int i = 0; i < 50 && g_state.ptt_out; i++) vTaskDelay(pdMS_TO_TICKS(100));
     if (g_state.ptt_out) { snprintf(err, n, "the transmitter is still on; try again when the channel is quiet"); return false; }
+    g_state.ota_busy = true;          // the safety task holds PTT off from here on
     return true;
 }
 
@@ -170,10 +174,10 @@ ota_up_t *ota_up_begin(size_t total, char *err, size_t n)
 {
     if (!ota_prepare(err, n)) return NULL;
     const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
-    if (!p) { snprintf(err, n, "no update partition"); return NULL; }
-    if (total < HDR_LEN || total > p->size) { snprintf(err, n, "file size %u doesn't fit a firmware slot", (unsigned)total); return NULL; }
+    if (!p) { g_state.ota_busy = false; snprintf(err, n, "no update partition"); return NULL; }
+    if (total < HDR_LEN || total > p->size) { g_state.ota_busy = false; snprintf(err, n, "file size %u doesn't fit a firmware slot", (unsigned)total); return NULL; }
     ota_up_t *u = calloc(1, sizeof(*u));
-    if (!u) { snprintf(err, n, "out of memory"); return NULL; }
+    if (!u) { g_state.ota_busy = false; snprintf(err, n, "out of memory"); return NULL; }
     u->p = p;
     s_total = total;
     s_done = 0;
@@ -360,6 +364,7 @@ bool ota_install_latest(char *err, size_t n)
     if (xTaskCreatePinnedToCore(download_task, "ota_dl", 8192, NULL, 4, NULL, 0) != pdPASS) {
         snprintf(err, n, "out of memory");
         s_state = OTA_IDLE;
+        g_state.ota_busy = false;
         return false;
     }
     return true;
@@ -385,7 +390,7 @@ bool ota_switch_other(char *err, size_t n)
     const esp_partition_t *p = other_slot(&d, &usable);
     if (!usable) { snprintf(err, n, "there's no usable previous version"); return false; }
     if (!ota_prepare(err, n)) return false;
-    if (esp_ota_set_boot_partition(p) != ESP_OK) { snprintf(err, n, "couldn't select it"); return false; }
+    if (esp_ota_set_boot_partition(p) != ESP_OK) { g_state.ota_busy = false; snprintf(err, n, "couldn't select it"); return false; }
     record_try(d.version);
     set_msg(OTA_DONE, "Switching to version %s, restarting", d.version);
     reboot_soon();

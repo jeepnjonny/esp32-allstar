@@ -68,8 +68,11 @@ size_t logbuf_read(char *out, size_t cap)
     taskENTER_CRITICAL(&s_mux);
     size_t avail = s_head < LOG_CAP ? s_head : LOG_CAP;
     if (avail > cap - 1) avail = cap - 1;
-    size_t start = s_head - avail;
-    for (size_t i = 0; i < avail; i++) out[i] = s_buf[(start + i) % LOG_CAP];
+    // the ring holds the newest LOG_CAP bytes: copy in at most two pieces
+    size_t start = (s_head - avail) % LOG_CAP;
+    size_t first = LOG_CAP - start < avail ? LOG_CAP - start : avail;
+    memcpy(out, s_buf + start, first);
+    memcpy(out + first, s_buf, avail - first);
     taskEXIT_CRITICAL(&s_mux);
     out[avail] = 0;
     return avail;

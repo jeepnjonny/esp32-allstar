@@ -32,7 +32,7 @@ typedef struct {
     uint8_t  tries;
     uint16_t len;
     uint32_t next_ms;
-    uint8_t  buf[300];
+    uint8_t  buf[320];          // = the largest full frame send_full_ts() builds
 } retx_t;
 
 typedef struct {
