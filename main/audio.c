@@ -137,10 +137,15 @@ static bool cos_input(float *rx8k_raw, float *rx8k_hpf)
     default:           cos = false; break;
     }
     if (g_cfg.ctcss_and_cos && (g_cfg.cos_src == COS_DB9 || g_cfg.cos_src == COS_DIN)) cos = cos && ctcss_fw;
-    g_state.rx_cos = cos;
+    // Debounce: the carrier state only changes after 2 frames (40 ms) in a
+    // row agree, so a noise burst or a pin glitch can't key the repeater.
+    static bool cos_db, cos_last;
+    if (cos == cos_last) cos_db = cos;
+    cos_last = cos;
+    g_state.rx_cos = cos_db;
     g_state.rx_ctcss = ctcss_fw || board_ctcss_det();
     g_state.rx_vox = vox;
-    return cos;
+    return cos_db;
 }
 
 static void audio_task(void *arg)

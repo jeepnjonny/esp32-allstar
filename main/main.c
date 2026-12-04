@@ -8,6 +8,7 @@
 #include "audio.h"
 #include "repeater.h"
 #include "safety.h"
+#include "sa818.h"
 #include "commands.h"
 #include "wifi.h"
 #include "eth.h"
@@ -100,6 +101,7 @@ void app_main(void)
     // the repeater runs without the network: audio and safety come first
     audio_start();
     safety_start();
+    sa818_start();
 
     wifi_start();
     eth_start();

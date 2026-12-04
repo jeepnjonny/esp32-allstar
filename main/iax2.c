@@ -7,11 +7,13 @@
 #include "config.h"
 #include "node_state.h"
 #include "commands.h"
+#include "authlimit.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include "esp_random.h"
 #include "esp_rom_md5.h"
 #include "mbedtls/md.h"
@@ -376,6 +378,7 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
     iax_ies_t w;
     iax_ies_init(&w, ies, sizeof(ies));
     if (!ie.md5_result[0]) {
+        if (authlimit_blocked(a->sin_addr.s_addr)) { reg_reject(a, f, ph->user, "Too many attempts, wait 5 minutes"); return; }
         token_make(a, slot, ch, sizeof(ch));
         iax_ie_u16(&w, IAX_IE_AUTHMETHODS, IAX_AUTH_MD5);
         iax_ie_str(&w, IAX_IE_CHALLENGE, ch);
@@ -390,7 +393,8 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
         md5_hex(ch, pw, h);
         ok = strcasecmp(h, ie.md5_result) == 0;
     }
-    if (!ok) { reg_reject(a, f, ph->user, "Wrong password"); return; }
+    if (!ok) { authlimit_fail(a->sin_addr.s_addr); reg_reject(a, f, ph->user, "Wrong password"); return; }
+    authlimit_ok(a->sin_addr.s_addr);
 
     uint16_t refresh = ie.refresh < 60 ? 60 : ie.refresh > 3600 ? 3600 : ie.refresh;
     iax_ie_str(&w, IAX_IE_USERNAME, ph->user);
@@ -447,6 +451,7 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
     }
 
     const cfg_phone_t *ph = find_phone(ie.username);
+    if (ph && authlimit_blocked(a->sin_addr.s_addr)) { reject_new(a, f, "Too many attempts, wait 5 minutes"); return; }
     if (!ph && !ie.calling_number[0]) { reject_new(a, f, "Calling node number missing"); return; }
 
     const char *who = ph ? ph->user : ie.calling_number;
@@ -606,10 +611,12 @@ static void handle_full(int idx, const iax_frame_t *f)
             if (!secret_get(key, secret, sizeof(secret)) || !secret[0]) { iax2_reject(idx, "No password set"); return; }
             md5_hex(l->challenge, secret, h);
             if (strcasecmp(h, ie.md5_result) != 0) {
+                authlimit_fail(l->addr.sin_addr.s_addr);
                 ESP_LOGW(TAG, "phone user %s: bad password", l->node);
                 iax2_reject(idx, "Authentication failed");
                 return;
             }
+            authlimit_ok(l->addr.sin_addr.s_addr);
             iax2_accept(idx);
             break;
         }
@@ -811,7 +818,9 @@ static void service_links(void)
 static void iax_task(void *arg)
 {
     static uint8_t buf[1500];       // one receive buffer, kept off this task's stack
+    esp_task_wdt_add(NULL);         // a hung network task reboots the node (DNS runs elsewhere)
     for (;;) {
+        esp_task_wdt_reset();
         if (s_sock < 0) {
             s_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
             struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(g_cfg.iax_port),
@@ -820,7 +829,7 @@ static void iax_task(void *arg)
                 ESP_LOGE(TAG, "cannot bind UDP %d", g_cfg.iax_port);
                 if (s_sock >= 0) close(s_sock);
                 s_sock = -1;
-                vTaskDelay(pdMS_TO_TICKS(2000));
+                for (int w = 0; w < 4; w++) { vTaskDelay(pdMS_TO_TICKS(500)); esp_task_wdt_reset(); }
                 continue;
             }
             int tos = 0xB8;   // DSCP EF: WMM voice queue on the access point

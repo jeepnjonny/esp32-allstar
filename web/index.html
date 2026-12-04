@@ -175,7 +175,7 @@ function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},la
 // links table are rebuilt on full status (1 Hz), so their buttons stay clickable.
 function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
   const cs=p.cos_src,useCos=cs===1||cs===2,useVox=cs===3,useCt=cs===4||cs===5||p.ctcss_and_cos;
-  $("#inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX LIMIT",1,"warn"):"");
+  $("#inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX TIME-OUT",1,"bad"):"");
   $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
   for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
   if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
@@ -238,7 +238,7 @@ const HINTS={
   panel_spk:"Also DTMF *90 (off) and *91 (on).",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
   tot_s:"Stops repeating a user who talks longer than this.",
-  tx_max_s:"The transmit time-out. After this long keyed without a break, the node unkeys for 1 second.",
+  tx_max_s:"The transmit time-out. After this long keyed without a break, the node stops transmitting until the input has been quiet for 1 second, then sends TOT in CW.",
   id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
   cw_id:"Uses the callsign when blank.",
   dtmf_mute:"Keeps command tones off the air and off the links.",
