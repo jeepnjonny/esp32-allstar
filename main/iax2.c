@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_rom_md5.h"
@@ -287,6 +288,91 @@ static void reject_new(const struct sockaddr_in *a, const iax_frame_t *f, const 
     iax_ie_str(&w, IAX_IE_CAUSE, cause);
     iax_ie_u8(&w, IAX_IE_CAUSECODE, 21);
     send_apathetic(a, 1, f->scall, f->ts, 0, 1, IAX_REJECT, ies, w.len);
+    ESP_LOGW(TAG, "rejected call from %s:%u: %s", inet_ntoa(a->sin_addr), ntohs(a->sin_port), cause);
+}
+
+// ---- phone registration ------------------------------------------------------
+// Phone apps (DVSwitch Mobile, Zoiper) register before they call, and an app
+// that gets no REGACK never places the call. The node has no use for the
+// registration itself (phones call in; the node never calls them), so it is
+// stateless: the MD5 challenge is an HMAC of the phone's address and a 30 s
+// time slot, and the second REGREQ is checked against the current and the
+// previous slot.
+
+static void reg_reply(const struct sockaddr_in *a, const iax_frame_t *f, uint32_t sub,
+                      const uint8_t *ies, size_t n)
+{
+    send_apathetic(a, 1, f->scall, f->ts, f->iseq, f->oseq + 1, sub, ies, n);
+}
+
+static void reg_reject(const struct sockaddr_in *a, const iax_frame_t *f, const char *user, const char *cause)
+{
+    uint8_t ies[96];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    iax_ie_str(&w, IAX_IE_CAUSE, cause);
+    iax_ie_u8(&w, IAX_IE_CAUSECODE, 29);
+    reg_reply(a, f, IAX_REGREJ, ies, w.len);
+    ESP_LOGW(TAG, "registration from %s user '%s' refused: %s", inet_ntoa(a->sin_addr), user, cause);
+}
+
+static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
+{
+    iax_ies_parsed_t ie;
+    if (!iax_parse_ies(f->payload, f->plen, &ie)) return;
+    if (ie.has_calltoken && ie.calltoken_len == 0) {
+        char tok[48];
+        token_make(a, uptime_s(), tok, sizeof(tok));
+        uint8_t ies[64];
+        iax_ies_t w;
+        iax_ies_init(&w, ies, sizeof(ies));
+        iax_ie_str(&w, IAX_IE_CALLTOKEN, tok);
+        send_apathetic(a, 1, f->scall, f->ts, f->iseq, f->oseq + 1, IAX_CALLTOKEN, ies, w.len);
+        return;
+    }
+    if (ie.has_calltoken && !token_check(a, ie.calltoken, ie.calltoken_len)) {
+        reg_reject(a, f, ie.username, "Invalid call token"); return;
+    }
+    const cfg_phone_t *ph = find_phone(ie.username);
+    if (!ph) { reg_reject(a, f, ie.username, "Unknown or disabled user"); return; }
+    char key[32], pw[64];
+    snprintf(key, sizeof(key), "ph_%s", ph->user);
+    if (!secret_get(key, pw, sizeof(pw)) || !pw[0]) { reg_reject(a, f, ph->user, "No password set"); return; }
+
+    uint32_t slot = uptime_s() / 30;
+    char ch[48];
+    uint8_t ies[128];
+    iax_ies_t w;
+    iax_ies_init(&w, ies, sizeof(ies));
+    if (!ie.md5_result[0]) {
+        token_make(a, slot, ch, sizeof(ch));
+        iax_ie_u16(&w, IAX_IE_AUTHMETHODS, IAX_AUTH_MD5);
+        iax_ie_str(&w, IAX_IE_CHALLENGE, ch);
+        iax_ie_str(&w, IAX_IE_USERNAME, ph->user);
+        reg_reply(a, f, IAX_REGAUTH, ies, w.len);
+        return;
+    }
+    bool ok = false;
+    for (int k = 0; k < 2 && !ok; k++) {
+        char h[33];
+        token_make(a, slot - k, ch, sizeof(ch));
+        md5_hex(ch, pw, h);
+        ok = strcasecmp(h, ie.md5_result) == 0;
+    }
+    if (!ok) { reg_reject(a, f, ph->user, "Wrong password"); return; }
+
+    uint16_t refresh = ie.refresh < 60 ? 60 : ie.refresh > 3600 ? 3600 : ie.refresh;
+    iax_ie_str(&w, IAX_IE_USERNAME, ph->user);
+    iax_ie_u16(&w, IAX_IE_REFRESH, refresh);
+    time_t now = time(NULL);
+    struct tm tm;
+    if (gmtime_r(&now, &tm) && tm.tm_year >= 120) {          // clock set by SNTP
+        uint32_t dt = (uint32_t)(tm.tm_sec / 2) | (uint32_t)tm.tm_min << 5 | (uint32_t)tm.tm_hour << 11 |
+                      (uint32_t)tm.tm_mday << 16 | (uint32_t)(tm.tm_mon + 1) << 21 | (uint32_t)(tm.tm_year - 100) << 25;
+        iax_ie_u32(&w, IAX_IE_DATETIME, dt);
+    }
+    reg_reply(a, f, IAX_REGACK, ies, w.len);
+    ESP_LOGI(TAG, "phone user '%s' registered from %s:%u", ph->user, inet_ntoa(a->sin_addr), ntohs(a->sin_port));
 }
 
 static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
@@ -555,10 +641,14 @@ static void handle_packet(const struct sockaddr_in *a, const uint8_t *b, size_t 
                 break;
             }
         }
+    } else if (f.type == IAX_FT_IAX && f.subclass == IAX_REGREQ) {
+        handle_regreq(a, &f);
     } else if (f.dcall == 0 || (f.type == IAX_FT_IAX && f.subclass == IAX_NEW)) {
         if (f.type == IAX_FT_IAX && f.subclass == IAX_NEW) handle_new(a, &f);
         else if (f.type == IAX_FT_IAX && f.subclass == IAX_POKE)
             send_apathetic(a, 1, f.scall, f.ts, 0, 1, IAX_PONG, NULL, 0);
+        else ESP_LOGW(TAG, "ignored frame type %u subclass %lu from %s:%u", f.type,
+                      (unsigned long)f.subclass, inet_ntoa(a->sin_addr), ntohs(a->sin_port));
     } else {
         int found = -1;
         for (int i = 0; i < MAX_LINKS_HARD; i++) {
