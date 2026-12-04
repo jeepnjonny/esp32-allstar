@@ -416,7 +416,15 @@ static esp_err_t h_secrets(httpd_req_t *r)
     if (ph) {
         const char *u = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "user"));
         const char *p = cJSON_GetStringValue(cJSON_GetObjectItem(ph, "pass"));
-        if (u && p && strlen(u) < 24) {
+        bool known = false;
+        for (int i = 0; u && i < CFG_MAX_PHONES && !known; i++)
+            known = g_cfg.phones[i].user[0] && strcmp(g_cfg.phones[i].user, u) == 0;
+        // iax2.c reads phone passwords into a 64-byte buffer
+        const char *bad = !u || !known ? "unknown phone user: add and save the user first" :
+                          !p || !p[0] ? "phone password is empty" :
+                          strlen(p) > 63 ? "phone password must be at most 63 characters" : NULL;
+        if (bad) { cJSON_Delete(j); return send_err(r, "400 Bad Request", bad); }
+        {
             char key[32];
             snprintf(key, sizeof(key), "ph_%s", u);
             if (!secret_set(key, p)) {
