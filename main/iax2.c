@@ -467,6 +467,7 @@ static void handle_text(int idx, const char *t)
     link_t *l = L(idx);
     if (strncmp(t, "!NEWKEY!", 8) == 0) {
         l->newkey = true;
+        l->uses_key_ctl = true;          // keying comes from RADIO_KEY/UNKEY, not from audio
         if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
     } else if (t[0] == 'L' && (t[1] == ' ' || t[1] == 0)) {
         strlcpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist));
@@ -480,8 +481,7 @@ static void handle_text(int idx, const char *t)
 static void rx_voice(link_t *l, uint32_t ts, const uint8_t *p, size_t n)
 {
     if (l->state != LS_UP) return;
-    l->rx_voice_ms = now_ms();
-    if (l->kind != LK_PHONE) l->last_keyed_ms = now_ms();   // phones: set by the gate in links.c
+    l->rx_voice_ms = now_ms();           // last_keyed_ms is set by the gate in links.c
     l->rx_frames++;
     taskENTER_CRITICAL(LINK_MUX(l));
     for (size_t off = 0; off + JB_FRAME <= n; off += JB_FRAME, ts += 20) jb_put(l->jb, ts, p + off);
@@ -594,8 +594,8 @@ static void handle_full(int idx, const iax_frame_t *f)
     case IAX_FT_CONTROL:
         send_ack(l, f->ts);
         if (f->subclass == IAX_CTL_RADIO_KEY) {
-            if (l->kind == LK_PHONE && !l->uses_key_ctl)
-                ESP_LOGI(TAG, "phone %s signals PTT with key/unkey", l->node);
+            if (!l->uses_key_ctl) ESP_LOGI(TAG, "%s %s signals keying with key/unkey",
+                                           l->kind == LK_PHONE ? "phone" : "node", l->node);
             l->uses_key_ctl = true;
             l->rx_key_ctl = true;
             l->last_keyed_ms = now_ms();

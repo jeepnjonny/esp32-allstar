@@ -101,15 +101,17 @@ void links_build_linklist(int except, char *out, size_t cap)
 
 // ---- audio side ----------------------------------------------------------
 
-// Phone apps may stream audio for the whole call, silence included, while AllStar
-// nodes send audio only while keyed. A phone that signals PTT (RADIO_KEY/UNKEY)
-// is heard only while keyed; one that does not is heard only while there is
-// sound (VOX, 400 ms hang). Otherwise idle silence keeps the repeater and every
-// other link keyed, and a parrot never hears the phone unkey.
+// Audio can arrive while the remote is not talking: app_rpt nodes stream link
+// audio continuously and signal keying with RADIO_KEY/UNKEY (announced with
+// !NEWKEY!), and phone apps may stream silence for the whole call. A link that
+// signals keying is heard only while keyed. Otherwise a node is heard whenever
+// audio arrives (old nodes send audio only while keyed), and a phone only while
+// there is sound (VOX, 400 ms hang). Treating idle audio as talk held the
+// repeater and every other link keyed, and a parrot never heard an unkey.
 static bool rx_gate(link_t *l, float peak, uint32_t t)
 {
-    if (l->kind != LK_PHONE) return true;
     if (l->uses_key_ctl) return l->rx_key_ctl;
+    if (l->kind != LK_PHONE) return true;
     if (peak > 0.004f) l->vox_until_ms = t + 400;          // about -48 dBFS
     return (int32_t)(l->vox_until_ms - t) > 0;
 }

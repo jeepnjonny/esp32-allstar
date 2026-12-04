@@ -224,9 +224,10 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddBoolToObject(o, "permanent", l->permanent);
         cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
         bool recent = l->rx_voice_ms && t - l->rx_voice_ms < 200;
-        cJSON_AddBoolToObject(o, "rx", l->kind == LK_PHONE ? recent && l->rx_heard : l->rx_key_ctl || recent);
+        cJSON_AddBoolToObject(o, "rx", l->uses_key_ctl ? l->rx_key_ctl : recent && l->rx_heard);
         cJSON_AddBoolToObject(o, "tx", l->tx_keyed);
-        cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (t - l->last_keyed_ms) / 1000 : -1);
+        // -1 = never; the cast keeps -1 from becoming 4294967295 in the unsigned expression
+        cJSON_AddNumberToObject(o, "last_keyed_s", l->last_keyed_ms ? (double)((t - l->last_keyed_ms) / 1000) : -1.0);
         cJSON_AddNumberToObject(o, "rtt", l->rtt_ms);
         cJSON_AddNumberToObject(o, "jb_ms", l->jb->target_ms);
         cJSON_AddNumberToObject(o, "lost", l->jb->lost);
