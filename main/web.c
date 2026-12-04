@@ -171,7 +171,8 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddBoolToObject(p, "ptt_sense", g_state.ptt_sense);
     cJSON_AddBoolToObject(p, "ptt_fault", g_state.ptt_fault);
     cJSON_AddBoolToObject(p, "forced_drop", g_state.ptt_forced_drop);
-    cJSON_AddBoolToObject(p, "mic_ptt", g_state.mic_ptt);
+    // the audio path ignores mic PTT when the mic is set to None; so does the UI
+    cJSON_AddBoolToObject(p, "mic_ptt", g_cfg.kmic_enable && g_state.mic_ptt);
     if (meters_only) return j;
 
     cJSON_AddStringToObject(j, "node", g_cfg.node);
