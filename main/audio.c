@@ -11,6 +11,7 @@
 #include "dtmf_cmd.h"
 #include "ctcss.h"
 #include "links.h"
+#include "iax2.h"
 #include "repeater.h"
 #include "commands.h"
 #include <string.h>
@@ -40,6 +41,7 @@ static struct {
     float    rx_delay[3][FRAME_N];   // repeat-path delay for DTMF muting
     int      dtmf_hold;              // frames left to mute
     bool     link_sending[MAX_LINKS_HARD];
+    bool     links_were_sending;     // last frame had link audio: kick once more for the unkey
     int      link_idle[MAX_LINKS_HARD];
     uint32_t cfg_gen;
     int      mic_hold;               // frames of mic audio still ignored after its PTT
@@ -137,10 +139,15 @@ static bool cos_input(float *rx8k_raw, float *rx8k_hpf)
     default:           cos = false; break;
     }
     if (g_cfg.ctcss_and_cos && (g_cfg.cos_src == COS_DB9 || g_cfg.cos_src == COS_DIN)) cos = cos && ctcss_fw;
-    g_state.rx_cos = cos;
+    // Debounce: the carrier state only changes after 2 frames (40 ms) in a
+    // row agree, so a noise burst or a pin glitch can't key the repeater.
+    static bool cos_db, cos_last;
+    if (cos == cos_last) cos_db = cos;
+    cos_last = cos;
+    g_state.rx_cos = cos_db;
     g_state.rx_ctcss = ctcss_fw || board_ctcss_det();
     g_state.rx_vox = vox;
-    return cos;
+    return cos_db;
 }
 
 static void audio_task(void *arg)
@@ -298,6 +305,11 @@ static void audio_task(void *arg)
                 A.link_sending[k] = false;
             }
         }
+        // wake the IAX sender if any link has audio (or an unkey) waiting
+        bool queued = false;
+        for (int k = 0; k < MAX_LINKS_HARD; k++) queued |= A.link_sending[k];
+        if (queued || A.links_were_sending) iax2_kick();
+        A.links_were_sending = queued;
 
         // --- output: interpolate, interleave, write
         interp2_run(&A.int_l, tx, o16l, FRAME_N);

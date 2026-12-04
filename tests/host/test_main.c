@@ -94,6 +94,14 @@ static void test_ctcss(void)
         gen(x, FRAME_N, 100.0f, 0, 0.05f, &ph);
         if (ctcss_process(&w, x, FRAME_N)) on++;
     }
+    CHECK(on == 0);    // Loud voice-band tones that would fold onto 100 Hz after the 4:1
+    // decimation (1900 and 2100 Hz) must not trigger the decoder.
+    ctcss_det_t v; ctcss_init(&v, 100.0f);
+    ph = 0; on = 0;
+    for (int f = 0; f < 50; f++) {
+        gen(x, FRAME_N, 1900.0f, 2100.0f, 0.3f, &ph);
+        if (ctcss_process(&v, x, FRAME_N)) on++;
+    }
     CHECK(on == 0);
 }
 

@@ -156,7 +156,7 @@ grp('Front-jack ESD and RF','Bidirectional ESD diodes (audio swings both ways ar
 for n in ['KMIC_MIC','KMIC_SLEEVE','K1_SPK']: add('D','Device','D_TVS','ESD9B5.0','Diode_SMD:D_SOD-923',{'1':'GND','2':n},B,'bidirectional 5 V ESD, front-panel jack')
 FB('SPK_OUT','K1_SPK','RF choke to the K1 speaker'); C('100p','K1_SPK','GND'); C('1n','SPK_OUT','GND','RF')
 grp('Mic preamp (30 dB)','Uses LMV358 unit B (on the RX audio sheet). Band-limited 150 Hz - 3.4 kHz.')
-C('1u','KMIC_MIC','MIC_CPL','coupling'); R('1k','MIC_CPL','MIC_INP','ESD/RF series'); C('100p','MIC_INP','GND','RF'); R('100k','MIC_INP','MIC_VREF')
+C('1u','KMIC_MIC','MIC_CPL','coupling'); R('1k','MIC_CPL','MIC_INP','ESD/RF series'); C('100p','MIC_INP','GND','RF'); R('100k','MIC_VREF','MIC_INP')
 R('100k','MIC_AMP_OUT','MIC_INN','Rf, gain 31 (30 dB, simulated)'); C('470p','MIC_AMP_OUT','MIC_INN','LPF 3.4 kHz')
 R('3.3k','MIC_INN','MIC_RG'); C('1u','MIC_RG','MIC_VREF','HPF ~48 Hz; voice high-pass is done in DSP')
 R('10k','+5VA','MIC_VREF'); R('10k','MIC_VREF','GND'); C('22u','MIC_VREF','GND')

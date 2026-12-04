@@ -214,11 +214,22 @@ static void on_time_sync(struct timeval *tv)
     if (first) ESP_LOGI(TAG, "clock set by NTP");
 }
 
+// WiFi transmit power cap. Lower power means smaller current spikes on
+// the supply and less RF getting into the radio audio; 17 dBm is plenty
+// for a node near its access point. The driver takes 0.25 dBm steps.
+static void apply_tx_power(void)
+{
+    static int applied = -1;
+    if (applied == g_cfg.wifi_tx_dbm) return;
+    if (esp_wifi_set_max_tx_power(g_cfg.wifi_tx_dbm * 4) == ESP_OK) applied = g_cfg.wifi_tx_dbm;
+}
+
 static void wifi_monitor(void *arg)
 {
     uint32_t portal_close_at = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
+        apply_tx_power();            // picks up a changed setting within a second
         if (g_state.net_up) {
             wifi_ap_record_t ap;
             if (g_state.sta_up && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) g_state.rssi = ap.rssi;

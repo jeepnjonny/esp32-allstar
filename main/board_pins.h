@@ -2,6 +2,7 @@
 // GPIO map for the rev A board (schematic draft 3). Source of truth:
 // hardware/generator/design.py. Change pins here only.
 #pragma once
+#include "sdkconfig.h"     // dev-board options (menuconfig > AllStar node: dev board testing)
 
 // Speaker mic (Kenwood K1) sense, ADC1
 #define PIN_KMIC_MIC_SENSE   1   // ADC1_CH0, mic line DC level
@@ -32,7 +33,11 @@
 #define PIN_I2S_MCLK        17
 #define PIN_I2S_BCLK        18
 #define PIN_I2S_WS          21
+#if CONFIG_ALLSTAR_DEVKIT_V11_SWAP
+#define PIN_I2S_DOUT        48   // dev board only: keeps the v1.1 RGB LED (GPIO38) dark
+#else
 #define PIN_I2S_DOUT        38   // to PCM5102A
+#endif
 #define PIN_I2S_DIN         39   // from PCM1808
 
 // Front-panel LEDs, plain GPIO, active high (each through 1k)
@@ -62,11 +67,20 @@
 // old expansion I2C (47/48) and UART0 (43/44) headers, so the console is
 // the native USB Serial/JTAG port.
 #define PIN_ETH_SCLK        47
+#if CONFIG_ALLSTAR_DEVKIT_V11_SWAP
+#define PIN_ETH_MOSI        38   // dev board only (see PIN_I2S_DOUT)
+#else
 #define PIN_ETH_MOSI        48
+#endif
 #define PIN_ETH_MISO        42
 #define PIN_ETH_CS           3   // 10k pull-up
+#if CONFIG_ALLSTAR_ETH_POLL
+#define PIN_ETH_INT         -1   // dev board: polled, GPIO44 left to the USB-UART chip
+#define PIN_ETH_RST         -1
+#else
 #define PIN_ETH_INT         44   // active low, 10k pull-up
 #define PIN_ETH_RST         43   // active low, 10k pull-up
+#endif
 
 // Mux codes (B<<1 | A)
 #define RX_SEL_DB9           0

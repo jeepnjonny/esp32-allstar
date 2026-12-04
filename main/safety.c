@@ -3,7 +3,7 @@
 // gated by a running audio task, the continuous-TX limit and an OTA lockout.
 // The board has no hardware time-out timer, so the tx_max_s limit here is
 // the only TX time-out and always runs (the setting can't go below 30 s or
-// be turned off). The audio task stops the heartbeat if this task stops
+// be turned off). Once tripped, TX stays off until the input goes quiet. The audio task stops the heartbeat if this task stops
 // ticking, so a hung safety task also unkeys the radio. The heartbeat that keeps the
 // hardware gate open is toggled by the audio task on every frame (audio.c),
 // so if audio stops for any reason the gate unkeys the radio by itself.
@@ -16,6 +16,8 @@
 #include "config.h"
 #include "node_state.h"
 #include "audio.h"
+#include "repeater.h"
+#include "sa818.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_task_wdt.h"
@@ -37,6 +39,8 @@ static void safety_task(void *arg)
 {
     esp_task_wdt_add(NULL);
     uint32_t tx_start = 0, drop_until = 0, mismatch_ms = 0, fault_until = 0;
+    bool tot = false;                         // TX time-out tripped: held off until the input goes quiet
+    int quiet_ms = 0;                         // how long nothing has asked for TX while timed out
     int ptt_db = 0, btn_ms = 0;
     bool prev_out = false;
     int adc_ms = 0;
@@ -53,14 +57,28 @@ static void safety_task(void *arg)
         if (g_state.ptt_test_ms > 0) { g_state.ptt_test_ms -= TICK_MS; want = audio_ok; }
         if (g_state.ota_busy) want = false;     // flash writes stall audio: never TX during an update
 
-        // continuous TX limit (the only TX time-out): force a 1 s drop
+        // TX time-out (the only one: the board has no hardware timer). After
+        // tx_max_s of continuous TX the transmitter stays off until whatever
+        // keeps asking for TX (a stuck COS, a link that never stops, a mic
+        // held down) has been quiet for 1 s, like a classic repeater
+        // time-out. Then it re-arms and sends "TOT" in CW so users know why.
         if (want && prev_out && tx_start && t - tx_start > (uint32_t)g_cfg.tx_max_s * 1000) {
-            ESP_LOGW(TAG, "continuous TX limit %d s reached, dropping PTT for 1 s", g_cfg.tx_max_s);
-            drop_until = t + 1000;
-            g_state.ptt_forced_drop = true;
+            ESP_LOGW(TAG, "TX time-out after %d s: off until the input goes quiet", g_cfg.tx_max_s);
+            tot = true;
+            quiet_ms = 0;
         }
-        if ((int32_t)(drop_until - t) > 0) want = false;
-        else g_state.ptt_forced_drop = false;
+        if (tot) {
+            quiet_ms = g_state.ptt_want ? 0 : quiet_ms + TICK_MS;
+            if (quiet_ms >= 1000) {
+                tot = false;
+                repeater_send_cw("TOT");
+                ESP_LOGI(TAG, "TX time-out reset");
+            } else {
+                want = false;
+            }
+        }
+        g_state.ptt_forced_drop = tot;        // shown as "TX TIME-OUT" on the dashboard
+        if ((int32_t)(drop_until - t) > 0) want = false;   // short drop to reset the heartbeat gate
 
         if (want && !prev_out) tx_start = t;
         board_set_ptt(want);
@@ -98,11 +116,21 @@ static void safety_task(void *arg)
         adc_ms += TICK_MS;
         if (adc_ms >= 20) {
             adc_ms = 0;
-            int ptt_mv = board_adc_mv(PIN_KMIC_PTT_SENSE);
-            int mic_mv = board_adc_mv(PIN_KMIC_MIC_SENSE);
+            // two readings per pin, averaged: halves the ADC noise for free
+            int ptt_mv = (board_adc_mv(PIN_KMIC_PTT_SENSE) + board_adc_mv(PIN_KMIC_PTT_SENSE)) / 2;
+            int mic_mv = (board_adc_mv(PIN_KMIC_MIC_SENSE) + board_adc_mv(PIN_KMIC_MIC_SENSE)) / 2;
             g_state.ptt_sense_mv = ptt_mv;
             g_state.mic_sense_mv = mic_mv;
-            g_state.vin_mv = board_adc_mv(PIN_VIN_SENSE);
+            // Supply: a slow running average (about 0.3 s) so TX current
+            // steps and ADC noise don't make the reading jump around.
+            static int vin_avg = -1;
+            int vin = board_adc_mv(PIN_VIN_SENSE);
+            if (vin >= 0) vin_avg = vin_avg < 0 ? vin * 16 : vin_avg + vin - vin_avg / 16;
+            g_state.vin_mv = vin_avg < 0 ? -1 : vin_avg / 16;
+            int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 122 / 22;   // 100k / 22k divider
+            // DC input present but below what the 5 V buck needs to regulate
+            g_state.supply_low = supply_mv >= 5500 && supply_mv < 6500;
+            sa818_power_tick(supply_mv);
             // Thresholds are first guesses; tune once real mics are measured.
             bool sleeve = ptt_mv >= 0 && ptt_mv < 600;
             bool micline = mic_mv >= 0 && mic_mv < 250;
