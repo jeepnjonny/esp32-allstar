@@ -256,6 +256,9 @@ const HINTS={
   tot_s:"Stops repeating a user who talks longer than this.",
   tx_max_s:"The transmit time-out. After this long keyed without a break, the node stops transmitting until the input has been quiet for 1 second, then sends TOT in CW.",
   id_interval_s:"FCC rules require an ID at least every 10 minutes while in use.",
+  id_idle_s:"Also IDs after this long with nothing on the air. 0 turns it off.",
+  id_ctcss:"Off: listeners with tone squelch won't hear the ID, unless it lands on traffic.",
+  id_idle_ctcss:"Off: listeners with tone squelch won't hear the idle ID.",
   cw_id:"Uses the callsign when blank.",
   dtmf_mute:"Keeps command tones off the air and off the links.",
   public_dash:"Anyone on your network can see the dashboard without logging in.",
@@ -277,6 +280,7 @@ const TZS=[["US Eastern","EST5EDT,M3.2.0,M11.1.0"],["US Central","CST6CDT,M3.2.0
 const SHOW_IF={
   ip:c=>c.static_ip==1, netmask:c=>c.static_ip==1, gateway:c=>c.static_ip==1, dns:c=>c.static_ip==1,
   autoconnect_mon:c=>!!c.autoconnect,
+  id_idle_ctcss:c=>c.id_idle_s>0,
   reg_enable:c=>c.net_mode==0, stats_enable:c=>c.net_mode==0,
   cos_active_high:c=>c.cos_src==1||c.cos_src==2, ctcss_and_cos:c=>c.cos_src==1||c.cos_src==2,
   ctcss_rx_hz:c=>c.cos_src==5||c.ctcss_and_cos, vox_db:c=>c.cos_src==3, vox_hang_ms:c=>c.cos_src==3,

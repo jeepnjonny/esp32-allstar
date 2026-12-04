@@ -16,6 +16,7 @@ typedef struct {
     bool repeat_rx;    // route radio RX to radio TX
     bool rx_valid;     // radio RX is valid (not timed out) for links/speaker
     bool timed_out;
+    bool ctcss_mute;   // an ID set to go without CTCSS is the only thing on the air
 } rpt_out_t;
 
 void repeater_init(void);
