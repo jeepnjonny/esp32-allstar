@@ -46,6 +46,13 @@ input.toggle:focus-visible,button:focus-visible,select:focus-visible,input:focus
 .state{font-size:12px;color:var(--dim);margin-right:8px}
 .muted{color:var(--dim)}.err{color:var(--bad)}.okt{color:var(--ok)}
 .center{max-width:380px;margin:60px auto}
+.nets{display:flex;flex-direction:column;gap:3px;margin:8px 0;max-height:264px;overflow-y:auto}.nets:empty{display:none}
+button.net{display:flex;align-items:center;gap:10px;width:100%;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+button.net:hover{border-color:#3a434e}button.net.on{border-color:var(--acc);background:#0f2033}
+.net .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net .sec{color:var(--dim);font-size:12px}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;flex:none}.sig i{width:3px;background:var(--line);border-radius:1px}
+.sig i:nth-child(1){height:30%}.sig i:nth-child(2){height:55%}.sig i:nth-child(3){height:80%}.sig i:nth-child(4){height:100%}
+.sig.s1 i:nth-child(-n+1),.sig.s2 i:nth-child(-n+2),.sig.s3 i:nth-child(-n+3),.sig.s4 i{background:var(--acc)}
 pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;max-height:420px;font-size:12px;white-space:pre-wrap}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
 @media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}nav{margin-left:0}.ex{display:none}}
@@ -83,13 +90,30 @@ async function boot(){
 
 function connectWs(){try{const ws=new WebSocket(`ws://${location.host}/ws`);ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==="status")S.status=m;else if(S.status){S.status.meters=m.meters;S.status.port=m.port}if(S.page==="dash")renderDashLive()};ws.onclose=()=>setTimeout(connectWs,2000);S.ws=ws}catch(e){}}
 
+// WiFi network picker: scan, tap a network to fill ssid, focus the password.
+// The ssid input stays editable for hidden networks.
+function wifiPicker(ssid,wp,auto,note){
+  const list=h("div",{class:"nets"}),st=h("span",{class:"muted"}),btn=h("button",{class:"b sec",type:"button"},"Scan for networks");
+  const bars=r=>r>=-55?4:r>=-65?3:r>=-75?2:1,mark=()=>{for(const c of list.children)c.classList.toggle("on",c._ssid===ssid.value)};
+  const pick=a=>{ssid.value=a.ssid;mark();wp.disabled=!a.secure;wp.placeholder=a.secure?"password":"open network, no password";if(a.secure)wp.focus();else wp.value=""};
+  const scan=async()=>{btn.disabled=true;st.textContent="Scanning…"+(note?" "+note:"");
+    try{const seen=new Set(),l=(await api("/api/wifi/scan")).filter(a=>a.ssid&&!seen.has(a.ssid)&&seen.add(a.ssid)).sort((x,y)=>y.rssi-x.rssi);
+      list.replaceChildren(...l.map(a=>{const r=h("button",{type:"button",class:"net",onclick:()=>pick(a)},
+        h("span",{class:`sig s${bars(a.rssi)}`,title:`${a.rssi} dBm`},h("i"),h("i"),h("i"),h("i")),h("span",{class:"nm"},a.ssid),h("span",{class:"sec"},a.secure?"secured":"open"));r._ssid=a.ssid;return r}));
+      mark();st.textContent=l.length?`${l.length} network${l.length>1?"s":""} found. Tap one to choose it.`:"No networks found. Scan again, or type the network name below."}
+    catch(e){st.textContent="Scan failed: "+e.message+". You can type the network name below."}
+    btn.disabled=false};
+  btn.addEventListener("click",scan);
+  ssid.addEventListener("input",()=>{wp.disabled=false;wp.placeholder="password";mark()});
+  if(auto)scan();
+  return h("div",{},h("div",{class:"row"},btn,st),list)}
+
 function showSetup(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML="";
-  const pw=h("input",{type:"password",placeholder:"8 characters or more"}),pw2=h("input",{type:"password"}),ssid=h("input",{list:"ssids"}),wp=h("input",{type:"password"}),dl=h("datalist",{id:"ssids"}),msg=h("p",{class:"err"});
-  api("/api/wifi/scan").then(l=>l.forEach(a=>dl.append(h("option",{value:a.ssid},`${a.rssi} dBm`)))).catch(()=>{});
+  const pw=h("input",{type:"password",placeholder:"8 characters or more"}),pw2=h("input",{type:"password"}),ssid=h("input",{placeholder:"pick above, or type a hidden network's name",autocapitalize:"none",autocorrect:"off",spellcheck:"false"}),wp=h("input",{type:"password",placeholder:"password"}),msg=h("p",{class:"err"});
   app.append(h("div",{class:"card center"},h("h2",{},"First-time setup"),
     h("p",{class:"muted"},"Set the admin password and join your WiFi network. There is no default password."),
     h("label",{},"Admin password"),pw,h("label",{},"Repeat password"),pw2,h("hr",{style:"border-color:var(--line)"}),
-    h("label",{},"WiFi network"),ssid,dl,h("label",{},"WiFi password"),wp,msg,
+    h("label",{},"WiFi network"),wifiPicker(ssid,wp,true),ssid,h("label",{},"WiFi password"),wp,msg,
     h("button",{class:"b",onclick:async()=>{if(pw.value!==pw2.value){msg.textContent="Passwords don't match";return}
       try{await api("/api/setup",{admin_password:pw.value,ssid:ssid.value,wifi_pass:wp.value});app.innerHTML="";
         app.append(h("div",{class:"card center"},h("h2",{},"Saved"),h("p",{},"The node is joining your network. Reconnect your phone or computer to that network and open the node at its new address (shown in your router, or key *81 on the radio to hear it in CW)."),h("button",{class:"b",onclick:()=>location.reload()},"Log in here")))}catch(e){msg.textContent=e.message}}},"Save")))}
@@ -285,11 +309,12 @@ function firmwareCard(){
     h("h3",{},"Install from a file"),h("p",{class:"muted"},"Use esp32-allstar.bin from a release or from your own build."),
     h("div",{class:"row"},h("div",{style:"flex:1"},fileIn),h("button",{class:"b sec",onclick:upload},"Upload and install")),bar,msg)}
 function pageSystem(app){const s=(S.status&&S.status.sys)||{};
-  const ssid=h("input",{value:S.cfg.secrets_set.wifi_ssid||""}),wp=h("input",{type:"password",placeholder:"password"}),dl=h("datalist",{id:"ssids"});ssid.setAttribute("list","ssids");
+  const ssid=h("input",{value:S.cfg.secrets_set.wifi_ssid||"",autocapitalize:"none",autocorrect:"off",spellcheck:"false"}),wp=h("input",{type:"password",placeholder:"password"});
   const imp=h("input",{type:"file",accept:".json"}),diff=h("pre",{style:"display:none"});let pending=null;
   app.append(
-    h("div",{class:"card"},h("h2",{},"WiFi"),h("div",{class:"field"},h("label",{},"Network"),h("div",{},ssid,dl)),h("div",{class:"field"},h("label",{},"Password"),wp),
-      h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>api("/api/wifi/scan").then(l=>{dl.replaceChildren(...l.map(a=>h("option",{value:a.ssid},`${a.rssi} dBm`)));toast(`${l.length} networks found`)})},"Scan"),
+    h("div",{class:"card"},h("h2",{},"WiFi"),wifiPicker(ssid,wp,false,"Network audio may drop for a few seconds."),
+      h("div",{class:"field"},h("label",{},"Network"),ssid),h("div",{class:"field"},h("label",{},"Password"),wp),
+      h("div",{class:"row",style:"margin-top:8px"},
         h("button",{class:"b",onclick:()=>api("/api/secrets",{wifi_ssid:ssid.value,wifi_pass:wp.value}).then(()=>toast("Joining "+ssid.value))},"Join"))),
     h("div",{class:"card"},h("h2",{},"Admin password"),secretRow("New password (8+ characters)","admin_password",true)),
     h("div",{class:"card"},h("h2",{},"Radio test"),h("p",{class:"muted"},"Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),

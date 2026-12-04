@@ -25,6 +25,7 @@
 static const char *TAG = "wifi";
 static esp_netif_t *s_sta, *s_ap;
 static bool s_have_creds, s_portal;
+static volatile bool s_scanning;     // hold off STA reconnects while a scan runs
 static uint32_t s_down_since;
 static char s_if_ip[2][16];
 
@@ -105,7 +106,9 @@ void wifi_start_portal(void)
     ap.ap.channel = 6;
     ap.ap.max_connection = 2;
     ap.ap.authmode = WIFI_AUTH_OPEN;   // setup only; the admin password is set on the first page
-    esp_wifi_set_mode(s_have_creds ? WIFI_MODE_APSTA : WIFI_MODE_AP);
+    // APSTA even without credentials: scans need the station interface,
+    // and the setup page scans for networks. The idle STA does not connect.
+    esp_wifi_set_mode(WIFI_MODE_APSTA);
     esp_wifi_set_config(WIFI_IF_AP, &ap);
     ESP_LOGW(TAG, "setup portal up: SSID %s, http://192.168.4.1/", ssid);
     static bool dns_started;
@@ -127,7 +130,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         esp_wifi_connect();
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         net_iface_ip(NET_IF_WIFI, NULL);
-        if (sta_wanted()) esp_wifi_connect();
+        if (sta_wanted() && !s_scanning) esp_wifi_connect();
     } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *e = data;
         char ip[16];
@@ -160,11 +163,35 @@ cJSON *wifi_scan_json(void)
 {
     cJSON *a = cJSON_CreateArray();
     wifi_scan_config_t sc = { .show_hidden = false };
-    if (esp_wifi_scan_start(&sc, true) != ESP_OK) return a;
-    uint16_t n = 20;
+    s_scanning = true;
+    esp_err_t err = esp_wifi_scan_start(&sc, true);
+    bool paused = false;
+    if (err == ESP_ERR_WIFI_STATE) {
+        // the station is mid-connect (e.g. retrying a lost network): pause it
+        paused = true;
+        esp_wifi_disconnect();
+        vTaskDelay(pdMS_TO_TICKS(100));
+        err = esp_wifi_scan_start(&sc, true);
+    }
+    s_scanning = false;
+    if (paused && sta_wanted()) esp_wifi_connect();
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "scan failed: %s", esp_err_to_name(err));
+        return a;
+    }
+    // records come back strongest first; keep the first of each SSID
+    uint16_t n = 32;
     wifi_ap_record_t *recs = calloc(n, sizeof(*recs));
-    if (recs && esp_wifi_scan_get_ap_records(&n, recs) == ESP_OK) {
-        for (int i = 0; i < n; i++) {
+    if (!recs) { esp_wifi_clear_ap_list(); return a; }
+    if (esp_wifi_scan_get_ap_records(&n, recs) == ESP_OK) {
+        int out = 0;
+        for (int i = 0; i < n && out < 20; i++) {
+            if (!recs[i].ssid[0]) continue;
+            bool dup = false;
+            for (int j = 0; j < i && !dup; j++)
+                dup = !strcmp((char *)recs[i].ssid, (char *)recs[j].ssid);
+            if (dup) continue;
+            out++;
             cJSON *o = cJSON_CreateObject();
             cJSON_AddStringToObject(o, "ssid", (char *)recs[i].ssid);
             cJSON_AddNumberToObject(o, "rssi", recs[i].rssi);
