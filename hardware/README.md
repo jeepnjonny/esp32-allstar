@@ -81,6 +81,10 @@ The panel review linked above explains each change.
 4. **Digital lines:** keep MCLK, BCLK and WS short, with the 33 ohm at the ESP end. Keep them and the SPI lines at least 3 mm from analog traces.
 5. **Connectors:** put the 100 pF/1 nF RF caps within 3 mm of the connector pins, each with its own via. Bond the DB9 shell and connector ground to the aluminium box at the rear panel.
 6. **ESP32 EPAD:** stitch it to the ground plane with a via array.
+7. **Front panel (2 mm plate, PCB front edge 1 mm behind its inside face):**
+   - LEDs D4/D5 use `allstar:LED_0603_LightPipe_SLP3.0`: the 0603 LED sits under a 3 mm right-angle light pipe (SLP3.0-L, L = 3.81 mm, two pegs in 1.15 mm NPTH). Place each so the "PCB edge" line on Dwgs.User sits on the board edge (LED centre 3.41 mm in from the edge). The pipe tip then ends flush with the outside of the panel. Panel holes 3.2 mm, 3.9 mm above the PCB top, centres at least 5 mm apart (pipe body is 4.5 mm wide).
+   - CONFIG (SW2) is an ALPS SKHHLUA010 right-angle tact switch (`SW_Tactile_SKHH_Angled`). Put the body front on the board edge; the stem then stands about 0.3 mm proud of the panel. Panel hole about 4 mm.
+   - Light-pipe dimensions come from the seller's drawing. Check a sample before ordering boards.
 
 ## Status and checks
 - KiCad 7's command line has no ERC, so `check.py` stands in for it. It does the following:

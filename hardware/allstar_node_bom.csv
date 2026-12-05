@@ -12,7 +12,7 @@ K1 MIC 3.5 mm,J6,1,Jack_3.5mm_CUI_SJ1-3523N_Horizontal,C20182914,Extended,Hand-s
 K1 SPK 2.5 mm,J7,1,Jack_2.5mm_Horizontal_TBD,C5123153,Extended,Hand-solder (through-hole),"Tip = speaker, Ring = programming data (NC), Sleeve = ground. 11 mm from 3.5 mm jack centre - measure a real mic. Footprint at layout."
 PANEL SPEAKER,J8,1,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,C131337,Extended,Hand-solder (through-hole),40 mm 8 ohm speaker on top panel
 ETH J1,J9,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J1. Row spacing to J2: measure a real module before layout. Use low-profile sockets (box height).
-CONFIG,SW2,1,SW_PUSH_6mm,C183624,Extended,Hand-solder (through-hole),"Front panel, on GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset"
+CONFIG,SW2,1,SW_Tactile_SKHH_Angled (ALPS SKHHLUA010 right-angle),C139764,Extended,Hand-solder (through-hole),"Front panel, body front at board edge, stem ~0.3 mm proud of a 2 mm panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset"
 SA818S-V / DRA818V,U12,1,SA818_TBD,C51897911,"out of stock at LCSC; buy SA818S/DRA818 from AliExpress, hand-solder",Hand-solder (through-hole),SA818S-V C51897911 (VHF) or SA818S-U; DRA818 from AliExpress. Footprint from the LCSC/EasyEDA model. Hand-solder.
 10u,"C1,C2",2,C_1206_3216Metric,C13585,Basic,JLC assembly,25V
 10u,"C10,C14,C18,C23,C25,C27,C32,C57,C60,C61,C75,C77,C79,C81,C82",15,C_0805_2012Metric,C15850,Basic,JLC assembly,
@@ -28,8 +28,8 @@ SA818S-V / DRA818V,U12,1,SA818_TBD,C51897911,"out of stock at LCSC; buy SA818S/D
 SMBJ18A,D1,1,D_SMB,C168805,Extended,JLC assembly,"Clamps DC input transients; 18 V standoff so 13.8-15 V supplies never conduct, clamps below the buck 32 V limit"
 ESD9B5.0,"D10,D11,D12",3,D_SOD-923,C111566,Extended (check),JLC assembly,"bidirectional 5 V ESD, front-panel jack"
 SS34,"D2,D3",2,D_SMA,C8678,Basic,JLC assembly,Reverse-polarity protection
-GREEN,D4,1,LED_0603_1608Metric,C72043,Basic (check),JLC assembly,status
-RED,D5,1,LED_0603_1608Metric,C2286,Basic (check),JLC assembly,transmit
+GREEN,D4,1,allstar:LED_0603_LightPipe_SLP3.0,C72043,Basic (check),JLC assembly,status (0603 pads under the front light pipe)
+RED,D5,1,allstar:LED_0603_LightPipe_SLP3.0,C2286,Basic (check),JLC assembly,transmit (0603 pads under the front light pipe)
 1N4148W,"D6,D7,D8",3,D_SOD-123,C81598,Basic,JLC assembly,reverse clamp
 SMAJ15A,D9,1,D_SMA,C693535,Extended,JLC assembly,"PTT line clamp: ~24 V clamp, under the AO3400A 30 V rating"
 PTC 1.5A 24V,"F1,F2",2,Fuse_1812_4532Metric,C22392774,check,JLC assembly,
@@ -94,3 +94,4 @@ Open,JP7,1,SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,Optional radio modul
 1k,"R78,R80,R81,R84",4,R_0603_1608Metric,C21190,Basic,Optional radio module sheet (fit only with SA818/DRA818),9600 8N1 AT commands; limits back-powering an unpowered module
 1M,R82,1,R_0603_1608Metric,C22935,Basic,Optional radio module sheet (fit only with SA818/DRA818),bias
 47k,R83,1,R_0603_1608Metric,C25819,Basic,Optional radio module sheet (fit only with SA818/DRA818),TX level divider top
+LIGHT PIPE 3 mm 90deg,(on D4 D5 footprints),2,SLP3.0-L L=3.81 mm,,AliExpress,Press-fit after assembly,"Right-angle 3 mm light pipe, 2 pegs into 1.15 mm NPTH. Tip flush with outside of 2 mm front panel; panel hole 3.2 mm at 3.9 mm above PCB top."
