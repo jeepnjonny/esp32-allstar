@@ -83,7 +83,7 @@ The panel review linked above explains each change.
 6. **ESP32 EPAD:** stitch it to the ground plane with a via array.
 7. **Front panel (2 mm plate, PCB front edge 1 mm behind its inside face):**
    - LEDs D4/D5 use `allstar:LED_0603_LightPipe_SLP3.0`: the 0603 LED sits under a 3 mm right-angle light pipe (SLP3.0-L, L = 3.81 mm, two pegs in 1.15 mm NPTH). Place each so the "PCB edge" line on Dwgs.User sits on the board edge (LED centre 3.41 mm in from the edge). The pipe tip then ends flush with the outside of the panel. Panel holes 3.2 mm, 3.9 mm above the PCB top, centres at least 5 mm apart (pipe body is 4.5 mm wide).
-   - CONFIG (SW2) is an ALPS SKHHLUA010 right-angle tact switch (`SW_Tactile_SKHH_Angled`). Put the body front on the board edge; the stem then stands about 0.3 mm proud of the panel. Panel hole about 4 mm.
+   - CONFIG (SW2) is a 6x6 mm right-angle tact switch with a metal bracket, stem height 7 mm (AliExpress; the ALPS SKHHLUA010, LCSC C139764, fits the same holes). Footprint `SW_Tactile_SKHH_Angled`: pins 4.5 mm apart, bracket legs 7.0 mm apart and 2.5 mm behind the pins, the same pattern C&K PTS645V uses. Put the pin row 2.55 mm in from the board edge so the switch body front sits on the edge; a 7 mm stem then stands about 0.5-1 mm proud of the panel. Panel hole 4-4.5 mm, about 3.5 mm above the PCB. Caliper the pins and legs on a sample before ordering boards.
    - Light-pipe dimensions come from the seller's drawing. Check a sample before ordering boards.
 
 ## Status and checks
