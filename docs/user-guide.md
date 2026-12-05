@@ -51,7 +51,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 ## 2. What you need
 
-- The node, its 12 V power supply and the WiFi antenna.
+- The node, a power supply (6 to 15 V DC, 12 V typical, or a 5 V USB-C
+  supply) and the WiFi antenna.
 - A radio with a data or accessory port (6-pin mini-DIN "data" jack, or the
   DB9 radio port wired to your radio). The radio provides audio, PTT and
   ideally a carrier detect (COS / squelch) signal.
@@ -63,27 +64,41 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 ## 3. Connections
 
-| Connector | Use |
-|---|---|
-| Power | 12 V DC |
-| SMA | WiFi antenna. Always connect it before powering up. |
-| Mini-DIN 6 | Radio data port: audio in and out, PTT, squelch |
-| DB9 | Radio port for radios without a data jack (wired to your radio) |
-| K1 mic jack | Kenwood-style speaker mic or hand mic |
-| Panel speaker | Built in |
-| Ethernet socket | Optional W5500 Ethernet add-on module |
-| USB-C | Firmware flashing and the debug console |
+![Front and back panels](images/enclosure-panels.png)
 
-**Mini-DIN 6 (standard radio data jack).** The node uses pin 1 (audio to
-radio), pin 2 (ground), pin 3 (PTT), pin 4 (flat receive audio, sometimes
-labelled 9600), pin 5 (de-emphasized receive audio, sometimes labelled
-1200) and pin 6 (squelch / COS). Choose pin 4 or pin 5 with the
-*RX audio source* setting.
+*Panel sketch: the final enclosure may differ.*
 
-**DB9.** The DB9 pinout is printed on the board's hardware page *(to
-confirm against the final board)*. Its receive audio is on pin 5.
+| Connector | Panel | Use |
+|---|---|---|
+| DC jack (5.5 x 2.1 mm) | Back | 6 to 15 V DC, centre positive |
+| USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
+| DB9 | Back | Radio port for radios without a data jack (wired to your radio) |
+| Mini-DIN 6 | Back | Radio data port: audio in and out, PTT, squelch |
+| Ethernet | Back | Optional W5500 Ethernet add-on module |
+| SMA | Back | Antenna for the optional built-in radio module |
+| SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
+| K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
+| Green and red lights, CONFIG button | Front | See [section 16](#16-status-lights-and-button) |
+| Panel speaker | Top | Built in |
 
-Use one radio port at a time. Both share the same PTT and transmit audio.
+If both DC and USB-C are connected, the node runs from DC.
+
+**Radio port pinouts.** Use one radio port at a time: both share the same
+PTT and transmit audio.
+
+| DB9 pin | Signal | | Mini-DIN pin | Signal |
+|---|---|---|---|---|
+| 1 | CTCSS encode out (pulled low when on) | | 1 | Audio to radio |
+| 2 | CTCSS detect in | | 2 | Ground |
+| 3 | PTT out | | 3 | PTT out |
+| 4 | Audio to radio | | 4 | Receive audio, flat (often labelled 9600) |
+| 5 | Receive audio | | 5 | Receive audio, de-emphasized (often labelled 1200) |
+| 6, 8, 9 | Ground | | 6 | Squelch / COS in |
+| 7 | COS in | | | |
+
+The DB9 follows the Arcom RC210 pinout *(to confirm against a real cable)*.
+On the mini-DIN, choose pin 4 or pin 5 with the *RX audio source* setting.
+COS and CTCSS inputs accept 0 to 15 V logic.
 
 ## 4. First-time setup
 
@@ -127,10 +142,16 @@ for 3 minutes, or when you hold the button for 5 seconds.
 | Courtesy tones | The tones sent after a local user and after a link user |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
+![Dashboard](images/web-dashboard.png)
+
+On a phone the page tabs sit in a bar along the bottom:
+
+<img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
+
 Changes to the network settings take effect after a restart. The page tells
 you when one is needed. If a value is out of range, the setting is marked
 in red and nothing is saved. Leaving a page with unsaved changes asks
-first. On a phone the page tabs sit in a bar along the bottom.
+first.
 
 **Login.** After 5 wrong passwords from one device, that device has to wait
 5 minutes; other devices can still log in. Changing the admin password logs
@@ -142,6 +163,8 @@ dashboard without login* under Settings > System.
 ## 6. Setting up the radio port
 
 All of these are under **Settings > Radio port**.
+
+![Settings, radio port section](images/web-settings-radio.png)
 
 **RX audio source.** Pick the pin your receive audio is on. Use flat audio
 (mini-DIN pin 4) if you want the node to decode CTCSS itself; turn on
@@ -286,6 +309,8 @@ Key a command on the radio or the front-panel mic. A command ends with
 
 For example, **\*32000** connects to node 2000.
 
+![DTMF commands page](images/web-dtmf.png)
+
 **Changing commands.** On the **DTMF commands** page you can change any
 code, add codes (for example a second code for the same action), remove
 codes, and add the front-panel *mic off / mic on* actions. Codes start with
@@ -366,6 +391,8 @@ WiFi access point.
 Updates are on the **System** page, in the **Firmware** box. It shows the
 running version, the previous version still stored on the node, and how the
 last update went.
+
+![Firmware box on the System page](images/web-firmware.png)
 
 **Online update.** Press **Check for updates**. The node asks GitHub for
 the newest release and shows its version and release notes. Press

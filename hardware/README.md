@@ -1,125 +1,153 @@
-# ESP32-S3 AllStar node: rev A hardware (draft 3, 2026-12-04)
+# Hardware: rev A, draft 3
 
-## What's here
-- `allstar_node.pdf`: the schematic, 11 pages. Page 1 is a block diagram, and each box on it is one of the 10 sheets.
-- Panel review behind draft 3 (hardware, firmware, cost): https://claude.ai/artifact/1CR3bkfxxA2MfJtzw218QM
-- `kicad/`: the KiCad project. It was made with KiCad 7 and opens in 8 and 9. Open `allstar_node.kicad_sch`.
-- `allstar_node_bom.csv`: the BOM. Each line has an LCSC number, JLC Basic or Extended, and whether JLC assembles it or you hand-solder it.
-- `sim/`: ngspice front-end simulations and `sim_results.png`.
-- `generator/`: the Python that produces the schematic.
-  - `design.py` is the circuit, written as a list of parts and nets, grouped by function.
-  - Edit it, then rerun `gen.py` (from a folder that has `allstar.kicad_sym`) and `check.py`.
-- `net_check.txt`: the KiCad netlist compared with the intended nets. It shows 0 errors. The 8 warnings are expected: they are the stacked hidden GND/VBUS pins on the USB-C connector and the ESP32 module.
+Schematic, BOM and simulations for the ESP32-S3 AllStar node. Licence:
+CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 
-## How to read the schematic
-- Parts connect through net labels instead of drawn wires. Labels with the same name are the same wire.
-- Arrow-shaped labels continue on another sheet, and the page list next to each one says which.
-- Each dashed box is one function. Its title and a one-line note say what it does.
-- Series parts are drawn horizontally (signal in on the left, out on the right). Parts that go to a rail or to ground are drawn vertically.
+> **Status:** schematic only. Net-checked, not yet breadboard-verified, no
+> PCB layout yet. Work through [Check before layout](#check-before-layout)
+> first.
 
-## Changes in draft 3 (panel review, 2026-12-04)
-The panel review linked above explains each change.
-- **New optional sheet: SA818 / DRA818 1 W VHF/UHF module.**
-  - It has a 7-pole harmonic low-pass filter with 2 m values fitted; the 70 cm values are in the note on the filter box.
-  - It has its own supply with a Schottky drop to about 4.5 V and a 220 uF reservoir.
-  - It shares the existing radio signals:
-    - PTT is diode-ORed from PTT_OUT, so the module keeps the heartbeat and hardware timer.
-    - SQ goes to the mini-DIN COS buffer through a jumper.
-    - AF goes to mux input X3.
-    - TX audio is taken before the pad and divided down.
-  - Pins: UART TX on GPIO46 and RX on GPIO41. H/L is set through a 2N7002 on GPIO45.
-- **Buttons:**
-  - CONFIG moves to GPIO0, so holding it at power-up enters download mode, and the separate BOOT button is gone.
-  - RESET is DNP (pads only).
-- **Power:**
-  - The buck is now the AP63201 (forced PWM, so no light-load bursts in the audio band). It follows the datasheet 5 V design: 10 uH, 150k/27k plus a 100 pF feed-forward capacitor, giving 5.24 V.
-  - DC input: SMBJ18A and 24 V PTC fuses.
-  - +5VA is an RC filter (4.7 ohm + 220 uF).
-  - +3.3VA has its own XC6206 LDO.
-  - 220 uF on +3V3 for AMS1117 stability.
-- **Audio:**
-  - Speaker pad 10k changed to 33k (it was driving the LM386 8.5 dB into clipping).
-  - The LM386 is always powered: no supply switch means no pops, and AMP_EN (GPIO16) is freed.
-  - RX inputs: 2.2k + 1 nF RF/ESD filters, 1 uF coupling, and the gain leg returns to ground.
-  - Mic: 1k + 100 pF at the op-amp input; the high-pass is 1 uF (about 48 Hz, voice high-pass in DSP).
-  - 1 nF at both ADC inputs, the TX node, the LM386 input and the speaker output.
-  - A DNP option clocks the PCM5102A from MCLK.
-- **I/O robustness:**
-  - Bidirectional ESD diodes on the K1 jacks, plus a ferrite on the K1 speaker line.
-  - 1 nF on every COS/CTCSS transistor base.
-  - The PTT clamp is now an SMAJ15A, which clamps below the FET's 30 V.
-  - PTT_SENSE read-back resistor 1k changed to 100k, so a misconfigured GPIO8 can't key the transmitter.
-  - 10k pull-down on the LED data line.
-- **Jonny's decisions (2026-12-04):**
-  - Keep the LMV358.
-  - The WS2812B is replaced by two plain 0603 LEDs: green status on GPIO40 and red transmit on GPIO16. Put them at the front edge under light pipes.
-  - The 74HC4060 hardware time-out timer is removed. The heartbeat monostable still drops PTT within about 470 ms if the CPU hangs, and the time-out timer runs in firmware.
-  - **The board is 4-layer:** signal / solid GND / power / signal.
-- **Cost:**
-  - Extended (loading-fee) parts on the main board: 22 down to 16, with the WS2812B and 74HC4060 gone. Removed: both ferrites, the 2.2 uF, 330 nF and 47 uF parts, and the separate 100 uF electrolytic. Added: one ESD diode type.
-  - Out-of-stock parts replaced: the WS2812B (now C114586) and the 220 uF electrolytic (now C3345).
+![Block diagram, schematic page 1](../docs/images/schematic-block-diagram.png)
 
-## Changes in draft 2
-- **Ethernet add-on.** There is a new socket (two 1x6 female headers) for a WIZ850io or USR-ES1 W5500 module. The USR-ES1 has the same pinout and costs less.
-  - Pins: SCLK = GPIO47, MOSI = GPIO48, MISO = GPIO42, CS = GPIO3, INT = GPIO44, RST = GPIO43.
-  - CS, INT and RST each have a 10k pull-up. There is a 22 uF bulk capacitor at the socket.
-  - The module draws about 130 mA at 3.3 V.
-- **UART debug and I2C expansion headers removed.** Their pins now go to Ethernet. The console and flashing use the USB-C port, through the ESP32-S3's built-in USB Serial/JTAG.
-- **LCSC numbers** are assigned to every part except the solder jumpers (these are PCB pads) and the 3-pin gain header. Each number was checked on its JLC part page.
-- **Footprints changed to match the chosen parts:**
-  - Electrolytic caps: 47 uF is now 5x5.4 mm and 220 uF is now 6.3x7.7 mm.
-- **Readability:** the schematic now has the block-diagram first page, function boxes and horizontal series parts.
+## Files
 
-## Layout rules (from the panel review)
-1. **Ground:** one solid, unsplit ground plane; don't split AGND. Tie the converter AGND/DGND pins straight to the plane at the chip. Separate by zones instead:
-   - buck and power in one corner;
-   - the module, its antenna connector and the optional SA818 in another;
-   - audio in the middle, away from both.
-   The board is 4-layer (decided 2026-12-04). Layer 2 is unbroken ground under everything; route audio on layer 1 over it.
-2. **Buck:** keep the input-cap, IC and SW loop tiny. Don't route audio near or under L1.
-3. **Return currents:** don't let the AMS1117, ESP32, W5500 or SA818 return currents cross under the op-amps, mux, ADC or mic bias. The LM386 returns to its own local area by its bulk capacitor.
-4. **Digital lines:** keep MCLK, BCLK and WS short, with the 33 ohm at the ESP end. Keep them and the SPI lines at least 3 mm from analog traces.
-5. **Connectors:** put the 100 pF/1 nF RF caps within 3 mm of the connector pins, each with its own via. Bond the DB9 shell and connector ground to the aluminium box at the rear panel.
-6. **ESP32 EPAD:** stitch it to the ground plane with a via array.
-7. **Front panel (2 mm plate, PCB front edge 1 mm behind its inside face):**
-   - LEDs D4/D5 use `allstar:LED_0603_LightPipe_SLP3.0`: the 0603 LED sits under a 3 mm right-angle light pipe (SLP3.0-L, L = 3.81 mm, two pegs in 1.15 mm NPTH). Place each so the "PCB edge" line on Dwgs.User sits on the board edge (LED centre 3.41 mm in from the edge). The pipe tip then ends flush with the outside of the panel. Panel holes 3.2 mm, 3.9 mm above the PCB top, centres at least 5 mm apart (pipe body is 4.5 mm wide).
-   - CONFIG (SW2) is a 6x6 mm right-angle tact switch with a metal bracket, stem height 7 mm (AliExpress; the ALPS SKHHLUA010, LCSC C139764, fits the same holes). Footprint `SW_Tactile_SKHH_Angled`: pins 4.5 mm apart, bracket legs 7.0 mm apart and 2.5 mm behind the pins, the same pattern C&K PTS645V uses. Put the pin row 2.55 mm in from the board edge so the switch body front sits on the edge; a 7 mm stem then stands about 0.5-1 mm proud of the panel. Panel hole 4-4.5 mm, about 3.5 mm above the PCB. Caliper the pins and legs on a sample before ordering boards.
-   - Light-pipe dimensions come from the seller's drawing. Check a sample before ordering boards.
+| Path | What |
+|---|---|
+| [`allstar_node.pdf`](allstar_node.pdf) | The schematic, 11 A3 pages. Page 1 is the block diagram above |
+| `kicad/` | KiCad 10 project. Open `allstar_node.kicad_sch`. **This is the source of truth** |
+| `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED footprint) |
+| [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part |
+| `sim/` | ngspice front-end simulations and `sim_results.png` |
+| `net_check.txt` | Netlist compared with the intended nets: 0 errors. The 8 warnings are the stacked GND/VBUS pins on the USB-C connector and the ESP32 module |
+| `generator/` | The Python that produced drafts 1 to 3. The KiCad files have since been edited by hand (layout tidy, footprints), so the generator is no longer in step: edit the KiCad project instead |
 
-## Status and checks
-- KiCad 7's command line has no ERC, so `check.py` stands in for it. It does the following:
-  - checks every pin against its intended net;
-  - finds split nets, merged nets and nets with only one pin;
-  - flags inputs that have no driver.
-- Run a full ERC in the KiCad 8 or 9 GUI before layout.
-- **Simulated results:**
-  - COS input: threshold about 1.1 V, 0.34 mA at 12 V.
-  - RX buffer: flat from 30 Hz to 1 kHz at x1, x4 and x10, so CTCSS tones pass.
-  - Mic preamp: 29 dB, 150 Hz to 3.4 kHz.
-  - TX out: -0.9 dB, or -31 dB with the pad.
-- **Not yet simulated:** the PTT heartbeat (74LVC1G123), the maximum-TOT timer (74HC4060), the LM386 and the power path. Verify these on the breadboard.
+## Schematic pages
+
+| Page | Sheet | Main parts |
+|---|---|---|
+| 1 | Block diagram | |
+| 2 | Power input and regulators | DC jack, USB-C, AP63201 buck, AMS1117 3.3 V, XC6206 3.3 V analog |
+| 3 | ESP32-S3 module | WROOM-1U-N16R8, CONFIG button, status and TX LEDs |
+| 4 | Audio converters | PCM1808 ADC, PCM5102A DAC |
+| 5 | Radio port | DB9 (RC210), mini-DIN-6, COS/CTCSS buffers, PTT gate and heartbeat |
+| 6 | Radio RX audio | 74HC4052 source select, LMV358 buffer, x1/x4/x10 gain jumper |
+| 7 | Speaker mic (K1) | K1 jacks, mic bias, PTT sense, 30 dB preamp |
+| 8 | Radio TX audio | DAC level, optional 30 dB pad, build-out resistors |
+| 9 | Speaker amplifier | LM386 for the mic speaker and the switched panel speaker |
+| 10 | Ethernet add-on | WIZ850io / USR-ES1 socket |
+| 11 | Optional radio module | SA818 / DRA818, 7-pole low-pass filter, SMA |
+
+**Reading it:** parts connect through net labels; labels with the same name
+are the same wire. Arrow-shaped labels continue on the sheets listed next to
+them. Each dashed box is one function, with a one-line note.
+
+## Connectors
+
+| Ref | Connector | Panel | Notes |
+|---|---|---|---|
+| J1 | USB-C | Front | 5 V sink only, no PD. Also the console and flashing port |
+| J2 | DC barrel 5.5 x 2.1 mm | Back | 6 to 15 V, centre positive |
+| J3 | DB9 female | Back | Arcom RC210 pinout, below |
+| J4 | Mini-DIN-6 | Back | Standard radio data port, below |
+| J6 | 3.5 mm jack (K1) | Front | Tip +V from radio (unused), ring mic+, sleeve mic return / PTT |
+| J7 | 2.5 mm jack (K1) | Front | Tip speaker, ring NC, sleeve ground |
+| J8 | JST PH 2-pin | Top | 40 mm 8 ohm panel speaker |
+| J9, J10 | 2 x 1x6 sockets | Back | WIZ850io / USR-ES1 Ethernet module |
+| J11 | SMA edge mount | Back | SA818 antenna (only with the module) |
+| | SMA bulkhead | | WiFi antenna, u.FL pigtail from the module |
+| SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
+| D4, D5 | 0603 LED + light pipe | Front | Green status (GPIO40), red TX (GPIO16) |
+
+| DB9 pin | Signal | | Mini-DIN pin | Signal |
+|---|---|---|---|---|
+| 1 | CTCSS encode (open drain) | | 1 | TX audio |
+| 2 | CTCSS detect in | | 2 | Ground |
+| 3 | PTT out | | 3 | PTT out |
+| 4 | TX audio | | 4 | RX audio, flat (9600) |
+| 5 | RX audio | | 5 | RX audio, de-emphasized (1200) |
+| 6, 8, 9 | Ground | | 6 | Squelch / COS in |
+| 7 | COS in | | | |
+
+COS and CTCSS inputs take 0 to 15 V logic and switch at about 1.1 V. Close
+the solder jumper next to each for an open-collector radio output. Verify
+the DB9 pinout and gender against a real RC210 cable before ordering.
+
+### Enclosure panels (sketch)
+
+Planned for an extruded box of about 100 x 40 mm outside. Front: K1 jacks,
+USB-C, light pipes, CONFIG. Back: DB9, mini-DIN, DC, Ethernet, SMA.
+
+![Front and back panel sketch](../docs/images/enclosure-panels.png)
+
+Front-panel geometry (2 mm plate, PCB front edge 1 mm behind its inside face):
+
+| Part | Footprint | Placement | Panel hole |
+|---|---|---|---|
+| LEDs D4/D5 + SLP3.0-L light pipe (L = 3.81 mm) | `allstar:LED_0603_LightPipe_SLP3.0` | "PCB edge" line on Dwgs.User on the board edge (LED centre 3.41 mm in) | 3.2 mm, 3.9 mm above PCB top, centres at least 5 mm apart |
+| CONFIG, 6x6 right-angle with bracket, 7 mm stem (alt. ALPS SKHHLUA010, C139764) | `SW_Tactile_SKHH_Angled` | Pin row 2.55 mm in from the edge | 4 to 4.5 mm, about 3.5 mm above PCB |
+
+Light-pipe and switch dimensions come from seller drawings: caliper a
+sample before ordering boards. The WIZ850io on 8.5 mm sockets sets the box
+height (RJ45 top about 26 mm above the PCB).
+
+## BOM summary
+
+From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
+
+| Group | Lines | Parts | Who fits them |
+|---|---|---|---|
+| Main board, JLC Basic | 41 | 169 | JLC assembly |
+| Main board, JLC Extended | 14 | 20 | JLC assembly (loading fee each) |
+| Main board, other / to check | 4 | 9 | JLC assembly, confirm part first |
+| Through-hole connectors, switch, module | 11 | 11 | Hand-solder |
+| Optional SA818 sheet | 21 | 35 | Fit only with the module |
+| DNP | 4 | 6 | Not fitted (RESET, MCLK option, bleed) |
+
+Key ICs: ESP32-S3-WROOM-1U-N16R8, PCM1808, PCM5102A, 74HC4052, LMV358,
+LM386, 74LVC1G123, AP63201, AMS1117-3.3, XC6206, USBLC6-2SC6. Lines marked
+"check" in the BOM (PTC fuse, 10 uH inductor, ESD diode, 39 pF, 75 nH, SMA,
+LEDs) need their LCSC number and fit confirmed before ordering.
+
+## Layout rules
+
+1. **Ground:** 4-layer board, layer 2 one solid unsplit ground plane. Separate by zones, not by splitting AGND: buck and power in one corner; ESP32, its antenna and the SA818 in another; audio in the middle. Tie converter AGND/DGND pins straight to the plane.
+2. **Buck:** keep the input-cap, IC and SW loop tiny. No audio near or under L1.
+3. **Return currents:** keep AMS1117, ESP32, W5500 and SA818 returns away from the op-amps, mux, ADC and mic bias. The LM386 returns locally at its bulk cap.
+4. **Digital lines:** MCLK, BCLK and WS short, 33 ohm at the ESP end. Keep them and SPI at least 3 mm from analog traces.
+5. **Connectors:** 100 pF / 1 nF RF caps within 3 mm of the pins, each with its own via. Bond the DB9 shell to the box at the rear panel.
+6. **ESP32 EPAD:** via array to the ground plane.
+7. **Front panel:** see the table above.
+8. **SA818 RF path:** 50 ohm grounded coplanar trace with a via fence, shield can over the module and filter.
+
+## Simulations (`sim/`)
+
+| Circuit | Result |
+|---|---|
+| COS input | Threshold about 1.1 V, 0.34 mA at 12 V |
+| RX buffer | Flat 30 Hz to 1 kHz at x1, x4 and x10 (CTCSS passes) |
+| Mic preamp | 29 dB, 150 Hz to 3.4 kHz |
+| TX out | -0.9 dB, or -31 dB with the pad |
+
+Not simulated: the PTT heartbeat (74LVC1G123), the LM386 and the power
+path. Check them on the breadboard.
 
 ## Check before layout
-1. RC210 DB9 pinout and gender against a real cable. Also check the drawing of the DB9 part (CONNFLY DS1037-09FNAKT74, C75749) against the KiCad footprint.
-2. Mini-DIN-6 (CONNFLY DS1093-01-PN60, C77848) and 2.5 mm jack (Kinghelm KH-PJ-208B, C5123153) footprints.
-   - Both are still `allstar:*_TBD`.
-   - Their datasheet drawings could not be read from here. The PDFs are behind LCSC's viewer, and the text in them has no geometry.
-   - Measure the parts, or open the drawings in a browser, when you lay out the board.
-3. Check that the KH-PJ-208B is a 3-pole TRS jack.
-4. K1 speaker-mic wiring and the 11 mm jack spacing, on 2 or 3 real mics.
-5. DC jack polarity. Pin 1 is assumed to be centre positive.
-6. 74LVC1G123 R/C range for a 470 ms pulse (470k / 1 uF).
-7. Box inside and rail dimensions. The board is assumed to be 71.5 x 94 x 1.6 mm.
-8. **Ethernet height.**
-   - The WIZ850io stands about 17 mm above its own pins, plus the socket height. Inside the 30 mm box there is about 26 mm.
-   - Use low-profile sockets, or solder the module directly.
-   - Measure the row spacing between J1 and J2 on a real module. It isn't published in text.
-9. **Optional radio module:**
-   - The SA818S-V is out of stock at LCSC; buy an SA818/DRA818 from AliExpress and hand-solder it.
-   - Draw its footprint from the EasyEDA model (`allstar:SA818_TBD`).
-   - Fit a shield can over the module and filter.
-   - Verify the filter on a spectrum analyser before transmitting into an antenna.
-   - Route the RF path as a 50 ohm grounded coplanar trace with a via fence.
-10. **BOM lines marked "check":** confirm the LCSC number and fit before ordering (PTC fuse, 10 uH inductor, ESD diode, 39 pF, 75 nH, SMA connector).
-11. **USB-only power:** the AMS1117 needs about 1.1 V of headroom. Use a short cable and a 5.1 V supply. With USB only, firmware should force the radio module to low power.
-12. SMD tact switches (C318884) are 5.1 mm, 4-pad. Confirm they fit the TL3342 footprint, or swap the footprint.
+
+1. DB9 (CONNFLY DS1037-09FNAKT74, C75749) pinout and gender against a real RC210 cable, and its drawing against the footprint.
+2. Mini-DIN-6 (C77848) and 2.5 mm jack (Kinghelm KH-PJ-208B, C5123153) footprints are still `allstar:*_TBD`: measure parts or read the drawings. Confirm the KH-PJ-208B is 3-pole TRS.
+3. K1 wiring and the 11 mm jack spacing on 2 or 3 real mics; check K1 plugs still seat with the 3 mm panel recess.
+4. DC jack polarity (pin 1 assumed centre positive).
+5. 74LVC1G123 R/C for a 470 ms pulse (470k / 1 uF).
+6. Box inside and rail dimensions (PCB assumed 71.5 x 94 x 1.6 mm). Ethernet height: low-profile sockets or solder the module; measure J9 to J10 row spacing on a real module.
+7. SA818: out of stock at LCSC, buy from AliExpress and hand-solder. Draw `allstar:SA818_TBD` from the EasyEDA model. Check the filter on a spectrum analyser before transmitting into an antenna.
+8. USB-only power: the AMS1117 needs about 1.1 V headroom, so use a short cable and a 5.1 V supply. Firmware keeps the SA818 at low power on USB.
+9. RESET (SW1, DNP) uses the TL3342 footprint with C318884 (5.1 mm, 4-pad): confirm fit if you fit it.
+10. Run a full ERC in KiCad 10 before layout.
+
+## Revision history
+
+| Draft | Date | Main changes |
+|---|---|---|
+| 3 | 2026-12-04 | Optional SA818/DRA818 sheet. CONFIG on GPIO0 (BOOT button removed, RESET DNP). AP63201 forced-PWM buck, separate 3.3 V analog LDO, RC-filtered +5VA. LM386 always powered (AMP_EN gone). WS2812B replaced by green/red 0603 LEDs; 74HC4060 hardware time-out removed (firmware TOT, heartbeat gate stays). More RF/ESD filtering on every input, SMAJ15A PTT clamp, 100k PTT readback. 4-layer PCB. Extended parts 22 to 16. Then: KiCad 10 layout tidy, light-pipe LEDs and right-angle CONFIG switch. [Panel review](https://claude.ai/artifact/1CR3bkfxxA2MfJtzw218QM) |
+| 2 | 2026-11-28 | W5500 Ethernet socket (UART and I2C headers removed, console on USB). LCSC numbers on every part. Block-diagram first page and function boxes |
+| 1 | 2026-11-28 | First schematic, generated from `generator/design.py` |

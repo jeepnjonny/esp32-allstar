@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GPIO map for the rev A board (schematic draft 3). Source of truth:
-// hardware/generator/design.py. Change pins here only.
+// GPIO map for the rev A board (schematic draft 3). Must match the KiCad
+// schematic in hardware/kicad/. In firmware, change pins here only.
 #pragma once
 #include "sdkconfig.h"     // dev-board options (menuconfig > AllStar node: dev board testing)
 
