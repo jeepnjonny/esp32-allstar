@@ -504,7 +504,10 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
 static void handle_text(int idx, const char *t)
 {
     link_t *l = L(idx);
-    if (strncmp(t, "!NEWKEY!", 8) == 0) {
+    // app_rpt announces key/unkey signalling at link-up: older nodes with
+    // !NEWKEY!, ASL3 nodes with !NEWKEY1!. Missing the second form left a
+    // streaming node (a parrot, say) shown as RX until its first RADIO_KEY.
+    if (strncmp(t, "!NEWKEY!", 8) == 0 || strncmp(t, "!NEWKEY1!", 9) == 0) {
         l->newkey = true;
         l->uses_key_ctl = true;          // keying comes from RADIO_KEY/UNKEY, not from audio
         if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
