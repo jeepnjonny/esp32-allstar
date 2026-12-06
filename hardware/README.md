@@ -56,7 +56,7 @@ them. Each dashed box is one function, with a one-line note.
 | J11 | SMA edge mount | Back | SA818 antenna (only with the module) |
 | | SMA bulkhead | | WiFi antenna, u.FL pigtail from the module |
 | SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
-| D4, D5 | 0603 LED + light pipe | Front | Green status (GPIO40), red TX (GPIO16) |
+| D4, D5 | 0603 LED + light pipe | Front | Green status (GPIO40), red TX (GPIO39) |
 
 | DB9 pin | Signal | | Mini-DIN pin | Signal |
 |---|---|---|---|---|
@@ -148,6 +148,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 3.1 | 2026-12-06 | ESP32 GPIOs moved so the codec pins match the Radio Test Box rev A (same PCM1808 + PCM5102A): BCLK 4, WS 5, DOUT 6, DIN 7, DAC_XSMT 15, MCLK 16. Moved out of the way: VIN_SENSE 8 (ADC1_CH7), PTT_SENSE 14, COS_DB9 17, COS_DIN 18, CTCSS_DET 21, PANEL_SPK_EN 38, red TX LED 39. Labels on the ESP32 sheet only; no part changes. `allstar_node.pdf` not yet re-plotted |
 | 3 | 2026-12-04 | Optional SA818/DRA818 sheet. CONFIG on GPIO0 (BOOT button removed, RESET DNP). AP63201 forced-PWM buck, separate 3.3 V analog LDO, RC-filtered +5VA. LM386 always powered (AMP_EN gone). WS2812B replaced by green/red 0603 LEDs; 74HC4060 hardware time-out removed (firmware TOT, heartbeat gate stays). More RF/ESD filtering on every input, SMAJ15A PTT clamp, 100k PTT readback. 4-layer PCB. Extended parts 22 to 16. Then: KiCad 10 layout tidy, light-pipe LEDs and right-angle CONFIG switch. [Panel review](https://claude.ai/artifact/1CR3bkfxxA2MfJtzw218QM) |
 | 2 | 2026-11-28 | W5500 Ethernet socket (UART and I2C headers removed, console on USB). LCSC numbers on every part. Block-diagram first page and function boxes |
 | 1 | 2026-11-28 | First schematic, generated from `generator/design.py` |

@@ -38,9 +38,9 @@ static const rmt_bytes_encoder_config_t WS2812_BITS = {
 
 // Turn off a dev board's onboard RGB LED: send it one "all off" pixel, then
 // hold the pin low so noise on a floating pin can't clock in new colours.
-// Ethernet (GPIO48) and I2S (GPIO38) take the pins over later if they are
-// used; their traffic can still flash the LED on a dev board, which only
-// removing the LED (or its jumper) can stop.
+// Ethernet MOSI (GPIO48) and the panel speaker enable (GPIO38) take the
+// pins over later; their traffic can still flash the LED on a dev board,
+// which only removing the LED (or its jumper) can stop.
 static void devkit_led_off(int pin)
 {
     rmt_channel_handle_t ch = NULL;
@@ -99,7 +99,7 @@ void board_init(void)
     adc_oneshot_chan_cfg_t cc = { .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     adc_oneshot_config_channel(s_adc, ADC_CHANNEL_0, &cc);   // GPIO1
     adc_oneshot_config_channel(s_adc, ADC_CHANNEL_1, &cc);   // GPIO2
-    adc_oneshot_config_channel(s_adc, ADC_CHANNEL_3, &cc);   // GPIO4
+    adc_oneshot_config_channel(s_adc, ADC_CHANNEL_7, &cc);   // GPIO8 (VIN_SENSE)
     adc_cali_curve_fitting_config_t cf = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     if (adc_cali_create_scheme_curve_fitting(&cf, &s_cali) != ESP_OK) s_cali = NULL;
 
@@ -126,7 +126,7 @@ bool board_button(void)           { return !gpio_get_level(PIN_CFG_BTN); }
 
 int board_adc_mv(int pin)
 {
-    adc_channel_t ch = pin == 1 ? ADC_CHANNEL_0 : pin == 2 ? ADC_CHANNEL_1 : ADC_CHANNEL_3;
+    adc_channel_t ch = pin == 1 ? ADC_CHANNEL_0 : pin == 2 ? ADC_CHANNEL_1 : ADC_CHANNEL_7;   // GPIO1, 2, 8
     int raw = 0, mv = 0;
     if (adc_oneshot_read(s_adc, ch, &raw) != ESP_OK) return -1;
     if (s_cali && adc_cali_raw_to_voltage(s_cali, raw, &mv) == ESP_OK) return mv;

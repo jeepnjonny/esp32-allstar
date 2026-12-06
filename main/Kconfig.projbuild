@@ -1,15 +1,5 @@
 menu "AllStar node: dev board testing"
 
-    config ALLSTAR_DEVKIT_V11_SWAP
-        bool "Bare DevKitC-1 v1.1: swap I2S DOUT and Ethernet MOSI (GPIO38 <-> GPIO48)"
-        default n
-        help
-            On a DevKitC-1 v1.1 the onboard RGB LED sits on GPIO38, which is
-            the DAC data line on our board, so the LED flickers with audio.
-            This moves DAC data to GPIO48 and Ethernet MOSI to GPIO38 (idle
-            when no Ethernet module is wired), so the LED stays dark. Wire
-            the breadboard to match. Never use it for the real board.
-
     config ALLSTAR_ETH_POLL
         bool "Ethernet without INT and RST lines (frees GPIO43/44)"
         default n

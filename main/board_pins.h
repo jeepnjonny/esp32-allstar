@@ -7,15 +7,25 @@
 // Speaker mic (Kenwood K1) sense, ADC1
 #define PIN_KMIC_MIC_SENSE   1   // ADC1_CH0, mic line DC level
 #define PIN_KMIC_PTT_SENSE   2   // ADC1_CH1, low = PTT (10k pull-up)
-#define PIN_VIN_SENSE        4   // ADC1_CH3, supply divider
+#define PIN_VIN_SENSE        8   // ADC1_CH7, supply divider
+
+// I2S0, shared by PCM1808 (ADC) and PCM5102A (DAC), S3 is master.
+// Same GPIOs as the Radio Test Box rev A (same codec pair), so one
+// breadboard codec setup serves both projects.
+#define PIN_I2S_BCLK         4
+#define PIN_I2S_WS           5
+#define PIN_I2S_DOUT         6   // to PCM5102A
+#define PIN_I2S_DIN          7   // from PCM1808
+#define PIN_DAC_XSMT        15   // PCM5102A soft mute, low = mute (10k pull-down)
+#define PIN_I2S_MCLK        16   // 256 fs to PCM1808 SCKI (through 33 ohm)
 
 // Radio port inputs, all through NPN buffers: pin LOW = input HIGH
-#define PIN_COS_DB9          5
-#define PIN_COS_DIN          6
-#define PIN_CTCSS_DET        7
+#define PIN_COS_DB9         17
+#define PIN_COS_DIN         18
+#define PIN_CTCSS_DET       21
 
 // PTT chain
-#define PIN_PTT_SENSE        8   // readback after the hardware gate, via 100k; input only
+#define PIN_PTT_SENSE       14   // readback after the hardware gate, via 100k; input only
 #define PIN_PTT_REQ          9   // high = request TX, external pull-down
 #define PIN_PTT_HB          10   // toggle <= 100 ms while PTT_REQ high
 #define PIN_CTCSS_ENC       11   // high = encoder on: a 2N7002 pulls DB9 pin 1 low
@@ -24,32 +34,22 @@
 #define PIN_RX_SEL_A        12
 #define PIN_RX_SEL_B        13
 
-#define PIN_DAC_XSMT        14   // PCM5102A soft mute, low = mute
-#define PIN_PANEL_SPK_EN    15   // MOSFET in panel speaker return
-// GPIO16 is unused: the LM386 is always powered (no switch, no pops).
+// Panel speaker MOSFET. On a bare DevKitC-1 v1.1 this pin also feeds the
+// onboard RGB LED; switching the panel speaker may glitch it (cosmetic).
+#define PIN_PANEL_SPK_EN    38
+// The LM386 is always powered (no switch, no pops).
 // Speakers are muted with DAC_XSMT or digitally.
-
-// I2S0, shared by PCM1808 (ADC) and PCM5102A (DAC), S3 is master
-#define PIN_I2S_MCLK        17
-#define PIN_I2S_BCLK        18
-#define PIN_I2S_WS          21
-#if CONFIG_ALLSTAR_DEVKIT_V11_SWAP
-#define PIN_I2S_DOUT        48   // dev board only: keeps the v1.1 RGB LED (GPIO38) dark
-#else
-#define PIN_I2S_DOUT        38   // to PCM5102A
-#endif
-#define PIN_I2S_DIN         39   // from PCM1808
 
 // Front-panel LEDs, plain GPIO, active high (each through 1k)
 #define PIN_STATUS_LED      40   // green: network / setup state
-#define PIN_TX_LED          16   // red: transmitting (blinks on a PTT fault)
+#define PIN_TX_LED          39   // red: transmitting (blinks on a PTT fault)
 
 // ESP32-S3 dev boards (DevKitC-1 and clones) carry their own WS2812 RGB LED:
 // on GPIO48 on v1.0 boards, GPIO38 on v1.1. Our board has no LED on either
 // pin, but on a dev board it would light up from a floating pin or from the
-// Ethernet/I2S signals that share those pins, so board_init() turns it off.
+// Ethernet signals on GPIO48, so board_init() turns it off.
 #define PIN_DEVKIT_LED_V10  48   // shared with PIN_ETH_MOSI
-#define PIN_DEVKIT_LED_V11  38   // shared with PIN_I2S_DOUT
+#define PIN_DEVKIT_LED_V11  38   // shared with PIN_PANEL_SPK_EN
 // CONFIG button, shared with BOOT on GPIO0 (10k pull-up, active low).
 // Held at power-up it enters USB download mode, so every button action
 // (setup hotspot, factory reset) is "hold while running", never at boot.
@@ -67,11 +67,7 @@
 // old expansion I2C (47/48) and UART0 (43/44) headers, so the console is
 // the native USB Serial/JTAG port.
 #define PIN_ETH_SCLK        47
-#if CONFIG_ALLSTAR_DEVKIT_V11_SWAP
-#define PIN_ETH_MOSI        38   // dev board only (see PIN_I2S_DOUT)
-#else
 #define PIN_ETH_MOSI        48
-#endif
 #define PIN_ETH_MISO        42
 #define PIN_ETH_CS           3   // 10k pull-up
 #if CONFIG_ALLSTAR_ETH_POLL

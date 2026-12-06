@@ -106,10 +106,8 @@ GitHub Actions builds and runs the host tests on every push, and uploads
 flash at 0x0).
 
 **Bare dev board.** `idf.py menuconfig` > *AllStar node: dev board testing*
-has two options for an ESP32-S3 DevKitC-1 breadboard: swap GPIO38/48 (DAC
-data and Ethernet MOSI) so a v1.1 board's RGB LED stays dark, and run the
-Ethernet module polled, without INT and RST, so GPIO43/44 stay with the
-board's USB-UART chip. Leave both off for the real board.
+can run the Ethernet module polled, without INT and RST, so GPIO43/44 stay
+with an ESP32-S3 DevKitC-1's USB-UART chip. Leave it off for the real board.
 
 **Releasing.** Bump `version.txt`, merge, then push a matching tag
 (`git tag v0.2.0 && git push origin v0.2.0`). CI publishes a GitHub release
