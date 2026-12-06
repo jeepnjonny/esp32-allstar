@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "esp_http_server.h"
+#include "esp_idf_version.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "ota.h"
@@ -174,7 +175,10 @@ static void new_session(httpd_req_t *r)
     esp_fill_random(b, sizeof(b));
     hex(b, 16, s_sess[slot].tok);
     s_sess[slot].exp = uptime_s() + SESS_TTL_S;
-    char ck[96];
+    // httpd_resp_set_hdr() keeps the pointer, not a copy, and the headers go
+    // out later in send_ok(): the value must outlive this function. Static is
+    // safe because every handler runs on the one httpd task.
+    static char ck[96];
     snprintf(ck, sizeof(ck), "sid=%s; Path=/; HttpOnly; SameSite=Strict", s_sess[slot].tok);
     httpd_resp_set_hdr(r, "Set-Cookie", ck);
 }
@@ -615,6 +619,103 @@ static esp_err_t h_ptt_test(httpd_req_t *r)
     return send_ok(r);
 }
 
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+#include "board_pins.h"
+#include "driver/gpio.h"
+#include "soc/gpio_reg.h"
+#include "soc/soc.h"
+
+static cJSON *diag_ch_json(const audio_diag_ch_t *c)
+{
+    cJSON *o = cJSON_CreateObject();
+    char b[16];
+    cJSON_AddNumberToObject(o, "min", c->min);
+    cJSON_AddNumberToObject(o, "max", c->max);
+    cJSON_AddNumberToObject(o, "dc_dbfs", (int)(c->dc_dbfs * 10) / 10.0);
+    cJSON_AddNumberToObject(o, "ac_dbfs", (int)(c->ac_dbfs * 10) / 10.0);
+    cJSON_AddNumberToObject(o, "nonzero", c->nonzero);
+    snprintf(b, sizeof(b), "%08lx", (unsigned long)c->bits_or);
+    cJSON_AddStringToObject(o, "bits_or", b);
+    snprintf(b, sizeof(b), "%08lx", (unsigned long)c->bits_and);
+    cJSON_AddStringToObject(o, "bits_and", b);
+    cJSON *f = cJSON_AddArrayToObject(o, "first");
+    for (int i = 0; i < 4; i++) {
+        snprintf(b, sizeof(b), "%08lx", (unsigned long)(uint32_t)c->first[i]);
+        cJSON_AddItemToArray(f, cJSON_CreateString(b));
+    }
+    return o;
+}
+
+// Samples the I2S pins (and XSMT) straight from the GPIO input registers.
+// Enabling the input buffer on a pin the I2S peripheral drives does not
+// disturb its output. The loop runs far slower than MCLK and BCK, so the
+// edge counts are aliased: they show a line toggles, not its frequency.
+static void diag_pins(cJSON *j)
+{
+    static const struct { const char *name; int pin; } P[] = {
+        { "mclk",  PIN_I2S_MCLK }, { "bclk", PIN_I2S_BCLK }, { "lrck", PIN_I2S_WS },
+        { "dout_to_dac", PIN_I2S_DOUT }, { "din_from_adc", PIN_I2S_DIN }, { "xsmt", PIN_DAC_XSMT },
+    };
+    enum { NP = sizeof(P) / sizeof(P[0]), NS = 20000 };
+    static bool ie;
+    if (!ie) { for (int k = 0; k < NP; k++) gpio_input_enable(P[k].pin); ie = true; }
+    int hi[NP] = { 0 }, edges[NP] = { 0 }, prev[NP];
+    for (int n = 0; n < NS; n++) {
+        uint32_t lo = REG_READ(GPIO_IN_REG), up = REG_READ(GPIO_IN1_REG);
+        for (int k = 0; k < NP; k++) {
+            int p = P[k].pin;
+            int v = p < 32 ? (lo >> p) & 1 : (up >> (p - 32)) & 1;
+            hi[k] += v;
+            if (n && v != prev[k]) edges[k]++;
+            prev[k] = v;
+        }
+    }
+    cJSON *o = cJSON_AddObjectToObject(j, "pins");
+    for (int k = 0; k < NP; k++) {
+        cJSON *q = cJSON_AddObjectToObject(o, P[k].name);
+        cJSON_AddNumberToObject(q, "gpio", P[k].pin);
+        cJSON_AddNumberToObject(q, "high_pct", hi[k] * 100 / NS);
+        cJSON_AddNumberToObject(q, "edges", edges[k]);
+    }
+}
+
+// GET: raw ADC statistics, pin activity and generator state.
+// POST {"ch":"off|l|r|both","hz":1000,"dbfs":-10}: DAC tone generator, no PTT.
+static esp_err_t h_diag(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    if (r->method == HTTP_POST) {
+        cJSON *j = read_json(r);
+        if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+        const char *c = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ch"));
+        int ch; float hz, db;
+        audio_diag_tone_get(&ch, &hz, &db);
+        cJSON *v;
+        if ((v = cJSON_GetObjectItem(j, "hz")) && cJSON_IsNumber(v)) hz = v->valuedouble;
+        if ((v = cJSON_GetObjectItem(j, "dbfs")) && cJSON_IsNumber(v)) db = v->valuedouble;
+        if (c) ch = !strcmp(c, "l") ? 1 : !strcmp(c, "r") ? 2 : !strcmp(c, "both") ? 3 : 0;
+        cJSON_Delete(j);
+        audio_diag_tone(ch, hz, db);
+    }
+    audio_diag_t d;
+    audio_diag_get(&d);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "frames", d.frames);
+    cJSON_AddNumberToObject(j, "zero_frames_l", d.zero_frames_l);
+    cJSON_AddNumberToObject(j, "zero_frames_r", d.zero_frames_r);
+    cJSON_AddItemToObject(j, "adc_l", diag_ch_json(&d.l));
+    cJSON_AddItemToObject(j, "adc_r", diag_ch_json(&d.r));
+    diag_pins(j);
+    int ch; float hz, db;
+    audio_diag_tone_get(&ch, &hz, &db);
+    cJSON *g = cJSON_AddObjectToObject(j, "gen");
+    cJSON_AddStringToObject(g, "ch", ch == 1 ? "l" : ch == 2 ? "r" : ch == 3 ? "both" : "off");
+    cJSON_AddNumberToObject(g, "hz", hz);
+    cJSON_AddNumberToObject(g, "dbfs", db);
+    return send_json(r, j);
+}
+#endif
+
 // Plays a courtesy tone on the front-panel speaker only (not transmitted),
 // from the segments sent, so unsaved edits can be heard.
 static esp_err_t h_ct_test(httpd_req_t *r)
@@ -794,29 +895,60 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 
 // ---- websocket ------------------------------------------------------------------
 
-// WebSocket clients allowed to receive status pushes. esp_http_server has
-// already sent the 101 upgrade when h_ws first runs, so answering 401 there
-// is not enough: a refused socket is closed (ESP_FAIL) and only sockets
-// listed here get pushes.
+// WebSocket clients allowed to receive status pushes. Up to ESP-IDF 5.5.4
+// the URI handler runs once for the handshake (method GET), after the 101
+// is sent. From 5.5.5 it runs only for data frames, and the handshake goes
+// through optional callbacks instead: the pre callback refuses a socket
+// before the 101 (bad Host, or no session while the dashboard is private),
+// the post callback lists it for pushes. Both IDF versions are in use (CI
+// builds on 5.5.0), so the callbacks are used where the IDF has them.
+#if CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT && CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+#define WS_HANDSHAKE_CB 1
+#elif ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 5)
+#error "Enable CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT and CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT: without them no dashboard socket gets status pushes"
+#else
+#define WS_HANDSHAKE_CB 0
+#endif
 #define WS_MAX 8
 static int s_ws_fd[WS_MAX];
 static char s_ws_tok[WS_MAX][33];     // the session each socket signed in with ("" = public dashboard)
 static int s_ws_n;
 static portMUX_TYPE s_ws_mux = portMUX_INITIALIZER_UNLOCKED;
 
+static void ws_token(httpd_req_t *r, char tok[33])
+{
+    req_token(r, tok);
+    if (!token_valid(tok)) tok[0] = 0;
+}
+
+static esp_err_t ws_pre_handshake(httpd_req_t *r)
+{
+    char tok[33];
+    ws_token(r, tok);
+    return host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;   // ESP_FAIL closes the socket
+}
+
+static esp_err_t ws_post_handshake(httpd_req_t *r)
+{
+    char tok[33];
+    ws_token(r, tok);
+    int fd = httpd_req_to_sockfd(r);
+    portENTER_CRITICAL(&s_ws_mux);
+    if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
+    portEXIT_CRITICAL(&s_ws_mux);
+    return ESP_OK;
+}
+
+// Data frames; before IDF 5.5.5 also the handshake, after its 101 is sent,
+// where ESP_FAIL closes a refused socket.
 static esp_err_t h_ws(httpd_req_t *r)
 {
+#if !WS_HANDSHAKE_CB
     if (r->method == HTTP_GET) {
-        char tok[33];
-        req_token(r, tok);
-        if (!token_valid(tok)) tok[0] = 0;
-        if (!host_ok(r) || (!g_cfg.public_dash && !tok[0])) return ESP_FAIL;    // closes the socket
-        int fd = httpd_req_to_sockfd(r);
-        portENTER_CRITICAL(&s_ws_mux);
-        if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
-        portEXIT_CRITICAL(&s_ws_mux);
-        return ESP_OK;
+        if (ws_pre_handshake(r) != ESP_OK) return ESP_FAIL;
+        return ws_post_handshake(r);
     }
+#endif
     httpd_ws_frame_t f = { 0 };
     uint8_t b[64];
     f.payload = b;
@@ -964,6 +1096,10 @@ void web_start(void)
         { "/api/ota/check",      HTTP_POST, h_ota_check },
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+        { "/api/diag",           HTTP_GET,  h_diag },
+        { "/api/diag",           HTTP_POST, h_diag },
+#endif
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
         httpd_uri_t u = uris[i];
@@ -972,6 +1108,10 @@ void web_start(void)
         httpd_register_uri_handler(s_srv, &u);
     }
     httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };
+#if WS_HANDSHAKE_CB
+    ws.ws_pre_handshake_cb = ws_pre_handshake;
+    ws.ws_post_handshake_cb = ws_post_handshake;
+#endif
     httpd_register_uri_handler(s_srv, &ws);
     httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);
     xTaskCreatePinnedToCore(ws_task, "ws_push", 4096, NULL, 5, NULL, 0);

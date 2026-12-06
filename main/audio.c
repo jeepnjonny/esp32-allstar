@@ -53,6 +53,88 @@ static struct {
 
 static volatile bool s_reload;
 
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+#include <math.h>
+static portMUX_TYPE s_diag_mux = portMUX_INITIALIZER_UNLOCKED;
+static audio_diag_t s_diag;
+static volatile int   s_gen_ch;
+static volatile float s_gen_hz = 1000, s_gen_dbfs = -10;
+static float s_gen_ph;
+
+static void diag_channel(const int32_t *buf, audio_diag_ch_t *c)
+{
+    int32_t mn = INT32_MAX, mx = INT32_MIN;
+    uint32_t bor = 0, band = 0xFFFFFFFFu;
+    double sum = 0, sq = 0;
+    int nz = 0;
+    for (int i = 0; i < N16; i++) {
+        int32_t v = buf[2 * i];
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+        bor |= (uint32_t)v;
+        band &= (uint32_t)v;
+        nz += v != 0;
+        double f = v * (1.0 / 2147483648.0);
+        sum += f;
+        sq += f * f;
+    }
+    double mean = sum / N16, var = sq / N16 - mean * mean;
+    c->min = mn; c->max = mx; c->nonzero = nz;
+    c->bits_or = bor; c->bits_and = band;
+    c->dc_dbfs = fabs(mean) > 1e-7 ? 20.0f * log10f(fabsf((float)mean)) : -140.0f;
+    c->ac_dbfs = var > 1e-14 ? 10.0f * log10f((float)var) : -140.0f;
+    for (int i = 0; i < 4; i++) c->first[i] = buf[2 * i];
+}
+
+static void diag_input(const int32_t *in)
+{
+    audio_diag_ch_t l, r;
+    diag_channel(in, &l);
+    diag_channel(in + 1, &r);
+    taskENTER_CRITICAL(&s_diag_mux);
+    s_diag.frames++;
+    s_diag.zero_frames_l += l.nonzero == 0;
+    s_diag.zero_frames_r += r.nonzero == 0;
+    s_diag.l = l;
+    s_diag.r = r;
+    taskEXIT_CRITICAL(&s_diag_mux);
+}
+
+static void diag_output(int32_t *out)
+{
+    int ch = s_gen_ch;
+    if (!ch) return;
+    float amp = powf(10.0f, s_gen_dbfs / 20.0f), step = 2.0f * (float)M_PI * s_gen_hz / DSP_FS_CODEC;
+    for (int i = 0; i < N16; i++) {
+        int32_t v = (int32_t)(amp * sinf(s_gen_ph) * 2147483647.0f) & ~0xFF;
+        s_gen_ph += step;
+        if (s_gen_ph > 2.0f * (float)M_PI) s_gen_ph -= 2.0f * (float)M_PI;
+        if (ch & 1) out[2 * i] = v;
+        if (ch & 2) out[2 * i + 1] = v;
+    }
+}
+
+void audio_diag_get(audio_diag_t *out)
+{
+    taskENTER_CRITICAL(&s_diag_mux);
+    *out = s_diag;
+    taskEXIT_CRITICAL(&s_diag_mux);
+}
+
+void audio_diag_tone(int ch, float hz, float dbfs)
+{
+    if (hz < 20) hz = 20;
+    if (hz > 7000) hz = 7000;
+    if (dbfs > 0) dbfs = 0;
+    if (dbfs < -90) dbfs = -90;
+    s_gen_hz = hz;
+    s_gen_dbfs = dbfs;
+    s_gen_ch = ch & 3;
+}
+
+void audio_diag_tone_get(int *ch, float *hz, float *dbfs) { *ch = s_gen_ch; *hz = s_gen_hz; *dbfs = s_gen_dbfs; }
+#endif
+
 void audio_reload(void) { s_reload = true; }
 
 void audio_test_tone(int seconds)
@@ -172,6 +254,9 @@ static void audio_task(void *arg)
             continue;
         }
         esp_task_wdt_reset();
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+        diag_input(s_inbuf);
+#endif
         if (s_reload || A.cfg_gen != config_generation()) { s_reload = false; apply_config(); }
 
         // --- input: deinterleave, 24-bit in 32-bit slots, decimate to 8 kHz
@@ -323,6 +408,9 @@ static void audio_task(void *arg)
             s_outbuf[2 * i] = (int32_t)(a * 2147483647.0f) & ~0xFF;
             s_outbuf[2 * i + 1] = (int32_t)(b * 2147483647.0f) & ~0xFF;
         }
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+        diag_output(s_outbuf);
+#endif
         size_t w;
         i2s_channel_write(s_tx, s_outbuf, sizeof(s_outbuf), &w, pdMS_TO_TICKS(40));
         // PTT heartbeat: one edge per 20 ms frame while the safety task has

@@ -5,3 +5,28 @@
 void audio_start(void);
 void audio_reload(void);            // re-read config (filters, tones, mux)
 void audio_test_tone(int seconds);  // 1 kHz into TX for the PTT test
+
+#include "sdkconfig.h"
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+#include <stdint.h>
+// Raw ADC statistics for one channel over the last 20 ms frame, taken from
+// the I2S words before any DSP (24-bit data, left-justified in 32 bits).
+typedef struct {
+    int32_t  min, max;          // raw 32-bit words
+    float    dc_dbfs;           // level of the mean (DC offset)
+    float    ac_dbfs;           // RMS with the mean removed
+    int      nonzero;           // samples that were not exactly 0 (of 320)
+    uint32_t bits_or, bits_and; // every bit seen set / always set: stuck lines show here
+    int32_t  first[4];          // first raw words of the frame
+} audio_diag_ch_t;
+typedef struct {
+    uint32_t frames;                 // frames analysed since boot
+    uint32_t zero_frames_l, zero_frames_r;   // frames with every sample exactly 0
+    audio_diag_ch_t l, r;
+} audio_diag_t;
+void audio_diag_get(audio_diag_t *out);
+// Tone generator at the codec rate, replacing the selected output channels:
+// ch bit 0 = left (radio TX), bit 1 = right (speaker); 0 = off. No PTT.
+void audio_diag_tone(int ch, float hz, float dbfs);
+void audio_diag_tone_get(int *ch, float *hz, float *dbfs);
+#endif

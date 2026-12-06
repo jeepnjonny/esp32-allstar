@@ -47,6 +47,10 @@ CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
 
 # HTTP server: websocket + bigger headers for browsers
 CONFIG_HTTPD_WS_SUPPORT=y
+# Since IDF 5.5 the URI handler is not called for the WebSocket handshake:
+# web.c checks and lists dashboard sockets in these callbacks instead.
+CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT=y
+CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT=y
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 CONFIG_HTTPD_MAX_URI_LEN=128
 
