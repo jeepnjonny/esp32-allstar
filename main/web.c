@@ -894,29 +894,47 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 
 // ---- websocket ------------------------------------------------------------------
 
-// WebSocket clients allowed to receive status pushes. esp_http_server has
-// already sent the 101 upgrade when h_ws first runs, so answering 401 there
-// is not enough: a refused socket is closed (ESP_FAIL) and only sockets
-// listed here get pushes.
+// WebSocket clients allowed to receive status pushes. Since ESP-IDF 5.5 the
+// URI handler is no longer called for the handshake, only for data frames,
+// so the checks and the sign-up run in the handshake callbacks: the pre
+// callback refuses a socket before the 101 upgrade (bad Host, or no session
+// while the dashboard is private), the post callback lists it for pushes.
+#if !CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT || !CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+#error "Enable CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT and CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT: without them no dashboard socket gets status pushes"
+#endif
 #define WS_MAX 8
 static int s_ws_fd[WS_MAX];
 static char s_ws_tok[WS_MAX][33];     // the session each socket signed in with ("" = public dashboard)
 static int s_ws_n;
 static portMUX_TYPE s_ws_mux = portMUX_INITIALIZER_UNLOCKED;
 
+static void ws_token(httpd_req_t *r, char tok[33])
+{
+    req_token(r, tok);
+    if (!token_valid(tok)) tok[0] = 0;
+}
+
+static esp_err_t ws_pre_handshake(httpd_req_t *r)
+{
+    char tok[33];
+    ws_token(r, tok);
+    return host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;   // ESP_FAIL closes the socket
+}
+
+static esp_err_t ws_post_handshake(httpd_req_t *r)
+{
+    char tok[33];
+    ws_token(r, tok);
+    int fd = httpd_req_to_sockfd(r);
+    portENTER_CRITICAL(&s_ws_mux);
+    if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
+    portEXIT_CRITICAL(&s_ws_mux);
+    return ESP_OK;
+}
+
+// Data frames only (the handshake goes through the callbacks above).
 static esp_err_t h_ws(httpd_req_t *r)
 {
-    if (r->method == HTTP_GET) {
-        char tok[33];
-        req_token(r, tok);
-        if (!token_valid(tok)) tok[0] = 0;
-        if (!host_ok(r) || (!g_cfg.public_dash && !tok[0])) return ESP_FAIL;    // closes the socket
-        int fd = httpd_req_to_sockfd(r);
-        portENTER_CRITICAL(&s_ws_mux);
-        if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
-        portEXIT_CRITICAL(&s_ws_mux);
-        return ESP_OK;
-    }
     httpd_ws_frame_t f = { 0 };
     uint8_t b[64];
     f.payload = b;
@@ -1075,7 +1093,8 @@ void web_start(void)
         u.handler = h_guard;
         httpd_register_uri_handler(s_srv, &u);
     }
-    httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };
+    httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true,
+                       .ws_pre_handshake_cb = ws_pre_handshake, .ws_post_handshake_cb = ws_post_handshake };
     httpd_register_uri_handler(s_srv, &ws);
     httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);
     xTaskCreatePinnedToCore(ws_task, "ws_push", 4096, NULL, 5, NULL, 0);
