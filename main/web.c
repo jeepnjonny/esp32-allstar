@@ -618,6 +618,103 @@ static esp_err_t h_ptt_test(httpd_req_t *r)
     return send_ok(r);
 }
 
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+#include "board_pins.h"
+#include "driver/gpio.h"
+#include "soc/gpio_reg.h"
+#include "soc/soc.h"
+
+static cJSON *diag_ch_json(const audio_diag_ch_t *c)
+{
+    cJSON *o = cJSON_CreateObject();
+    char b[16];
+    cJSON_AddNumberToObject(o, "min", c->min);
+    cJSON_AddNumberToObject(o, "max", c->max);
+    cJSON_AddNumberToObject(o, "dc_dbfs", (int)(c->dc_dbfs * 10) / 10.0);
+    cJSON_AddNumberToObject(o, "ac_dbfs", (int)(c->ac_dbfs * 10) / 10.0);
+    cJSON_AddNumberToObject(o, "nonzero", c->nonzero);
+    snprintf(b, sizeof(b), "%08lx", (unsigned long)c->bits_or);
+    cJSON_AddStringToObject(o, "bits_or", b);
+    snprintf(b, sizeof(b), "%08lx", (unsigned long)c->bits_and);
+    cJSON_AddStringToObject(o, "bits_and", b);
+    cJSON *f = cJSON_AddArrayToObject(o, "first");
+    for (int i = 0; i < 4; i++) {
+        snprintf(b, sizeof(b), "%08lx", (unsigned long)(uint32_t)c->first[i]);
+        cJSON_AddItemToArray(f, cJSON_CreateString(b));
+    }
+    return o;
+}
+
+// Samples the I2S pins (and XSMT) straight from the GPIO input registers.
+// Enabling the input buffer on a pin the I2S peripheral drives does not
+// disturb its output. The loop runs far slower than MCLK and BCK, so the
+// edge counts are aliased: they show a line toggles, not its frequency.
+static void diag_pins(cJSON *j)
+{
+    static const struct { const char *name; int pin; } P[] = {
+        { "mclk",  PIN_I2S_MCLK }, { "bclk", PIN_I2S_BCLK }, { "lrck", PIN_I2S_WS },
+        { "dout_to_dac", PIN_I2S_DOUT }, { "din_from_adc", PIN_I2S_DIN }, { "xsmt", PIN_DAC_XSMT },
+    };
+    enum { NP = sizeof(P) / sizeof(P[0]), NS = 20000 };
+    static bool ie;
+    if (!ie) { for (int k = 0; k < NP; k++) gpio_input_enable(P[k].pin); ie = true; }
+    int hi[NP] = { 0 }, edges[NP] = { 0 }, prev[NP];
+    for (int n = 0; n < NS; n++) {
+        uint32_t lo = REG_READ(GPIO_IN_REG), up = REG_READ(GPIO_IN1_REG);
+        for (int k = 0; k < NP; k++) {
+            int p = P[k].pin;
+            int v = p < 32 ? (lo >> p) & 1 : (up >> (p - 32)) & 1;
+            hi[k] += v;
+            if (n && v != prev[k]) edges[k]++;
+            prev[k] = v;
+        }
+    }
+    cJSON *o = cJSON_AddObjectToObject(j, "pins");
+    for (int k = 0; k < NP; k++) {
+        cJSON *q = cJSON_AddObjectToObject(o, P[k].name);
+        cJSON_AddNumberToObject(q, "gpio", P[k].pin);
+        cJSON_AddNumberToObject(q, "high_pct", hi[k] * 100 / NS);
+        cJSON_AddNumberToObject(q, "edges", edges[k]);
+    }
+}
+
+// GET: raw ADC statistics, pin activity and generator state.
+// POST {"ch":"off|l|r|both","hz":1000,"dbfs":-10}: DAC tone generator, no PTT.
+static esp_err_t h_diag(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    if (r->method == HTTP_POST) {
+        cJSON *j = read_json(r);
+        if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+        const char *c = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ch"));
+        int ch; float hz, db;
+        audio_diag_tone_get(&ch, &hz, &db);
+        cJSON *v;
+        if ((v = cJSON_GetObjectItem(j, "hz")) && cJSON_IsNumber(v)) hz = v->valuedouble;
+        if ((v = cJSON_GetObjectItem(j, "dbfs")) && cJSON_IsNumber(v)) db = v->valuedouble;
+        if (c) ch = !strcmp(c, "l") ? 1 : !strcmp(c, "r") ? 2 : !strcmp(c, "both") ? 3 : 0;
+        cJSON_Delete(j);
+        audio_diag_tone(ch, hz, db);
+    }
+    audio_diag_t d;
+    audio_diag_get(&d);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "frames", d.frames);
+    cJSON_AddNumberToObject(j, "zero_frames_l", d.zero_frames_l);
+    cJSON_AddNumberToObject(j, "zero_frames_r", d.zero_frames_r);
+    cJSON_AddItemToObject(j, "adc_l", diag_ch_json(&d.l));
+    cJSON_AddItemToObject(j, "adc_r", diag_ch_json(&d.r));
+    diag_pins(j);
+    int ch; float hz, db;
+    audio_diag_tone_get(&ch, &hz, &db);
+    cJSON *g = cJSON_AddObjectToObject(j, "gen");
+    cJSON_AddStringToObject(g, "ch", ch == 1 ? "l" : ch == 2 ? "r" : ch == 3 ? "both" : "off");
+    cJSON_AddNumberToObject(g, "hz", hz);
+    cJSON_AddNumberToObject(g, "dbfs", db);
+    return send_json(r, j);
+}
+#endif
+
 // Plays a courtesy tone on the front-panel speaker only (not transmitted),
 // from the segments sent, so unsaved edits can be heard.
 static esp_err_t h_ct_test(httpd_req_t *r)
@@ -967,6 +1064,10 @@ void web_start(void)
         { "/api/ota/check",      HTTP_POST, h_ota_check },
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
+#if CONFIG_ALLSTAR_AUDIO_DIAG
+        { "/api/diag",           HTTP_GET,  h_diag },
+        { "/api/diag",           HTTP_POST, h_diag },
+#endif
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
         httpd_uri_t u = uris[i];
