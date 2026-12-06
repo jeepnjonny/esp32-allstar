@@ -174,7 +174,10 @@ static void new_session(httpd_req_t *r)
     esp_fill_random(b, sizeof(b));
     hex(b, 16, s_sess[slot].tok);
     s_sess[slot].exp = uptime_s() + SESS_TTL_S;
-    char ck[96];
+    // httpd_resp_set_hdr() keeps the pointer, not a copy, and the headers go
+    // out later in send_ok(): the value must outlive this function. Static is
+    // safe because every handler runs on the one httpd task.
+    static char ck[96];
     snprintf(ck, sizeof(ck), "sid=%s; Path=/; HttpOnly; SameSite=Strict", s_sess[slot].tok);
     httpd_resp_set_hdr(r, "Set-Cookie", ck);
 }
