@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "esp_http_server.h"
+#include "esp_idf_version.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "ota.h"
@@ -894,13 +895,19 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 
 // ---- websocket ------------------------------------------------------------------
 
-// WebSocket clients allowed to receive status pushes. Since ESP-IDF 5.5 the
-// URI handler is no longer called for the handshake, only for data frames,
-// so the checks and the sign-up run in the handshake callbacks: the pre
-// callback refuses a socket before the 101 upgrade (bad Host, or no session
-// while the dashboard is private), the post callback lists it for pushes.
-#if !CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT || !CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+// WebSocket clients allowed to receive status pushes. Up to ESP-IDF 5.5.4
+// the URI handler runs once for the handshake (method GET), after the 101
+// is sent. From 5.5.5 it runs only for data frames, and the handshake goes
+// through optional callbacks instead: the pre callback refuses a socket
+// before the 101 (bad Host, or no session while the dashboard is private),
+// the post callback lists it for pushes. Both IDF versions are in use (CI
+// builds on 5.5.0), so the callbacks are used where the IDF has them.
+#if CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT && CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+#define WS_HANDSHAKE_CB 1
+#elif ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 5)
 #error "Enable CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT and CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT: without them no dashboard socket gets status pushes"
+#else
+#define WS_HANDSHAKE_CB 0
 #endif
 #define WS_MAX 8
 static int s_ws_fd[WS_MAX];
@@ -932,9 +939,16 @@ static esp_err_t ws_post_handshake(httpd_req_t *r)
     return ESP_OK;
 }
 
-// Data frames only (the handshake goes through the callbacks above).
+// Data frames; before IDF 5.5.5 also the handshake, after its 101 is sent,
+// where ESP_FAIL closes a refused socket.
 static esp_err_t h_ws(httpd_req_t *r)
 {
+#if !WS_HANDSHAKE_CB
+    if (r->method == HTTP_GET) {
+        if (ws_pre_handshake(r) != ESP_OK) return ESP_FAIL;
+        return ws_post_handshake(r);
+    }
+#endif
     httpd_ws_frame_t f = { 0 };
     uint8_t b[64];
     f.payload = b;
@@ -1093,8 +1107,11 @@ void web_start(void)
         u.handler = h_guard;
         httpd_register_uri_handler(s_srv, &u);
     }
-    httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true,
-                       .ws_pre_handshake_cb = ws_pre_handshake, .ws_post_handshake_cb = ws_post_handshake };
+    httpd_uri_t ws = { .uri = "/ws", .method = HTTP_GET, .handler = h_ws, .is_websocket = true };
+#if WS_HANDSHAKE_CB
+    ws.ws_pre_handshake_cb = ws_pre_handshake;
+    ws.ws_post_handshake_cb = ws_post_handshake;
+#endif
     httpd_register_uri_handler(s_srv, &ws);
     httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);
     xTaskCreatePinnedToCore(ws_task, "ws_push", 4096, NULL, 5, NULL, 0);
