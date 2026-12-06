@@ -259,9 +259,10 @@ static void audio_task(void *arg)
         for (int i = 0; i < FRAME_N; i++) tx[i] *= txg;
         soft_limit(tx, FRAME_N);
         bool keyed = g_state.ptt_out;
-        tone_key(&A.ctcss_enc, keyed && g_cfg.ctcss_tx_hz > 0);
+        bool pl = keyed && !ro.ctcss_mute;
+        tone_key(&A.ctcss_enc, pl && g_cfg.ctcss_tx_hz > 0);
         tone_mix(&A.ctcss_enc, tx, FRAME_N);            // after HPF/limiter: sub-audible
-        board_set_ctcss_enc(keyed && g_cfg.ctcss_enc_pin);
+        board_set_ctcss_enc(pl && g_cfg.ctcss_enc_pin);
         g_state.ptt_want = ro.ptt || A.test_frames > 0;
         g_state.tx_dbfs = block_dbfs(tx, FRAME_N);
 

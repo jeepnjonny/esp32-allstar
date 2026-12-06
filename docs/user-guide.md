@@ -250,11 +250,24 @@ Edit them on the **Courtesy tones** page. Each tone has up to 4 segments,
 and a segment can be two tones at once. *Courtesy tone delay* sets the pause
 before the tone.
 
-**CW ID.** The node identifies at the *ID interval* (default 9.5 minutes)
+**CW ID.** The node identifies at the *In-Use ID interval* (default 9.5 minutes)
 while it's in use, and waits up to *Wait for a gap before ID* seconds for a
 pause so it doesn't talk over someone. *CW ID text* defaults to the
 callsign. Set the speed, pitch and level to taste. **\*80** sends the ID
 right away.
+
+The in-use ID never goes more than 10 minutes after the last one: if the
+interval plus the wait would pass 10 minutes, the wait is cut short and the
+ID goes out over the talker.
+
+*Idle ID interval* adds a second timer: when nothing has been on the air for
+that long, the node IDs anyway. 0 (the default) turns it off; the FCC only
+requires the in-use ID.
+
+*Send CTCSS with the in-use ID* and *Send CTCSS with the idle ID* choose
+whether the encode tone (and the CTCSS encode pin) stays on during each kind
+of ID. With it off, listeners using tone squelch don't hear the ID. If the
+ID has to go out over a talker, the tone stays on so their audio isn't cut.
 
 **Timeouts.**
 

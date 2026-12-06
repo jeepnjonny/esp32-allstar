@@ -71,7 +71,10 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
     X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
     X(tx_max_s,        I, tx_max_s,        120,      30, 600, "Repeater", "TX time-out (s)", "") \
-    X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "ID interval (s)", "") \
+    X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "In-Use ID interval (s)", "") \
+    X(id_ctcss,        B, id_ctcss,        1,        0, 1,    "Repeater", "Send CTCSS with the in-use ID", "") \
+    X(id_idle_s,       I, id_idle_s,       0,        0, 86400, "Repeater", "Idle ID interval (0 = off) (s)", "") \
+    X(id_idle_ctcss,   B, id_idle_ctcss,   0,        0, 1,    "Repeater", "Send CTCSS with the idle ID", "") \
     X(id_polite_s,     I, id_polite_s,     30,       0, 30,  "Repeater", "Wait for a gap before ID (s)", "") \
     X(cw_id,           S, cw_id,           "",       0, 0,    "Repeater", "CW ID text", "") \
     X(cw_wpm,          I, cw_wpm,          20,       5, 40,   "Repeater", "CW speed (WPM)", "") \
