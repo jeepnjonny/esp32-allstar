@@ -49,35 +49,43 @@ FMT, MD0 and MD1 have internal 50k pull-downs, so open also works, but tie
 them to GND on a breadboard. Some guides (WLED) say to pull FMT high: don't,
 that changes the format.
 
-## PCM5102A DAC module (GY-PCM5102 style)
+## PCM5102A DAC module (purple board with a 3.5 mm jack)
+
+This is the board with a 6-pin row (SCK, BCK, DIN, LRCK, GND, VIN), a
+9-pin side row (FLT, DEMP, XSMT, FMT, A3V3, AGND, ROUT, AGND, LROUT) and
+solder jumpers H1L to H4L on the back.
+
+Main row:
 
 | Module pin | Connect to | Notes |
 |---|---|---|
-| VIN | dev board 5V (3.3 V also works) | Module has its own 3.3 V regulator |
+| VIN | dev board 5V (3.3 V also works) | Feeds the module's own 3.3 V regulator |
 | GND | GND | |
-| SCK | GND | System clock unused: the DAC runs its PLL from BCK, as on the PCB. Some boards have a front-side SCK bridge that does this |
+| SCK | GND | System clock unused: the DAC runs its PLL from BCK, as on the PCB. Don't leave it floating |
 | BCK | GPIO18 | |
-| LCK / LRCK | GPIO21 | |
+| LRCK | GPIO21 | |
 | DIN | GPIO38 (or GPIO48 with the swap) | |
 
-Solder jumpers on the back (three-pad, H or L), check them before power-up:
+Side row. Each config pin is the middle pad of one H?L jumper, so set it
+**either** with a wire here **or** with the jumper, never both (a bridged
+jumper and a GPIO driving the same pin fight each other). Wiring them, with
+the jumpers left open, matches the PCB:
 
-| Jumper | Pin | Set to | Why |
+| Module pin | Connect to | Jumper instead | Why |
 |---|---|---|---|
-| 1 | FLT | L | Normal latency filter |
-| 2 | DEMP | L | De-emphasis off |
-| 3 | XSMT | H, or see below | H = always unmuted |
-| 4 | FMT | L | I2S |
+| FLT | GND | H1L to L | Normal latency filter |
+| DEMP | GND | H2L to L | De-emphasis off |
+| XSMT | GPIO14, plus 10k to GND | H3L to H (always unmuted, GPIO14 unused) | Soft mute, low = muted. The 10k keeps it muted until the firmware starts, as on the PCB |
+| FMT | GND | H4L to L | I2S |
+| A3V3 | nothing | | The module's analog 3.3 V output. Don't feed it |
+| AGND (both) | GND, or the ground of whatever listens | | |
+| LROUT | radio TX audio out (left) | | Same as the jack's tip |
+| ROUT | speaker audio out (right) | | Same as the jack's ring |
 
-Many modules ship with these pads open, and then the DAC is silent or noisy.
-
-XSMT: with jumper 3 bridged to H, GPIO14 does nothing and the DAC is never
-muted (fine for testing). To let the firmware mute it as on the PCB, leave
-jumper 3 open, wire its middle pad to GPIO14, and add 10k from that pad to
-GND.
-
-Output: the 3.5 mm jack gives L (radio TX) on the tip and R (speakers) on
-the ring, 2.1 V rms full scale, fine for headphones at low volume.
+With the pads open and nothing on the side row, FLT, DEMP, XSMT and FMT
+float and the DAC is silent or noisy, so do one or the other for every pin.
+The jack and the LROUT/ROUT pins give 2.1 V rms full scale, fine for
+headphones at low volume.
 
 ## Inputs to tie off for bench testing
 
@@ -106,7 +114,7 @@ COS, mic PTT or PTT faults. Tie these:
 5. **Through the firmware.** Audio into LIN, then jumper GPIO5 to GND
    (fake COS): the audio plays in the right ear. Remove the jumper: the
    courtesy tone plays.
-6. **Loopback.** DAC L out (tip) through 10k to ADC RIN, with 10k from RIN
+6. **Loopback.** DAC LROUT (left) through 10k to ADC RIN, with 10k from RIN
    to GND (halves the DAC's bigger swing). Run the PTT test: the mic
    meter shows the 1 kHz tone. This uses the mic input on purpose: DAC L
    into ADC L with COS active would feed back in repeater mode.
