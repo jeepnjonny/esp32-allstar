@@ -360,7 +360,9 @@ static void audio_task(void *arg)
             for (int i = 0; i < FRAME_N; i++) spk[i] += tones[i];
         }
         repeater_preview_mix(spk);                      // courtesy tone test, speaker only
-        float sg = db_to_lin(g_cfg.spk_gain_db);
+        // Volume: the PCM5102A has no volume register, so this digital gain is
+        // the volume control. The bottom of the slider (-40 dB) is off.
+        float sg = g_cfg.spk_gain_db <= -40.0f ? 0.0f : db_to_lin(g_cfg.spk_gain_db);
         for (int i = 0; i < FRAME_N; i++) spk[i] *= sg;
         soft_limit(spk, FRAME_N);
         g_state.spk_dbfs = block_dbfs(spk, FRAME_N);

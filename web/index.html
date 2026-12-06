@@ -63,6 +63,8 @@ pre{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:10
 body.offline::before{content:"Lost contact with the node. Reconnecting\2026";display:block;background:var(--bad);color:#fff;text-align:center;padding:6px;font-weight:600}
 body.offline .ind,body.offline .meter{opacity:.35}
 .ferr{font-size:12px;font-weight:600}
+.vol{display:flex;align-items:center;gap:10px}.vol input[type=range]{flex:1;min-width:0;padding:0;border:0;background:none;accent-color:var(--acc);height:24px;cursor:pointer}
+.vol output{color:var(--dim);font-size:12px;min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--line);padding:8px 14px;border-radius:8px;display:none}
 @media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}.ex{display:none}
   /* phones: page tabs become a bottom bar that scrolls sideways, thumb-reachable */
@@ -70,7 +72,7 @@ body.offline .ind,body.offline .meter{opacity:.35}
   nav button{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
   body{padding-bottom:64px}#toast{bottom:72px}
   /* 44 px touch targets */
-  button.b,select,input:not([type=checkbox]):not([type=file]),button.net{min-height:44px}#logout{min-height:36px}
+  button.b,select,input:not([type=checkbox]):not([type=file]),button.net{min-height:44px}.vol input[type=range]{height:44px}#logout{min-height:36px}
   .pw button{min-height:36px}
   main{padding:10px}.card{padding:12px}
   table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
@@ -181,7 +183,8 @@ function pageDash(app){app.append(
       h("div",{class:"muted"},"TX"),h("div",{class:"meter"},h("i",{id:"m-tx"}))),
     h("div",{class:"card"},h("h2",{},"Front panel"),h("div",{id:"inds2"}),
       h("div",{class:"muted"},"Mic"),h("div",{class:"meter"},h("i",{id:"m-mic"})),
-      h("div",{class:"muted"},"Speaker"),h("div",{class:"meter"},h("i",{id:"m-spk"}))),
+      h("div",{class:"muted"},"Speaker"),h("div",{class:"meter"},h("i",{id:"m-spk"})),
+      S.session.authed?h("div",{},h("div",{class:"muted"},"Volume"),volSlider("dash")):""),
     h("div",{class:"card"},h("h2",{},"Node"),h("div",{class:"kv",id:"nodekv"}))),
   h("div",{class:"card"},h("h2",{},"Connected nodes"),h("div",{id:"links"})));
   renderDashLive()}
@@ -194,6 +197,7 @@ function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;
   $("#inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX TIME-OUT",1,"bad"):"");
   $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
   for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
+  if(full&&st.sys&&st.sys.spk_gain_db!=null)volSync(st.sys.spk_gain_db);
   if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
   $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
     ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])].flat().map(x=>typeof x==="string"?h("span",{},x):x));
@@ -228,6 +232,27 @@ function pageConnect(app){const cst=h("div",{class:"row",style:"margin-top:8px"}
       h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"})));
   fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
 
+// ---------- speaker volume ----------
+// The PCM5102A DAC has no volume control of its own, so the node scales the
+// speaker audio digitally (spk_gain_db; radio TX level is separate). The
+// slider applies as it moves: one request in flight, always the newest value.
+// The node writes it to flash once the slider has been still for 2 s.
+const VOL={min:-40,max:6,sending:false,next:null,held:0};
+function volSlider(id){const v=S.cfg?S.cfg.spk_gain_db:(S.status&&S.status.sys&&S.status.sys.spk_gain_db)??-6;
+  const r=h("input",{type:"range",id:"vol-"+id,class:"volr",min:VOL.min,max:VOL.max,step:1,value:Math.round(v),"aria-label":"Speaker volume"}),o=h("output",{for:r.id},fmtVol(v));
+  r.addEventListener("input",e=>{e.stopPropagation();VOL.held=Date.now();volShow(Number(r.value),r);volSend(Number(r.value))});
+  r.addEventListener("change",e=>e.stopPropagation());
+  return h("div",{class:"vol"},h("span",{class:"muted","aria-hidden":"true"},"\u{1F508}\uFE0E"),r,o)}
+const fmtVol=v=>v<=VOL.min?"off":`${v>0?"+":""}${Math.round(v)} dB`;
+// mirror a value onto every slider on the page (except the one being dragged)
+function volShow(v,from){document.querySelectorAll("input.volr").forEach(r=>{if(r!==from)r.value=Math.round(v);r.nextSibling.value=r.nextSibling.textContent=fmtVol(v)})}
+// a change from elsewhere (another browser, a restore): ignore while this page is moving the slider
+function volSync(v){if(VOL.sending||Date.now()-VOL.held<3000)return;if(S.cfg)S.cfg.spk_gain_db=v;volShow(v)}
+async function volSend(v){VOL.next=v;if(VOL.sending)return;VOL.sending=true;
+  while(VOL.next!==null){const x=VOL.next;VOL.next=null;
+    try{const r=await api("/api/volume",{spk_gain_db:x});if(S.cfg)S.cfg.spk_gain_db=r.spk_gain_db}catch(e){toast("Volume not changed: "+e.message,1);VOL.next=null}}
+  VOL.sending=false}
+
 // ---------- settings (from schema) ----------
 // Short explanations shown under a setting's name.
 const HINTS={
@@ -250,7 +275,7 @@ const HINTS={
   tx_gain_db:"Set with the 10 s PTT test and a deviation meter.",
   kmic_enable:"Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
   kmic_ptt_style:"Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
-  spk_gain_db:"Sets both the panel speaker and a speaker mic's speaker. A plugged-in speaker mic always plays.",
+  spk_gain_db:"Sets both the panel speaker and a speaker mic's speaker, and takes effect as you move it. Also on the dashboard. A plugged-in speaker mic always plays.",
   panel_spk:"Also DTMF *90 (off) and *91 (on).",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
   tot_s:"Stops repeating a user who talks longer than this.",
@@ -294,7 +319,9 @@ function fieldInput(f,val){const opts=f.options?f.options.split("|"):null;let e;
   else if(f.type==="enum"){e=h("select",{id},...opts.map((o,i)=>h("option",{value:i},o)));e.value=Number(val)}
   else if(f.type==="int"||f.type==="float"){e=h("input",{type:"number",id,min:f.min,max:f.max,step:f.type==="float"?(/_mhz$/.test(f.key)?"0.0025":"0.1"):"1",value:val,inputmode:"decimal",required:true})}
   else e=h("input",{id,value:val??"",autocomplete:"off"});e.dataset.key=f.key;e.dataset.type=f.type;return e}
-function fieldRow(f,val){const[name,unit]=splitUnit(f.label);const inp=fieldInput(f,val);
+function fieldRow(f,val){if(f.key==="spk_gain_db"){VOL.min=f.min;VOL.max=f.max;const sl=volSlider("set");
+    return h("div",{class:"field","data-row":f.key},h("div",{class:"lbl"},h("label",{for:sl.querySelector("input").id},splitUnit(f.label)[0]),h("span",{class:"hint"},HINTS[f.key])),sl)}
+  const[name,unit]=splitUnit(f.label);const inp=fieldInput(f,val);
   const lbl=h("div",{class:"lbl"},h("label",{for:inp.id},name),HINTS[f.key]?h("span",{class:"hint"},HINTS[f.key]):"");
   let ctl=inp;
   if(f.type==="bool"){const st=h("span",{class:"state"},val?"On":"Off");inp.addEventListener("change",()=>st.textContent=inp.checked?"On":"Off");ctl=h("div",{class:"row",style:"flex-wrap:nowrap"},st,inp)}
