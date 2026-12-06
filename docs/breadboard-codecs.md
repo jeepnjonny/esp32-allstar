@@ -8,6 +8,8 @@ DevKitC-1 (or clone) so the stock firmware runs unchanged. The pins match
 the Radio Test Box rev A, which uses the same codec pair, so one codec
 breadboard serves both projects.
 
+![Breadboard wiring: PCM1808 and PCM5102A to a DevKitC-1](images/breadboard-codecs.png)
+
 What the firmware expects on I2S0 (ESP32-S3 is the master):
 
 | Signal | GPIO | Rate |
