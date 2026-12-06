@@ -220,7 +220,11 @@ Under **Settings > Front panel audio**:
   or **None** to ignore the mic jack. The panel speaker still plays either
   way.
 - *Mic PTT wiring*: leave on *Detect automatically* unless PTT misbehaves.
-- *Speaker volume* sets both the panel speaker and a speaker mic's speaker.
+- *Speaker volume* is a slider for both the panel speaker and a speaker
+  mic's speaker. It changes the sound as you move it, with no Save needed,
+  and the same slider is on the Dashboard. All the way left is off. The DAC
+  has no volume control of its own, so this is a digital level on the
+  speaker audio only; the radio's transmit level is *TX gain*.
 - *Panel speaker* turns the built-in speaker on or off. DTMF **\*90** and
   **\*91** do the same. A plugged-in speaker mic's speaker always plays.
 

@@ -296,6 +296,7 @@ static cJSON *status_json(bool meters_only)
     if (g_cfg.module_enable) cJSON_AddBoolToObject(s, "module_ok", g_state.module_ok);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
+    cJSON_AddNumberToObject(s, "spk_gain_db", g_cfg.spk_gain_db);
     // Spare stack per task (bytes never used since boot). Under ~500 a
     // task is close to overflowing; shown on System > Diagnostics.
     static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
@@ -716,6 +717,30 @@ static esp_err_t h_diag(httpd_req_t *r)
 }
 #endif
 
+// Speaker volume from the slider: {"spk_gain_db": -12}. The PCM5102A has no
+// volume register, so this is a digital gain on the speaker channel only
+// (radio TX has its own tx_gain_db). It applies on the next 20 ms audio
+// frame; the flash write waits until the slider has stopped moving.
+static esp_err_t h_volume(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    const cJSON *v = cJSON_GetObjectItem(j, "spk_gain_db");
+    if (!cJSON_IsNumber(v) || cJSON_GetArraySize(j) != 1) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "expected {\"spk_gain_db\": number}");
+    }
+    char err[96];
+    bool ok = config_apply_json(j, err, sizeof(err));
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    config_save_soon();
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddNumberToObject(o, "spk_gain_db", g_cfg.spk_gain_db);
+    return send_json(r, o);
+}
+
 // Plays a courtesy tone on the front-panel speaker only (not transmitted),
 // from the segments sent, so unsaved edits can be heard.
 static esp_err_t h_ct_test(httpd_req_t *r)
@@ -1060,7 +1085,7 @@ void web_start(void)
     c.core_id = 0;
     c.task_priority = 5;
     c.stack_size = 8192;
-    c.max_uri_handlers = 32;
+    c.max_uri_handlers = 40;
     // keep this below CONFIG_LWIP_MAX_SOCKETS minus the other sockets (see
     // sdkconfig.defaults) so httpd hits its own limit first and LRU purge works
     c.max_open_sockets = 7;
@@ -1085,6 +1110,7 @@ void web_start(void)
         { "/api/dtmf",           HTTP_POST, h_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
         { "/api/ct_test",        HTTP_POST, h_ct_test },
+        { "/api/volume",         HTTP_POST, h_volume },
         { "/api/peer_check",     HTTP_POST, h_peer_check },
         { "/api/wifi/scan",      HTTP_GET,  h_scan },
         { "/api/logs",           HTTP_GET,  h_logs },

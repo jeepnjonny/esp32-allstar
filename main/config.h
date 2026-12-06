@@ -125,6 +125,7 @@ extern node_config_t *volatile g_cfg_p;
 void   config_init(void);                 // load or defaults
 bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
 void   config_tick(void);                 // main loop: finish a deferred save
+void   config_save_soon(void);            // save once g_cfg has been still for 2 s
 void   config_defaults(node_config_t *c);
 cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false

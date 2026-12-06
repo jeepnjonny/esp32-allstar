@@ -325,9 +325,15 @@ cJSON *config_actions_json(void)
 // So while the radio is transmitting the write waits: the new settings are
 // already live in RAM, and config_tick() stores them once PTT is down.
 static volatile bool s_save_pending;
+// A save asked for "soon" (the volume slider) waits until the setting has
+// been still for a moment, so dragging the slider writes flash once, not on
+// every step: a flash write stalls the audio for a moment.
+static volatile bool s_save_soon;
+static volatile uint32_t s_save_due_ms;
 
 bool config_save(void)
 {
+    s_save_soon = false;
     if (g_state.ptt_out) {
         s_save_pending = true;
         config_mark_changed();
@@ -353,8 +359,15 @@ bool config_save(void)
     return ok;
 }
 
+void config_save_soon(void)
+{
+    s_save_due_ms = now_ms() + 2000;
+    s_save_soon = true;
+}
+
 void config_tick(void)
 {
+    if (s_save_soon && (int32_t)(now_ms() - s_save_due_ms) >= 0) config_save();
     if (s_save_pending && !g_state.ptt_out) config_save();
 }
 
