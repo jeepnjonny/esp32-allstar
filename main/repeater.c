@@ -4,6 +4,7 @@
 #include "node_state.h"
 #include "dsp.h"
 #include "cw.h"
+#include "control.h"
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -25,7 +26,9 @@ static struct {
     const cfg_ct_seg_t *ct_pending;
     ct_player_t ct;
     cw_t     cw;
-    bool     cw_is_id;
+    bool     cw_is_id, cw_is_telem;
+    bool     telem_held;            // a telemetry message waits for a quiet channel
+    struct cwmsg_s { char text[REPEATER_CW_MAX]; bool telem; } held;
     uint32_t last_id_ms;
     bool     activity_since_id;
     uint32_t activity_ms;
@@ -37,24 +40,27 @@ static struct {
 } R;
 
 static QueueHandle_t s_cwq;
-typedef struct { char text[48]; } cwmsg_t;
+typedef struct cwmsg_s cwmsg_t;
 
 static float tone_amp(void) { return db_to_lin(g_cfg.cw_db); }
 
 void repeater_init(void)
 {
     memset(&R, 0, sizeof(R));
-    s_cwq = xQueueCreate(4, sizeof(cwmsg_t));
+    s_cwq = xQueueCreate(8, sizeof(cwmsg_t));
 }
 
 void repeater_reload(void) { }
 
-void repeater_send_cw(const char *text)
+static void queue_cw(const char *text, bool telem)
 {
-    cwmsg_t m = { 0 };
+    cwmsg_t m = { .telem = telem };
     strncpy(m.text, text, sizeof(m.text) - 1);
     if (s_cwq) xQueueSend(s_cwq, &m, 0);
 }
+
+void repeater_send_cw(const char *text)    { queue_cw(text, false); }
+void repeater_send_telem(const char *text) { queue_cw(text, true); }
 
 void repeater_force_id(void) { R.force_id = true; }
 
@@ -130,8 +136,8 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
     bool full = duplex >= 2;
 
     // --- local RX and timeout timer
-    if (in->rx_active && !R.rx_prev) { R.rx_start_ms = t; R.timed_out = false; g_state.keyups++; }
-    if (in->rx_active && !R.timed_out && t - R.rx_start_ms > (uint32_t)g_cfg.tot_s * 1000) {
+    if (in->rx_active && !R.rx_prev) { R.rx_start_ms = t; R.timed_out = false; g_state.keyups++; control_local_keyup(); }
+    if (in->rx_active && !R.timed_out && !g_ctl.tot_disabled && t - R.rx_start_ms > (uint32_t)g_cfg.tot_s * 1000) {
         R.timed_out = true;
         g_state.timeouts++;         // logged by the main loop: no logging on the audio path
     }
@@ -190,25 +196,43 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
         if (need_id) {
             cw_start(&R.cw, id_text(), g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
             R.cw_is_id = true;
+            R.cw_is_telem = false;
             if (!(idle_id ? g_cfg.id_idle_ctcss : g_cfg.id_ctcss)) R.no_pl = true;
             R.last_id_ms = t;
             R.ever_id = true;
             R.activity_since_id = false;
             R.force_id = false;
-        } else if (s_cwq && xQueueReceive(s_cwq, &m, 0) == pdTRUE) {
-            cw_start(&R.cw, m.text, g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
-            R.cw_is_id = false;
+        } else {
+            // holdofftelem: telemetry waits until nobody is talking (app_rpt
+            // holds it while the receiver or a link is active)
+            if (!R.telem_held && s_cwq && xQueueReceive(s_cwq, &m, 0) == pdTRUE) {
+                R.held = m;
+                R.telem_held = true;
+            }
+            if (R.telem_held && !(R.held.telem && g_cfg.telem_holdoff && busy)) {
+                R.telem_held = false;
+                cw_start(&R.cw, R.held.text, g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
+                R.cw_is_id = false;
+                R.cw_is_telem = R.held.telem;
+            }
         }
     }
     bool cw_on = cw_active(&R.cw);
-    if (cw_on) cw_mix(&R.cw, tones, FRAME_N);
+    if (cw_on) {
+        // telemetry over a talker is ducked (telemduckdb); IDs are not
+        if (R.cw_is_telem && busy) {
+            float tmp[FRAME_N] = { 0 }, g = db_to_lin(g_cfg.telem_duck_db);
+            cw_mix(&R.cw, tmp, FRAME_N);
+            for (int i = 0; i < FRAME_N; i++) tones[i] += tmp[i] * g;
+        } else cw_mix(&R.cw, tones, FRAME_N);
+    }
 
     // --- keying decision
     bool want = (repeat_mode && rx_ok) || in->net_rx || in->mic_ptt || tone_active || cw_on;
     if (full && R.ct_wait_ms > 0) want = true;     // keep carrier up for the courtesy tone
-    if (full && want) R.hang_until = t + g_cfg.hang_ms;
+    if (full && want) R.hang_until = t + (g_ctl.alt_hang ? g_cfg.alt_hang_ms : g_cfg.hang_ms);
     bool hang = full && (int32_t)(R.hang_until - t) > 0;
-    out->ptt = want || hang;
+    out->ptt = (want || hang) && !g_ctl.tx_disabled;    // cop,3: transmitter off
     out->repeat_rx = repeat_mode && rx_ok;
     out->rx_valid = rx_ok;
     out->timed_out = R.timed_out;

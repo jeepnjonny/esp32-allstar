@@ -166,7 +166,7 @@ function showSetup(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML=""
       try{await api("/api/setup",{admin_password:pw.value,ssid:ssid.value,wifi_pass:wp.value});app.innerHTML="";
         app.append(h("div",{class:"card center"},h("h2",{},"Saved"),h("p",{},"The node is joining your network. Reconnect your phone or computer to that network, then open:"),
           h("p",{style:"font-size:18px;font-weight:600"},h("a",{href:"http://allstar-node.local/",style:"color:var(--acc)"},"http://allstar-node.local/")),
-          h("p",{class:"muted"},"If that name doesn't open (some Android phones and older Windows PCs don't support it), use the node's address from your router, or key *81 on the radio to hear it in CW."),h("button",{class:"b",onclick:()=>location.reload()},"Log in here")))}catch(e){msg.textContent=e.message}}},"Save")))}
+          h("p",{class:"muted"},"If that name doesn't open (some Android phones and older Windows PCs don't support it), use the node's address from your router, or key *05 on the radio to hear it in CW."),h("button",{class:"b",onclick:()=>location.reload()},"Log in here")))}catch(e){msg.textContent=e.message}}},"Save")))}
 
 function showLogin(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML="";const pw=h("input",{type:"password",autofocus:true}),msg=h("p",{class:"err"});
   const go=async()=>{try{await api("/api/login",{password:pw.value});location.reload()}catch(e){msg.textContent=e.message}};
@@ -191,6 +191,14 @@ function pageDash(app){app.append(
   renderDashLive()}
 
 function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
+// Control operator switches set by DTMF: shown only when not at their usual state.
+function ctlRows(c){if(!c)return[];const t=[];
+  if(c.tx_disabled)t.push("transmitter off");if(c.link_disabled)t.push("linking commands off");if(c.user_disabled)t.push("user commands off");
+  if(c.tot_disabled)t.push("RX timeout timer off");if(c.no_incoming)t.push("refusing incoming links");if(c.alt_hang)t.push("alternate hang time");
+  if(c.telem!==c.telem_setting)t.push(["announcements off","announcements on","announcements after commands"][c.telem]);
+  const rows=t.length?[["Control",h("span",{class:"err"},t.join(", ")+" (until restart)")]]:[];
+  if(c.login)rows.push(["DTMF login",`${c.login}, ${fmtDur(c.login_left_s)} left`]);
+  if(c.lat_left_s>=0)rows.push(["Link activity timer",fmtDur(c.lat_left_s)+" left"]);return rows}
 // full=false (10 Hz meter messages): only meters and lights. The node box and the
 // links table are rebuilt on full status (1 Hz), so their buttons stay clickable.
 function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
@@ -201,7 +209,7 @@ function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;
   if(full&&st.sys&&st.sys.spk_gain_db!=null)volSync(st.sys.spk_gain_db);
   if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
   $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
-    ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])].flat().map(x=>typeof x==="string"?h("span",{},x):x));
+    ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],...ctlRows(st.ctl),["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])].flat().map(x=>typeof x==="string"?h("span",{},x):x));
   const L=st.links||[];
   $("#links").replaceChildren(L.length?h("table",{class:"stack"},h("tr",{},...["Node","Mode","Dir","Connected","Last keyed","RX","TX","Network",""].map(t=>h("th",{},t))),
     ...L.map(l=>h("tr",{},h("td",{},h("b",{},l.node),l.name?" "+l.name:"",l.kind==="phone"?h("span",{class:"muted"}," (phone)"):""),
@@ -299,7 +307,13 @@ const HINTS={
   kmic_enable:"Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
   kmic_ptt_style:"Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
   spk_gain_db:"Sets both the panel speaker and a speaker mic's speaker, and takes effect as you move it. Also on the dashboard. A plugged-in speaker mic always plays.",
-  panel_spk:"Also DTMF *90 (off) and *91 (on).",
+  panel_spk:"Also DTMF *01 (off) and *02 (on).",
+  alt_hang_ms:"Used instead of the hang time after DTMF *919, until *920 or a restart.",
+  lnkact_enable:"If nobody keys up on the radio for this long after a link connects, the node runs the command below (like AllStarLink's link activity timer). It sends LAT 30 in CW 30 seconds before.",
+  lnkact_macro:"A command or macro code. *806 disconnects all links.",
+  telem_mode:"Link connects and drops, status replies and command replies, sent in CW. AllStarLink's usual setting is only after a command.",
+  telem_holdoff:"Holds announcements until nobody is talking on the radio or a link.",
+  telem_duck_db:"How much quieter an announcement is when it goes out over someone talking.",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
   tot_s:"Stops repeating a user who talks longer than this.",
   tx_max_s:"The transmit time-out. After this long keyed without a break, the node stops transmitting until the input has been quiet for 1 second, then sends TOT in CW.",
@@ -333,6 +347,8 @@ const SHOW_IF={
   cos_active_high:c=>c.cos_src==1||c.cos_src==2, ctcss_and_cos:c=>c.cos_src==1||c.cos_src==2,
   ctcss_rx_hz:c=>c.cos_src==5||c.ctcss_and_cos, vox_db:c=>c.cos_src==3, vox_hang_ms:c=>c.cos_src==3,
   ctcss_tx_db:c=>c.ctcss_tx_hz>0,
+  lnkact_s:c=>!!c.lnkact_enable, lnkact_macro:c=>!!c.lnkact_enable,
+  telem_holdoff:c=>c.telem_mode>0, telem_duck_db:c=>c.telem_mode>0,
   kmic_ptt_style:c=>c.kmic_enable==1, mic_gain_db:c=>c.kmic_enable==1, dtmf_mic:c=>c.kmic_enable==1,
 };
 for(const k of["module_rx_mhz","module_tx_mhz","module_rx_tone","module_tx_tone","module_squelch","module_bw","module_volume","module_high_power","module_filters"])SHOW_IF[k]=c=>!!c.module_enable;
@@ -373,7 +389,7 @@ const dirty=()=>!!document.querySelector(".card[data-dirty]");
 const leaveOk=()=>!dirty()||confirm("You have unsaved changes on this page. Leave without saving?");
 window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=""}});
 
-const GROUP_ORDER=["AllStar","Network","Radio port","Radio module","Repeater","Front panel audio","DTMF","System"];
+const GROUP_ORDER=["AllStar","Network","Radio port","Radio module","Repeater","Announcements","Front panel audio","DTMF","System"];
 function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
   const names=Object.keys(groups).sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
   for(const g of names){const fs=groups[g];const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>fieldRow(f,S.cfg[f.key])));
@@ -432,24 +448,43 @@ function pageTones(app){const seg=[["f1","Tone 1 (Hz)","int"],["f2","Tone 2 (Hz,
   app.append(lt,nt)}
 
 // ---------- DTMF commands ----------
-const DEFAULT_CMDS=[["*1","disconnect"],["*2","monitor"],["*3","connect"],["*4","connect_perm"],["*70","status"],["*71","disconnect_all"],["*80","id"],["*81","say_ip"],["*90","panel_off"],["*91","panel_on"]].map(([code,action])=>({code,action}));
 function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(acts.map(a=>[a.name,a]));const tb=h("tbody");
-  const example=(code,act)=>{const a=byName[act];return a&&a.node?`${code} 2000`:code};
+  const example=(code,act)=>{const a=byName[act];return a&&a.node?(act==="login"?`${code} 1234 123456`:`${code} 2000`):code};
   const row=c=>{const code=h("input",{value:c.code,maxlength:7,"aria-label":"Code",style:"width:84px;min-width:72px;font-variant-numeric:tabular-nums"});
     const sel=h("select",{"aria-label":"Action"},...acts.map(a=>h("option",{value:a.name},a.label+(a.node?" (add node number)":""))));sel.value=c.action;
     const ex=h("td",{class:"muted ex",style:"white-space:nowrap;font-variant-numeric:tabular-nums"},example(c.code,c.action));
     const upd=()=>ex.textContent=example(code.value,sel.value);code.addEventListener("input",upd);sel.addEventListener("change",upd);
-    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value});tb.append(tr)};
-  const fill=list=>{tb.replaceChildren();list.forEach(row)};fill(S.cfg.commands||DEFAULT_CMDS);
+    const lg=h("input",{type:"checkbox","aria-label":"Needs login"});lg.checked=!!c.login;
+    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{style:"text-align:center"},lg),h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value,login:lg.checked});tb.append(tr)};
+  const DEF=S.cfg.commands_default||[];
+  const fill=list=>{tb.replaceChildren();list.forEach(row)};fill(S.cfg.commands||DEF);
   const box=h("div",{class:"card"},h("h2",{},"Commands"),
-    h("p",{class:"muted"},"Key a code on the radio or the front-panel mic. A command ends with # or 2 seconds of silence. Node actions take the node number right after the code, so with *3 connect, *32000 links node 2000. The longest matching code wins, so *3 and *31 can both exist."),
-    h("table",{class:"stack"},h("thead",{},h("tr",{},h("th",{},"Code"),h("th",{},"Action"),h("th",{class:"ex"},"Example"),h("th"))),tb),
+    h("p",{class:"muted"},"Key a code on the radio or the front-panel mic. A command ends with # or 2 seconds of silence. Node actions take the node number right after the code, so with *3 connect, *32000 links node 2000, and node 0 means the last node a command named. The longest matching code wins, so *3 and *31 can both exist. The defaults are AllStarLink's (rpt.conf)."),
+    h("table",{class:"stack"},h("thead",{},h("tr",{},h("th",{},"Code"),h("th",{},"Action"),h("th",{class:"ex"},"Example"),h("th",{title:"Needs a DTMF login, once logins are set up below"},"Login"),h("th"))),tb),
     h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>row({code:"*",action:"connect"})},"Add command"),
-      h("button",{class:"b sec",onclick:()=>{fill(DEFAULT_CMDS);toast("Defaults restored. Save to keep them.")}},"Restore defaults"),
+      h("button",{class:"b sec",onclick:()=>{fill(DEF);toast("Defaults restored. Save to keep them.")}},"Restore defaults"),
       h("button",{class:"b",onclick:()=>saveCfg({commands:[...tb.children].map(tr=>tr.read()).filter(c=>c.code.length>1)})},"Save commands")));
   const mc=listEditor("Macros",S.cfg.macros,[["code","Code"],["cmd","Runs command"]],{code:"*5",cmd:""},"A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.");
   mc.append(h("button",{class:"b",onclick:()=>saveCfg({macros:mc.read()})},"Save macros"));
-  app.append(box,mc)}
+  app.append(box,mc,dtmfLogins())}
+
+// DTMF logins (AllStarLink TOTP): *A1, the 4-digit ID, then the 6-digit code
+// from an authenticator app. The key is made here and shown once to scan.
+function dtmfLogins(){
+  const ed=listEditor("DTMF logins",S.cfg.dtmf_users||[],[["id","ID (4 digits)"],["name","Name"]],{id:"",name:""},
+    "With at least one login here, commands ticked Login above need *A1, the ID and the 6-digit code from an authenticator app first (for example *A11234 then the code). A login lasts 5 minutes after the last command; *A3 logs out. Five wrong codes lock that ID out for a minute. The node's clock must be set (it uses NTP). The web page never needs a login.");
+  const status=h("p",{class:"muted"}),pu=h("select",{"aria-label":"Login ID"}),out=h("div",{class:"muted",style:"word-break:break-all;margin-top:8px"});
+  const b32=()=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",r=crypto.getRandomValues(new Uint8Array(20));let bits=0,v=0,s="";for(const x of r){v=v<<8|x;bits+=8;while(bits>=5){s+=a[(v>>(bits-5))&31];bits-=5}}return s};
+  const gen=h("button",{class:"b sec",onclick:async()=>{const id=pu.value;if(!id)return;
+    if(S.cfg.secrets_set.otp&&S.cfg.secrets_set.otp[id]&&!confirm(`Replace the key for ${id}? Its authenticator entry stops working.`))return;
+    const k=b32();try{await api("/api/secrets",{otp:{id,secret:k}})}catch(e){return toast(e.message,1)}
+    (S.cfg.secrets_set.otp=S.cfg.secrets_set.otp||{})[id]=true;refresh();
+    const label=encodeURIComponent(`${S.cfg.callsign||"AllStar"} ${S.cfg.node||""} ${id}`.trim());
+    out.replaceChildren(h("p",{},`Key for ${id}: `,h("b",{style:"font-family:monospace"},k)),h("p",{},"Type the key into the authenticator app (time-based, 6 digits, 30 seconds), or open this link on the phone: ",h("a",{href:`otpauth://totp/${label}?secret=${k}&issuer=AllStar`,style:"color:var(--acc)"},"add to authenticator")),h("p",{},"It is shown only now."))}},"Make a new key");
+  const refresh=()=>{const ks=(S.cfg.secrets_set&&S.cfg.secrets_set.otp)||{},ids=(S.cfg.dtmf_users||[]).map(u=>u.id).filter(Boolean),cur=pu.value;
+    status.textContent=ids.length?"Keys set: "+ids.map(i=>`${i} ${ks[i]?"yes":"NO"}`).join(", "):"No logins yet: anyone can run every command. Add one and press Save logins, then make its key.";
+    pu.replaceChildren(...ids.map(i=>h("option",{value:i},i)));if(ids.includes(cur))pu.value=cur;pu.disabled=gen.disabled=!ids.length};
+  ed.append(h("button",{class:"b",onclick:()=>saveCfg({dtmf_users:ed.read()}).then(ok=>ok&&refresh())},"Save logins"),status,h("div",{class:"row"},h("div",{},pu),gen),out);refresh();return ed}
 
 // ---------- system ----------
 // Firmware: versions, online update from GitHub releases, file upload,

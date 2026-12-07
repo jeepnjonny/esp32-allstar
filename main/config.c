@@ -101,6 +101,15 @@ cJSON *config_to_json(const node_config_t *c)
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "code", c->cmds[i].code);
         cJSON_AddStringToObject(o, "action", CMD_ACTIONS[c->cmds[i].action].name);
+        if (c->cmds[i].login) cJSON_AddBoolToObject(o, "login", true);
+        cJSON_AddItemToArray(a, o);
+    }
+    a = cJSON_AddArrayToObject(j, "dtmf_users");
+    for (int i = 0; i < CFG_MAX_DTMF_USERS; i++) {
+        if (!c->dtmf_users[i].id[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "id", c->dtmf_users[i].id);
+        cJSON_AddStringToObject(o, "name", c->dtmf_users[i].name);
         cJSON_AddItemToArray(a, o);
     }
     cJSON_AddItemToObject(j, "ct_local", segs_json(c->ct_local));
@@ -173,6 +182,8 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
 #undef X
     if (ok && c->node[0] && !digits_only(c->node)) { snprintf(err, el, "node must be digits"); ok = false; }
     if (ok && c->autoconnect[0] && !digits_only(c->autoconnect)) { snprintf(err, el, "auto-connect node must be digits"); ok = false; }
+    if (ok && strlen(c->lnkact_macro) > 31) { snprintf(err, el, "link activity command is too long"); ok = false; }
+    if (ok && c->lnkact_macro[0] && c->lnkact_macro[0] != '*') { snprintf(err, el, "link activity command must start with *"); ok = false; }
 
     if (ok && (v = cJSON_GetObjectItem(j, "peers"))) {
         memset(c->peers, 0, sizeof(c->peers));
@@ -234,9 +245,29 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             }
             strcpy(c->cmds[i].code, k);
             c->cmds[i].action = act;
+            c->cmds[i].login = cJSON_IsTrue(cJSON_GetObjectItem(o, "login"));
             i++;
         }
         if (ok) ok = cmd_table_valid(c->cmds, err, el);
+        // a table nobody edited moves to the ASL layout with the firmware
+        if (ok && cmd_table_is_old_default(c->cmds)) cmd_table_defaults(c->cmds);
+    }
+    if (ok && (v = cJSON_GetObjectItem(j, "dtmf_users"))) {
+        memset(c->dtmf_users, 0, sizeof(c->dtmf_users));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_DTMF_USERS) { snprintf(err, el, "at most %d DTMF logins", CFG_MAX_DTMF_USERS); ok = false; break; }
+            const char *id = cJSON_GetStringValue(cJSON_GetObjectItem(o, "id"));
+            const char *nm = cJSON_GetStringValue(cJSON_GetObjectItem(o, "name"));
+            if (!id || strlen(id) != 4 || !digits_only(id)) { snprintf(err, el, "DTMF login %d: the ID must be 4 digits", i + 1); ok = false; break; }
+            if (nm && strlen(nm) >= sizeof(c->dtmf_users[i].name)) { snprintf(err, el, "DTMF login %s: the name is too long", id); ok = false; break; }
+            for (int k = 0; k < i; k++)
+                if (strcmp(c->dtmf_users[k].id, id) == 0) { snprintf(err, el, "DTMF login %s is listed twice", id); ok = false; }
+            if (!ok) break;
+            strcpy(c->dtmf_users[i].id, id);
+            strcpy(c->dtmf_users[i].name, nm ? nm : "");
+            i++;
+        }
     }
     if (ok && (v = cJSON_GetObjectItem(j, "ct_local"))) ok = segs_from(v, c->ct_local, err, el);
     if (ok && (v = cJSON_GetObjectItem(j, "ct_link")))  ok = segs_from(v, c->ct_link, err, el);
@@ -267,7 +298,7 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "ct_local", "ct_link" };
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "ct_local", "ct_link" };
     if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
     const cJSON *it;
     cJSON_ArrayForEach(it, j) {

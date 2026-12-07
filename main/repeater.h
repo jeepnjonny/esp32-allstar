@@ -22,7 +22,12 @@ typedef struct {
 void repeater_init(void);
 void repeater_reload(void);                         // after config change
 void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tx_tones);  // tones added into tx_tones
+#define REPEATER_CW_MAX 64                          // longest CW message, with its NUL
 void repeater_send_cw(const char *text);            // queue a CW message (thread-safe)
+// Queue telemetry: like repeater_send_cw, but held while someone talks when
+// holdofftelem is on, and sent quieter (telem_duck_db) when it does go over
+// a talker. Use telem_send(), which checks the telemetry mode first.
+void repeater_send_telem(const char *text);
 void repeater_force_id(void);
 // courtesy tone test: plays segs (CFG_CT_SEGS) on the front-panel speaker only
 void repeater_preview_ct(const cfg_ct_seg_t *segs);   // any task

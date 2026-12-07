@@ -116,7 +116,7 @@ COS and CTCSS inputs accept 0 to 15 V logic.
    network and browse to **http://allstar-node.local/** (the name follows
    *Hostname* under Settings > Network). Some Android phones and older
    Windows PCs don't support `.local` names; then find the node's address
-   in your router's list of connected devices, or key **\*81** on the
+   in your router's list of connected devices, or key **\*05** on the
    radio and the node sends its IP address in CW.
 6. Log in.
 7. On **Settings**, fill in at least:
@@ -225,8 +225,8 @@ Under **Settings > Front panel audio**:
   and the same slider is on the Dashboard. All the way left is off. The DAC
   has no volume control of its own, so this is a digital level on the
   speaker audio only; the radio's transmit level is *TX gain*.
-- *Panel speaker* turns the built-in speaker on or off. DTMF **\*90** and
-  **\*91** do the same. A plugged-in speaker mic's speaker always plays.
+- *Panel speaker* turns the built-in speaker on or off. DTMF **\*01** and
+  **\*02** do the same. A plugged-in speaker mic's speaker always plays.
 
 Pressing the mic's PTT transmits on the radio and to all links, like a local
 user. DTMF keyed on a hand mic with a keypad works as commands.
@@ -246,7 +246,8 @@ Under **Settings > Repeater**.
 | 4 | Full duplex, courtesy tone only. |
 
 **Hang time** keeps the transmitter up after a user unkeys, so the next
-person can reply without the repeater dropping.
+person can reply without the repeater dropping. \*919 switches to the
+*Alternate hang time* until \*920 or a restart.
 
 **Courtesy tones** play after a user unkeys: one tone for local users and
 another for link users, so listeners can tell where the last talker was.
@@ -257,7 +258,7 @@ before the tone.
 **CW ID.** The node identifies at the *In-Use ID interval* (default 9.5 minutes)
 while it's in use, and waits up to *Wait for a gap before ID* seconds for a
 pause so it doesn't talk over someone. *CW ID text* defaults to the
-callsign. Set the speed, pitch and level to taste. **\*80** sends the ID
+callsign. Set the speed, pitch and level to taste. **\*711** sends the ID
 right away.
 
 The in-use ID never goes more than 10 minutes after the last one: if the
@@ -273,10 +274,33 @@ whether the encode tone (and the CTCSS encode pin) stays on during each kind
 of ID. With it off, listeners using tone squelch don't hear the ID. If the
 ID has to go out over a talker, the tone stays on so their audio isn't cut.
 
+### Announcements
+
+<a id="announcements"></a>Under **Settings > Announcements**. The node
+announces in CW, the way AllStarLink announces in voice:
+
+- **2000 CON** when a link this node called comes up.
+- **2000 DIS** when a link drops (after \*806 only **R** is sent).
+- **2000 FAIL** when a connect fails.
+- **ALREADY** when the node is already linked, directly or through another node.
+- Replies to status commands and the **R** / **?** command replies.
+
+*Announcements* has three choices, as AllStarLink's `telemdefault`:
+*Off*, *On*, or *Only after a command, for 2 minutes* (the AllStarLink
+default). With the last one, a command from the radio, a linked node or
+the web page turns announcements on for 2 minutes, so you hear its
+result, and a link dropping on its own at 3 AM stays quiet. \*933,
+\*934 and \*935 change this until a restart.
+
+*Wait until nobody is talking* holds announcements until the channel is
+clear. Otherwise an announcement goes out over a talker, *Level over a
+talker* dB quieter. The ID and courtesy tones are not announcements: they
+always go out.
+
 **Timeouts.**
 
 - *RX timeout timer*: a local user who talks longer than this stops being
-  repeated until they unkey.
+  repeated until they unkey. \*908 turns it off until \*907 or a restart.
 - *TX time-out* (default 120 s, 30 to 600 s): after this long keyed
   without a break, the transmitter stays off until whatever was keeping it
   up (a stuck carrier detect, a link that never stops talking, a held mic)
@@ -307,24 +331,87 @@ lists, and set *Maximum links*.
 To test your setup, link to the **parrot, node 55553**. It plays back what
 you say.
 
+**Link activity timer.** Like AllStarLink's `lnkactenable`: turn on *Link
+activity timer* under Settings > AllStar, and if nobody keys up on the
+radio for *Link activity time* after a link connects, the node runs the
+command you set (\*806, disconnect all, by default). It sends **LAT 30**
+in CW 30 seconds before. The dashboard shows the time left. \*945 and
+\*946 turn it on and off until a restart.
+
+**Dropping a link on purpose** sends the other node AllStarLink's
+`!!DISCONNECT!!` first, so a permanent link at that end doesn't redial.
+This node does the same when the other end sends it.
+
 ## 10. DTMF commands
 
 Key a command on the radio or the front-panel mic. A command ends with
-**#**, or after 2 seconds without a key. The default commands:
+**#**, or after 2 seconds without a key. The default commands are the ones
+in AllStarLink's own `rpt.conf`, so they work the same as on an ASL node.
+For example, **\*32000** connects to node 2000. Node **0** means the last
+node a command named, so **\*10** disconnects it again.
 
 | Command | Action |
 |---|---|
-| \*1 *node* | Disconnect a node |
+| \*1 *node* | Disconnect a node (not a permanent link: use \*811) |
 | \*2 *node* | Connect a node, monitor only |
 | \*3 *node* | Connect a node, transceive |
-| \*4 *node* | Connect a node permanently |
-| \*70 | Number of links, in CW |
-| \*71 | Disconnect all links |
-| \*80 | Send ID now |
-| \*81 | Send the node's IP address in CW |
-| \*90 / \*91 | Panel speaker off / on |
+| \*70 | Link status |
+| \*711 / \*721 | Send ID now |
+| \*712 / \*722 | Time of day (needs NTP) |
+| \*713 / \*714 | Link status / full status |
+| \*723 | Firmware version |
+| \*725 | Last DTMF login |
+| \*806 | Disconnect all links, permanent ones too |
+| \*807 | Last node to key up |
+| \*808 *node* | Connect a node, local monitor (heard here, not passed to other links) |
+| \*811 *node* | Disconnect a node, permanent links too |
+| \*812 *node* | Connect a node permanently, monitor only |
+| \*813 *node* | Connect a node permanently, transceive |
+| \*815 | Full status: all nodes, including the ones behind your links |
+| \*816 | Reconnect what \*806 disconnected |
+| \*818 *node* | Connect a node permanently, local monitor |
+| \*902 / \*903 | Transmitter on / off. Off also refuses linking and incoming links. |
+| \*907 / \*908 | RX timeout timer on / off |
+| \*911 / \*912 | Linking commands on / off |
+| \*917 / \*918 | User commands (ID, time, version) on / off |
+| \*919 / \*920 | Alternate hang time / normal hang time |
+| \*933 / \*934 / \*935 | Announcements on / off / only after a command |
+| \*945 / \*946 | Link activity timer on / off |
+| \*949 / \*950 | Refuse / accept incoming links |
+| \*A1 *id code* | DTMF login (see below) |
+| \*A2 / \*A3 | Login check / log out |
+| \*01 / \*02 | Panel speaker off / on |
+| \*03 / \*04 | Front-panel mic off / on |
+| \*05 | Send the node's IP address in CW |
 
-For example, **\*32000** connects to node 2000.
+\*4 is left free: on AllStarLink it is *command mode* on a link, which this
+node doesn't have. The \*9xx switches last until the node restarts, as on
+AllStarLink. The dashboard shows any that are not at their usual setting.
+
+**Updating from older firmware.** If you never changed the command table,
+it moves to this layout by itself. If you did, your table stays as it is.
+*Restore defaults* on the DTMF commands page loads the new layout.
+
+**Replies.** Commands answer in CW: **R** when done, **?** when the
+command is unknown or not allowed. Link status sends this node's number,
+then each linked node and **TX** (transceive), **MON** (monitor), **LMON**
+(local monitor) or **WAIT** (still connecting), or **RPT ONLY** with no
+links. The control switches answer with AllStarLink's own words, such as
+**TOTDIS** or **LNKENA**. See [Announcements](#announcements) for when
+replies are sent.
+
+**DTMF logins.** Anyone who can key your input can run any command. To
+protect the control commands, add a login on the DTMF commands page: a
+4-digit ID and a key for an authenticator app (Google Authenticator,
+Aegis and so on). Press *Make a new key*, then add it to the app. After
+that, commands ticked *Login* (the \*9xx switches, by default) need a
+login first: **\*A1**, the ID, then the app's 6-digit code, for example
+**\*A11234** followed by **482913**. The login lasts until 5 minutes after
+the last command, or until **\*A3**. Five wrong codes lock that ID out for
+a minute, and each code works only once. The node's clock must be set
+(NTP). This is AllStarLink's TOTP login, with the same codes. With no
+logins set up, every command works for everyone, as before. The web page
+never needs a DTMF login.
 
 ![DTMF commands page](images/web-dtmf.png)
 
@@ -336,7 +423,8 @@ longer one wins, so \*3 and \*31 can both exist. *Restore defaults* brings
 back the table above.
 
 **Macros** are shortcuts: a macro code runs another command. For example,
-\*51 can run \*355553 to link the parrot.
+\*51 can run \*355553 to link the parrot. A macro runs with the same
+login rules as the command it runs.
 
 DTMF tones are muted from the repeater audio and the links unless you turn
 off *Mute DTMF tones*. You can turn off commands from the radio or from the
