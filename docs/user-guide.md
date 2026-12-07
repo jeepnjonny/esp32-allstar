@@ -161,9 +161,9 @@ node, so every browser sees the same dashboard.
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
-**Settings** are in eight sections: *AllStar node*, *Network*, *Radio
-port* (with the SA818/DRA818 module), *Repeater and ID* (with
-announcements), *Courtesy tones*, *Front panel*, *DTMF commands* and *Peers
+**Settings** are in nine sections: *AllStar node*, *Network*, *Radio
+port* (with the SA818/DRA818 module), *Repeater and ID*, *Announcements
+and voice*, *Courtesy tones*, *Front panel*, *DTMF commands* and *Peers
 and access*. On a computer they are a list down the left side; on a phone
 the list opens each section on its own. Settings most people never change
 are folded under *Advanced* at the bottom of their section. Type in *Search
@@ -302,14 +302,25 @@ ID has to go out over a talker, the tone stays on so their audio isn't cut.
 
 ### Announcements
 
-<a id="announcements"></a>Under **Settings > Repeater and ID > Announcements**. The node
-announces in CW, the way AllStarLink announces in voice:
+<a id="announcements"></a>Under **Settings > Announcements and voice**. With the
+word pack loaded (see [Voice](#voice)) the node speaks its announcements
+the way AllStarLink does, from the same recordings. Without it, or with
+*Announce in* set to CW, it sends them in CW:
 
-- **2000 CON** when a link this node called comes up.
-- **2000 DIS** when a link drops (after \*806 only **R** is sent).
-- **2000 FAIL** when a connect fails.
-- **ALREADY** when the node is already linked, directly or through another node.
-- Replies to status commands and the **R** / **?** command replies.
+| Event | Voice | CW |
+|---|---|---|
+| A link this node called comes up | "node 2000 connected to node 1999" | **2000 CON** |
+| A link drops (after \*806 only the done tones / **R**) | "node 2000 disconnected" | **2000 DIS** |
+| A connect fails | "node 2000 connection failed" | **2000 FAIL** |
+| Already linked, directly or through another node | "already connected" | **ALREADY** |
+| A command is done | two 1 kHz beeps (AllStarLink's) | **R** |
+| A command is unknown or not allowed | | **?** (CW in both) |
+
+Status replies follow the same pattern: in voice, \*80 says "good
+evening, the time is nine fourteen p m", \*81 / \*82 link status says
+each node and "transceive", "monitor", "local monitor" or "connecting"
+("repeat only" with no links), and the control switches spell out
+AllStarLink's words, such as "T O T D I S".
 
 *Announcements* has three choices, as AllStarLink's `telemdefault`:
 *Off*, *On*, or *Only after a command, for 2 minutes* (the AllStarLink
@@ -322,6 +333,37 @@ result, and a link dropping on its own at 3 AM stays quiet. \*933,
 clear. Otherwise an announcement goes out over a talker, *Level over a
 talker* dB quieter. The ID and courtesy tones are not announcements: they
 always go out.
+
+### Voice
+
+<a id="voice"></a>Voice needs the **word pack**, `words.pak` (about
+1.5 MB): Asterisk's English prompts for digits, letters and numbers
+(recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases
+("connected to", "node", ...; GPL-2.0). These recordings are not part of
+the firmware: download `words.pak` from the
+[latest release](https://github.com/jeepnjonny/esp32-allstar/releases/latest),
+or build it with `python3 tools/voice/build_word_pack.py --download`
+(needs ffmpeg). Then in **Settings > Announcements and voice > Word
+pack**, choose the file and press *Upload*. *Hear the time* plays an
+announcement on the front-panel speaker. *Credits and licenses* lists the
+recordings' sources.
+
+It is kept in the flash storage area, with room for about 5 MB of
+recordings. The first time the node starts, it prepares that area, which
+takes a minute or two (the node works normally meanwhile).
+
+**Voice ID.** Upload a recording of your ID (any audio file the browser
+can play, up to 30 seconds) under *Voice ID recording*, and turn on *Voice
+ID*. As in AllStarLink, when someone is talking at ID time the CW ID goes
+instead. The page converts the recording to the node's format (8 kHz,
+levelled to the word pack).
+
+**Node names.** Like AllStarLink's `nodenames` folder: upload a short
+recording for a node number, such as "the Denver hub" for 2345, and
+announcements say it instead of "node 2 3 4 5". Up to 32 names, 10
+seconds each.
+
+*Voice level* sets the level of all voice audio.
 
 **Timeouts.**
 
@@ -418,8 +460,8 @@ AllStarLink. The dashboard shows any that are not at their usual setting.
 it moves to this layout by itself. If you did, your table stays as it is.
 *Restore defaults* in Settings > DTMF commands loads the new layout.
 
-**Replies.** Commands answer in CW: **R** when done, **?** when the
-command is unknown or not allowed. Link status sends this node's number,
+**Replies.** In CW, commands answer **R** when done, **?** when the
+command is unknown or not allowed (in voice: two beeps when done, CW **?**). Link status sends this node's number,
 then each linked node and **TX** (transceive), **MON** (monitor), **LMON**
 (local monitor) or **WAIT** (still connecting), or **RPT ONLY** with no
 links. The control switches answer with AllStarLink's own words, such as

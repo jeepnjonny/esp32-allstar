@@ -92,6 +92,9 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(telem_mode,      E, telem_mode,      2,        0, 2,    "Announcements", "Announcements", "Off|On|Only after a command, for 2 minutes") \
     X(telem_holdoff,   B, telem_holdoff,   0,        0, 1,    "Announcements", "Wait until nobody is talking", "") \
     X(telem_duck_db,   F, telem_duck_db,   -15,      -40, 0,  "Announcements", "Level over a talker (dB)", "") \
+    X(telem_voice,     E, telem_voice,     1,        0, 1,    "Announcements", "Announce in", "CW|Voice") \
+    X(voice_db,        F, voice_db,        -6,       -30, 6,  "Announcements", "Voice level (dB)", "") \
+    X(id_voice,        B, id_voice,        0,        0, 1,    "Announcements", "Voice ID", "") \
     X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \

@@ -14,6 +14,7 @@
 #include "dtmf_cmd.h"
 #include "cmd_table.h"
 #include "ota_ver.h"
+#include "voice_phrase.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -333,11 +334,35 @@ static void test_ver(void)
     CHECK(ver_cmp("0.1.1", "0.1.0-5-gabc") > 0);
 }
 
+static void cat_word(void *ctx, const char *w) { char *b = ctx; if (*b) strcat(b, " "); strcat(b, w); }
+static bool name_2345(const char *n) { return strcmp(n, "2345") == 0; }
+static void test_voice_phrase(void)
+{
+    char b[600];
+#define VP(ph, want) do { b[0] = 0; vp_expand(ph, name_2345, cat_word, b); \
+        if (strcmp(b, want)) { printf("  got \"%s\"\n", b); } CHECK(strcmp(b, want) == 0); } while (0)
+    VP("N1999 rpt/connected-to N2345", "rpt/node digits/1 digits/9 digits/9 digits/9 rpt/connected-to nodenames/2345");
+    VP("#0", "digits/0");
+    VP("#15", "digits/15");
+    VP("#40", "digits/40");
+    VP("#123", "digits/1 digits/hundred digits/20 digits/3");
+    VP("#2005", "digits/2 digits/thousand digits/5");
+    VP("T0000", "rpt/goodmorning rpt/thetimeis digits/12 digits/a-m");
+    VP("T1205", "rpt/goodafternoon rpt/thetimeis digits/12 digits/oh digits/5 digits/p-m");
+    VP("T2114", "rpt/goodevening rpt/thetimeis digits/9 digits/14 digits/p-m");
+    VP("C10.0.0.1", "digits/1 digits/0 letters/dot digits/0 letters/dot digits/0 letters/dot digits/1");
+    VP("CTOTENA", "letters/t letters/o letters/t letters/e letters/n letters/a");
+    VP("PKG7 rpt/remote_already", "phonetic/k_p phonetic/g_p digits/7 rpt/remote_already");
+    VP("  ~1000,100 ~0,100  ", "~1000,100 ~0,100");
+#undef VP
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
+    test_voice_phrase();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

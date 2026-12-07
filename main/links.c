@@ -300,9 +300,10 @@ bool node_allowed(const char *node)
 // "<node> FAIL", REMALREADY is "ALREADY"
 static void say_fail(const char *node)
 {
-    char t[24];
+    char t[24], v[40];
     snprintf(t, sizeof(t), "%s FAIL", node);
-    telem_send(t);
+    snprintf(v, sizeof(v), "N%s rpt/connection_failed", node);
+    telem_say(t, v);
 }
 
 // a node in some link's own list (linked to us through another node)
@@ -328,7 +329,7 @@ static void do_connect(const char *node, link_mode_t mode, bool permanent, bool 
     if (strcmp(node, g_cfg.node) == 0) {
         ESP_LOGW(TAG, "refusing to link to ourselves");
         link_event(node, false, "that is this node's own number");
-        if (!quiet) telem_send("ALREADY");
+        if (!quiet) telem_say("ALREADY", "rpt/remote_already");
         return;
     }
     if (!node_allowed(node)) {
@@ -349,14 +350,14 @@ static void do_connect(const char *node, link_mode_t mode, bool permanent, bool 
         links_unlock();
         link_event(node, true, "already linked, now %s%s", link_mode_name(mode), permanent ? ", permanent" : "");
         if (permanent) perm_set(node, mode, true);
-        if (same && !quiet) telem_send("ALREADY");
+        if (same && !quiet) telem_say("ALREADY", "rpt/remote_already");
         return;
     }
     if (linked_behind(node)) {
         links_unlock();
         ESP_LOGW(TAG, "%s is already linked through another node", node);
         link_event(node, false, "already linked through another node");
-        if (!quiet) telem_send("ALREADY");
+        if (!quiet) telem_say("ALREADY", "rpt/remote_already");
         return;
     }
     i = links_alloc();
@@ -447,7 +448,7 @@ static void linkmgr_task(void *arg)
                     perm_set(r.node, 0, false);
                     if (i >= 0) { g_links[i].permanent = false; iax2_hangup(i, "Disconnected"); }
                     control_link_changed();
-                    telem_send("R");             // app_rpt COMPLETE; the link's REMDISC follows
+                    telem_complete();             // app_rpt COMPLETE; the link's REMDISC follows
                 }
                 links_unlock();
                 break;

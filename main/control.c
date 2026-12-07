@@ -4,6 +4,7 @@
 #include "node_state.h"
 #include "repeater.h"
 #include "commands.h"
+#include "voice.h"
 #include <string.h>
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -61,6 +62,30 @@ void telem_send(const char *text)
         p += n;
     }
 }
+
+bool telem_voice_on(void) { return g_cfg.telem_voice && voice_ready(); }
+
+void telem_say(const char *cw_text, const char *phrase)
+{
+    if (!telem_allowed()) { ESP_LOGI(TAG, "telemetry off: %s", cw_text); return; }
+    if (telem_voice_on() && !(phrase && !phrase[0])) {
+        char spelled[2 * REPEATER_CW_MAX];
+        if (!phrase) {          // each word of the CW text, letter by letter
+            int n = 0;
+            for (const char *p = cw_text; *p && n < (int)sizeof(spelled) - 3; p++) {
+                if (*p == ' ') { if (n && spelled[n - 1] != ' ') spelled[n++] = ' '; continue; }
+                if (!n || spelled[n - 1] == ' ') spelled[n++] = 'C';
+                spelled[n++] = *p;
+            }
+            spelled[n] = 0;
+            phrase = spelled;
+        }
+        if (voice_say(phrase, true)) return;
+    }
+    telem_send(cw_text);
+}
+
+void telem_complete(void) { telem_say("R", "~1000,100 ~0,100 ~1000,100"); }
 
 static void set_str(char *dst, int cap, const char *src)
 {

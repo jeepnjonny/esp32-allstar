@@ -223,9 +223,10 @@ static void link_up(link_t *l)
     // app_rpt announces CONNECTED when its own call is answered; an incoming
     // node link is announced only when it drops
     if (l->kind == LK_NODE && l->outbound) {
-        char t[24];
+        char t[24], v[64];
         snprintf(t, sizeof(t), "%s CON", l->node);
-        telem_send(t);
+        snprintf(v, sizeof(v), "N%s rpt/connected-to N%s", l->node, g_cfg.node);   // app_rpt CONNECTED
+        telem_say(t, v);
     }
     dtmf_cmd_init(&l->dcmd, on_link_cmd, l);
     if (l->kind == LK_NODE && !l->sent_newkey) {
@@ -250,13 +251,15 @@ static void drop(int idx, const char *why)
     // to the same node is still there), CONNFAIL for a call that never came
     // up. A permanent link retrying quietly is not announced each time.
     if (announce && was_up && links_find_node(node) < 0) {
-        char t[24];
+        char t[24], v[40];
         snprintf(t, sizeof(t), "%s DIS", node);
-        telem_send(t);
+        snprintf(v, sizeof(v), "N%s rpt/remote_disc", node);
+        telem_say(t, v);
     } else if (announce && !was_up && outbound && !perm) {
-        char t[24];
+        char t[24], v[40];
         snprintf(t, sizeof(t), "%s FAIL", node);
-        telem_send(t);
+        snprintf(v, sizeof(v), "N%s rpt/connection_failed", node);
+        telem_say(t, v);
     }
     linkmgr_link_dropped(node, perm);
 }
