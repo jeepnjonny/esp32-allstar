@@ -9,6 +9,8 @@ idf_component_register(
              app_update esp_https_ota spiffs esp_eth esp_driver_spi esp_timer esp_app_format lwip
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
+# voice.c paces the first-boot SPIFFS format so the task watchdog doesn't fire
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=spiffs_api_erase")
 
 # The web page is embedded gzip-compressed (43 KB -> ~15 KB): less flash,
 # and the browser downloads a third as much. mtime=0 keeps builds repeatable.
