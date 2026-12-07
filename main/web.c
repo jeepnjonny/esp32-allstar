@@ -416,6 +416,8 @@ static esp_err_t h_session(httpd_req_t *r)
     cJSON_AddBoolToObject(j, "authed", authed(r));
     cJSON_AddBoolToObject(j, "needs_setup", !admin_set());
     cJSON_AddBoolToObject(j, "public_dash", g_cfg.public_dash);
+    // tile order for the read-only dashboard, which has no config access
+    if (g_cfg.public_dash) cJSON_AddStringToObject(j, "dash_tiles", g_cfg.dash_tiles);
     cJSON_AddBoolToObject(j, "ap_mode", g_state.ap_mode);
     cJSON_AddStringToObject(j, "node", g_cfg.node);
     return send_json(r, j);

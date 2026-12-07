@@ -35,7 +35,20 @@ button.b{background:var(--acc);color:#04111f;border:0;border-radius:6px;padding:
 button.b.sec{background:var(--line);color:var(--text)}button.b.red{background:var(--bad);color:#fff}
 button.b:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.keypad{display:grid;grid-template-columns:repeat(4,52px);gap:6px;margin:10px 0}.keypad button{height:42px;font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 14px}.tiles .wide{grid-column:1/-1}
+.dtrow{display:flex;gap:8px;flex-wrap:wrap}.dtrow>input,.dtrow>select{flex:1;min-width:130px}.dtrow>button{flex:none}
+.chips{margin-top:8px}.chip{background:#0d1014;border:1px solid var(--line);border-radius:999px;color:var(--text);font:inherit;font-family:monospace;padding:4px 12px;cursor:pointer}.chip:hover{border-color:var(--acc)}
+details{margin-top:8px}summary{cursor:pointer}details pre{margin-top:6px}
+a{color:var(--acc)}
+.lk{padding:8px 0;border-bottom:1px solid var(--line)}.lk:last-child{border:0}.lk1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lk1 .muted{flex:1;min-width:0}.lk2{font-size:12px;margin-top:2px}
+.czr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #20262d}.czr label{flex:1}.czr button{width:44px}
+.setwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
+.side{position:sticky;top:10px;display:flex;flex-direction:column;gap:2px}.side input{margin-bottom:8px}
+.side button{background:none;border:0;color:var(--dim);text-align:left;padding:8px 10px;border-radius:6px;font:inherit;cursor:pointer}.side button.on,.side button:hover{background:var(--line);color:var(--text)}
+details.adv{border-top:1px solid var(--line);padding-top:4px}details.adv summary{color:var(--acc);font-weight:600;padding:8px 0}details[hidden]{display:none}
+.sub-h{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:14px}
+.crumb{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:4px 0 10px;cursor:pointer}
+.savebar{position:sticky;bottom:8px;z-index:4;display:flex;gap:8px;align-items:center;background:#0f2033;border:1px solid var(--acc);border-radius:10px;padding:8px 12px}.savebar span{flex:1}.savebar[hidden]{display:none}
 .field{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid #20262d}
 .field:last-of-type{border-bottom:0}
 .field .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -70,7 +83,10 @@ body.offline .ind,body.offline .meter{opacity:.35}
 @media(max-width:600px){.field{grid-template-columns:1fr}.field.sw{grid-template-columns:1fr auto}.ex{display:none}
   /* phones: page tabs become a bottom bar that scrolls sideways, thumb-reachable */
   nav{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;flex-wrap:nowrap;overflow-x:auto;gap:0;background:var(--panel);border-top:1px solid var(--line);padding:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
-  nav button{flex:none;min-height:44px;padding:0 14px;white-space:nowrap}
+  nav button{flex:1;min-height:44px;padding:0 14px;white-space:nowrap}
+  .setwrap{display:block}.setwrap.in:not(.q) .side,.setwrap:not(.in)>div:last-child,.setwrap.q .side button{display:none}
+  .side button{min-height:48px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;color:var(--text);padding:0 14px;display:flex;align-items:center;justify-content:space-between}
+  .side button::after{content:"\203A";color:var(--dim);font-size:20px}.savebar{bottom:68px}.lk1 .muted{order:9;flex-basis:100%}.lk1 button{margin-left:auto}.czr button{min-height:44px}
   body{padding-bottom:64px}#toast{bottom:72px}
   /* 44 px touch targets */
   button.b,select,input:not([type=checkbox]):not([type=file]),button.net{min-height:44px}.vol input[type=range]{height:44px}#logout{min-height:36px}
@@ -107,10 +123,10 @@ const S={session:null,status:null,cfg:null,schema:null,page:"dash",ws:null};
 const fmtDur=s=>{if(s<0)return"never";const d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${hh}h`:hh?`${hh}h ${m}m`:m?`${m}m ${s%60}s`:`${s}s`};
 const pct=db=>Math.max(0,Math.min(100,(db+60)/60*100));
 
-const PAGES=[["dash","Dashboard"],["connect","Connect"],["settings","Settings"],["peers","Peers & phones"],["dtmf","DTMF commands"],["tones","Courtesy tones"],["system","System"]];
+const PAGES=[["dash","Dashboard"],["settings","Settings"],["system","System"]];
 
 function nav(){const n=$("#nav");n.innerHTML="";if(!S.session.authed){n.append(h("button",{onclick:showLogin},"Log in"));return}
-  for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"","aria-current":S.page===id?"page":false,onclick:()=>{if(S.page!==id&&leaveOk()){S.page=id;render()}}},l));
+  for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"","aria-current":S.page===id?"page":false,onclick:()=>{if(S.page===id&&(id!=="settings"||!S.sec&&!S.q))return;if(leaveOk()){S.page=id;S.sec=null;S.q="";S.edit=null;render()}}},l));
   // Log out sits apart from the page tabs, in the header's top-right corner
   const old=$("#logout");if(old)old.remove();
   $("header").append(h("button",{id:"logout",onclick:async()=>{await api("/api/logout",{});location.reload()}},"Log out"))}
@@ -174,50 +190,64 @@ function showLogin(){$("#nav").innerHTML="";const app=$("#app");app.innerHTML=""
   app.append(h("div",{class:"card center"},h("h2",{},"Log in"),lab("Admin password",pw),pw,msg,h("button",{class:"b",onclick:go},"Log in")))}
 
 function render(){nav();const st=S.status||{};$("#title").textContent=st.node?`Node ${st.node}`:"AllStar Node";$("#subtitle").textContent=st.callsign||"";
-  const app=$("#app");app.innerHTML="";({dash:pageDash,connect:pageConnect,settings:pageSettings,peers:pagePeers,dtmf:pageDtmf,tones:pageTones,system:pageSystem}[S.page]||pageDash)(app)}
+  const app=$("#app");app.innerHTML="";({dash:pageDash,settings:pageSettings,system:pageSystem}[S.page]||pageDash)(app)}
 
 // ---------- dashboard ----------
-function pageDash(app){app.append(
-  h("div",{class:"grid"},
-    h("div",{class:"card"},h("h2",{},"Radio port"),h("div",{id:"inds"}),
-      h("div",{class:"muted"},"RX"),h("div",{class:"meter"},h("i",{id:"m-rx"})),
-      h("div",{class:"muted"},"TX"),h("div",{class:"meter"},h("i",{id:"m-tx"}))),
-    h("div",{class:"card"},h("h2",{},"Front panel"),h("div",{id:"inds2"}),
-      h("div",{class:"muted"},"Mic"),h("div",{class:"meter"},h("i",{id:"m-mic"})),
-      h("div",{class:"muted"},"Speaker"),h("div",{class:"meter"},h("i",{id:"m-spk"})),
-      S.session.authed?h("div",{},h("div",{class:"muted"},"Volume"),volSlider("dash")):""),
-    h("div",{class:"card"},h("h2",{},"Node"),h("div",{class:"kv",id:"nodekv"}))),
-  h("div",{class:"card"},h("h2",{},"Connected nodes"),h("div",{id:"links"})));
+// Tiles: [id, title, build, needs login]. The dash_tiles setting lists the
+// shown ones, in order; Customize edits it. Live values are filled in by
+// renderDashLive, which skips any tile that is not on the page.
+const TILES=[["connect","Connect",tConnect,1],["dtmf","Send DTMF",tDtmf,1],["quick","Quick commands",tQuick,1],["links","Connected nodes",tLinks],
+  ["radio","Radio port",tRadio],["panel","Front panel",tPanel],["node","Node",tNode],["ctl","Control operator",tCtl],["log","Recent link activity",tLog]];
+const WIDE=["connect","dtmf","links","log"],DASH_DEF="connect,dtmf,links,radio,panel,node";
+const tileOk=id=>TILES.some(t=>t[0]===id&&(S.session.authed||!t[3]));
+const tileList=()=>((S.cfg?S.cfg.dash_tiles:S.session.dash_tiles)??DASH_DEF).split(",").filter(tileOk);
+function pageDash(app){const ids=S.edit||tileList(),g=h("div",{class:"tiles"});
+  for(const id of ids){const t=TILES.find(x=>x[0]===id),c=h("div",{class:"card"+(WIDE.includes(id)?" wide":"")},h("h2",{},t[1]));t[2](c);g.append(c)}
+  if(S.edit)app.append(customizer());
+  app.append(ids.length?g:h("p",{class:"muted"},"No tiles shown."));
+  if(S.session.authed&&!S.edit)app.append(h("div",{class:"row",style:"justify-content:flex-end"},h("button",{class:"b sec",onclick:()=>{S.edit=tileList();render()}},"Customize dashboard")));
   renderDashLive()}
-
-function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
-// Control operator switches set by DTMF: shown only when not at their usual state.
-function ctlRows(c){if(!c)return[];const t=[];
-  if(c.tx_disabled)t.push("transmitter off");if(c.link_disabled)t.push("linking commands off");if(c.user_disabled)t.push("user commands off");
-  if(c.tot_disabled)t.push("RX timeout timer off");if(c.no_incoming)t.push("refusing incoming links");if(c.alt_hang)t.push("alternate hang time");
-  if(c.telem!==c.telem_setting)t.push(["announcements off","announcements on","announcements after commands"][c.telem]);
-  const rows=t.length?[["Control",h("span",{class:"err"},t.join(", ")+" (until restart)")]]:[];
-  if(c.login)rows.push(["DTMF login",`${c.login}, ${fmtDur(c.login_left_s)} left`]);
-  if(c.lat_left_s>=0)rows.push(["Link activity timer",fmtDur(c.lat_left_s)+" left"]);return rows}
-// full=false (10 Hz meter messages): only meters and lights. The node box and the
-// links table are rebuilt on full status (1 Hz), so their buttons stay clickable.
-function renderDashLive(full=true){const st=S.status;if(!st||!$("#inds"))return;const p=st.port||{},m=st.meters||{};
-  const cs=p.cos_src,useCos=cs===1||cs===2,useVox=cs===3,useCt=cs===4||cs===5||p.ctcss_and_cos;
-  $("#inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX TIME-OUT",1,"bad"):"");
-  $("#inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
-  for(const k of["rx","tx","mic","spk"])$("#m-"+k).style.width=pct(m[k]??-100)+"%";
-  if(full&&st.sys&&st.sys.spk_gain_db!=null)volSync(st.sys.spk_gain_db);
-  if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{};
-  $("#nodekv").replaceChildren(...[["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
-    ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],...ctlRows(st.ctl),["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])].flat().map(x=>typeof x==="string"?h("span",{},x):x));
-  const L=st.links||[];
-  $("#links").replaceChildren(L.length?h("table",{class:"stack"},h("tr",{},...["Node","Mode","Dir","Connected","Last keyed","RX","TX","Network",""].map(t=>h("th",{},t))),
-    ...L.map(l=>h("tr",{},h("td",{},h("b",{},l.node),l.name?" "+l.name:"",l.kind==="phone"?h("span",{class:"muted"}," (phone)"):""),
-      h("td",{},l.state==="up"?l.mode:l.state+"…"),h("td",{},l.dir+(l.permanent?" (perm)":"")),h("td",{},fmtDur(l.up_s)),h("td",{},fmtDur(l.last_keyed_s)),
-      h("td",{},ind("RX",l.rx)),h("td",{},ind("TX",l.tx,"tx")),h("td",{class:"muted"},`${l.rtt} ms, buf ${l.jb_ms} ms, lost ${l.lost}`,l.linked?h("div",{},"links: "+l.linked):""),
-      h("td",{},S.session.authed?h("button",{class:"b sec",onclick:()=>api("/api/disconnect",{node:l.node}).then(()=>toast("Disconnecting "+l.node))},"Disconnect"):"")))):h("p",{class:"muted"},"No links."))}
-
-// ---------- connect ----------
+// Show, hide and order the tiles; the page below previews the result.
+function customizer(){const E=S.edit,all=[...E,...TILES.map(t=>t[0]).filter(id=>!E.includes(id)&&tileOk(id))];
+  const set=l=>{S.edit=l;render()},mv=(i,d)=>{const l=[...E];[l[i],l[i+d]]=[l[i+d],l[i]];set(l)};
+  return h("div",{class:"card cz"},h("h2",{},"Customize dashboard"),h("p",{class:"muted"},"Tick the tiles to show and use the arrows to order them. Every browser that opens this node sees the same layout."),
+    ...all.map(id=>{const i=E.indexOf(id),on=i>=0,cb=h("input",{type:"checkbox",class:"toggle",role:"switch"});cb.checked=on;
+      cb.onchange=()=>set(on?E.filter(x=>x!==id):[...E,id]);
+      return h("div",{class:"czr"},cb,lab(TILES.find(t=>t[0]===id)[1],cb),
+        h("button",{class:"b sec",disabled:!on||i===0,"aria-label":"Move up",onclick:()=>mv(i,-1)},"↑"),
+        h("button",{class:"b sec",disabled:!on||i===E.length-1,"aria-label":"Move down",onclick:()=>mv(i,1)},"↓"))}),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:async()=>{if(await saveCfg({dash_tiles:E.join(",")})){S.edit=null;render()}}},"Save layout"),
+      h("button",{class:"b sec",onclick:()=>{S.edit=null;render()}},"Cancel"),h("button",{class:"b sec",onclick:()=>set(DASH_DEF.split(","))},"Reset to default")))}
+const meter=(l,id)=>[h("div",{class:"muted"},l),h("div",{class:"meter"},h("i",{id:"m-"+id}))];
+function tRadio(c){c.append(h("div",{id:"inds"}),...meter("RX","rx"),...meter("TX","tx"))}
+function tPanel(c){c.append(h("div",{id:"inds2"}),...meter("Mic","mic"),...meter("Speaker","spk"),S.session.authed?h("div",{},h("div",{class:"muted"},"Volume"),volSlider("dash")):"")}
+function tNode(c){c.append(h("div",{class:"kv",id:"nodekv"}))}
+function tCtl(c){c.append(h("div",{class:"kv",id:"ctl"}))}
+function tLinks(c){c.append(h("div",{id:"links"}))}
+function tLog(c){c.append(h("div",{id:"evlog"}))}
+function tConnect(c){const cst=h("div",{class:"row",style:"margin-top:8px"}),node=h("input",{placeholder:"Node number",inputmode:"numeric","aria-label":"Node number"}),
+    mode=h("select",{"aria-label":"Link mode"},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)"));
+  const go=()=>connectNode(node.value.trim(),mode.value,cst);node.onkeydown=e=>{if(e.key==="Enter")go()};
+  c.append(h("div",{class:"dtrow"},node,mode,h("button",{class:"b",onclick:go},"Connect"),
+    h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),cst)}
+function tQuick(c){const q=(S.cfg&&S.cfg.quick)||[];
+  c.append(q.length?h("div",{class:"row"},...q.map(b=>h("button",{class:"b sec",title:b.cmd,onclick:()=>api("/api/dtmf",{cmd:b.cmd}).then(()=>toast("Sent: "+b.label)).catch(e=>toast(e.message,1))},b.label))):h("p",{class:"muted"},"No buttons yet."),
+    h("p",{class:"muted",style:"margin:8px 0 0"},h("a",{href:"#",onclick:e=>{e.preventDefault();goSettings("dtmf")}},"Edit buttons")," in Settings, DTMF commands."))}
+// DTMF: run commands on this node, or send digits over a link to a connected
+// node, where that node's own command table runs them. The phone's dial pad
+// (inputmode tel) has * and #. The last five sends are kept in this browser.
+const RECENT="dtmfRecent";
+const recent=()=>{try{return JSON.parse(localStorage.getItem(RECENT))||[]}catch(e){return[]}};
+function tDtmf(c){const tgt=h("select",{id:"dtgt","aria-label":"Send to"},h("option",{value:""},"This node")),dig=h("input",{placeholder:"*355553",inputmode:"tel",autocomplete:"off","aria-label":"DTMF digits",style:"font-family:monospace"});
+  const chips=h("div",{class:"row chips"}),rem=h("p",{class:"muted",hidden:true},"Digits go to the connected node, and its own command table runs them, as if keyed on its radio. On most AllStar nodes *3<node> connects, *1<node> disconnects and *70 reads its status. The node's owner decides which commands it accepts from links.");
+  const help=h("pre",{});const list=h("details",{},h("summary",{class:"muted"},"Commands on this node"),help);
+  list.ontoggle=()=>{if(list.open&&!help.textContent)fetch("/api/help").then(r=>r.text()).then(t=>help.textContent=t)};
+  const showChips=()=>chips.replaceChildren(...recent().map(r=>h("button",{class:"chip",title:r.n?"Send to "+r.n:"Run on this node",onclick:()=>send(r.n,r.d)},r.d+(r.n?" → "+r.n:""))));
+  const send=(n,d)=>{if(!d)return;(n?api("/api/link_dtmf",{node:n,digits:d}):api("/api/dtmf",{cmd:d})).then(()=>{toast(n?`Sent ${d} to ${n}`:`Sent ${d}`);
+      const l=[{n,d},...recent().filter(r=>r.n!==n||r.d!==d)].slice(0,5);try{localStorage.setItem(RECENT,JSON.stringify(l))}catch(e){}showChips()}).catch(e=>toast(e.message,1))};
+  const go=()=>{const d=dig.value.trim().toUpperCase();if(d){send(tgt.value,d);dig.value=""}};
+  tgt.onchange=()=>{rem.hidden=!tgt.value;list.hidden=!!tgt.value};dig.onkeydown=e=>{if(e.key==="Enter")go()};
+  c.append(h("div",{class:"dtrow"},tgt,dig,h("button",{class:"b",onclick:go},"Send")),chips,rem,list);showChips()}
 // Connect, then follow the node's link events until the request succeeds or fails.
 async function connectNode(n,mode,cst){if(!n)return;
   const show=(t,cls)=>cst.replaceChildren(ind(t,1,cls));
@@ -230,37 +260,46 @@ async function connectNode(n,mode,cst){if(!n)return;
     const ev=(st.events||[]).find(e=>e.node===n&&e.id>since);
     if(ev)return show(`${n}: ${ev.msg}`,ev.ok?"on":"bad")}
   show(`${n}: no answer after 25 s`,"bad")}
-function pageConnect(app){const cst=h("div",{class:"row",style:"margin-top:8px"});const node=h("input",{placeholder:"Node number",inputmode:"numeric"}),mode=h("select",{},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)"));
-  app.append(h("div",{class:"card"},h("h2",{},"Connect"),h("div",{class:"row"},h("div",{style:"flex:1;min-width:140px"},node),h("div",{style:"min-width:180px"},mode),
-      h("button",{class:"b",onclick:()=>connectNode(node.value.trim(),mode.value,cst)},"Connect"),
-      h("button",{class:"b sec",onclick:()=>node.value&&api("/api/disconnect",{node:node.value}).then(()=>toast("Disconnecting"))},"Disconnect"),
-      h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),
-      cst,h("p",{class:"muted"},"Try a parrot node (search \"parrot\" in the AllStarLink node list) to test your audio.")),
-    dtmfCard());
-  fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
 
-// DTMF keypad: commands for this node, or digits sent over the link to a
-// connected node, where that node's own command table runs them.
-function dtmfCard(){
-  const tgt=h("select",{}),dig=h("input",{placeholder:"*355553",style:"font-family:monospace;font-size:16px"});
-  const localHelp=h("div",{},h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"}));
-  const remHelp=h("p",{class:"muted"},"Digits go to the connected node, and its own command table runs them, as if keyed on its radio. On most AllStar nodes *3<node> connects, *1<node> disconnects and *70 reads its status. End with # to run a command at once. The node's owner decides which commands it accepts from links.");
-  const fill=async()=>{let st=S.status;try{st=await api("/api/status")}catch(e){}
-    const cur=tgt.value;tgt.innerHTML="";tgt.append(h("option",{value:""},"This node"));
-    for(const l of (st&&st.links)||[])if(l.kind==="node"&&l.state==="up")tgt.append(h("option",{value:l.node},`Connected node ${l.node}`));
-    if([...tgt.options].some(o=>o.value===cur))tgt.value=cur;show()};
-  const show=()=>{localHelp.style.display=tgt.value?"none":"";remHelp.style.display=tgt.value?"":"none"};
-  tgt.onchange=show;tgt.onfocus=fill;
-  const send=()=>{const d=dig.value.trim().toUpperCase();if(!d)return;
-    const p=tgt.value?api("/api/link_dtmf",{node:tgt.value,digits:d}):api("/api/dtmf",{cmd:d});
-    p.then(()=>{toast(tgt.value?`Sent to ${tgt.value}`:"Sent");dig.value=""}).catch(e=>toast(e.message,1))};
-  dig.onkeydown=e=>{if(e.key==="Enter")send()};
-  const pad=h("div",{class:"keypad"},..."123A456B789C*0#D".split("").map(k=>h("button",{class:"b sec",onclick:()=>{dig.value+=k;dig.focus()}},k)));
-  fill();
-  return h("div",{class:"card"},h("h2",{},"Send DTMF"),
-    h("div",{class:"row"},h("div",{style:"min-width:200px"},tgt),h("div",{style:"flex:1;min-width:140px"},dig)),pad,
-    h("div",{class:"row"},h("button",{class:"b",onclick:send},"Send"),h("button",{class:"b sec",onclick:()=>{dig.value=dig.value.slice(0,-1)}},"Back"),h("button",{class:"b sec",onclick:()=>{dig.value=""}},"Clear")),
-    localHelp,remHelp)}
+function ind(label,on,cls){return h("span",{class:"ind "+(on?(cls||"on"):"")},label)}
+// Control operator switches set by DTMF: one line each, red when not at the usual state.
+function ctlList(c){const T=["off","on","after commands"],r=(k,v,bad)=>[k,bad?h("span",{class:"err"},v):v];
+  return[r("Transmitter",c.tx_disabled?"off":"on",c.tx_disabled),r("Linking commands",c.link_disabled?"off":"on",c.link_disabled),r("User commands",c.user_disabled?"off":"on",c.user_disabled),
+    r("RX timeout timer",c.tot_disabled?"off":"on",c.tot_disabled),r("Incoming links",c.no_incoming?"refused":"accepted",c.no_incoming),r("Hang time",c.alt_hang?"alternate":"normal",c.alt_hang),
+    r("Announcements",T[c.telem]||"?",c.telem!==c.telem_setting),r("DTMF login",c.login?`${c.login}, ${fmtDur(c.login_left_s)} left`:"nobody"),
+    r("Link activity timer",c.lat_left_s>=0?fmtDur(c.lat_left_s)+" left":c.lat_enabled?"on, no link":"off")]}
+// Node tile: switches away from normal, when the Control operator tile is not shown.
+function ctlRows(c){if(!c)return[];const t=[];
+  if(c.tx_disabled)t.push("transmitter off");if(c.link_disabled)t.push("linking commands off");if(c.user_disabled)t.push("user commands off");
+  if(c.tot_disabled)t.push("RX timeout timer off");if(c.no_incoming)t.push("refusing incoming links");if(c.alt_hang)t.push("alternate hang time");
+  if(c.telem!==c.telem_setting)t.push(["announcements off","announcements on","announcements after commands"][c.telem]);
+  const rows=t.length?[["Control",h("span",{class:"err"},t.join(", ")+" (until restart)")]]:[];
+  if(c.login)rows.push(["DTMF login",`${c.login}, ${fmtDur(c.login_left_s)} left`]);
+  if(c.lat_left_s>=0)rows.push(["Link activity timer",fmtDur(c.lat_left_s)+" left"]);return rows}
+const kv=rows=>rows.flat().map(x=>typeof x==="string"?h("span",{},x):x);
+const MODES={T:"Transceive",M:"Monitor"},DIRS={IN:"inbound",OUT:"outbound"};
+// full=false (meter messages): only meters and lights. The other tiles are
+// rebuilt on full status (1 Hz), so their buttons stay clickable.
+function renderDashLive(full=true){const st=S.status;if(!st)return;const p=st.port||{},m=st.meters||{},E=id=>document.getElementById(id);
+  const cs=p.cos_src,useCos=cs===1||cs===2,useVox=cs===3,useCt=cs===4||cs===5||p.ctcss_and_cos;
+  if(E("inds"))E("inds").replaceChildren(useCos?ind("COS",p.cos):"",useCt?ind("CTCSS",p.ctcss):"",useVox?ind("VOX",p.vox):"",ind("RX",p.rx),ind("PTT",p.ptt,"tx"),p.timeout?ind("TIMEOUT",1,"bad"):"",p.ptt_fault?ind("PTT FAULT",1,"bad"):"",p.forced_drop?ind("TX TIME-OUT",1,"bad"):"");
+  if(E("inds2"))E("inds2").replaceChildren(ind("Mic PTT",p.mic_ptt,"tx"),ind(st.sys&&st.sys.panel_spk?"Panel speaker on":"Panel speaker off",st.sys&&st.sys.panel_spk));
+  for(const k of["rx","tx","mic","spk"]){const e=E("m-"+k);if(e)e.style.width=pct(m[k]??-100)+"%"}
+  if(full&&st.sys&&st.sys.spk_gain_db!=null)volSync(st.sys.spk_gain_db);
+  if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{},L=st.links||[];
+  if(E("nodekv"))E("nodekv").replaceChildren(...kv([["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
+    ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],...(E("ctl")?[]:ctlRows(st.ctl)),["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])]));
+  if(E("ctl"))E("ctl").replaceChildren(...(st.ctl?kv(ctlList(st.ctl)):[h("span",{class:"muted"},"Not reported")]));
+  if(E("links"))E("links").replaceChildren(...(L.length?L.map(l=>h("div",{class:"lk"},
+    h("div",{class:"lk1"},h("b",{},l.node),l.name?h("span",{},l.name):"",h("span",{class:"muted"},(l.kind==="phone"?"phone · ":"")+(l.state==="up"?(MODES[l.mode]||l.mode):l.state+"…")+` · ${DIRS[l.dir]||l.dir}${l.permanent?", permanent":""} · ${fmtDur(l.up_s)}`),
+      ind("RX",l.rx),ind("TX",l.tx,"tx"),S.session.authed?h("button",{class:"b sec",onclick:()=>api("/api/disconnect",{node:l.node}).then(()=>toast("Disconnecting "+l.node))},"Disconnect"):""),
+    h("div",{class:"muted lk2"},`Last keyed ${fmtDur(l.last_keyed_s)} · ${l.rtt} ms, buffer ${l.jb_ms} ms, lost ${l.lost}`+(l.linked?` · links: ${l.linked}`:"")))):[h("p",{class:"muted"},"No links.")]));
+  const ev=[...(st.events||[])].reverse();
+  if(E("evlog"))E("evlog").replaceChildren(ev.length?h("div",{class:"kv"},...ev.flatMap(e=>[h("span",{},fmtDur(e.age_s)+" ago"),h("span",{class:e.ok?"":"err"},h("b",{},e.node)," ",e.msg)])):h("p",{class:"muted"},"Nothing since the last restart."));
+  // Send DTMF: keep the target list in step with the links, without disturbing a choice
+  const t=E("dtgt"),up=L.filter(l=>l.kind==="node"&&l.state==="up").map(l=>l.node);
+  if(t&&t.dataset.k!==up.join()){const cur=t.value;t.dataset.k=up.join();t.replaceChildren(h("option",{value:""},"This node"),...up.map(x=>h("option",{value:x},"Connected node "+x)));
+    t.value=up.includes(cur)?cur:"";t.onchange()}}
 
 // ---------- speaker volume ----------
 // The PCM5102A DAC has no volume control of its own, so the node scales the
@@ -377,31 +416,71 @@ function fieldErr(root,key,msg){if(!key){root.querySelectorAll(".ferr").forEach(
 function validCard(box){fieldErr(box);let bad=null;
   box.querySelectorAll("[data-key]").forEach(e=>{if(e.closest("[hidden]")||e.checkValidity())return;const f=S.schema.find(x=>x.key===e.dataset.key);
     fieldErr(box,e.dataset.key,e.type==="number"&&f?`Enter a number from ${f.min} to ${f.max}.`:e.validationMessage);bad=bad||e});
-  if(bad){bad.focus();toast("Check the highlighted setting",1)}return!bad}
+  if(bad){const d=bad.closest("details");if(d)d.open=true;bad.focus();toast("Check the highlighted setting",1)}return!bad}
 // The server names the setting by key ("tx_max_s must be between..."): show it on that row, by its label.
 function serverErr(box,msg){const f=S.schema.find(x=>msg.startsWith(x.key+" "));
   if(f&&fieldErr(box,f.key,splitUnit(f.label)[0]+msg.slice(f.key.length)))toast("Not saved: check the highlighted setting",1);else toast(msg,1)}
 function readInputs(root){const o={};root.querySelectorAll("[data-key]").forEach(e=>{const t=e.dataset.type;o[e.dataset.key]=t==="bool"?e.checked:t==="string"?e.value:Number(e.value)});return o}
-function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false})}
+function applyVisibility(){const c={...S.cfg,...readInputs($("#app"))};document.querySelectorAll("[data-row]").forEach(r=>{const fn=SHOW_IF[r.dataset.row];r.hidden=fn?!fn(c):false});
+  document.querySelectorAll("details.adv").forEach(d=>{const n=d.querySelectorAll("[data-row]:not([hidden])").length;d.hidden=!n;d.firstChild.textContent=`Advanced (${n})`})}
 async function saveCfg(patch,box){try{const r=await api("/api/config",patch);S.cfg=await api("/api/config");toast(r.reboot_needed?"Saved. Restart the node (System page) to apply this change.":"Saved");return true}catch(e){if(box)serverErr(box,e.message);else toast(e.message,1);return false}}
-// Unsaved settings: cards mark themselves dirty on input; leaving the page asks first.
-const dirty=()=>!!document.querySelector(".card[data-dirty]");
-const leaveOk=()=>!dirty()||confirm("You have unsaved changes on this page. Leave without saving?");
+// Unsaved settings: any edit in a section shows the save bar; leaving asks first.
+const dirty=()=>!!S.dirty;
+const leaveOk=()=>{if(S.dirty&&!confirm("You have unsaved changes. Leave without saving?"))return false;S.dirty=false;return true};
+const markDirty=()=>{S.dirty=true;const b=$("#savebar");if(b)b.hidden=false};
 window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=""}});
 
-const GROUP_ORDER=["AllStar","Network","Radio port","Radio module","Repeater","Announcements","Front panel audio","DTMF","System"];
-function pageSettings(app){const groups={};for(const f of S.schema)(groups[f.group]=groups[f.group]||[]).push(f);
-  const names=Object.keys(groups).sort((a,b)=>(GROUP_ORDER.indexOf(a)+99)%99-(GROUP_ORDER.indexOf(b)+99)%99);
-  for(const g of names){const fs=groups[g];const box=h("div",{class:"card"},h("h2",{},g),...fs.map(f=>fieldRow(f,S.cfg[f.key])));
-    if(g==="AllStar")box.insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),box.children[2]);
-    // Save also stores any secret typed in this card, so it is not silently dropped
-    box.addEventListener("input",()=>box.dataset.dirty=1);box.addEventListener("change",()=>box.dataset.dirty=1);
-    box.append(h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"b",onclick:async()=>{
-      if(!validCard(box))return;
-      try{for(const s of box.querySelectorAll("input[data-secret]"))await saveSecret(s)}catch(e){return toast(e.message,1)}
-      if(await saveCfg(readInputs(box),box))delete box.dataset.dirty}},"Save")));app.append(box)}
-  app.addEventListener("input",applyVisibility);app.addEventListener("change",applyVisibility);applyVisibility();
-  if(S.cfg.net_mode===1)app.prepend(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table on the Peers page."))}
+// Sections: schema groups (and a few single settings) gathered into one page each.
+const SECS=[["allstar","AllStar node"],["network","Network"],["radio","Radio port"],["repeater","Repeater and ID"],["tones","Courtesy tones"],["panel","Front panel"],["dtmf","DTMF commands"],["access","Peers and access"]];
+const GROUP_SEC={"AllStar":"allstar","Network":"network","Radio port":"radio","Radio module":"radio","Repeater":"repeater","Announcements":"repeater","Front panel audio":"panel","DTMF":"dtmf","System":"panel","Dashboard":""};
+const KEY_SEC={ct_delay_ms:"tones",status_led:"panel",public_dash:"access",allow_list:"access",deny_list:"access",require_token:"access"};
+const GROUP_NAME={"Radio module":"Built-in radio module (SA818 / DRA818)"};
+// Rarely changed: folded under Advanced at the bottom of their card
+const ADV=["iax_port","max_links","require_token","wifi_tx_dbm","hostname","ntp","ctcss_enc_pin","rx_deemph","tx_preemph","id_ctcss","id_idle_ctcss","id_polite_s","cw_wpm","cw_pitch","cw_db","alt_hang_ms","telem_holdoff","telem_duck_db","kmic_ptt_style","module_filters"];
+const secOf=f=>KEY_SEC[f.key]??GROUP_SEC[f.group]??"other";
+const secList=()=>SECS.concat(S.schema.some(f=>secOf(f)==="other")?[["other","Other"]]:[]);
+const narrow=()=>matchMedia("(max-width:600px)").matches;
+function goSettings(sec){if(!leaveOk())return;S.page="settings";S.sec=sec;S.q="";render()}
+function fieldCard(title,fs){const adv=fs.filter(f=>ADV.includes(f.key));
+  return h("div",{class:"card"},h("h2",{},title),...fs.filter(f=>!adv.includes(f)).map(f=>fieldRow(f,S.cfg[f.key])),
+    adv.length?h("details",{class:"adv"},h("summary",{}),...adv.map(f=>fieldRow(f,S.cfg[f.key]))):"")}
+// One card per schema group in the section; settings moved in from other groups join the first card.
+function secCards(sec,title){const by=new Map([["",[]]]);
+  for(const f of S.schema)if(secOf(f)===sec){const g=KEY_SEC[f.key]?"":f.group;if(!by.has(g))by.set(g,[]);by.get(g).push(f)}
+  const gs=[...by.keys()].filter(g=>g),cards=[];
+  if(!gs.length&&by.get("").length)cards.push(fieldCard(title,by.get("")));
+  gs.forEach((g,i)=>cards.push(fieldCard(i?GROUP_NAME[g]||g:title,i?by.get(g):[...by.get(g),...by.get("")])));
+  return cards}
+function pageSettings(app){const secs=secList(),q=h("input",{type:"search",placeholder:"Search settings","aria-label":"Search settings",value:S.q||""});
+  if(!S.sec&&!narrow())S.sec=secs[0][0];
+  const body=h("div",{class:"secbody"}),bar=h("div",{class:"savebar",id:"savebar",hidden:!S.dirty},h("span",{},"Unsaved changes"),
+    h("button",{class:"b sec",onclick:()=>{S.dirty=false;show()}},"Discard"),h("button",{class:"b",onclick:()=>saveSec(body)},"Save"));
+  const side=h("div",{class:"side",role:"navigation","aria-label":"Settings sections"},q,...secs.map(([id,l])=>h("button",{"data-sec":id,onclick:()=>{if(leaveOk()){S.sec=id;S.q="";q.value="";show();scrollTo(0,0)}}},l)));
+  const wrap=h("div",{class:"setwrap"},side,h("div",{},body,bar));
+  q.oninput=()=>{if(!leaveOk()){q.value=S.q||"";return}S.q=q.value.trim();show()};
+  const onEdit=e=>{if(e.target.closest("[data-nd]"))return;markDirty();applyVisibility()};
+  body.addEventListener("input",onEdit);body.addEventListener("change",onEdit);
+  const show=()=>{const qs=(S.q||"").toLowerCase();body.replaceChildren();bar.hidden=!S.dirty;
+    wrap.classList.toggle("in",!!(S.sec||qs));wrap.classList.toggle("q",!!qs);
+    side.querySelectorAll("[data-sec]").forEach(b=>{const on=!qs&&b.dataset.sec===S.sec;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
+    if(qs){// matches across sections, editable in place; settings hidden by another choice are left out
+      const hits=S.schema.filter(f=>secOf(f)&&(f.label+" "+(HINTS[f.key]||"")).toLowerCase().includes(qs)&&!(SHOW_IF[f.key]&&!SHOW_IF[f.key](S.cfg)));
+      const box=h("div",{class:"card"},h("h2",{},hits.length?`${hits.length} matching settings`:"No settings match"));let last;
+      for(const f of hits){const n=secs.find(s=>s[0]===secOf(f))[1];if(n!==last)box.append(h("div",{class:"sub-h"},n));last=n;box.append(fieldRow(f,S.cfg[f.key]))}
+      body.append(box)}
+    else if(S.sec){const[id,title]=secs.find(s=>s[0]===S.sec)||secs[0];
+      if(narrow())body.append(h("button",{class:"crumb",onclick:()=>{if(leaveOk()){S.sec=null;show()}}},"‹ All settings"));
+      if(S.cfg.net_mode===1&&(id==="allstar"||id==="access"))body.append(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table in Peers and access."));
+      const cards=secCards(id,title);body.append(...cards);
+      if(id==="allstar"){const r=cards[0].querySelector('[data-row="node"]');cards[0].insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),r?r.nextSibling:null)}
+      if(id==="tones")pageTones(body);if(id==="dtmf")pageDtmf(body);if(id==="access")pagePeers(body)}
+    applyVisibility()};
+  app.append(wrap);show()}
+// Save the open section: its settings, any list it holds, and any password typed in it.
+async function saveSec(body){if(!validCard(body))return;
+  try{for(const s of body.querySelectorAll("input[data-secret]"))await saveSecret(s)}catch(e){return toast(e.message,1)}
+  const patch=readInputs(body);body.querySelectorAll("[data-list]").forEach(b=>patch[b.dataset.list]=b.read());
+  if(await saveCfg(patch,body)){S.dirty=false;render()}}
 const SET_PH="set (leave blank to keep)";
 // Store one secret input's value, then show it as set (the cached config
 // would otherwise keep saying "not set" until a full page reload).
@@ -412,39 +491,38 @@ function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"
   return h("div",{class:"field"},h("div",{class:"lbl"},h("label",{for:i.id},label),hint?h("span",{class:"hint"},hint):""),h("div",{class:"row",style:"flex-wrap:nowrap"},h("div",{style:"flex:1;min-width:0"},i),h("button",{class:"b sec",onclick:()=>saveSecret(i).then(ok=>ok&&toast(label+" saved")).catch(e=>toast(e.message,1))},"Set")))}
 
 // ---------- peers & phones ----------
-function listEditor(title,items,cols,blank,note){const box=h("div",{class:"card"},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");
-  const row=it=>{const tr=h("tr",{},...cols.map(([k,,t])=>{const e=h("input",{value:it[k]??"",type:t==="bool"?"checkbox":t==="int"?"number":"text"});if(t==="bool")e.checked=it[k]!==false;e.dataset.k=k;e.dataset.t=t;return h("td",{},e)}),h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tb.append(tr)};
-  items.forEach(row);box.append(h("table",{class:"stack"},h("thead",{},h("tr",{},...cols.map(c=>h("th",{},c[1])),h("th"))),tb),h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>row(blank)},"Add")));
+// key: the config list this editor holds; the section's Save sends it.
+function listEditor(title,items,cols,blank,note,key){const box=h("div",{class:"card","data-list":key},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");
+  const row=it=>{const tr=h("tr",{},...cols.map(([k,,t])=>{const e=h("input",{value:it[k]??"",type:t==="bool"?"checkbox":t==="int"?"number":"text"});if(t==="bool")e.checked=it[k]!==false;e.dataset.k=k;e.dataset.t=t;return h("td",{},e)}),h("td",{},h("button",{class:"b sec",onclick:()=>{tr.remove();markDirty()}},"Remove")));tb.append(tr)};
+  items.forEach(row);box.append(h("table",{class:"stack"},h("thead",{},h("tr",{},...cols.map(c=>h("th",{},c[1])),h("th"))),tb),h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>{row(blank);markDirty()}},"Add")));
   box.read=()=>[...tb.children].map(tr=>{const o={};tr.querySelectorAll("input").forEach(e=>o[e.dataset.k]=e.dataset.t==="bool"?e.checked:e.dataset.t==="int"?Number(e.value):e.value);return o});return box}
 function pagePeers(app){
-  const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["host","Host or IP"],["port","Port","int"]],{node:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.");
+  const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["host","Host or IP"],["port","Port","int"]],{node:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.","peers");
   // Check: the node sends an IAX2 POKE to each peer; an answer means a node is listening there
   const pres=h("div",{class:"kv",style:"margin-top:10px"});
   const check=async()=>{const list=peers.read().filter(p=>p.host);if(!list.length)return toast("No peers to check",1);pres.replaceChildren();
     for(const p of list){const port=p.port||4569,res=h("span",{class:"muted"},"checking…");pres.append(h("span",{},`${p.node||"?"} at ${p.host}:${port}`),res);
       try{const r=await api("/api/peer_check",{host:p.host,port});res.className=r.reachable?"okt":"err";
         res.textContent=r.reachable?`answers, ${r.rtt_ms} ms`+(r.ip&&r.ip!==p.host?` (${r.ip})`:""):r.error}catch(e){res.className="err";res.textContent=e.message}}};
-  peers.append(h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b",onclick:()=>saveCfg({peers:peers.read()})},"Save peers"),h("button",{class:"b sec",onclick:check},"Check peers")),pres);
-  const phones=listEditor("Phone app users",S.cfg.phones,[["user","Username"],["callsign","Callsign"],["enabled","Enabled","bool"]],{user:"",callsign:"",enabled:true},"For IAXRpt, Zoiper or DVSwitch Mobile connecting straight to this node with a username and password (MD5 login). Forward UDP "+S.cfg.iax_port+" to the node.");
+  peers.append(h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:check},"Check peers")),pres);
+  const phones=listEditor("Phone app users",S.cfg.phones,[["user","Username"],["callsign","Callsign"],["enabled","Enabled","bool"]],{user:"",callsign:"",enabled:true},"For IAXRpt, Zoiper or DVSwitch Mobile connecting straight to this node with a username and password (MD5 login). Forward UDP "+S.cfg.iax_port+" to the node.","phones");
   // passwords go to saved users only; the status line follows every save
-  const status=h("p",{class:"muted"}),pu=h("select",{"aria-label":"Phone user"}),pp=h("input",{type:"password",placeholder:"password"});
+  const status=h("p",{class:"muted"}),pu=h("select",{"aria-label":"Phone user"}),pp=h("input",{type:"password",placeholder:"password","aria-label":"Phone user password"});
   const setb=h("button",{class:"b sec",onclick:()=>{const u=pu.value;if(!pp.value)return toast("Enter a password",1);
     api("/api/secrets",{phone:{user:u,pass:pp.value}}).then(()=>{pp.value="";(S.cfg.secrets_set.phones=S.cfg.secrets_set.phones||{})[u]=true;refresh();toast("Password set for "+u)}).catch(e=>toast(e.message,1))}},"Set password");
   const refresh=()=>{const ps=S.cfg.secrets_set.phones||{},us=(S.cfg.phones||[]).map(p=>p.user).filter(Boolean),cur=pu.value;
-    status.textContent=us.length?"Passwords set: "+us.map(u=>`${u} ${ps[u]?"yes":"NO"}`).join(", "):"No users saved yet. Add one and press Save users, then set its password.";
+    status.textContent=us.length?"Passwords set: "+us.map(u=>`${u} ${ps[u]?"yes":"NO"}`).join(", "):"No users saved yet. Add one and press Save, then set its password.";
     pu.replaceChildren(...us.map(u=>h("option",{value:u},u)));if(us.includes(cur))pu.value=cur;
     pu.disabled=pp.disabled=setb.disabled=!us.length};
-  phones.append(h("button",{class:"b",onclick:()=>saveCfg({phones:phones.read()}).then(ok=>ok&&refresh())},"Save users"));
-  phones.append(status,h("div",{class:"row"},h("div",{},pu),h("div",{},pp),setb));refresh();
+  phones.append(status,h("div",{class:"row","data-nd":1},h("div",{},pu),h("div",{},pp),setb));refresh();
   app.append(peers,phones)}
 
 // ---------- tones & macros ----------
 function pageTones(app){const seg=[["f1","Tone 1 (Hz)","int"],["f2","Tone 2 (Hz, 0 = none)","int"],["ms","Length (ms)","int"]],b={f1:880,f2:0,ms:80};
-  const lt=listEditor("Courtesy tone: local user",S.cfg.ct_local,seg,b,"Up to 4 segments. A segment with tone 0 is a gap."),nt=listEditor("Courtesy tone: link user",S.cfg.ct_link,seg,b);
+  const lt=listEditor("Courtesy tone: local user",S.cfg.ct_local,seg,b,"Up to 4 segments. A segment with tone 0 is a gap.","ct_local"),nt=listEditor("Courtesy tone: link user",S.cfg.ct_link,seg,b,"","ct_link");
   // Test plays the tone as edited (saved or not) on the front-panel speaker only; it is never transmitted
   const test=ed=>{api("/api/ct_test",{segs:ed.read()}).then(()=>toast(S.status&&S.status.sys&&S.status.sys.panel_spk===false?"Playing. The panel speaker is off, so only a speaker mic will play it.":"Playing on the front-panel speaker")).catch(e=>toast(e.message,1))};
-  for(const[ed,key]of[[lt,"ct_local"],[nt,"ct_link"]])ed.append(h("div",{class:"row",style:"margin-top:8px"},
-    h("button",{class:"b",onclick:()=>saveCfg({[key]:ed.read()})},"Save"),h("button",{class:"b sec",onclick:()=>test(ed)},"Test on speaker")));
+  for(const ed of[lt,nt])ed.append(h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>test(ed)},"Test on speaker")));
   app.append(lt,nt)}
 
 // ---------- DTMF commands ----------
@@ -455,24 +533,24 @@ function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(
     const ex=h("td",{class:"muted ex",style:"white-space:nowrap;font-variant-numeric:tabular-nums"},example(c.code,c.action));
     const upd=()=>ex.textContent=example(code.value,sel.value);code.addEventListener("input",upd);sel.addEventListener("change",upd);
     const lg=h("input",{type:"checkbox","aria-label":"Needs login"});lg.checked=!!c.login;
-    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{style:"text-align:center"},lg),h("td",{},h("button",{class:"b sec",onclick:()=>tr.remove()},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value,login:lg.checked});tb.append(tr)};
+    const tr=h("tr",{},h("td",{},code),h("td",{style:"min-width:160px;width:100%"},sel),ex,h("td",{style:"text-align:center"},lg),h("td",{},h("button",{class:"b sec",onclick:()=>{tr.remove();markDirty()}},"Remove")));tr.read=()=>({code:code.value.trim().toUpperCase(),action:sel.value,login:lg.checked});tb.append(tr)};
   const DEF=S.cfg.commands_default||[];
   const fill=list=>{tb.replaceChildren();list.forEach(row)};fill(S.cfg.commands||DEF);
-  const box=h("div",{class:"card"},h("h2",{},"Commands"),
+  const box=h("div",{class:"card","data-list":"commands"},h("h2",{},"Commands"),
     h("p",{class:"muted"},"Key a code on the radio or the front-panel mic. A command ends with # or 2 seconds of silence. Node actions take the node number right after the code, so with *3 connect, *32000 links node 2000, and node 0 means the last node a command named. The longest matching code wins, so *3 and *31 can both exist. The defaults are AllStarLink's (rpt.conf)."),
     h("table",{class:"stack"},h("thead",{},h("tr",{},h("th",{},"Code"),h("th",{},"Action"),h("th",{class:"ex"},"Example"),h("th",{title:"Needs a DTMF login, once logins are set up below"},"Login"),h("th"))),tb),
-    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>row({code:"*",action:"connect"})},"Add command"),
-      h("button",{class:"b sec",onclick:()=>{fill(DEF);toast("Defaults restored. Save to keep them.")}},"Restore defaults"),
-      h("button",{class:"b",onclick:()=>saveCfg({commands:[...tb.children].map(tr=>tr.read()).filter(c=>c.code.length>1)})},"Save commands")));
-  const mc=listEditor("Macros",S.cfg.macros,[["code","Code"],["cmd","Runs command"]],{code:"*5",cmd:""},"A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.");
-  mc.append(h("button",{class:"b",onclick:()=>saveCfg({macros:mc.read()})},"Save macros"));
-  app.append(box,mc,dtmfLogins())}
+    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"b sec",onclick:()=>{row({code:"*",action:"connect"});markDirty()}},"Add command"),
+      h("button",{class:"b sec",onclick:()=>{fill(DEF);markDirty();toast("Defaults restored. Save to keep them.")}},"Restore defaults")));
+  box.read=()=>[...tb.children].map(tr=>tr.read()).filter(c=>c.code.length>1);
+  const mc=listEditor("Macros",S.cfg.macros,[["code","Code"],["cmd","Runs command"]],{code:"*5",cmd:""},"A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.","macros");
+  const qk=listEditor("Dashboard buttons",S.cfg.quick||[],[["label","Name"],["cmd","Runs command"]],{label:"",cmd:""},"One-tap buttons on the dashboard's Quick commands tile. Each runs a command on this node, as if keyed on the radio. Up to 6.","quick");
+  app.append(box,mc,qk,dtmfLogins())}
 
 // DTMF logins (AllStarLink TOTP): *A1, the 4-digit ID, then the 6-digit code
 // from an authenticator app. The key is made here and shown once to scan.
 function dtmfLogins(){
   const ed=listEditor("DTMF logins",S.cfg.dtmf_users||[],[["id","ID (4 digits)"],["name","Name"]],{id:"",name:""},
-    "With at least one login here, commands ticked Login above need *A1, the ID and the 6-digit code from an authenticator app first (for example *A11234 then the code). A login lasts 5 minutes after the last command; *A3 logs out. Five wrong codes lock that ID out for a minute. The node's clock must be set (it uses NTP). The web page never needs a login.");
+    "With at least one login here, commands ticked Login above need *A1, the ID and the 6-digit code from an authenticator app first (for example *A11234 then the code). A login lasts 5 minutes after the last command; *A3 logs out. Five wrong codes lock that ID out for a minute. The node's clock must be set (it uses NTP). The web page never needs a login.","dtmf_users");
   const status=h("p",{class:"muted"}),pu=h("select",{"aria-label":"Login ID"}),out=h("div",{class:"muted",style:"word-break:break-all;margin-top:8px"});
   const b32=()=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",r=crypto.getRandomValues(new Uint8Array(20));let bits=0,v=0,s="";for(const x of r){v=v<<8|x;bits+=8;while(bits>=5){s+=a[(v>>(bits-5))&31];bits-=5}}return s};
   const gen=h("button",{class:"b sec",onclick:async()=>{const id=pu.value;if(!id)return;
@@ -482,9 +560,9 @@ function dtmfLogins(){
     const label=encodeURIComponent(`${S.cfg.callsign||"AllStar"} ${S.cfg.node||""} ${id}`.trim());
     out.replaceChildren(h("p",{},`Key for ${id}: `,h("b",{style:"font-family:monospace"},k)),h("p",{},"Type the key into the authenticator app (time-based, 6 digits, 30 seconds), or open this link on the phone: ",h("a",{href:`otpauth://totp/${label}?secret=${k}&issuer=AllStar`,style:"color:var(--acc)"},"add to authenticator")),h("p",{},"It is shown only now."))}},"Make a new key");
   const refresh=()=>{const ks=(S.cfg.secrets_set&&S.cfg.secrets_set.otp)||{},ids=(S.cfg.dtmf_users||[]).map(u=>u.id).filter(Boolean),cur=pu.value;
-    status.textContent=ids.length?"Keys set: "+ids.map(i=>`${i} ${ks[i]?"yes":"NO"}`).join(", "):"No logins yet: anyone can run every command. Add one and press Save logins, then make its key.";
+    status.textContent=ids.length?"Keys set: "+ids.map(i=>`${i} ${ks[i]?"yes":"NO"}`).join(", "):"No logins yet: anyone can run every command. Add one and press Save, then make its key.";
     pu.replaceChildren(...ids.map(i=>h("option",{value:i},i)));if(ids.includes(cur))pu.value=cur;pu.disabled=gen.disabled=!ids.length};
-  ed.append(h("button",{class:"b",onclick:()=>saveCfg({dtmf_users:ed.read()}).then(ok=>ok&&refresh())},"Save logins"),status,h("div",{class:"row"},h("div",{},pu),gen),out);refresh();return ed}
+  ed.append(status,h("div",{class:"row","data-nd":1},h("div",{},pu),gen),out);refresh();return ed}
 
 // ---------- system ----------
 // Firmware: versions, online update from GitHub releases, file upload,

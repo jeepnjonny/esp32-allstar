@@ -41,6 +41,10 @@ void config_defaults(node_config_t *c)
     cmd_table_defaults(c->cmds);
     // a few ASL-style macros as examples
     strcpy(c->macros[0].code, "*51"); strcpy(c->macros[0].cmd, "*355553");   // parrot test
+    // dashboard Quick commands buttons
+    strcpy(c->quick[0].label, "Parrot test");    strcpy(c->quick[0].cmd, "*355553");
+    strcpy(c->quick[1].label, "Status");         strcpy(c->quick[1].cmd, "*70");
+    strcpy(c->quick[2].label, "Disconnect all"); strcpy(c->quick[2].cmd, "*806");
 }
 
 static cJSON *segs_json(const cfg_ct_seg_t *s)
@@ -93,6 +97,14 @@ cJSON *config_to_json(const node_config_t *c)
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "code", c->macros[i].code);
         cJSON_AddStringToObject(o, "cmd", c->macros[i].cmd);
+        cJSON_AddItemToArray(a, o);
+    }
+    a = cJSON_AddArrayToObject(j, "quick");
+    for (int i = 0; i < CFG_MAX_QUICK; i++) {
+        if (!c->quick[i].cmd[0]) continue;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "label", c->quick[i].label);
+        cJSON_AddStringToObject(o, "cmd", c->quick[i].cmd);
         cJSON_AddItemToArray(a, o);
     }
     a = cJSON_AddArrayToObject(j, "commands");
@@ -232,6 +244,20 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             i++;
         }
     }
+    if (ok && (v = cJSON_GetObjectItem(j, "quick"))) {
+        memset(c->quick, 0, sizeof(c->quick));
+        int i = 0; const cJSON *o;
+        cJSON_ArrayForEach(o, v) {
+            if (i >= CFG_MAX_QUICK) { snprintf(err, el, "at most %d dashboard buttons", CFG_MAX_QUICK); ok = false; break; }
+            const char *lb = cJSON_GetStringValue(cJSON_GetObjectItem(o, "label"));
+            const char *m = cJSON_GetStringValue(cJSON_GetObjectItem(o, "cmd"));
+            if (!lb || !m || !lb[0] || !m[0] || strlen(lb) >= 16 || strlen(m) >= 32) {
+                snprintf(err, el, "dashboard button %d is invalid (name up to 15 characters, command up to 31)", i + 1); ok = false; break;
+            }
+            strcpy(c->quick[i].label, lb); strcpy(c->quick[i].cmd, m);
+            i++;
+        }
+    }
     if (ok && (v = cJSON_GetObjectItem(j, "commands"))) {
         memset(c->cmds, 0, sizeof(c->cmds));
         int i = 0; const cJSON *o;
@@ -298,7 +324,7 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "ct_local", "ct_link" };
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link" };
     if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
     const cJSON *it;
     cJSON_ArrayForEach(it, j) {
