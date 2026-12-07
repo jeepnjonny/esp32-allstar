@@ -132,33 +132,59 @@ for 3 minutes, or when you hold the button for 5 seconds.
 
 ## 5. The web interface
 
-| Page | What's there |
+The page has three tabs. On a phone they sit in a bar along the bottom.
+
+| Tab | What's there |
 |---|---|
-| Dashboard | Activity lights (receive, transmit, PTT), audio meters, connected links, network and registration status |
-| Connect | Link to or drop a node, and the list of DTMF commands |
-| Settings | All node, network, radio, front-panel and repeater settings. Grey hints under each setting explain it. Settings that don't apply to your choices are hidden. |
-| Peers & phones | Static peers (for AREDN or fixed links) and phone app users |
-| DTMF commands | Edit the command codes and macros |
-| Courtesy tones | The tones sent after a local user and after a link user |
+| Dashboard | Tiles you choose: connect, send DTMF, quick command buttons, connected links, radio and front-panel lights and meters, node status, control operator switches, recent link activity |
+| Settings | Every setting, in eight sections (below), with a search box |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
 ![Dashboard](images/web-dashboard.png)
 
-On a phone the page tabs sit in a bar along the bottom:
+**Dashboard tiles.** Press *Customize dashboard* at the bottom of the
+dashboard to choose the tiles and their order: switch a tile on or off and
+move it with the arrows, then *Save layout*. The layout is stored on the
+node, so every browser sees the same dashboard.
+
+| Tile | What it does |
+|---|---|
+| Connect | Link to a node (transceive, monitor or permanent), or drop all links |
+| Send DTMF | Run a command on this node, or send digits to a connected node. Your last five sends are buttons, to send again with one tap (kept in that browser). |
+| Quick commands | Your own one-tap buttons, such as *Parrot test*. Set them in Settings > DTMF commands > *Dashboard buttons*. |
+| Connected nodes | Each link with its mode, direction, time connected, RX/TX lights, network stats and a Disconnect button |
+| Radio port | Activity lights (COS, CTCSS or VOX, RX, PTT, faults) and RX/TX meters |
+| Front panel | Mic PTT, panel speaker, mic and speaker meters, speaker volume |
+| Node | Uptime, firmware, network, registration, free RAM |
+| Control operator | The \*9xx switches, DTMF login and link activity timer; red when not at the usual setting |
+| Recent link activity | The last link connects, drops and refusals |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
-Changes to the network settings take effect after a restart. The page tells
-you when one is needed. If a value is out of range, the setting is marked
-in red and nothing is saved. Leaving a page with unsaved changes asks
-first.
+**Settings** are in eight sections: *AllStar node*, *Network*, *Radio
+port* (with the SA818/DRA818 module), *Repeater and ID* (with
+announcements), *Courtesy tones*, *Front panel*, *DTMF commands* and *Peers
+and access*. On a computer they are a list down the left side; on a phone
+the list opens each section on its own. Settings most people never change
+are folded under *Advanced* at the bottom of their section. Type in *Search
+settings* to find a setting by name from any section. Grey hints under
+each setting explain it, and settings that don't apply to your choices are
+hidden.
+
+When you change anything in a section, a bar appears with *Save* and
+*Discard*; it saves everything in the section at once, lists and passwords
+included. Leaving with unsaved changes asks first. Changes to the network
+settings take effect after a restart, and the page tells you when one is
+needed. If a value is out of range, the setting is marked in red and
+nothing is saved.
 
 **Login.** After 5 wrong passwords from one device, that device has to wait
 5 minutes; other devices can still log in. Changing the admin password logs
 out every other browser.
 
 To let people see the dashboard without logging in, turn on *Read-only
-dashboard without login* under Settings > System.
+dashboard without login* under Settings > Peers and access. Visitors see
+the tiles you chose, without the ones that control the node.
 
 ## 6. Setting up the radio port
 
@@ -214,7 +240,7 @@ USB power alone the module stays at 0.5 W.
 
 ## 7. Front-panel mic and speaker
 
-Under **Settings > Front panel audio**:
+Under **Settings > Front panel**:
 
 - *Microphone*: choose **Hand mic or speaker mic** when one is plugged in,
   or **None** to ignore the mic jack. The panel speaker still plays either
@@ -233,7 +259,7 @@ user. DTMF keyed on a hand mic with a keypad works as commands.
 
 ## 8. Repeater controller
 
-Under **Settings > Repeater**.
+Under **Settings > Repeater and ID**.
 
 **Duplex mode.**
 
@@ -276,7 +302,7 @@ ID has to go out over a talker, the tone stays on so their audio isn't cut.
 
 ### Announcements
 
-<a id="announcements"></a>Under **Settings > Announcements**. The node
+<a id="announcements"></a>Under **Settings > Repeater and ID > Announcements**. The node
 announces in CW, the way AllStarLink announces in voice:
 
 - **2000 CON** when a link this node called comes up.
@@ -319,7 +345,7 @@ always go out.
 Connected links appear on the dashboard with their status, the time since
 they last keyed, and link quality.
 
-**At startup.** *Auto-connect node at boot* (Settings > AllStar) links a
+**At startup.** *Auto-connect node at boot* (Settings > AllStar node) links a
 node every time the node starts, and relinks it if it drops.
 
 **Inbound links.** Other nodes can link to yours when UDP port 4569 is
@@ -332,7 +358,7 @@ To test your setup, link to the **parrot, node 55553**. It plays back what
 you say.
 
 **Link activity timer.** Like AllStarLink's `lnkactenable`: turn on *Link
-activity timer* under Settings > AllStar, and if nobody keys up on the
+activity timer* under Settings > AllStar node, and if nobody keys up on the
 radio for *Link activity time* after a link connects, the node runs the
 command you set (\*806, disconnect all, by default). It sends **LAT 30**
 in CW 30 seconds before. The dashboard shows the time left. \*945 and
@@ -390,7 +416,7 @@ AllStarLink. The dashboard shows any that are not at their usual setting.
 
 **Updating from older firmware.** If you never changed the command table,
 it moves to this layout by itself. If you did, your table stays as it is.
-*Restore defaults* on the DTMF commands page loads the new layout.
+*Restore defaults* in Settings > DTMF commands loads the new layout.
 
 **Replies.** Commands answer in CW: **R** when done, **?** when the
 command is unknown or not allowed. Link status sends this node's number,
@@ -401,7 +427,7 @@ links. The control switches answer with AllStarLink's own words, such as
 replies are sent.
 
 **DTMF logins.** Anyone who can key your input can run any command. To
-protect the control commands, add a login on the DTMF commands page: a
+protect the control commands, add a login in Settings > DTMF commands: a
 4-digit ID and a key for an authenticator app (Google Authenticator,
 Aegis and so on). Press *Make a new key*, then add it to the app. After
 that, commands ticked *Login* (the \*9xx switches, by default) need a
@@ -415,7 +441,7 @@ never needs a DTMF login.
 
 ![DTMF commands page](images/web-dtmf.png)
 
-**Changing commands.** On the **DTMF commands** page you can change any
+**Changing commands.** In **Settings > DTMF commands** you can change any
 code, add codes (for example a second code for the same action), remove
 codes, and add the front-panel *mic off / mic on* actions. Codes start with
 \* and have 1 to 6 more digits (0 to 9, A to D). When two codes overlap the
@@ -428,19 +454,22 @@ login rules as the command it runs.
 
 DTMF tones are muted from the repeater audio and the links unless you turn
 off *Mute DTMF tones*. You can turn off commands from the radio or from the
-mic separately under Settings > DTMF.
+mic separately under Settings > DTMF commands.
 
-**From the web page.** The **Send DTMF** keypad on the **Connect** page
-sends a command to this node, or to a node you're connected to. Pick
-*Connected node ...* to send the digits over the link. That node's own
-command table runs them, as if they were keyed on its radio, so its owner
-decides what you can do there. End a command with **#** to run it at once.
+**From the web page.** The **Send DTMF** tile on the dashboard sends a
+command to this node, or to a node you're connected to. On a phone the
+field brings up the dial pad, with \* and #. Pick *Connected node ...* to
+send the digits over the link. That node's own command table runs them, as
+if they were keyed on its radio, so its owner decides what you can do
+there. Your last five sends show as buttons under the field. For commands
+you use often, add *Dashboard buttons* in Settings > DTMF commands and
+show the *Quick commands* tile.
 
-![Send DTMF keypad](images/web-connect-dtmf.png)
+![Send DTMF tile](images/web-connect-dtmf.png)
 
 **Commands from linked nodes.** A user on a linked AllStar node can send
 commands to this node the same way, from their radio or web page. They use
-this node's command table. Turn this off under Settings > DTMF > *Accept
+this node's command table. Turn this off under Settings > DTMF commands > *Accept
 commands from linked nodes*. Digits meant for another node are passed on
 along the links, as AllStar does.
 
@@ -449,7 +478,7 @@ along the links, as AllStar does.
 IAX2 phone apps such as IAXRpt, Zoiper or DVSwitch Mobile can connect
 straight to the node.
 
-1. On **Peers & phones**, add a user with a username and callsign, save,
+1. In **Settings > Peers and access**, add a user with a username and callsign, save,
    then set its password.
 2. Forward UDP port 4569 to the node if the phone will connect from outside
    your network.
@@ -498,7 +527,7 @@ address. Outbound links work without it.
 
 Set *Network mode* to **AREDN mesh**. The node then doesn't register with
 AllStarLink or use internet DNS. It links only to and from the nodes in the
-**Static peers** table (Peers & phones): node number, host name or IP on the
+**Static peers** table (Settings > Peers and access): node number, host name or IP on the
 mesh, and port.
 
 Connecting the node to an AREDN node over Ethernet (using the add-on) is the
@@ -577,7 +606,7 @@ The front panel has two lights.
 | Steady | Transmitting |
 | Fast blink | PTT fault: transmitter disabled |
 
-You can turn both lights off under Settings > System > *Front-panel lights*.
+You can turn both lights off under Settings > Front panel > *Front-panel lights*.
 
 The CONFIG button works while the node is running:
 

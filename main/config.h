@@ -13,12 +13,14 @@
 #define CFG_MAX_MACROS  10
 #define CFG_CT_SEGS     4
 #define CFG_MAX_DTMF_USERS 8
+#define CFG_MAX_QUICK   6
 
 typedef struct { char node[12]; char host[64]; uint16_t port; } cfg_peer_t;
 typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
 typedef struct { char code[8]; char cmd[32]; } cfg_macro_t;
 typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
 typedef struct { char id[5]; char name[16]; } cfg_dtmf_user_t;   // DTMF login: 4-digit ID, its key is a secret
+typedef struct { char label[16]; char cmd[32]; } cfg_quick_t;    // dashboard Quick commands button
 
 enum { COS_NONE, COS_DB9, COS_DIN, COS_VOX, COS_CTCSS_HW, COS_CTCSS_FW };
 enum { NET_INTERNET, NET_AREDN };
@@ -97,6 +99,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
+    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "") \
     X(module_enable,   B, module_enable,   0,        0, 1,    "Radio module", "SA818 / DRA818 module fitted", "") \
     X(module_rx_mhz,   F, module_rx_mhz,   146.52,   134, 480, "Radio module", "Receive frequency (MHz)", "") \
     X(module_tx_mhz,   F, module_tx_mhz,   146.52,   134, 480, "Radio module", "Transmit frequency (MHz)", "") \
@@ -122,6 +125,7 @@ typedef struct {
     cfg_macro_t  macros[CFG_MAX_MACROS];
     cfg_cmd_t    cmds[CFG_MAX_CMDS];
     cfg_dtmf_user_t dtmf_users[CFG_MAX_DTMF_USERS];
+    cfg_quick_t  quick[CFG_MAX_QUICK];
     cfg_ct_seg_t ct_local[CFG_CT_SEGS];
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
 } node_config_t;
