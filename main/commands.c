@@ -11,6 +11,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <time.h>
+#include <stdlib.h>
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "esp_attr.h"
@@ -63,8 +64,19 @@ bool commands_known(const char *c)
 // Telemetry replies, in CW. app_rpt's words become short CW: COMPLETE is R,
 // an error is ?, and the control operator replies are app_rpt's own
 // ARB_ALPHA strings (TOTENA, LNKDIS, ...).
-static void ack(void) { telem_send("R"); }
-static void nak(void) { telem_send("?"); }
+static void ack(void) { telem_complete(); }
+static void nak(void) { telem_say("?", ""); }     // CW in either mode: app_rpt has no voice for it
+
+// app_rpt's STATUS words for a link's mode
+static const char *mode_voice(char m)
+{
+    switch (m) {
+    case 'T': return "rpt/transceive";
+    case 'R': return "rpt/monitor";
+    case 'L': return "rpt/localmonitor";
+    default:  return "rpt/connecting";
+    }
+}
 
 static const char *mode_word(char m)
 {
@@ -81,11 +93,12 @@ static const char *mode_word(char m)
 // link lists), the way app_rpt's FULLSTATUS reads them.
 static void say_status(bool full)
 {
-    EXT_RAM_BSS_ATTR static char list[600], text[700];   // command task only; PSRAM
+    EXT_RAM_BSS_ATTR static char list[600], text[700], say[1400];   // command task only; PSRAM
     links_lock();
     links_build_list(-1, full, list, sizeof(list));
     links_unlock();
     int n = snprintf(text, sizeof(text), "%s", g_cfg.node[0] ? g_cfg.node : "");
+    int v = snprintf(say, sizeof(say), "N%s", g_cfg.node);
     int count = 0;
     for (char *p = list; *p && n < (int)sizeof(text) - 24; ) {
         char *e = strchr(p, ',');
@@ -94,13 +107,17 @@ static void say_status(bool full)
         const char *node = (*p >= '0' && *p <= '9') ? p : p + 1;
         if (strcmp(node, "000000") != 0) {     // app_rpt's "list was cut here" marker
             n += snprintf(text + n, sizeof(text) - n, " %s %s", node, mode_word(m));
+            if (v < (int)sizeof(say) - 40) v += snprintf(say + v, sizeof(say) - v, " N%s %s", node, mode_voice(m));
             count++;
         }
         if (!e) break;
         p = e + 1;
     }
-    if (!count) snprintf(text + n, sizeof(text) - n, " RPT ONLY");
-    telem_send(text);
+    if (!count) {
+        snprintf(text + n, sizeof(text) - n, " RPT ONLY");
+        snprintf(say + v, sizeof(say) - v, " rpt/repeat_only");
+    }
+    telem_say(text, say);
 }
 
 static void say_time(void)
@@ -108,16 +125,17 @@ static void say_time(void)
     time_t now = time(NULL);
     struct tm tm;
     if (!localtime_r(&now, &tm) || tm.tm_year < 120) { nak(); return; }   // no NTP yet
-    char b[8];
+    char b[16], v[24];
     snprintf(b, sizeof(b), "%02d%02d", tm.tm_hour, tm.tm_min);
-    telem_send(b);
+    snprintf(v, sizeof(v), "T%s", b);       // app_rpt STATS_TIME: "good evening, the time is ..."
+    telem_say(b, v);
 }
 
 static void say_ip(void)
 {
     char buf[48];
     snprintf(buf, sizeof(buf), "%s", g_state.ip[0] ? g_state.ip : "NO IP");
-    telem_send(buf);
+    telem_say(buf, NULL);
 }
 
 // a node action's digits: "0" means the last node a link command named
@@ -134,7 +152,7 @@ static bool node_arg(const char *arg, char *node, size_t cap)
 static void set_flag(volatile bool *f, bool v, const char *reply)
 {
     *f = v;
-    if (reply) telem_send(reply);
+    if (reply) telem_say(reply, NULL);      // app_rpt ARB_ALPHA: spelled out
 }
 
 static void execute(const char *c, cmd_src_t src, int depth)
@@ -191,7 +209,10 @@ static void execute(const char *c, cmd_src_t src, int depth)
     case ACT_RECONNECT:          linkmgr_reconnect(); return;
     case ACT_STATUS:             say_status(false); return;
     case ACT_FULL_STATUS:        say_status(true); return;
-    case ACT_LAST_KEYED:         control_get_last_keyed(node, sizeof(node)); if (node[0]) telem_send(node); return;
+    case ACT_LAST_KEYED:
+        control_get_last_keyed(node, sizeof(node));
+        if (node[0]) { char v[16]; snprintf(v, sizeof(v), "N%s", node); telem_say(node, v); }
+        return;
     // ---- status
     case ACT_ID:                 repeater_force_id(); return;
     case ACT_TIME:               say_time(); return;
@@ -200,10 +221,21 @@ static void execute(const char *c, cmd_src_t src, int depth)
         snprintf(v, sizeof(v), "V%s", esp_app_get_description()->version);
         char *dash = strchr(v, '-');
         if (dash) *dash = 0;
-        telem_send(v);
+        // app_rpt STATS_VERSION: "version 0 point 3 ..."
+        char say[64];
+        int n = snprintf(say, sizeof(say), "rpt/version");
+        for (char *p = v + 1; *p && n < (int)sizeof(say) - 12; ) {
+            n += snprintf(say + n, sizeof(say) - n, " #%d", atoi(p));
+            p += strspn(p, "0123456789");
+            if (*p == '.') { n += snprintf(say + n, sizeof(say) - n, " C."); p++; } else break;
+        }
+        telem_say(v, say);
         return;
     }
-    case ACT_LAST_USER:          control_get_last_user(node, sizeof(node)); if (node[0]) telem_send(node); return;
+    case ACT_LAST_USER:          // app_rpt LASTUSER: phonetic
+        control_get_last_user(node, sizeof(node));
+        if (node[0]) { char v[16]; snprintf(v, sizeof(v), "P%s", node); telem_say(node, v); }
+        return;
     case ACT_SAY_IP:             say_ip(); return;
     // ---- this node's front panel
     case ACT_PANEL_OFF:
@@ -235,7 +267,7 @@ static void execute(const char *c, cmd_src_t src, int depth)
     case ACT_LAT_ENABLE:
         if (!g_cfg.lnkact_macro[0]) { nak(); return; }
         g_ctl.lat_enabled = true;
-        telem_send("LATENA");
+        telem_say("LATENA", NULL);
         return;
     case ACT_LAT_DISABLE:  set_flag(&g_ctl.lat_enabled, false, "LATDIS"); return;
     case ACT_TELEM_ON:      g_ctl.telem = TELEM_ON; ack(); return;

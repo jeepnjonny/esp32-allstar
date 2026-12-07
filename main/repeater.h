@@ -3,6 +3,7 @@
 // local repeat, hang timer, courtesy tones, CW ID, RX timeout.
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
 #include "config.h"          // cfg_ct_seg_t
 
 typedef struct {
@@ -28,7 +29,11 @@ void repeater_send_cw(const char *text);            // queue a CW message (threa
 // holdofftelem is on, and sent quieter (telem_duck_db) when it does go over
 // a talker. Use telem_send(), which checks the telemetry mode first.
 void repeater_send_telem(const char *text);
+// Queue a voice message (8 kHz mu-law, heap_caps_malloc'd): the repeater
+// frees it when played. telem: held and ducked like telemetry.
+void repeater_send_voice(uint8_t *ulaw, int len, bool telem);
 void repeater_force_id(void);
 // courtesy tone test: plays segs (CFG_CT_SEGS) on the front-panel speaker only
 void repeater_preview_ct(const cfg_ct_seg_t *segs);   // any task
 void repeater_preview_mix(float *spk);                // audio task, adds into spk
+void repeater_preview_voice(uint8_t *ulaw, int len);  // front-panel speaker only; takes ownership

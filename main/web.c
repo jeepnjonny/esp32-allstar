@@ -43,6 +43,8 @@
 #include "cJSON.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "voice.h"
+#include <time.h>
 
 static const char *TAG = "web";
 static httpd_handle_t s_srv;
@@ -1152,6 +1154,81 @@ static void ws_task(void *arg)
     }
 }
 
+// ---- voice: word pack and recordings ----------------------------------------------
+
+static esp_err_t h_voice_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = voice_info_json();
+    cJSON_AddBoolToObject(j, "voice_on", telem_voice_on());
+    return send_json(r, j);
+}
+
+// POST /api/voice/upload?what=pack | id | node/2345, the body the file:
+// a word pack, or raw 8 kHz mu-law (the page converts recordings).
+static esp_err_t h_voice_upload(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char q[64] = "", what[32] = "", err[128];
+    httpd_req_get_url_query_str(r, q, sizeof(q));
+    if (httpd_query_key_value(q, "what", what, sizeof(what)) != ESP_OK) return send_err(r, "400 Bad Request", "what=?");
+    for (char *p = what; *p; p++) if (p[0] == '%' && p[1] == '2' && (p[2] == 'F' || p[2] == 'f')) { *p = '/'; memmove(p + 1, p + 3, strlen(p + 3) + 1); }
+    voice_up_t *u = voice_up_begin(what, r->content_len, err, sizeof(err));
+    if (!u) return send_err(r, "400 Bad Request", err);
+    uint8_t *buf = malloc(4096);
+    int left = r->content_len, stalls = 0;
+    bool ok = buf != NULL;
+    if (!ok) snprintf(err, sizeof(err), "out of memory");
+    while (ok && left > 0) {
+        int n = httpd_req_recv(r, (char *)buf, left < 4096 ? left : 4096);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++stalls <= 3) continue;
+        if (n <= 0) { snprintf(err, sizeof(err), "upload interrupted"); ok = false; break; }
+        stalls = 0;
+        ok = voice_up_write(u, buf, n, err, sizeof(err));
+        left -= n;
+    }
+    free(buf);
+    if (!ok) { voice_up_abort(u); return send_err(r, "400 Bad Request", err); }
+    if (!voice_up_finish(u, err, sizeof(err))) return send_err(r, "400 Bad Request", err);
+    return send_json(r, voice_info_json());
+}
+
+static esp_err_t h_voice_delete(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *what = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "what")) : NULL;
+    char err[96];
+    bool ok = what && voice_delete(what, err, sizeof(err));
+    if (!what) snprintf(err, sizeof(err), "expected {\"what\": ...}");
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    return send_json(r, voice_info_json());
+}
+
+// Plays on the front-panel speaker only: {"what": "time" | "id" | "node", "node": "2345"}
+static esp_err_t h_voice_test(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *what = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "what")) : NULL;
+    const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
+    char say[112] = "";
+    if (what && strcmp(what, "id") == 0) snprintf(say, sizeof(say), "custom/id");
+    else if (what && strcmp(what, "node") == 0 && node && node[0] && strlen(node) < 8 && strspn(node, "0123456789") == strlen(node))
+        snprintf(say, sizeof(say), "N%s rpt/connected-to N%s", node, g_cfg.node[0] ? g_cfg.node : "0");
+    else if (what && strcmp(what, "time") == 0) {
+        time_t now = time(NULL);
+        struct tm tm;
+        localtime_r(&now, &tm);
+        snprintf(say, sizeof(say), "T%02d%02d", tm.tm_hour, tm.tm_min);
+    }
+    cJSON_Delete(j);
+    if (!say[0]) return send_err(r, "400 Bad Request", "nothing to play");
+    if (!voice_say(say, false)) return send_err(r, "409 Conflict", "storage is not ready");
+    return send_ok(r);
+}
+
 // ---- start ------------------------------------------------------------------------
 
 // Every API and page handler runs behind this: Host header check first.
@@ -1206,6 +1283,10 @@ void web_start(void)
         { "/api/ota/check",      HTTP_POST, h_ota_check },
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
+        { "/api/voice",          HTTP_GET,  h_voice_get },
+        { "/api/voice/upload",   HTTP_POST, h_voice_upload },
+        { "/api/voice/delete",   HTTP_POST, h_voice_delete },
+        { "/api/voice/test",     HTTP_POST, h_voice_test },
 #if CONFIG_ALLSTAR_AUDIO_DIAG
         { "/api/diag",           HTTP_GET,  h_diag },
         { "/api/diag",           HTTP_POST, h_diag },

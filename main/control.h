@@ -29,6 +29,13 @@ void control_init(void);
 bool telem_allowed(void);
 void telem_command_ran(void);              // timed mode: telemetry for the next 2 minutes
 void telem_send(const char *text);         // in CW, if allowed (long text goes in parts)
+// Telemetry with a voice form (voice_phrase.h): spoken when announcements
+// are set to voice and the word pack is loaded, else cw_text in CW.
+// phrase NULL: the CW text spelled out (app_rpt ARB_ALPHA); "": CW only.
+void telem_say(const char *cw_text, const char *phrase);
+bool telem_voice_on(void);                 // voice announcements are in use
+// app_rpt COMPLETE: CW "R", or in voice mode app_rpt's functcomplete tones
+void telem_complete(void);
 
 // Values the status commands report.
 void control_set_last_link(const char *node);   // last node a link command named

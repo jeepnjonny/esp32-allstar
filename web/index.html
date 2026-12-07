@@ -325,6 +325,9 @@ async function volSend(v){VOL.next=v;if(VOL.sending)return;VOL.sending=true;
 // ---------- settings (from schema) ----------
 // Short explanations shown under a setting's name.
 const HINTS={
+  telem_voice:"Spoken the way AllStarLink does it: \"node 2345 connected to node 1999\". Needs the word pack, below; until it is loaded, announcements are in CW.",
+  voice_db:"Level of the voice words and recordings on the air and on the panel speaker.",
+  id_voice:"Plays the recording below instead of the CW ID. When someone is talking at ID time the CW ID goes instead, as AllStarLink does.",
   node:"Your node number from the AllStarLink portal.",
   iax_port:"Forward this UDP port to the node for inbound links and phone apps.",
   reg_enable:"Tells AllStarLink where to find this node. Off in AREDN mode.",
@@ -350,7 +353,7 @@ const HINTS={
   alt_hang_ms:"Used instead of the hang time after DTMF *919, until *920 or a restart.",
   lnkact_enable:"If nobody keys up on the radio for this long after a link connects, the node runs the command below (like AllStarLink's link activity timer). It sends LAT 30 in CW 30 seconds before.",
   lnkact_macro:"A command or macro code. *806 disconnects all links.",
-  telem_mode:"Link connects and drops, status replies and command replies, sent in CW. AllStarLink's usual setting is only after a command.",
+  telem_mode:"Link connects and drops, status replies and command replies, spoken or in CW (Announce in, below). AllStarLink's usual setting is only after a command.",
   telem_holdoff:"Holds announcements until nobody is talking on the radio or a link.",
   telem_duck_db:"How much quieter an announcement is when it goes out over someone talking.",
   duplex:"Mode 2 is a normal repeater. Mode 0 is a simplex node.",
@@ -379,6 +382,7 @@ const TZS=[["US Eastern","EST5EDT,M3.2.0,M11.1.0"],["US Central","CST6CDT,M3.2.0
   ["Australia Eastern (Sydney)","AEST-10AEDT,M10.1.0,M4.1.0/3"],["Australia Eastern (Brisbane)","AEST-10"],["New Zealand","NZST-12NZDT,M9.5.0,M4.1.0/3"],["Japan","JST-9"]];
 // Settings that only matter for some choices of another setting.
 const SHOW_IF={
+  voice_db:c=>c.telem_voice==1||!!c.id_voice,
   ip:c=>c.static_ip==1, netmask:c=>c.static_ip==1, gateway:c=>c.static_ip==1, dns:c=>c.static_ip==1,
   autoconnect_mon:c=>!!c.autoconnect,
   id_idle_ctcss:c=>c.id_idle_s>0,
@@ -431,8 +435,8 @@ const markDirty=()=>{S.dirty=true;const b=$("#savebar");if(b)b.hidden=false};
 window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=""}});
 
 // Sections: schema groups (and a few single settings) gathered into one page each.
-const SECS=[["allstar","AllStar node"],["network","Network"],["radio","Radio port"],["repeater","Repeater and ID"],["tones","Courtesy tones"],["panel","Front panel"],["dtmf","DTMF commands"],["access","Peers and access"]];
-const GROUP_SEC={"AllStar":"allstar","Network":"network","Radio port":"radio","Radio module":"radio","Repeater":"repeater","Announcements":"repeater","Front panel audio":"panel","DTMF":"dtmf","System":"panel","Dashboard":""};
+const SECS=[["allstar","AllStar node"],["network","Network"],["radio","Radio port"],["repeater","Repeater and ID"],["voice","Announcements and voice"],["tones","Courtesy tones"],["panel","Front panel"],["dtmf","DTMF commands"],["access","Peers and access"]];
+const GROUP_SEC={"AllStar":"allstar","Network":"network","Radio port":"radio","Radio module":"radio","Repeater":"repeater","Announcements":"voice","Front panel audio":"panel","DTMF":"dtmf","System":"panel","Dashboard":""};
 const KEY_SEC={ct_delay_ms:"tones",status_led:"panel",public_dash:"access",allow_list:"access",deny_list:"access",require_token:"access"};
 const GROUP_NAME={"Radio module":"Built-in radio module (SA818 / DRA818)"};
 // Rarely changed: folded under Advanced at the bottom of their card
@@ -473,7 +477,7 @@ function pageSettings(app){const secs=secList(),q=h("input",{type:"search",place
       if(S.cfg.net_mode===1&&(id==="allstar"||id==="access"))body.append(h("div",{class:"card"},h("b",{},"AREDN mode: "),"registration and DNS lookups are off. Nodes connect only through the static peer table in Peers and access."));
       const cards=secCards(id,title);body.append(...cards);
       if(id==="allstar"){const r=cards[0].querySelector('[data-row="node"]');cards[0].insertBefore(secretRow("Node password","node_pass",S.cfg.secrets_set.node_pass,"From the AllStarLink portal. Used for registration."),r?r.nextSibling:null)}
-      if(id==="tones")pageTones(body);if(id==="dtmf")pageDtmf(body);if(id==="access")pagePeers(body)}
+      if(id==="tones")pageTones(body);if(id==="voice")pageVoice(body);if(id==="dtmf")pageDtmf(body);if(id==="access")pagePeers(body)}
     applyVisibility()};
   app.append(wrap);show()}
 // Save the open section: its settings, any list it holds, and any password typed in it.
@@ -524,6 +528,52 @@ function pageTones(app){const seg=[["f1","Tone 1 (Hz)","int"],["f2","Tone 2 (Hz,
   const test=ed=>{api("/api/ct_test",{segs:ed.read()}).then(()=>toast(S.status&&S.status.sys&&S.status.sys.panel_spk===false?"Playing. The panel speaker is off, so only a speaker mic will play it.":"Playing on the front-panel speaker")).catch(e=>toast(e.message,1))};
   for(const ed of[lt,nt])ed.append(h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>test(ed)},"Test on speaker")));
   app.append(lt,nt)}
+
+// ---------- announcements and voice ----------
+// Recordings are converted in the browser: any audio file the browser can
+// play becomes 8 kHz mono mu-law, peak at -3 dBFS, the node's own format.
+const lin2ulaw=v=>{let s=Math.max(-32635,Math.min(32635,Math.round(v)));const sign=s<0?0x80:0;if(s<0)s=-s;s+=0x84;let e=7;for(let m=0x4000;!(s&m)&&e>0;m>>=1)e--;return ~(sign|(e<<4)|((s>>(e+3))&0x0f))&0xff};
+async function toUlaw(file,maxS){const ac=new(window.AudioContext||window.webkitAudioContext)();let d;
+  try{d=await ac.decodeAudioData(await file.arrayBuffer())}catch(e){throw new Error("Can't read that file as audio")}finally{ac.close()}
+  if(d.duration>maxS)throw new Error(`Too long: ${d.duration.toFixed(1)} s, at most ${maxS} s`);
+  const oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(d.duration*8000)),8000),src=oc.createBufferSource();src.buffer=d;src.connect(oc.destination);src.start();
+  const x=(await oc.startRendering()).getChannelData(0);let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
+  const g=pk>0?0.708*32767/pk:0,u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=lin2ulaw(x[i]*g);return u}
+function pageVoice(app){const pack=h("div",{class:"card"},h("h2",{},"Word pack")),idc=h("div",{class:"card"},h("h2",{},"Voice ID recording")),nc=h("div",{class:"card"},h("h2",{},"Node names"));
+  app.append(pack,idc,nc);
+  const err=e=>toast(e.message,1),fmtMB=b=>(b/1048576).toFixed(2)+" MB";
+  const test=(what,node)=>api("/api/voice/test",{what,node}).then(()=>toast("Playing on the front-panel speaker")).catch(err);
+  const del=(what,q)=>{if(confirm(q))api("/api/voice/delete",{what}).then(draw).catch(err)};
+  const upload=async(what,data,btn)=>{btn.disabled=true;const t=btn.textContent;btn.textContent="Uploading...";
+    try{draw(await api("/api/voice/upload?what="+encodeURIComponent(what),data,true));toast("Saved")}catch(e){err(e)}finally{btn.disabled=false;btn.textContent=t}};
+  const fileIn=accept=>h("input",{type:"file",accept,"data-nd":1});
+  const draw=v=>{
+    if(!v.mounted){for(const c of[pack,idc,nc])c.replaceChildren(c.firstChild,h("p",{class:"muted"},v.formatting?"The storage area is being prepared for first use. This takes a minute or two; reload the page then.":"The storage area is not available."));return}
+    const p=v.pack,fp=fileIn(".pak"),up=h("button",{class:"b sec",onclick:()=>{const f=fp.files[0];if(!f)return toast("Choose words.pak first",1);f.arrayBuffer().then(b=>upload("pack",b,up))}},"Upload");
+    pack.replaceChildren(pack.firstChild,
+      h("p",{},p?`Loaded: ${p.words} words, ${fmtMB(p.bytes)}. `:"No word pack yet, so announcements are in CW. ",
+        S.cfg.telem_voice==1?(p?"Announcements are spoken.":""):"Announce in is set to CW above."),
+      h("p",{class:"muted"},"Get words.pak from the latest release on ",h("a",{href:"https://github.com/jeepnjonny/esp32-allstar/releases/latest",target:"_blank",rel:"noopener"},"GitHub"),
+        ", or build it with tools/voice/build_word_pack.py. It holds Asterisk's and AllStarLink's own recordings, so the node sounds like any AllStarLink node."),
+      h("div",{class:"row","data-nd":1},h("div",{},fp),up,p?h("button",{class:"b sec",onclick:()=>test("time")},"Hear the time"):"",
+        p?h("button",{class:"b sec",onclick:()=>del("pack","Delete the word pack? Announcements go back to CW.")},"Delete"):""),
+      p&&p.credits?h("details",{class:"adv"},h("summary",{},"Credits and licenses"),h("pre",{style:"white-space:pre-wrap"},p.credits)):"",
+      h("p",{class:"muted"},`Storage: ${fmtMB(v.used)} of ${fmtMB(v.total)} used.`));
+    const fi=fileIn("audio/*"),ui=h("button",{class:"b sec",onclick:()=>{const f=fi.files[0];if(!f)return toast("Choose a recording first",1);toUlaw(f,30).then(u=>upload("id",u,ui)).catch(err)}},"Upload");
+    idc.replaceChildren(idc.firstChild,
+      h("p",{},v.id_seconds?`Recorded: ${v.id_seconds} s. `:"None yet. ",S.cfg.id_voice?"Voice ID is on.":"Turn on Voice ID above to use it."),
+      h("p",{class:"muted"},"Any audio file (WAV, MP3, M4A...) up to 30 seconds, for example \"This is N0CALL repeater\". It must include your callsign."),
+      h("div",{class:"row","data-nd":1},h("div",{},fi),ui,v.id_seconds?h("button",{class:"b sec",onclick:()=>test("id")},"Play on speaker"):"",
+        v.id_seconds?h("button",{class:"b sec",onclick:()=>del("id","Delete the voice ID recording? The ID goes back to CW.")},"Delete"):""));
+    const nn=h("input",{type:"text",inputmode:"numeric",placeholder:"node number","aria-label":"Node number","data-nd":1,size:8}),fn=fileIn("audio/*");
+    const un=h("button",{class:"b sec",onclick:()=>{const n=nn.value.trim(),f=fn.files[0];if(!/^\d{1,7}$/.test(n))return toast("Enter a node number",1);if(!f)return toast("Choose a recording",1);
+      toUlaw(f,10).then(u=>upload("node/"+n,u,un)).catch(err)}},"Upload");
+    nc.replaceChildren(nc.firstChild,
+      h("p",{class:"muted"},"Said instead of \"node\" and the digits, like AllStarLink's nodenames folder: for example \"the Denver hub\" for 2345. Up to 10 seconds each."),
+      ...(v.names&&v.names.length?v.names.map(n=>h("div",{class:"row","data-nd":1,style:"align-items:center;margin-bottom:6px"},h("span",{style:"min-width:70px"},n),
+        h("button",{class:"b sec",onclick:()=>test("node",n)},"Play"),h("button",{class:"b sec",onclick:()=>del("node/"+n,`Delete the name for ${n}?`)},"Delete"))):[h("p",{},"None yet.")]),
+      h("div",{class:"row","data-nd":1,style:"margin-top:8px"},h("div",{},nn),h("div",{},fn),un))};
+  api("/api/voice").then(draw).catch(e=>pack.append(h("p",{class:"err"},e.message)))}
 
 // ---------- DTMF commands ----------
 function pageDtmf(app){const acts=S.actions||[];const byName=Object.fromEntries(acts.map(a=>[a.name,a]));const tb=h("tbody");
