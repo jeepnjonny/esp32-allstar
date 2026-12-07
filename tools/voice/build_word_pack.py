@@ -62,7 +62,6 @@ CORE_WORDS = (
     + [f"letters/{c}" for c in "abcdefghijklmnopqrstuvwxyz"]
     + ["letters/dot", "letters/dash", "letters/slash"]
     + [f"phonetic/{c}_p" for c in "abcdefghijklmnopqrstuvwxyz"]
-    + ["and"]
 )
 
 CREDITS = f"""Voice word pack for the ESP32 AllStar node.
