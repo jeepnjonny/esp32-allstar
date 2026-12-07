@@ -376,7 +376,8 @@ static void audio_task(void *arg)
                 if (ro.rx_valid) { send = true; for (int i = 0; i < FRAME_N; i++) mix[i] += rx[i]; }
                 if (mic_ptt)     { send = true; for (int i = 0; i < FRAME_N; i++) mix[i] += mic[i]; }
                 for (int j = 0; j < MAX_LINKS_HARD; j++) {
-                    if (j == k || !net_ok[j]) continue;
+                    // a local monitor link is heard here only (app_rpt MODE_LOCAL_MONITOR)
+                    if (j == k || !net_ok[j] || g_links[j].mode == LM_LOCAL_MONITOR) continue;
                     send = true;
                     for (int i = 0; i < FRAME_N; i++) mix[i] += net[j][i];
                 }

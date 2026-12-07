@@ -10,6 +10,9 @@
 #include "audio.h"
 #include "safety.h"
 #include "commands.h"
+#include "control.h"
+#include "dtmf_auth.h"
+#include "totp.h"
 #include "board.h"
 #include "logbuf.h"
 #include "asl_http.h"
@@ -32,6 +35,7 @@
 #include "esp_app_desc.h"
 #include "esp_random.h"
 #include "esp_system.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "mbedtls/pkcs5.h"
@@ -39,6 +43,8 @@
 #include "cJSON.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "voice.h"
+#include <time.h>
 
 static const char *TAG = "web";
 static httpd_handle_t s_srv;
@@ -298,6 +304,21 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
     cJSON_AddNumberToObject(s, "spk_gain_db", g_cfg.spk_gain_db);
+    // control operator switches (DTMF cop commands; they last until a restart)
+    cJSON *c = cJSON_AddObjectToObject(j, "ctl");
+    cJSON_AddBoolToObject(c, "tx_disabled", g_ctl.tx_disabled);
+    cJSON_AddBoolToObject(c, "tot_disabled", g_ctl.tot_disabled);
+    cJSON_AddBoolToObject(c, "link_disabled", g_ctl.link_disabled);
+    cJSON_AddBoolToObject(c, "user_disabled", g_ctl.user_disabled);
+    cJSON_AddBoolToObject(c, "alt_hang", g_ctl.alt_hang);
+    cJSON_AddBoolToObject(c, "no_incoming", g_ctl.no_incoming);
+    cJSON_AddBoolToObject(c, "lat_enabled", g_ctl.lat_enabled);
+    cJSON_AddNumberToObject(c, "lat_left_s", control_lat_left_s());
+    cJSON_AddNumberToObject(c, "telem", g_ctl.telem);
+    cJSON_AddNumberToObject(c, "telem_setting", g_cfg.telem_mode);
+    char who[8];
+    cJSON_AddStringToObject(c, "login", dtmf_auth_user(who, sizeof(who)) ? who : "");
+    cJSON_AddNumberToObject(c, "login_left_s", dtmf_auth_left_s());
     // Spare stack per task (bytes never used since boot). Under ~500 a
     // task is close to overflowing; shown on System > Diagnostics.
     static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
@@ -320,7 +341,7 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddStringToObject(o, "name", l->name);
         cJSON_AddStringToObject(o, "state", st[l->state]);
         cJSON_AddStringToObject(o, "kind", l->kind == LK_PHONE ? "phone" : "node");
-        cJSON_AddStringToObject(o, "mode", l->mode == LM_MONITOR ? "monitor" : "transceive");
+        cJSON_AddStringToObject(o, "mode", link_mode_name(l->mode));
         cJSON_AddStringToObject(o, "dir", l->outbound ? "out" : "in");
         cJSON_AddBoolToObject(o, "permanent", l->permanent);
         cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
@@ -397,6 +418,8 @@ static esp_err_t h_session(httpd_req_t *r)
     cJSON_AddBoolToObject(j, "authed", authed(r));
     cJSON_AddBoolToObject(j, "needs_setup", !admin_set());
     cJSON_AddBoolToObject(j, "public_dash", g_cfg.public_dash);
+    // tile order for the read-only dashboard, which has no config access
+    if (g_cfg.public_dash) cJSON_AddStringToObject(j, "dash_tiles", g_cfg.dash_tiles);
     cJSON_AddBoolToObject(j, "ap_mode", g_state.ap_mode);
     cJSON_AddStringToObject(j, "node", g_cfg.node);
     return send_json(r, j);
@@ -467,6 +490,25 @@ static esp_err_t h_config_get(httpd_req_t *r)
         char key[32];
         snprintf(key, sizeof(key), "ph_%s", g_cfg.phones[i].user);
         cJSON_AddBoolToObject(ph, g_cfg.phones[i].user, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
+    }
+    cJSON *ot = cJSON_AddObjectToObject(s, "otp");
+    for (int i = 0; i < CFG_MAX_DTMF_USERS; i++) {
+        if (!g_cfg.dtmf_users[i].id[0]) continue;
+        char key[16];
+        snprintf(key, sizeof(key), "otp_%s", g_cfg.dtmf_users[i].id);
+        cJSON_AddBoolToObject(ot, g_cfg.dtmf_users[i].id, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
+    }
+    memset(tmp, 0, sizeof(tmp));
+    // the ASL-layout default command table, for "Restore defaults"
+    EXT_RAM_BSS_ATTR static cfg_cmd_t def[CFG_MAX_CMDS];   // httpd task only; PSRAM
+    cmd_table_defaults(def);
+    cJSON *da = cJSON_AddArrayToObject(j, "commands_default");
+    for (int i = 0; i < CFG_MAX_CMDS && def[i].code[0]; i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "code", def[i].code);
+        cJSON_AddStringToObject(o, "action", CMD_ACTIONS[def[i].action].name);
+        if (def[i].login) cJSON_AddBoolToObject(o, "login", true);
+        cJSON_AddItemToArray(da, o);
     }
     return send_json(r, j);
 }
@@ -563,6 +605,24 @@ static esp_err_t h_secrets(httpd_req_t *r)
             }
         }
     }
+    const cJSON *otp = cJSON_GetObjectItem(j, "otp");
+    if (otp) {
+        // a DTMF login's authenticator key (base32, as in otpauth:// links)
+        const char *id = cJSON_GetStringValue(cJSON_GetObjectItem(otp, "id"));
+        const char *k = cJSON_GetStringValue(cJSON_GetObjectItem(otp, "secret"));
+        bool known = false;
+        for (int i = 0; id && i < CFG_MAX_DTMF_USERS && !known; i++)
+            known = g_cfg.dtmf_users[i].id[0] && strcmp(g_cfg.dtmf_users[i].id, id) == 0;
+        uint8_t raw[64];
+        int n = k && strlen(k) < 80 ? totp_base32_decode(k, raw, sizeof(raw)) : -1;
+        memset(raw, 0, sizeof(raw));
+        const char *bad = !known ? "unknown DTMF login: add and save it first" :
+                          n < 10 ? "the key must be base32 (letters A-Z, digits 2-7), at least 16 characters" : NULL;
+        if (bad) { cJSON_Delete(j); return send_err(r, "400 Bad Request", bad); }
+        char key[16];
+        snprintf(key, sizeof(key), "otp_%s", id);
+        if (!secret_set(key, k)) { cJSON_Delete(j); return send_err(r, "500 Internal Server Error", "could not store the key"); }
+    }
     cJSON_Delete(j);
     return send_ok(r);
 }
@@ -579,6 +639,7 @@ static esp_err_t h_connect(httpd_req_t *r)
     }
     bool mon = mode && mode[0] == 'M';
     bool perm = mode && mode[0] == 'P';
+    telem_command_ran();             // like a command: its announcement is heard (timed telemetry)
     linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
     cJSON_Delete(j);
     return send_ok(r);
@@ -591,6 +652,7 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     // a missing or malformed body must not drop every link: "all" is explicit
     if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    telem_command_ran();
     if (strcmp(node, "all") == 0) linkmgr_disconnect_all();
     else linkmgr_disconnect(node);
     cJSON_Delete(j);
@@ -1092,6 +1154,81 @@ static void ws_task(void *arg)
     }
 }
 
+// ---- voice: word pack and recordings ----------------------------------------------
+
+static esp_err_t h_voice_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = voice_info_json();
+    cJSON_AddBoolToObject(j, "voice_on", telem_voice_on());
+    return send_json(r, j);
+}
+
+// POST /api/voice/upload?what=pack | id | node/2345, the body the file:
+// a word pack, or raw 8 kHz mu-law (the page converts recordings).
+static esp_err_t h_voice_upload(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char q[64] = "", what[32] = "", err[128];
+    httpd_req_get_url_query_str(r, q, sizeof(q));
+    if (httpd_query_key_value(q, "what", what, sizeof(what)) != ESP_OK) return send_err(r, "400 Bad Request", "what=?");
+    for (char *p = what; *p; p++) if (p[0] == '%' && p[1] == '2' && (p[2] == 'F' || p[2] == 'f')) { *p = '/'; memmove(p + 1, p + 3, strlen(p + 3) + 1); }
+    voice_up_t *u = voice_up_begin(what, r->content_len, err, sizeof(err));
+    if (!u) return send_err(r, "400 Bad Request", err);
+    uint8_t *buf = malloc(4096);
+    int left = r->content_len, stalls = 0;
+    bool ok = buf != NULL;
+    if (!ok) snprintf(err, sizeof(err), "out of memory");
+    while (ok && left > 0) {
+        int n = httpd_req_recv(r, (char *)buf, left < 4096 ? left : 4096);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++stalls <= 3) continue;
+        if (n <= 0) { snprintf(err, sizeof(err), "upload interrupted"); ok = false; break; }
+        stalls = 0;
+        ok = voice_up_write(u, buf, n, err, sizeof(err));
+        left -= n;
+    }
+    free(buf);
+    if (!ok) { voice_up_abort(u); return send_err(r, "400 Bad Request", err); }
+    if (!voice_up_finish(u, err, sizeof(err))) return send_err(r, "400 Bad Request", err);
+    return send_json(r, voice_info_json());
+}
+
+static esp_err_t h_voice_delete(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *what = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "what")) : NULL;
+    char err[96];
+    bool ok = what && voice_delete(what, err, sizeof(err));
+    if (!what) snprintf(err, sizeof(err), "expected {\"what\": ...}");
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    return send_json(r, voice_info_json());
+}
+
+// Plays on the front-panel speaker only: {"what": "time" | "id" | "node", "node": "2345"}
+static esp_err_t h_voice_test(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *what = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "what")) : NULL;
+    const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
+    char say[112] = "";
+    if (what && strcmp(what, "id") == 0) snprintf(say, sizeof(say), "custom/id");
+    else if (what && strcmp(what, "node") == 0 && node && node[0] && strlen(node) < 8 && strspn(node, "0123456789") == strlen(node))
+        snprintf(say, sizeof(say), "N%s rpt/connected-to N%s", node, g_cfg.node[0] ? g_cfg.node : "0");
+    else if (what && strcmp(what, "time") == 0) {
+        time_t now = time(NULL);
+        struct tm tm;
+        localtime_r(&now, &tm);
+        snprintf(say, sizeof(say), "T%02d%02d", tm.tm_hour, tm.tm_min);
+    }
+    cJSON_Delete(j);
+    if (!say[0]) return send_err(r, "400 Bad Request", "nothing to play");
+    if (!voice_say(say, false)) return send_err(r, "409 Conflict", "storage is not ready");
+    return send_ok(r);
+}
+
 // ---- start ------------------------------------------------------------------------
 
 // Every API and page handler runs behind this: Host header check first.
@@ -1146,6 +1283,10 @@ void web_start(void)
         { "/api/ota/check",      HTTP_POST, h_ota_check },
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
+        { "/api/voice",          HTTP_GET,  h_voice_get },
+        { "/api/voice/upload",   HTTP_POST, h_voice_upload },
+        { "/api/voice/delete",   HTTP_POST, h_voice_delete },
+        { "/api/voice/test",     HTTP_POST, h_voice_test },
 #if CONFIG_ALLSTAR_AUDIO_DIAG
         { "/api/diag",           HTTP_GET,  h_diag },
         { "/api/diag",           HTTP_POST, h_diag },

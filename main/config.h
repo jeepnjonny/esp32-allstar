@@ -12,11 +12,15 @@
 #define CFG_MAX_PHONES  8
 #define CFG_MAX_MACROS  10
 #define CFG_CT_SEGS     4
+#define CFG_MAX_DTMF_USERS 8
+#define CFG_MAX_QUICK   6
 
 typedef struct { char node[12]; char host[64]; uint16_t port; } cfg_peer_t;
 typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
 typedef struct { char code[8]; char cmd[32]; } cfg_macro_t;
 typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
+typedef struct { char id[5]; char name[16]; } cfg_dtmf_user_t;   // DTMF login: 4-digit ID, its key is a secret
+typedef struct { char label[16]; char cmd[32]; } cfg_quick_t;    // dashboard Quick commands button
 
 enum { COS_NONE, COS_DB9, COS_DIN, COS_VOX, COS_CTCSS_HW, COS_CTCSS_FW };
 enum { NET_INTERNET, NET_AREDN };
@@ -36,6 +40,9 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(max_links,       I, max_links,       6,        1, 10,   "AllStar",  "Maximum links", "") \
     X(allow_list,      S, allow_list,      "",       0, 0,    "AllStar",  "Allow only these nodes (comma list, empty = all)", "") \
     X(deny_list,       S, deny_list,       "",       0, 0,    "AllStar",  "Deny these nodes (comma list)", "") \
+    X(lnkact_enable,   B, lnkact_enable,   0,        0, 1,    "AllStar",  "Link activity timer", "") \
+    X(lnkact_s,        I, lnkact_s,        1800,     60, 86400, "AllStar", "Link activity time (s)", "") \
+    X(lnkact_macro,    S, lnkact_macro,    "*806",   0, 0,    "AllStar",  "Command to run when it runs out", "") \
     X(require_token,   B, require_token,   1,        0, 1,    "AllStar",  "Require IAX2 call tokens on inbound calls", "") \
     X(net_mode,        E, net_mode,        0,        0, 1,    "Network",  "Network mode", "Internet (ASL registration)|AREDN mesh (static peers, no registration)") \
     X(net_iface,       E, net_iface,       0,        0, 2,    "Network",  "Connection", "WiFi|Ethernet add-on|Ethernet, with WiFi as backup") \
@@ -69,6 +76,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(panel_spk,       B, panel_spk,       1,        0, 1,    "Front panel audio", "Panel speaker", "") \
     X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
     X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
+    X(alt_hang_ms,     I, alt_hang_ms,     4000,     0, 10000, "Repeater", "Alternate hang time (ms)", "") \
     X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
     X(tx_max_s,        I, tx_max_s,        120,      30, 600, "Repeater", "TX time-out (s)", "") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "In-Use ID interval (s)", "") \
@@ -81,6 +89,12 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(cw_pitch,        I, cw_pitch,        800,      300, 1500, "Repeater", "CW pitch (Hz)", "") \
     X(cw_db,           F, cw_db,           -18,      -40, 0,  "Repeater", "CW / tone level (dBFS)", "") \
     X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
+    X(telem_mode,      E, telem_mode,      2,        0, 2,    "Announcements", "Announcements", "Off|On|Only after a command, for 2 minutes") \
+    X(telem_holdoff,   B, telem_holdoff,   0,        0, 1,    "Announcements", "Wait until nobody is talking", "") \
+    X(telem_duck_db,   F, telem_duck_db,   -15,      -40, 0,  "Announcements", "Level over a talker (dB)", "") \
+    X(telem_voice,     E, telem_voice,     1,        0, 1,    "Announcements", "Announce in", "CW|Voice") \
+    X(voice_db,        F, voice_db,        -6,       -30, 6,  "Announcements", "Voice level (dB)", "") \
+    X(id_voice,        B, id_voice,        0,        0, 1,    "Announcements", "Voice ID", "") \
     X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
@@ -88,6 +102,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
+    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "") \
     X(module_enable,   B, module_enable,   0,        0, 1,    "Radio module", "SA818 / DRA818 module fitted", "") \
     X(module_rx_mhz,   F, module_rx_mhz,   146.52,   134, 480, "Radio module", "Receive frequency (MHz)", "") \
     X(module_tx_mhz,   F, module_tx_mhz,   146.52,   134, 480, "Radio module", "Transmit frequency (MHz)", "") \
@@ -112,6 +127,8 @@ typedef struct {
     cfg_phone_t  phones[CFG_MAX_PHONES];
     cfg_macro_t  macros[CFG_MAX_MACROS];
     cfg_cmd_t    cmds[CFG_MAX_CMDS];
+    cfg_dtmf_user_t dtmf_users[CFG_MAX_DTMF_USERS];
+    cfg_quick_t  quick[CFG_MAX_QUICK];
     cfg_ct_seg_t ct_local[CFG_CT_SEGS];
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
 } node_config_t;

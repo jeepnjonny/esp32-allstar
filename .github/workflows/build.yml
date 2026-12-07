@@ -37,11 +37,26 @@ jobs:
             build/ota_data_initial.bin
             build/flash_args
 
+  # The voice word pack: Asterisk's and AllStarLink's recordings, fetched
+  # from their own sources (they are not kept in this repository).
+  word-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build words.pak
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 tools/voice/build_word_pack.py --download -o words.pak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: word-pack
+          path: words.pak
+
   # Push a tag like v0.2.0 to publish a release. Nodes find it with
   # "Check for updates" (they download esp32-allstar.bin).
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [host-tests, firmware]
+    needs: [host-tests, firmware, word-pack]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,9 +68,13 @@ jobs:
         with:
           name: firmware
           path: fw
+      - uses: actions/download-artifact@v4
+        with:
+          name: word-pack
+          path: fw
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME" \
-            fw/esp32-allstar.bin fw/esp32-allstar-full.bin
+            fw/esp32-allstar.bin fw/esp32-allstar-full.bin fw/words.pak

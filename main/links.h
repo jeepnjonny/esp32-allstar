@@ -23,7 +23,9 @@ typedef enum {
 } link_state_t;
 
 typedef enum { LK_NODE, LK_PHONE } link_kind_t;
-typedef enum { LM_TRANSCEIVE, LM_MONITOR } link_mode_t;
+// LOCAL_MONITOR (app_rpt MODE_LOCAL_MONITOR): heard here only, not passed
+// on to other links, and left out of the link list other nodes see.
+typedef enum { LM_TRANSCEIVE, LM_MONITOR, LM_LOCAL_MONITOR } link_mode_t;
 
 #define RETX_SLOTS 12
 typedef struct {
@@ -46,6 +48,7 @@ typedef struct {
     link_mode_t  mode;
     bool         outbound;
     bool         permanent;      // reconnect if dropped
+    bool         silent_drop;    // closed by "disconnect all": no announcement
     char         node[12];       // remote node number (or phone user)
     char         name[24];       // callsign for phones
     struct sockaddr_in addr;
@@ -70,7 +73,7 @@ typedef struct {
     size_t       token_len;
     int          rtt_ms;
     uint32_t     rx_frames, tx_frames;
-    char         linklist[160];  // last "L" list from the peer
+    char         linklist[256];  // last "L" list from the peer
     retx_t       retx[RETX_SLOTS];
     // audio
     jbuf_t      *jb;
@@ -93,8 +96,12 @@ void  links_free(int i);                     // caller holds lock
 // Link manager requests (any task)
 void  linkmgr_start(void);
 void  linkmgr_connect(const char *node, link_mode_t mode, bool permanent);
-void  linkmgr_disconnect(const char *node);
-void  linkmgr_disconnect_all(void);
+void  linkmgr_disconnect(const char *node);   // permanent links too (web page)
+// DTMF ilink,1 (perm_ok false: a permanent link is left alone) and ilink,11
+void  linkmgr_disconnect_cmd(const char *node, bool perm_ok);
+void  linkmgr_disconnect_all(void);          // remembered for linkmgr_reconnect()
+void  linkmgr_reconnect(void);               // ilink,16
+void  linkmgr_stop_retry(const char *node);  // the peer sent !!DISCONNECT!!
 void  linkmgr_inbound_check(int idx);        // ask for IP verification
 void  linkmgr_link_dropped(const char *node, bool was_permanent);
 
@@ -111,3 +118,9 @@ int   link_events_get(link_event_t *out, int max);   // oldest first
 
 // "L" link list text for peer i (caller holds lock)
 void  links_build_linklist(int except, char *out, size_t cap);
+// The list without "L ": "T2000,R2001,..." (T transceive, R monitor, C
+// connecting). nested adds the nodes each link reports behind it, demoted to
+// that link's mode, as app_rpt __mklinklist does. Local monitor links are
+// left out. Caller holds the lock.
+void  links_build_list(int except, bool nested, char *out, size_t cap);
+const char *link_mode_name(link_mode_t m);   // "transceive", "monitor", "local monitor"

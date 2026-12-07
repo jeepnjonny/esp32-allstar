@@ -7,12 +7,14 @@
 #include "dtmf.h"
 #include "ctcss.h"
 #include "cw.h"
+#include "totp.h"
 #include "ulaw.h"
 #include "jitter.h"
 #include "iax2_proto.h"
 #include "dtmf_cmd.h"
 #include "cmd_table.h"
 #include "ota_ver.h"
+#include "voice_phrase.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -252,13 +254,36 @@ static void test_cmd_table(void)
     char err[96];
     CHECK(cmd_table_valid(t, err, sizeof(err)));
     const char *arg;
+    // AllStarLink rpt.conf layout
     CHECK(cmd_match(t, "*32000", &arg) == ACT_CONNECT && strcmp(arg, "2000") == 0);
     CHECK(cmd_match(t, "*12000", &arg) == ACT_DISCONNECT && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*22000", &arg) == ACT_MONITOR);
     CHECK(cmd_match(t, "*3", &arg) == ACT_NONE);              // node action needs a node
-    CHECK(cmd_match(t, "*71", &arg) == ACT_DISCONNECT_ALL);    // longer code beats *7x prefix
+    CHECK(cmd_match(t, "*70", &arg) == ACT_STATUS);
+    CHECK(cmd_match(t, "*711", &arg) == ACT_ID && cmd_match(t, "*721", &arg) == ACT_ID);
+    CHECK(cmd_match(t, "*722", &arg) == ACT_TIME && cmd_match(t, "*723", &arg) == ACT_VERSION);
+    CHECK(cmd_match(t, "*806", &arg) == ACT_DISCONNECT_ALL && cmd_match(t, "*816", &arg) == ACT_RECONNECT);
+    CHECK(cmd_match(t, "*8132000", &arg) == ACT_CONNECT_PERM && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*8112000", &arg) == ACT_DISCONNECT_PERM);
+    CHECK(cmd_match(t, "*8082000", &arg) == ACT_LOCAL_MONITOR);
+    CHECK(cmd_match(t, "*42000", &arg) == ACT_NONE);           // *4 is ASL's command mode: left free
     CHECK(cmd_match(t, "*715", &arg) == ACT_NONE);             // no-arg action needs exact match
-    CHECK(cmd_match(t, "*91", &arg) == ACT_PANEL_ON);
+    CHECK(cmd_match(t, "*903", &arg) == ACT_SYS_DISABLE && t[cmd_find(t, "*903", NULL)].login);
+    CHECK(!t[cmd_find(t, "*32000", NULL)].login);
+    CHECK(cmd_match(t, "*A11234123456", &arg) == ACT_LOGIN && strcmp(arg, "1234123456") == 0);
+    CHECK(cmd_match(t, "*A3", &arg) == ACT_LOGOUT);
+    CHECK(cmd_match(t, "*02", &arg) == ACT_PANEL_ON);
     CHECK(cmd_match(t, "*55", &arg) == ACT_NONE);
+    CHECK(!cmd_table_is_old_default(t));
+    // the table older firmware shipped moves to the new layout; an edited one doesn't
+    memset(t, 0, sizeof(t));
+    const char *oc[] = { "*1", "*2", "*3", "*4", "*70", "*71", "*80", "*81", "*90", "*91" };
+    const int oa[] = { ACT_DISCONNECT, ACT_MONITOR, ACT_CONNECT, ACT_CONNECT_PERM, ACT_STATUS, ACT_DISCONNECT_ALL,
+                       ACT_ID, ACT_SAY_IP, ACT_PANEL_OFF, ACT_PANEL_ON };
+    for (int i = 0; i < 10; i++) { strcpy(t[i].code, oc[i]); t[i].action = oa[i]; }
+    CHECK(cmd_table_is_old_default(t));
+    strcpy(t[9].code, "*92");
+    CHECK(!cmd_table_is_old_default(t));
     // remap: connect moves to *6, and *61 is a separate exact command
     memset(t, 0, sizeof(t));
     strcpy(t[0].code, "*6");  t[0].action = ACT_CONNECT;
@@ -272,6 +297,28 @@ static void test_cmd_table(void)
     strcpy(t[3].code, "*1#"); t[3].action = ACT_ID;
     CHECK(!cmd_table_valid(t, err, sizeof(err)));              // '#' ends commands, not allowed in codes
     CHECK(cmd_action_by_name("connect_perm") == ACT_CONNECT_PERM && cmd_action_by_name("bogus") == ACT_NONE);
+    for (int i = 1; i < ACT_COUNT; i++) CHECK(CMD_ACTIONS[i].name && cmd_action_by_name(CMD_ACTIONS[i].name) == i);
+}
+
+static void test_totp(void)
+{
+    uint8_t h[20];
+    totp_sha1((const uint8_t *)"abc", 3, h);
+    CHECK(h[0] == 0xa9 && h[1] == 0x99 && h[19] == 0x9d);      // FIPS 180 "abc"
+    const char *m = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    totp_sha1((const uint8_t *)m, strlen(m), h);
+    CHECK(h[0] == 0x84 && h[1] == 0x98 && h[19] == 0xf1);      // two-block message
+    // RFC 6238 appendix B (SHA1 key "12345678901234567890"), last 6 digits
+    uint8_t key[32];
+    int n = totp_base32_decode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", key, sizeof(key));
+    CHECK(n == 20 && memcmp(key, "12345678901234567890", 20) == 0);
+    CHECK(totp_base32_decode("gezd gnbv====", key, sizeof(key)) == 5);   // case, spaces, padding
+    CHECK(totp_base32_decode("GEZ1", key, sizeof(key)) < 0);
+    CHECK(totp_code(key, 20, 59 / 30) == 287082);
+    n = totp_base32_decode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", key, sizeof(key));
+    CHECK(totp_code(key, 20, 1111111109 / 30) == 81804);
+    CHECK(totp_code(key, 20, 1234567890 / 30) == 5924);
+    CHECK(totp_code(key, 20, 2000000000ULL / 30) == 279037);
 }
 
 static void test_ver(void)
@@ -287,11 +334,35 @@ static void test_ver(void)
     CHECK(ver_cmp("0.1.1", "0.1.0-5-gabc") > 0);
 }
 
+static void cat_word(void *ctx, const char *w) { char *b = ctx; if (*b) strcat(b, " "); strcat(b, w); }
+static bool name_2345(const char *n) { return strcmp(n, "2345") == 0; }
+static void test_voice_phrase(void)
+{
+    char b[600];
+#define VP(ph, want) do { b[0] = 0; vp_expand(ph, name_2345, cat_word, b); \
+        if (strcmp(b, want)) { printf("  got \"%s\"\n", b); } CHECK(strcmp(b, want) == 0); } while (0)
+    VP("N1999 rpt/connected-to N2345", "rpt/node digits/1 digits/9 digits/9 digits/9 rpt/connected-to nodenames/2345");
+    VP("#0", "digits/0");
+    VP("#15", "digits/15");
+    VP("#40", "digits/40");
+    VP("#123", "digits/1 digits/hundred digits/20 digits/3");
+    VP("#2005", "digits/2 digits/thousand digits/5");
+    VP("T0000", "rpt/goodmorning rpt/thetimeis digits/12 digits/a-m");
+    VP("T1205", "rpt/goodafternoon rpt/thetimeis digits/12 digits/oh digits/5 digits/p-m");
+    VP("T2114", "rpt/goodevening rpt/thetimeis digits/9 digits/14 digits/p-m");
+    VP("C10.0.0.1", "digits/1 digits/0 letters/dot digits/0 letters/dot digits/0 letters/dot digits/1");
+    VP("CTOTENA", "letters/t letters/o letters/t letters/e letters/n letters/a");
+    VP("PKG7 rpt/remote_already", "phonetic/k_p phonetic/g_p digits/7 rpt/remote_already");
+    VP("  ~1000,100 ~0,100  ", "~1000,100 ~0,100");
+#undef VP
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
-    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_ver();
+    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
+    test_voice_phrase();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

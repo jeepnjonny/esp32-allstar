@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ESP32-S3 AllStar node: startup and health checks.
+#include "voice.h"
 #include "board.h"
 #include "config.h"
 #include "node_state.h"
@@ -10,6 +11,7 @@
 #include "safety.h"
 #include "sa818.h"
 #include "commands.h"
+#include "control.h"
 #include "wifi.h"
 #include "eth.h"
 #include "ota.h"
@@ -94,10 +96,12 @@ void app_main(void)
         nvs_flash_init();
     }
     config_init();
+    control_init();                 // control operator switches start from the settings
     ota_init();
     links_init();
     repeater_init();
     commands_start();
+    voice_start();                  // word pack and recordings, mounted in the background
 
     // the repeater runs without the network: audio and safety come first
     audio_start();

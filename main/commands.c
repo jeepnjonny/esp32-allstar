@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "commands.h"
 #include "config.h"
+#include "control.h"
+#include "dtmf_auth.h"
 #include "node_state.h"
 #include "links.h"
 #include "repeater.h"
 #include "board.h"
+#include "esp_app_desc.h"
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
+#include <stdlib.h>
 #include "esp_log.h"
+#include "esp_heap_caps.h"
+#include "esp_attr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -18,19 +25,24 @@ typedef struct { char cmd[32]; cmd_src_t src; } cmdmsg_t;
 
 const char *commands_help(void)
 {
-    // built from the live command table
-    static char buf[1024];
+    // built from the live command table; kept in PSRAM (about 3 KB)
+    static char *buf;
+    const size_t cap = 3584;
+    if (!buf) buf = heap_caps_malloc(cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!buf) return "";
     size_t n = 0;
     buf[0] = 0;
-    for (int i = 0; i < CFG_MAX_CMDS && n < sizeof(buf) - 80; i++) {
+    bool auth = dtmf_auth_enabled();
+    for (int i = 0; i < CFG_MAX_CMDS && n < cap - 120; i++) {
         const cfg_cmd_t *c = &g_cfg.cmds[i];
         if (!c->code[0]) continue;
-        n += snprintf(buf + n, sizeof(buf) - n, "%s%s  %s\n", c->code,
-                      CMD_ACTIONS[c->action].takes_node ? "<node>" : "", CMD_ACTIONS[c->action].label);
+        n += snprintf(buf + n, cap - n, "%s%s  %s%s\n", c->code,
+                      CMD_ACTIONS[c->action].takes_node ? (c->action == ACT_LOGIN ? "<id><code>" : "<node>") : "",
+                      CMD_ACTIONS[c->action].label, c->login && auth ? " (needs login)" : "");
     }
-    for (int i = 0; i < CFG_MAX_MACROS && n < sizeof(buf) - 60; i++) {
+    for (int i = 0; i < CFG_MAX_MACROS && n < cap - 60; i++) {
         const cfg_macro_t *m = &g_cfg.macros[i];
-        if (m->code[0]) n += snprintf(buf + n, sizeof(buf) - n, "%s  macro: runs %s\n", m->code, m->cmd);
+        if (m->code[0]) n += snprintf(buf + n, cap - n, "%s  macro: runs %s\n", m->code, m->cmd);
     }
     return buf;
 }
@@ -49,45 +61,183 @@ bool commands_known(const char *c)
     return cmd_match(g_cfg.cmds, c, NULL) != ACT_NONE;
 }
 
-static void ack(void) { repeater_send_cw("R"); }
-static void nak(void) { repeater_send_cw("?"); }
+// Telemetry replies, in CW. app_rpt's words become short CW: COMPLETE is R,
+// an error is ?, and the control operator replies are app_rpt's own
+// ARB_ALPHA strings (TOTENA, LNKDIS, ...).
+static void ack(void) { telem_complete(); }
+static void nak(void) { telem_say("?", ""); }     // CW in either mode: app_rpt has no voice for it
 
-static void ip_cw(void)
+// app_rpt's STATUS words for a link's mode
+static const char *mode_voice(char m)
+{
+    switch (m) {
+    case 'T': return "rpt/transceive";
+    case 'R': return "rpt/monitor";
+    case 'L': return "rpt/localmonitor";
+    default:  return "rpt/connecting";
+    }
+}
+
+static const char *mode_word(char m)
+{
+    switch (m) {
+    case 'T': return "TX";
+    case 'R': return "MON";
+    case 'L': return "LMON";
+    default:  return "WAIT";        // connecting
+    }
+}
+
+// ilink,5 / ilink,15: this node's number, then each node and its mode, or
+// RPT ONLY with no links. full adds the nodes behind each link (from their
+// link lists), the way app_rpt's FULLSTATUS reads them.
+static void say_status(bool full)
+{
+    EXT_RAM_BSS_ATTR static char list[600], text[700], say[1400];   // command task only; PSRAM
+    links_lock();
+    links_build_list(-1, full, list, sizeof(list));
+    links_unlock();
+    int n = snprintf(text, sizeof(text), "%s", g_cfg.node[0] ? g_cfg.node : "");
+    int v = snprintf(say, sizeof(say), "N%s", g_cfg.node);
+    int count = 0;
+    for (char *p = list; *p && n < (int)sizeof(text) - 24; ) {
+        char *e = strchr(p, ',');
+        if (e) *e = 0;
+        char m = (*p >= '0' && *p <= '9') ? 'T' : *p;
+        const char *node = (*p >= '0' && *p <= '9') ? p : p + 1;
+        if (strcmp(node, "000000") != 0) {     // app_rpt's "list was cut here" marker
+            n += snprintf(text + n, sizeof(text) - n, " %s %s", node, mode_word(m));
+            if (v < (int)sizeof(say) - 40) v += snprintf(say + v, sizeof(say) - v, " N%s %s", node, mode_voice(m));
+            count++;
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+    if (!count) {
+        snprintf(text + n, sizeof(text) - n, " RPT ONLY");
+        snprintf(say + v, sizeof(say) - v, " rpt/repeat_only");
+    }
+    telem_say(text, say);
+}
+
+static void say_time(void)
+{
+    time_t now = time(NULL);
+    struct tm tm;
+    if (!localtime_r(&now, &tm) || tm.tm_year < 120) { nak(); return; }   // no NTP yet
+    char b[16], v[24];
+    snprintf(b, sizeof(b), "%02d%02d", tm.tm_hour, tm.tm_min);
+    snprintf(v, sizeof(v), "T%s", b);       // app_rpt STATS_TIME: "good evening, the time is ..."
+    telem_say(b, v);
+}
+
+static void say_ip(void)
 {
     char buf[48];
     snprintf(buf, sizeof(buf), "%s", g_state.ip[0] ? g_state.ip : "NO IP");
-    repeater_send_cw(buf);
+    telem_say(buf, NULL);
 }
 
-static void execute(const char *c, int depth)
+// a node action's digits: "0" means the last node a link command named
+static bool node_arg(const char *arg, char *node, size_t cap)
 {
-    ESP_LOGI(TAG, "command %s", c);
+    if (strcmp(arg, "0") == 0) {
+        control_get_last_link(node, cap);
+        return node[0] != 0;
+    }
+    strlcpy(node, arg, cap);
+    return strlen(arg) < cap;
+}
+
+static void set_flag(volatile bool *f, bool v, const char *reply)
+{
+    *f = v;
+    if (reply) telem_say(reply, NULL);      // app_rpt ARB_ALPHA: spelled out
+}
+
+static void execute(const char *c, cmd_src_t src, int depth)
+{
     g_state.cmds++;
+    // timed telemetry: the reply to a command is heard, and what follows it
+    // for 2 minutes (app_rpt rpt_telem_select)
+    telem_command_ran();
     for (int i = 0; i < CFG_MAX_MACROS && depth == 0; i++) {
         if (g_cfg.macros[i].code[0] && strcmp(g_cfg.macros[i].code, c) == 0) {
-            execute(g_cfg.macros[i].cmd, 1);
+            execute(g_cfg.macros[i].cmd, src, 1);
             return;
         }
     }
     const char *arg = "";
-    int act = cmd_match(g_cfg.cmds, c, &arg);
-    switch (act) {
-    case ACT_DISCONNECT:     linkmgr_disconnect(arg); ack(); return;
-    case ACT_MONITOR:        linkmgr_connect(arg, LM_MONITOR, false); ack(); return;
-    case ACT_CONNECT:        linkmgr_connect(arg, LM_TRANSCEIVE, false); ack(); return;
-    case ACT_CONNECT_PERM:   linkmgr_connect(arg, LM_TRANSCEIVE, true); ack(); return;
-    case ACT_DISCONNECT_ALL: linkmgr_disconnect_all(); ack(); return;
-    case ACT_ID:             repeater_force_id(); return;
-    case ACT_SAY_IP:         ip_cw(); return;
-    case ACT_STATUS: {
-        char b[16];
-        links_lock();
-        int n = links_count_up();
-        links_unlock();
-        snprintf(b, sizeof(b), "%d L", n);
-        repeater_send_cw(b);
+    int idx = cmd_find(g_cfg.cmds, c, &arg);
+    if (idx < 0) { ESP_LOGW(TAG, "unknown command %s", c); nak(); return; }
+    const cfg_cmd_t *e = &g_cfg.cmds[idx];
+    int act = e->action;
+    if (act == ACT_LOGIN) ESP_LOGI(TAG, "command %s (login)", e->code);   // keep the code out of the log
+    else ESP_LOGI(TAG, "command %s", c);
+    int kind = CMD_ACTIONS[act].kind;
+
+    // Commands marked "needs login" work for anyone once a DTMF login is
+    // active (app_rpt's authed command set is per node). The web page and the
+    // node's own timers are already trusted.
+    bool trusted = src == CMD_SRC_WEB || src == CMD_SRC_INTERNAL;
+    if (e->login && !trusted && dtmf_auth_enabled() && !dtmf_auth_active()) {
+        ESP_LOGW(TAG, "%s needs a DTMF login", c);
+        nak();
         return;
     }
+    // app_rpt refuses linking while the transmitter or linking is disabled,
+    // and user functions while those are disabled
+    if (kind == CMDK_LINK && (g_ctl.tx_disabled || g_ctl.link_disabled)) { ESP_LOGW(TAG, "%s: linking is disabled", c); nak(); return; }
+    if (kind == CMDK_USER && (g_ctl.tx_disabled || g_ctl.user_disabled)) { ESP_LOGW(TAG, "%s: user commands are disabled", c); nak(); return; }
+
+    char node[12];
+    if (CMD_ACTIONS[act].takes_node && act != ACT_LOGIN) {
+        if (!node_arg(arg, node, sizeof(node))) { nak(); return; }
+        control_set_last_link(node);
+    }
+    switch (act) {
+    // ---- linking (ilink)
+    case ACT_DISCONNECT:         linkmgr_disconnect_cmd(node, false); return;
+    case ACT_DISCONNECT_PERM:    linkmgr_disconnect_cmd(node, true); return;
+    case ACT_MONITOR:            linkmgr_connect(node, LM_MONITOR, false); return;
+    case ACT_CONNECT:            linkmgr_connect(node, LM_TRANSCEIVE, false); return;
+    case ACT_LOCAL_MONITOR:      linkmgr_connect(node, LM_LOCAL_MONITOR, false); return;
+    case ACT_MONITOR_PERM:       linkmgr_connect(node, LM_MONITOR, true); return;
+    case ACT_CONNECT_PERM:       linkmgr_connect(node, LM_TRANSCEIVE, true); return;
+    case ACT_LOCAL_MONITOR_PERM: linkmgr_connect(node, LM_LOCAL_MONITOR, true); return;
+    case ACT_DISCONNECT_ALL:     linkmgr_disconnect_all(); ack(); return;
+    case ACT_RECONNECT:          linkmgr_reconnect(); return;
+    case ACT_STATUS:             say_status(false); return;
+    case ACT_FULL_STATUS:        say_status(true); return;
+    case ACT_LAST_KEYED:
+        control_get_last_keyed(node, sizeof(node));
+        if (node[0]) { char v[16]; snprintf(v, sizeof(v), "N%s", node); telem_say(node, v); }
+        return;
+    // ---- status
+    case ACT_ID:                 repeater_force_id(); return;
+    case ACT_TIME:               say_time(); return;
+    case ACT_VERSION: {          // "0.3.0", without a build suffix like "-5-gabc"
+        char v[40];
+        snprintf(v, sizeof(v), "V%s", esp_app_get_description()->version);
+        char *dash = strchr(v, '-');
+        if (dash) *dash = 0;
+        // app_rpt STATS_VERSION: "version 0 point 3 ..."
+        char say[64];
+        int n = snprintf(say, sizeof(say), "rpt/version");
+        for (char *p = v + 1; *p && n < (int)sizeof(say) - 12; ) {
+            n += snprintf(say + n, sizeof(say) - n, " #%d", atoi(p));
+            p += strspn(p, "0123456789");
+            if (*p == '.') { n += snprintf(say + n, sizeof(say) - n, " C."); p++; } else break;
+        }
+        telem_say(v, say);
+        return;
+    }
+    case ACT_LAST_USER:          // app_rpt LASTUSER: phonetic
+        control_get_last_user(node, sizeof(node));
+        if (node[0]) { char v[16]; snprintf(v, sizeof(v), "P%s", node); telem_say(node, v); }
+        return;
+    case ACT_SAY_IP:             say_ip(); return;
+    // ---- this node's front panel
     case ACT_PANEL_OFF:
     case ACT_PANEL_ON:
         g_cfg.panel_spk = act == ACT_PANEL_ON;
@@ -101,8 +251,37 @@ static void execute(const char *c, int depth)
         config_mark_changed();
         ack();
         return;
+    // ---- control operator (cop): until the node restarts, as in app_rpt
+    case ACT_SYS_ENABLE:   set_flag(&g_ctl.tx_disabled, false, "RPTENA"); return;
+    case ACT_SYS_DISABLE:  set_flag(&g_ctl.tx_disabled, true, NULL); return;   // app_rpt says nothing: the TX is off
+    case ACT_TOT_ENABLE:   set_flag(&g_ctl.tot_disabled, false, "TOTENA"); return;
+    case ACT_TOT_DISABLE:  set_flag(&g_ctl.tot_disabled, true, "TOTDIS"); return;
+    case ACT_LINK_ENABLE:  set_flag(&g_ctl.link_disabled, false, "LNKENA"); return;
+    case ACT_LINK_DISABLE: set_flag(&g_ctl.link_disabled, true, "LNKDIS"); return;
+    case ACT_USER_ENABLE:  set_flag(&g_ctl.user_disabled, false, "UFENA"); return;
+    case ACT_USER_DISABLE: set_flag(&g_ctl.user_disabled, true, "UFDIS"); return;
+    case ACT_ALT_HANG_ON:  set_flag(&g_ctl.alt_hang, true, "ATENA"); return;
+    case ACT_ALT_HANG_OFF: set_flag(&g_ctl.alt_hang, false, "ATDIS"); return;
+    case ACT_INCOMING_OFF: set_flag(&g_ctl.no_incoming, true, "NOICE"); return;
+    case ACT_INCOMING_ON:  set_flag(&g_ctl.no_incoming, false, "NOICD"); return;
+    case ACT_LAT_ENABLE:
+        if (!g_cfg.lnkact_macro[0]) { nak(); return; }
+        g_ctl.lat_enabled = true;
+        telem_say("LATENA", NULL);
+        return;
+    case ACT_LAT_DISABLE:  set_flag(&g_ctl.lat_enabled, false, "LATDIS"); return;
+    case ACT_TELEM_ON:      g_ctl.telem = TELEM_ON; ack(); return;
+    case ACT_TELEM_OFF:     g_ctl.telem = TELEM_OFF; return;   // nothing to hear it with
+    case ACT_TELEM_TIMED:   g_ctl.telem = TELEM_TIMED; telem_command_ran(); ack(); return;
+    // ---- DTMF login (app_rpt auth)
+    case ACT_LOGIN: {
+        int r = dtmf_auth_login(arg);
+        if (r == AUTH_OK) ack(); else nak();
+        return;
+    }
+    case ACT_LOGIN_STATUS: ack(); return;           // app_rpt: COMPLETE either way
+    case ACT_LOGOUT:       dtmf_auth_logout(); ack(); return;
     default:
-        ESP_LOGW(TAG, "unknown command %s", c);
         nak();
         return;
     }
@@ -112,7 +291,10 @@ static void cmd_task(void *arg)
 {
     cmdmsg_t m;
     for (;;) {
-        if (xQueueReceive(s_q, &m, portMAX_DELAY) == pdTRUE) execute(m.cmd, 0);
+        if (xQueueReceive(s_q, &m, portMAX_DELAY) == pdTRUE) {
+            execute(m.cmd, m.src, 0);
+            dtmf_auth_touch();
+        }
     }
 }
 

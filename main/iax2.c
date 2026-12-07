@@ -7,6 +7,7 @@
 #include "config.h"
 #include "node_state.h"
 #include "commands.h"
+#include "control.h"
 #include "authlimit.h"
 #include <string.h>
 #include <stdio.h>
@@ -199,11 +200,11 @@ static void on_link_cmd(const char *cmd, void *ctx)
     link_t *l = ctx;
     if (l->kind == LK_PHONE) {
         if (!g_cfg.dtmf_phone) { ESP_LOGW(TAG, "command %s from phone %s ignored (phone commands are off)", cmd, l->node); return; }
-        ESP_LOGI(TAG, "command %s from phone %s", cmd, l->node);
+        ESP_LOGI(TAG, "command from phone %s", l->node);
         commands_submit(cmd, CMD_SRC_PHONE);
     } else {
         if (!g_cfg.dtmf_link) { ESP_LOGW(TAG, "command %s from node %s ignored (commands from linked nodes are off)", cmd, l->node); return; }
-        ESP_LOGI(TAG, "command %s from node %s", cmd, l->node);
+        ESP_LOGI(TAG, "command from node %s", l->node);
         commands_submit(cmd, CMD_SRC_LINK);
     }
 }
@@ -216,9 +217,17 @@ static void link_up(link_t *l)
     l->last_ping_ms = now_ms();
     l->last_ll_ms = 0;               // send a link list right away
     ESP_LOGI(TAG, "link %s up (%s, %s)", l->node, l->outbound ? "out" : "in",
-             l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
+             l->kind == LK_PHONE ? "phone" : link_mode_name(l->mode));
     link_event(l->node, true, "connected (%s, %s)", l->outbound ? "outbound" : "inbound",
-               l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
+               l->kind == LK_PHONE ? "phone" : link_mode_name(l->mode));
+    // app_rpt announces CONNECTED when its own call is answered; an incoming
+    // node link is announced only when it drops
+    if (l->kind == LK_NODE && l->outbound) {
+        char t[24], v[112];
+        snprintf(t, sizeof(t), "%s CON", l->node);
+        snprintf(v, sizeof(v), "N%s rpt/connected-to N%s", l->node, g_cfg.node);   // app_rpt CONNECTED
+        telem_say(t, v);
+    }
     dtmf_cmd_init(&l->dcmd, on_link_cmd, l);
     if (l->kind == LK_NODE && !l->sent_newkey) {
         static const char nk[] = "!NEWKEY!";
@@ -232,10 +241,26 @@ static void drop(int idx, const char *why)
     link_t *l = L(idx);
     ESP_LOGI(TAG, "link %s closed: %s", l->node, why);
     link_event(l->node, false, "%s %s", l->state == LS_UP ? "closed:" : "failed:", why);
-    bool perm = l->permanent;
+    bool perm = l->permanent, was_up = l->state == LS_UP;
+    bool announce = l->kind == LK_NODE && !l->silent_drop;
+    bool outbound = l->outbound;
     char node[12];
     strcpy(node, l->node);
     links_free(idx);
+    // app_rpt telemetry: REMDISC for a link that was up (unless another call
+    // to the same node is still there), CONNFAIL for a call that never came
+    // up. A permanent link retrying quietly is not announced each time.
+    if (announce && was_up && links_find_node(node) < 0) {
+        char t[24], v[40];
+        snprintf(t, sizeof(t), "%s DIS", node);
+        snprintf(v, sizeof(v), "N%s rpt/remote_disc", node);
+        telem_say(t, v);
+    } else if (announce && !was_up && outbound && !perm) {
+        char t[24], v[40];
+        snprintf(t, sizeof(t), "%s FAIL", node);
+        snprintf(v, sizeof(v), "N%s rpt/connection_failed", node);
+        telem_say(t, v);
+    }
     linkmgr_link_dropped(node, perm);
 }
 
@@ -243,6 +268,9 @@ void iax2_hangup(int idx, const char *cause)
 {
     link_t *l = L(idx);
     if (l->state == LS_FREE) return;
+    // app_rpt tells a linked node the drop is on purpose, so its
+    // permanent-link retries stop (DISCSTR)
+    if (l->state == LS_UP && l->kind == LK_NODE) iax2_send_text(idx, "!!DISCONNECT!!");
     if (l->state != LS_LOOKUP && l->rcall) {
         uint8_t ies[80];
         iax_ies_t w;
@@ -472,6 +500,8 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
     const cfg_phone_t *ph = find_phone(ie.username);
     if (ph && authlimit_blocked(a->sin_addr.s_addr)) { reject_new(a, f, "Too many attempts, wait 5 minutes"); return; }
     if (!ph && !ie.calling_number[0]) { reject_new(a, f, "Calling node number missing"); return; }
+    // app_rpt cop,49 (and cop,3, transmitter off) refuse incoming node links
+    if (!ph && (g_ctl.no_incoming || g_ctl.tx_disabled)) { reject_new(a, f, "Node is not accepting connections"); return; }
 
     const char *who = ph ? ph->user : ie.calling_number;
     int dup = links_find_node(who);
@@ -531,7 +561,7 @@ static void link_dtmf_text(int idx, const char *t)
     if (!dtmf_link_parse(t, dest, sizeof(dest), src, sizeof(src), &d)) { ESP_LOGD(TAG, "bad DTMF text from %s: %s", l->node, t); return; }
     if (g_cfg.node[0] && strcmp(src, g_cfg.node) == 0) return;      // our own, come back round
     if (strcmp(dest, "0") == 0 || (g_cfg.node[0] && strcmp(dest, g_cfg.node) == 0)) {
-        ESP_LOGI(TAG, "DTMF %c from node %s (via %s)", d, src, l->node);
+        ESP_LOGD(TAG, "DTMF %c from node %s (via %s)", d, src, l->node);
         dtmf_cmd_digit(&l->dcmd, d, now_ms());
         return;
     }
@@ -554,6 +584,11 @@ static void handle_text(int idx, const char *t)
         l->newkey = true;
         l->uses_key_ctl = true;          // keying comes from RADIO_KEY/UNKEY, not from audio
         if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
+    } else if (strcmp(t, "!!DISCONNECT!!") == 0) {
+        // the other end is dropping this link on purpose: don't redial it
+        ESP_LOGI(TAG, "node %s is disconnecting", l->node);
+        l->permanent = false;
+        linkmgr_stop_retry(l->node);
     } else if (t[0] == 'L' && (t[1] == ' ' || t[1] == 0)) {
         strlcpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist));
     } else if (t[0] == 'D' && t[1] == ' ') {
@@ -713,7 +748,7 @@ static void handle_full(int idx, const iax_frame_t *f)
         // phones key commands this way; linked AllStar nodes send DTMF as
         // "D" text frames instead (link_dtmf_text), so these are only logged
         if (l->kind == LK_PHONE) {
-            ESP_LOGI(TAG, "DTMF %c from phone %s", d, l->node);
+            ESP_LOGD(TAG, "DTMF %c from phone %s", d, l->node);
             if (l->state == LS_UP) dtmf_cmd_digit(&l->dcmd, d, now_ms());
         } else {
             ESP_LOGI(TAG, "DTMF frame %c from node %s ignored (nodes send DTMF as text)", d, l->node);
