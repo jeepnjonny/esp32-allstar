@@ -35,6 +35,7 @@ button.b{background:var(--acc);color:#04111f;border:0;border-radius:6px;padding:
 button.b.sec{background:var(--line);color:var(--text)}button.b.red{background:var(--bad);color:#fff}
 button.b:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.keypad{display:grid;grid-template-columns:repeat(4,52px);gap:6px;margin:10px 0}.keypad button{height:42px;font-size:17px}
 .field{display:grid;grid-template-columns:1fr minmax(180px,280px);gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid #20262d}
 .field:last-of-type{border-bottom:0}
 .field .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -222,15 +223,36 @@ async function connectNode(n,mode,cst){if(!n)return;
     if(ev)return show(`${n}: ${ev.msg}`,ev.ok?"on":"bad")}
   show(`${n}: no answer after 25 s`,"bad")}
 function pageConnect(app){const cst=h("div",{class:"row",style:"margin-top:8px"});const node=h("input",{placeholder:"Node number",inputmode:"numeric"}),mode=h("select",{},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)"));
-  const dtmf=h("input",{placeholder:"*355553"});
   app.append(h("div",{class:"card"},h("h2",{},"Connect"),h("div",{class:"row"},h("div",{style:"flex:1;min-width:140px"},node),h("div",{style:"min-width:180px"},mode),
       h("button",{class:"b",onclick:()=>connectNode(node.value.trim(),mode.value,cst)},"Connect"),
       h("button",{class:"b sec",onclick:()=>node.value&&api("/api/disconnect",{node:node.value}).then(()=>toast("Disconnecting"))},"Disconnect"),
       h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),
       cst,h("p",{class:"muted"},"Try a parrot node (search \"parrot\" in the AllStarLink node list) to test your audio.")),
-    h("div",{class:"card"},h("h2",{},"Send DTMF command"),h("div",{class:"row"},h("div",{style:"flex:1"},dtmf),h("button",{class:"b",onclick:()=>api("/api/dtmf",{cmd:dtmf.value}).then(()=>toast("Sent")).catch(e=>toast(e.message,1))},"Send")),
-      h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"})));
+    dtmfCard());
   fetch("/api/help").then(r=>r.text()).then(t=>$("#help").textContent=t)}
+
+// DTMF keypad: commands for this node, or digits sent over the link to a
+// connected node, where that node's own command table runs them.
+function dtmfCard(){
+  const tgt=h("select",{}),dig=h("input",{placeholder:"*355553",style:"font-family:monospace;font-size:16px"});
+  const localHelp=h("div",{},h("p",{class:"muted"},"Commands on this node (change them on the ",h("a",{href:"#",style:"color:var(--acc)",onclick:e=>{e.preventDefault();S.page="dtmf";render()}},"DTMF commands")," page):"),h("pre",{id:"help"}));
+  const remHelp=h("p",{class:"muted"},"Digits go to the connected node, and its own command table runs them, as if keyed on its radio. On most AllStar nodes *3<node> connects, *1<node> disconnects and *70 reads its status. End with # to run a command at once. The node's owner decides which commands it accepts from links.");
+  const fill=async()=>{let st=S.status;try{st=await api("/api/status")}catch(e){}
+    const cur=tgt.value;tgt.innerHTML="";tgt.append(h("option",{value:""},"This node"));
+    for(const l of (st&&st.links)||[])if(l.kind==="node"&&l.state==="up")tgt.append(h("option",{value:l.node},`Connected node ${l.node}`));
+    if([...tgt.options].some(o=>o.value===cur))tgt.value=cur;show()};
+  const show=()=>{localHelp.style.display=tgt.value?"none":"";remHelp.style.display=tgt.value?"":"none"};
+  tgt.onchange=show;tgt.onfocus=fill;
+  const send=()=>{const d=dig.value.trim().toUpperCase();if(!d)return;
+    const p=tgt.value?api("/api/link_dtmf",{node:tgt.value,digits:d}):api("/api/dtmf",{cmd:d});
+    p.then(()=>{toast(tgt.value?`Sent to ${tgt.value}`:"Sent");dig.value=""}).catch(e=>toast(e.message,1))};
+  dig.onkeydown=e=>{if(e.key==="Enter")send()};
+  const pad=h("div",{class:"keypad"},..."123A456B789C*0#D".split("").map(k=>h("button",{class:"b sec",onclick:()=>{dig.value+=k;dig.focus()}},k)));
+  fill();
+  return h("div",{class:"card"},h("h2",{},"Send DTMF"),
+    h("div",{class:"row"},h("div",{style:"min-width:200px"},tgt),h("div",{style:"flex:1;min-width:140px"},dig)),pad,
+    h("div",{class:"row"},h("button",{class:"b",onclick:send},"Send"),h("button",{class:"b sec",onclick:()=>{dig.value=dig.value.slice(0,-1)}},"Back"),h("button",{class:"b sec",onclick:()=>{dig.value=""}},"Clear")),
+    localHelp,remHelp)}
 
 // ---------- speaker volume ----------
 // The PCM5102A DAC has no volume control of its own, so the node scales the
@@ -269,6 +291,7 @@ const HINTS={
   rx_sel:"Which radio audio pin feeds the node. Firmware CTCSS decode needs flat audio.",
   cos_src:"How the node knows the radio is receiving a signal. Choose VOX to see the VOX threshold and hang time, or a CTCSS option to set the tone.",
   dtmf_phone:"Commands keyed on a connected phone app's keypad (DVSwitch Mobile, IAXRpt).",
+  dtmf_link:"Commands a linked node's user sends to this node, the way AllStar nodes pass DTMF between them.",
   cos_active_high:"On if the radio's COS line goes high when it hears a signal.",
   ctcss_tx_hz:"Sub-audible tone mixed into transmit audio. 0 for none.",
   rx_gain_db:"Adjust until a normal voice peaks around -12 dBFS on the RX meter.",
