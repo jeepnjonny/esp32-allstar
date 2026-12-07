@@ -93,6 +93,42 @@ float and the DAC is silent or noisy, so do one or the other for every pin.
 The jack and the LROUT/ROUT pins give 2.1 V rms full scale, fine for
 headphones at low volume.
 
+## Optional: W5500 Ethernet module
+
+A W5500 module (WIZ850io, or the small "W5500 Lite" boards) on SPI2. The
+firmware has no presence pin: it reads the W5500 version register at boot.
+
+| Module pin | Connect to | Notes |
+|---|---|---|
+| 3V3 | dev board 3V3 | The module draws about 130 mA: use a short, solid wire |
+| GND | GND | |
+| SCLK | GPIO47 | |
+| MOSI (data into the W5500) | GPIO48 | |
+| MISO (data out of the W5500) | GPIO42 | |
+| CS / SCS | GPIO3 | 10k pull-up to 3V3 |
+| RST | not to the dev board | 10k pull-up to 3V3 |
+| INT | open | |
+| 5V | open | |
+
+**Check MISO and MOSI.** Some modules label these from the other side
+(or as MI/MO without saying whose output). If the boot log says
+`W5500 version mismatched, expected 0x04, got 0x00`, swap the wires on
+GPIO42 and GPIO48. A steady `0x00` also shows up when the module has no
+power, so check its 3V3 first.
+
+**Build with polled Ethernet.** On rev A, INT and RST go to GPIO44/43,
+but on a DevKitC those are the UART lines to the USB-serial chip, which
+fights the W5500. Enable *menuconfig > AllStar node: dev board testing >
+Ethernet without INT and RST lines (frees GPIO43/44)* (`CONFIG_ALLSTAR_ETH_POLL=y`): the
+driver polls every 10 ms and resets the W5500 in software. Never use it
+for a rev A board.
+
+**Turn it on.** Settings > Network > Connection: *Ethernet, with WiFi as
+backup* (keeps the node reachable over WiFi if the module isn't found),
+then reboot. A working module logs `W5500 found`, `link up` and
+`Ethernet up, IP ...`, and the dashboard shows the connection as Ethernet.
+In the WiFi-only setting the firmware never probes the module.
+
 ## Inputs to tie off for bench testing
 
 With no radio board attached, some firmware inputs float and cause false

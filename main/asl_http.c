@@ -24,7 +24,8 @@ static const char *TAG = "asl";
 #define REG_URL   "https://register.allstarlink.org/"
 #define STATS_URL "http://stats.allstarlink.org/uhandler.php"
 #define REG_PERIOD_S  180
-#define REG_MIN_GAP_S 125
+#define REG_MIN_GAP_S 125   // between requests the server saw: it rate-limits (429)
+#define REG_RETRY_S   15    // after a request that never connected (no route yet, DNS)
 #define STATS_PERIOD_S 300
 
 static volatile bool s_kick;
@@ -43,13 +44,18 @@ static esp_err_t on_evt(esp_http_client_event_t *e)
     return ESP_OK;
 }
 
-static void do_register(void)
+// Returns false only when the request never connected, so the server did not
+// see it and a quick retry cannot be rate-limited. At boot the first attempt
+// often comes before the route is ready (Ethernet gets its address a few
+// seconds after WiFi), and waiting the full gap left the node unregistered
+// for two minutes.
+static bool do_register(void)
 {
     char pw[64];
     if (!g_cfg.node[0] || !secret_get("node_pass", pw, sizeof(pw)) || !pw[0]) {
         snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Node number or password not set");
         g_state.reg_ok = false;
-        return;
+        return true;
     }
     cJSON *root = cJSON_CreateObject();
     cJSON_AddNumberToObject(root, "port", g_cfg.iax_port);
@@ -62,7 +68,7 @@ static void do_register(void)
     char *json = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     memset(pw, 0, sizeof(pw));
-    if (!json) { snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return; }
+    if (!json) { snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return true; }
 
     char resp[512] = { 0 };
     body_t b = { resp, 0, sizeof(resp) };
@@ -71,7 +77,7 @@ static void do_register(void)
         .crt_bundle_attach = esp_crt_bundle_attach, .event_handler = on_evt, .user_data = &b,
     };
     esp_http_client_handle_t c = esp_http_client_init(&hc);
-    if (!c) { free(json); snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return; }
+    if (!c) { free(json); snprintf(g_state.reg_msg, sizeof(g_state.reg_msg), "Out of memory"); g_state.reg_ok = false; return true; }
     esp_http_client_set_header(c, "Content-Type", "application/json");
     esp_http_client_set_post_field(c, json, strlen(json));
     esp_err_t err = esp_http_client_perform(c);
@@ -98,6 +104,7 @@ static void do_register(void)
         cJSON_Delete(r);
     }
     ESP_LOGI(TAG, "registration: %s", g_state.reg_msg);
+    return err != ESP_ERR_HTTP_CONNECT;
 }
 
 static void do_stats(uint32_t seq)
@@ -131,17 +138,18 @@ static void do_stats(uint32_t seq)
 static void asl_task(void *arg)
 {
     uint32_t last_reg = 0, last_stats = 0, seq = 0;
-    bool reg_once = false;
+    bool reg_once = false, retry_soon = false;   // retry_soon: the last request never connected
     char last_ip[16] = "";
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         if (!g_state.net_up || g_cfg.net_mode != NET_INTERNET) continue;
         uint32_t t = uptime_s();
         if (strcmp(last_ip, g_state.ip) != 0) { strcpy(last_ip, g_state.ip); s_kick = true; }
-        bool due = !reg_once || t - last_reg >= REG_PERIOD_S || s_kick;
-        if (g_cfg.reg_enable && due && (!reg_once || t - last_reg >= REG_MIN_GAP_S)) {
+        bool due = !reg_once || t - last_reg >= REG_PERIOD_S || s_kick || retry_soon;
+        uint32_t gap = retry_soon ? REG_RETRY_S : REG_MIN_GAP_S;
+        if (g_cfg.reg_enable && due && (!reg_once || t - last_reg >= gap)) {
             s_kick = false;
-            do_register();
+            retry_soon = !do_register();
             last_reg = t;
             reg_once = true;
         }
