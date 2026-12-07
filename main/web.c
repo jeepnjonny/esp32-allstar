@@ -1213,7 +1213,7 @@ static esp_err_t h_voice_test(httpd_req_t *r)
     cJSON *j = read_json(r);
     const char *what = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "what")) : NULL;
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
-    char say[64] = "";
+    char say[112] = "";
     if (what && strcmp(what, "id") == 0) snprintf(say, sizeof(say), "custom/id");
     else if (what && strcmp(what, "node") == 0 && node && node[0] && strlen(node) < 8 && strspn(node, "0123456789") == strlen(node))
         snprintf(say, sizeof(say), "N%s rpt/connected-to N%s", node, g_cfg.node[0] ? g_cfg.node : "0");

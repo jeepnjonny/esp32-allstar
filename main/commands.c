@@ -125,7 +125,7 @@ static void say_time(void)
     time_t now = time(NULL);
     struct tm tm;
     if (!localtime_r(&now, &tm) || tm.tm_year < 120) { nak(); return; }   // no NTP yet
-    char b[8], v[8];
+    char b[16], v[24];
     snprintf(b, sizeof(b), "%02d%02d", tm.tm_hour, tm.tm_min);
     snprintf(v, sizeof(v), "T%s", b);       // app_rpt STATS_TIME: "good evening, the time is ..."
     telem_say(b, v);

@@ -223,7 +223,7 @@ static void link_up(link_t *l)
     // app_rpt announces CONNECTED when its own call is answered; an incoming
     // node link is announced only when it drops
     if (l->kind == LK_NODE && l->outbound) {
-        char t[24], v[64];
+        char t[24], v[112];
         snprintf(t, sizeof(t), "%s CON", l->node);
         snprintf(v, sizeof(v), "N%s rpt/connected-to N%s", l->node, g_cfg.node);   // app_rpt CONNECTED
         telem_say(t, v);
