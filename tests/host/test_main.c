@@ -231,6 +231,20 @@ static void test_cmd(void)
     CHECK(cmd_calls == 2);
 }
 
+static void test_link_dtmf(void)
+{
+    char dest[12], src[12], d = 0;
+    CHECK(dtmf_link_parse("D 2000 1999 17 *", dest, sizeof(dest), src, sizeof(src), &d));
+    CHECK(strcmp(dest, "2000") == 0 && strcmp(src, "1999") == 0 && d == '*');
+    CHECK(dtmf_link_parse("D 0 1999 1 5", dest, sizeof(dest), src, sizeof(src), &d) && d == '5' && strcmp(dest, "0") == 0);
+    CHECK(!dtmf_link_parse("D 2000 1999 x 5", dest, sizeof(dest), src, sizeof(src), &d));   // seq not a number
+    CHECK(!dtmf_link_parse("D 2000 1999 3 E", dest, sizeof(dest), src, sizeof(src), &d));   // not a DTMF digit
+    CHECK(!dtmf_link_parse("D 2000 1999 3", dest, sizeof(dest), src, sizeof(src), &d));
+    CHECK(!dtmf_link_parse("D 123456789012345 1999 3 1", dest, sizeof(dest), src, sizeof(src), &d)); // too long
+    CHECK(!dtmf_link_parse("L 2000", dest, sizeof(dest), src, sizeof(src), &d));
+    CHECK(dtmf_link_digit_ok('#') && dtmf_link_digit_ok('D') && !dtmf_link_digit_ok('E'));
+}
+
 static void test_cmd_table(void)
 {
     cfg_cmd_t t[CFG_MAX_CMDS];
@@ -276,7 +290,7 @@ static void test_ver(void)
 int main(void)
 {
     srand(1);
-    test_ulaw(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
+    test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_ver();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;

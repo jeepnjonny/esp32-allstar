@@ -342,6 +342,20 @@ DTMF tones are muted from the repeater audio and the links unless you turn
 off *Mute DTMF tones*. You can turn off commands from the radio or from the
 mic separately under Settings > DTMF.
 
+**From the web page.** The **Send DTMF** keypad on the **Connect** page
+sends a command to this node, or to a node you're connected to. Pick
+*Connected node ...* to send the digits over the link. That node's own
+command table runs them, as if they were keyed on its radio, so its owner
+decides what you can do there. End a command with **#** to run it at once.
+
+![Send DTMF keypad](images/web-connect-dtmf.png)
+
+**Commands from linked nodes.** A user on a linked AllStar node can send
+commands to this node the same way, from their radio or web page. They use
+this node's command table. Turn this off under Settings > DTMF > *Accept
+commands from linked nodes*. Digits meant for another node are passed on
+along the links, as AllStar does.
+
 ## 11. Phone apps
 
 IAX2 phone apps such as IAXRpt, Zoiper or DVSwitch Mobile can connect

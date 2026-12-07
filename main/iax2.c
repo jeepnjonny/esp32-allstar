@@ -192,13 +192,20 @@ void iax2_place_call(int idx)
 
 // ---- common call control ---------------------------------------------------
 
-// a complete DTMF command from a phone app (iax2 task, links lock held)
-static void on_phone_cmd(const char *cmd, void *ctx)
+// a complete DTMF command from a phone app or a linked node (iax2 task,
+// links lock held)
+static void on_link_cmd(const char *cmd, void *ctx)
 {
     link_t *l = ctx;
-    if (!g_cfg.dtmf_phone) { ESP_LOGW(TAG, "command %s from phone %s ignored (phone commands are off)", cmd, l->node); return; }
-    ESP_LOGI(TAG, "command %s from phone %s", cmd, l->node);
-    commands_submit(cmd, CMD_SRC_PHONE);
+    if (l->kind == LK_PHONE) {
+        if (!g_cfg.dtmf_phone) { ESP_LOGW(TAG, "command %s from phone %s ignored (phone commands are off)", cmd, l->node); return; }
+        ESP_LOGI(TAG, "command %s from phone %s", cmd, l->node);
+        commands_submit(cmd, CMD_SRC_PHONE);
+    } else {
+        if (!g_cfg.dtmf_link) { ESP_LOGW(TAG, "command %s from node %s ignored (commands from linked nodes are off)", cmd, l->node); return; }
+        ESP_LOGI(TAG, "command %s from node %s", cmd, l->node);
+        commands_submit(cmd, CMD_SRC_LINK);
+    }
 }
 
 static void link_up(link_t *l)
@@ -212,7 +219,7 @@ static void link_up(link_t *l)
              l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
     link_event(l->node, true, "connected (%s, %s)", l->outbound ? "outbound" : "inbound",
                l->kind == LK_PHONE ? "phone" : (l->mode == LM_MONITOR ? "monitor" : "transceive"));
-    if (l->kind == LK_PHONE) dtmf_cmd_init(&l->dcmd, on_phone_cmd, l);
+    dtmf_cmd_init(&l->dcmd, on_link_cmd, l);
     if (l->kind == LK_NODE && !l->sent_newkey) {
         static const char nk[] = "!NEWKEY!";
         send_full(l, IAX_FT_TEXT, 0, (const uint8_t *)nk, sizeof(nk));
@@ -281,6 +288,18 @@ void iax2_send_text(int idx, const char *text)
     link_t *l = L(idx);
     if (l->state != LS_UP) return;
     send_full(l, IAX_FT_TEXT, 0, (const uint8_t *)text, strlen(text) + 1);
+}
+
+// One DTMF digit for a linked node's command parser, the way app_rpt sends
+// it ("D <dest> <src> <seq> <digit>" as a text frame).
+void iax2_send_link_dtmf(int idx, char digit)
+{
+    static unsigned seq;
+    link_t *l = L(idx);
+    if (l->state != LS_UP || l->kind != LK_NODE) return;
+    char t[64];
+    snprintf(t, sizeof(t), "D %.11s %.11s %u %c", l->node, g_cfg.node[0] ? g_cfg.node : "0", ++seq, digit);
+    iax2_send_text(idx, t);
 }
 
 void iax2_send_dtmf(int idx, char digit)
@@ -501,6 +520,30 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
 
 // ---- per-call frames -------------------------------------------------------
 
+// DTMF from a linked node: "D <dest> <src> <seq> <digit>". Digits for this
+// node (or for "0", any node) go to this link's command collector; digits
+// for a node linked here are passed on to it, like app_rpt does.
+static void link_dtmf_text(int idx, const char *t)
+{
+    link_t *l = L(idx);
+    char dest[12], src[12], d;
+    if (l->kind != LK_NODE || l->state != LS_UP) return;
+    if (!dtmf_link_parse(t, dest, sizeof(dest), src, sizeof(src), &d)) { ESP_LOGD(TAG, "bad DTMF text from %s: %s", l->node, t); return; }
+    if (g_cfg.node[0] && strcmp(src, g_cfg.node) == 0) return;      // our own, come back round
+    if (strcmp(dest, "0") == 0 || (g_cfg.node[0] && strcmp(dest, g_cfg.node) == 0)) {
+        ESP_LOGI(TAG, "DTMF %c from node %s (via %s)", d, src, l->node);
+        dtmf_cmd_digit(&l->dcmd, d, now_ms());
+        return;
+    }
+    // for another node: to that node if it's linked here, otherwise to every
+    // other linked node (app_rpt distribute_to_all_links)
+    int j = links_find_node(dest);
+    if (j >= 0 && j != idx && L(j)->kind == LK_NODE) { iax2_send_text(j, t); return; }
+    for (int k = 0; k < MAX_LINKS_HARD; k++)
+        if (k != idx && L(k)->kind == LK_NODE && L(k)->state == LS_UP && strcmp(L(k)->node, src) != 0)
+            iax2_send_text(k, t);
+}
+
 static void handle_text(int idx, const char *t)
 {
     link_t *l = L(idx);
@@ -513,6 +556,8 @@ static void handle_text(int idx, const char *t)
         if (!l->sent_newkey) { iax2_send_text(idx, "!NEWKEY!"); l->sent_newkey = true; }
     } else if (t[0] == 'L' && (t[1] == ' ' || t[1] == 0)) {
         strlcpy(l->linklist, t[1] ? t + 2 : "", sizeof(l->linklist));
+    } else if (t[0] == 'D' && t[1] == ' ') {
+        link_dtmf_text(idx, t);
     } else if (strncmp(t, "!DISCONNECT!", 12) == 0) {
         iax2_hangup(idx, "Remote disconnect");
     } else {
@@ -665,11 +710,13 @@ static void handle_full(int idx, const iax_frame_t *f)
     case IAX_FT_DTMF_END: {
         send_ack(l, f->ts);
         char d = (char)f->subclass;
+        // phones key commands this way; linked AllStar nodes send DTMF as
+        // "D" text frames instead (link_dtmf_text), so these are only logged
         if (l->kind == LK_PHONE) {
             ESP_LOGI(TAG, "DTMF %c from phone %s", d, l->node);
-            dtmf_cmd_digit(&l->dcmd, d, now_ms());
+            if (l->state == LS_UP) dtmf_cmd_digit(&l->dcmd, d, now_ms());
         } else {
-            ESP_LOGI(TAG, "DTMF %c from node %s (commands from linked nodes are not run)", d, l->node);
+            ESP_LOGI(TAG, "DTMF frame %c from node %s ignored (nodes send DTMF as text)", d, l->node);
         }
         break;
     }
@@ -801,8 +848,8 @@ static void service_links(void)
     for (int i = 0; i < MAX_LINKS_HARD; i++) {
         link_t *l = L(i);
         if (l->state == LS_FREE) continue;
-        // a phone command also ends 2 s after its last digit
-        if (l->kind == LK_PHONE && l->state == LS_UP) dtmf_cmd_tick(&l->dcmd, t);
+        // a phone or link command also ends 2 s after its last digit
+        if (l->state == LS_UP) dtmf_cmd_tick(&l->dcmd, t);
 
         // retransmissions
         for (int k = 0; k < RETX_SLOTS; k++) {

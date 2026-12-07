@@ -15,6 +15,7 @@
 #include "asl_http.h"
 #include "repeater.h"
 #include "iax2_proto.h"
+#include "iax2.h"
 #include "authlimit.h"
 #include "lwip/sockets.h"
 #include <strings.h>
@@ -596,6 +597,28 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     return send_ok(r);
 }
 
+// DTMF digits for a linked node's own command parser (its *3, *1, ... table).
+static esp_err_t h_link_dtmf(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
+    const char *dg = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "digits")) : NULL;
+    const char *err = NULL;
+    if (!node || !node[0] || strlen(node) > 11) err = "node required";
+    else if (!dg || !dg[0] || strlen(dg) > 32) err = "1 to 32 digits required";
+    else for (const char *p = dg; *p; p++) if (!dtmf_link_digit_ok(*p)) { err = "digits must be 0-9, A-D, * or #"; break; }
+    if (err) { cJSON_Delete(j); return send_err(r, "400 Bad Request", err); }
+    links_lock();
+    int i = links_find_node(node);
+    bool ok = i >= 0 && g_links[i].kind == LK_NODE && g_links[i].state == LS_UP;
+    if (ok) for (const char *p = dg; *p; p++) iax2_send_link_dtmf(i, *p);
+    links_unlock();
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "409 Conflict", "that node is not connected");
+    return send_ok(r);
+}
+
 static esp_err_t h_dtmf(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
@@ -1108,6 +1131,7 @@ void web_start(void)
         { "/api/connect",        HTTP_POST, h_connect },
         { "/api/disconnect",     HTTP_POST, h_disconnect },
         { "/api/dtmf",           HTTP_POST, h_dtmf },
+        { "/api/link_dtmf",      HTTP_POST, h_link_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
         { "/api/ct_test",        HTTP_POST, h_ct_test },
         { "/api/volume",         HTTP_POST, h_volume },

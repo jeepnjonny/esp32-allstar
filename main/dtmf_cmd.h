@@ -3,6 +3,8 @@
 // '#' or after 2 s with no new digit, and is handed to the callback.
 #pragma once
 #include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
 
 typedef void (*dtmf_cmd_cb)(const char *cmd, void *ctx);
 typedef struct {
@@ -16,3 +18,9 @@ typedef struct {
 void dtmf_cmd_init(dtmf_cmd_t *c, dtmf_cmd_cb cb, void *ctx);
 void dtmf_cmd_digit(dtmf_cmd_t *c, char d, uint32_t now_ms);
 void dtmf_cmd_tick(dtmf_cmd_t *c, uint32_t now_ms);
+
+// Linked AllStar nodes pass DTMF to each other as IAX2 text frames, one digit
+// per frame: "D <dest> <src> <seq> <digit>" (app_rpt send_link_dtmf). dest "0"
+// means any node. Returns false for anything else.
+bool dtmf_link_parse(const char *text, char *dest, size_t dl, char *src, size_t sl, char *digit);
+bool dtmf_link_digit_ok(char d);   // 0-9, A-D, * and #
