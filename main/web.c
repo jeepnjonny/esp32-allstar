@@ -10,6 +10,9 @@
 #include "audio.h"
 #include "safety.h"
 #include "commands.h"
+#include "control.h"
+#include "dtmf_auth.h"
+#include "totp.h"
 #include "board.h"
 #include "logbuf.h"
 #include "asl_http.h"
@@ -32,6 +35,7 @@
 #include "esp_app_desc.h"
 #include "esp_random.h"
 #include "esp_system.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "mbedtls/pkcs5.h"
@@ -298,6 +302,21 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
     cJSON_AddNumberToObject(s, "spk_gain_db", g_cfg.spk_gain_db);
+    // control operator switches (DTMF cop commands; they last until a restart)
+    cJSON *c = cJSON_AddObjectToObject(j, "ctl");
+    cJSON_AddBoolToObject(c, "tx_disabled", g_ctl.tx_disabled);
+    cJSON_AddBoolToObject(c, "tot_disabled", g_ctl.tot_disabled);
+    cJSON_AddBoolToObject(c, "link_disabled", g_ctl.link_disabled);
+    cJSON_AddBoolToObject(c, "user_disabled", g_ctl.user_disabled);
+    cJSON_AddBoolToObject(c, "alt_hang", g_ctl.alt_hang);
+    cJSON_AddBoolToObject(c, "no_incoming", g_ctl.no_incoming);
+    cJSON_AddBoolToObject(c, "lat_enabled", g_ctl.lat_enabled);
+    cJSON_AddNumberToObject(c, "lat_left_s", control_lat_left_s());
+    cJSON_AddNumberToObject(c, "telem", g_ctl.telem);
+    cJSON_AddNumberToObject(c, "telem_setting", g_cfg.telem_mode);
+    char who[8];
+    cJSON_AddStringToObject(c, "login", dtmf_auth_user(who, sizeof(who)) ? who : "");
+    cJSON_AddNumberToObject(c, "login_left_s", dtmf_auth_left_s());
     // Spare stack per task (bytes never used since boot). Under ~500 a
     // task is close to overflowing; shown on System > Diagnostics.
     static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
@@ -320,7 +339,7 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddStringToObject(o, "name", l->name);
         cJSON_AddStringToObject(o, "state", st[l->state]);
         cJSON_AddStringToObject(o, "kind", l->kind == LK_PHONE ? "phone" : "node");
-        cJSON_AddStringToObject(o, "mode", l->mode == LM_MONITOR ? "monitor" : "transceive");
+        cJSON_AddStringToObject(o, "mode", link_mode_name(l->mode));
         cJSON_AddStringToObject(o, "dir", l->outbound ? "out" : "in");
         cJSON_AddBoolToObject(o, "permanent", l->permanent);
         cJSON_AddNumberToObject(o, "up_s", l->state == LS_UP ? (t - l->up_ms) / 1000 : 0);
@@ -468,6 +487,25 @@ static esp_err_t h_config_get(httpd_req_t *r)
         snprintf(key, sizeof(key), "ph_%s", g_cfg.phones[i].user);
         cJSON_AddBoolToObject(ph, g_cfg.phones[i].user, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
     }
+    cJSON *ot = cJSON_AddObjectToObject(s, "otp");
+    for (int i = 0; i < CFG_MAX_DTMF_USERS; i++) {
+        if (!g_cfg.dtmf_users[i].id[0]) continue;
+        char key[16];
+        snprintf(key, sizeof(key), "otp_%s", g_cfg.dtmf_users[i].id);
+        cJSON_AddBoolToObject(ot, g_cfg.dtmf_users[i].id, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
+    }
+    memset(tmp, 0, sizeof(tmp));
+    // the ASL-layout default command table, for "Restore defaults"
+    EXT_RAM_BSS_ATTR static cfg_cmd_t def[CFG_MAX_CMDS];   // httpd task only; PSRAM
+    cmd_table_defaults(def);
+    cJSON *da = cJSON_AddArrayToObject(j, "commands_default");
+    for (int i = 0; i < CFG_MAX_CMDS && def[i].code[0]; i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "code", def[i].code);
+        cJSON_AddStringToObject(o, "action", CMD_ACTIONS[def[i].action].name);
+        if (def[i].login) cJSON_AddBoolToObject(o, "login", true);
+        cJSON_AddItemToArray(da, o);
+    }
     return send_json(r, j);
 }
 
@@ -563,6 +601,24 @@ static esp_err_t h_secrets(httpd_req_t *r)
             }
         }
     }
+    const cJSON *otp = cJSON_GetObjectItem(j, "otp");
+    if (otp) {
+        // a DTMF login's authenticator key (base32, as in otpauth:// links)
+        const char *id = cJSON_GetStringValue(cJSON_GetObjectItem(otp, "id"));
+        const char *k = cJSON_GetStringValue(cJSON_GetObjectItem(otp, "secret"));
+        bool known = false;
+        for (int i = 0; id && i < CFG_MAX_DTMF_USERS && !known; i++)
+            known = g_cfg.dtmf_users[i].id[0] && strcmp(g_cfg.dtmf_users[i].id, id) == 0;
+        uint8_t raw[64];
+        int n = k && strlen(k) < 80 ? totp_base32_decode(k, raw, sizeof(raw)) : -1;
+        memset(raw, 0, sizeof(raw));
+        const char *bad = !known ? "unknown DTMF login: add and save it first" :
+                          n < 10 ? "the key must be base32 (letters A-Z, digits 2-7), at least 16 characters" : NULL;
+        if (bad) { cJSON_Delete(j); return send_err(r, "400 Bad Request", bad); }
+        char key[16];
+        snprintf(key, sizeof(key), "otp_%s", id);
+        if (!secret_set(key, k)) { cJSON_Delete(j); return send_err(r, "500 Internal Server Error", "could not store the key"); }
+    }
     cJSON_Delete(j);
     return send_ok(r);
 }
@@ -579,6 +635,7 @@ static esp_err_t h_connect(httpd_req_t *r)
     }
     bool mon = mode && mode[0] == 'M';
     bool perm = mode && mode[0] == 'P';
+    telem_command_ran();             // like a command: its announcement is heard (timed telemetry)
     linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
     cJSON_Delete(j);
     return send_ok(r);
@@ -591,6 +648,7 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     // a missing or malformed body must not drop every link: "all" is explicit
     if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
+    telem_command_ran();
     if (strcmp(node, "all") == 0) linkmgr_disconnect_all();
     else linkmgr_disconnect(node);
     cJSON_Delete(j);

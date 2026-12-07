@@ -1,40 +1,85 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Editable DTMF command table: each entry maps a code (like "*3") to an
 // action. Actions that take a node number read the digits after the code.
-// Portable C, host-tested.
+// The default table follows the AllStarLink (app_rpt) rpt.conf layout, so the
+// same codes do the same things as on an ASL node. Portable C, host-tested.
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
 
-#define CFG_MAX_CMDS 16
+#define CFG_MAX_CMDS 64
 
+// The comment after each action names the app_rpt function it matches.
+// New actions go at the end: the stored table saves action names, not
+// numbers, but the host tests and the UI list them in this order.
 typedef enum {
     ACT_NONE = 0,
-    ACT_DISCONNECT,       // <node>
-    ACT_MONITOR,          // <node>
-    ACT_CONNECT,          // <node>
-    ACT_CONNECT_PERM,     // <node>
-    ACT_STATUS,
-    ACT_DISCONNECT_ALL,
-    ACT_ID,
-    ACT_SAY_IP,
-    ACT_PANEL_OFF,
+    ACT_DISCONNECT,       // <node>  ilink,1 (not a permanent link: that takes ilink,11)
+    ACT_MONITOR,          // <node>  ilink,2
+    ACT_CONNECT,          // <node>  ilink,3
+    ACT_CONNECT_PERM,     // <node>  ilink,13
+    ACT_STATUS,           //         ilink,5 (and status,13)
+    ACT_DISCONNECT_ALL,   //         ilink,6
+    ACT_ID,               //         status,1 / status,11
+    ACT_SAY_IP,           //         (this node only)
+    ACT_PANEL_OFF,        //         (this node only)
     ACT_PANEL_ON,
     ACT_MIC_OFF,
     ACT_MIC_ON,
+    ACT_LAST_KEYED,       //         ilink,7
+    ACT_LOCAL_MONITOR,    // <node>  ilink,8
+    ACT_DISCONNECT_PERM,  // <node>  ilink,11
+    ACT_MONITOR_PERM,     // <node>  ilink,12
+    ACT_FULL_STATUS,      //         ilink,15 (and status,14)
+    ACT_RECONNECT,        //         ilink,16
+    ACT_LOCAL_MONITOR_PERM, // <node> ilink,18
+    ACT_TIME,             //         status,2 / status,12
+    ACT_VERSION,          //         status,3
+    ACT_LAST_USER,        //         status,5
+    ACT_SYS_ENABLE,       //         cop,2
+    ACT_SYS_DISABLE,      //         cop,3
+    ACT_TOT_ENABLE,       //         cop,7
+    ACT_TOT_DISABLE,      //         cop,8
+    ACT_LINK_ENABLE,      //         cop,11
+    ACT_LINK_DISABLE,     //         cop,12
+    ACT_USER_ENABLE,      //         cop,17
+    ACT_USER_DISABLE,     //         cop,18
+    ACT_ALT_HANG_ON,      //         cop,19
+    ACT_ALT_HANG_OFF,     //         cop,20
+    ACT_TELEM_ON,         //         cop,33
+    ACT_TELEM_OFF,        //         cop,34
+    ACT_TELEM_TIMED,      //         cop,35
+    ACT_LAT_ENABLE,       //         cop,45
+    ACT_LAT_DISABLE,      //         cop,46
+    ACT_INCOMING_OFF,     //         cop,49
+    ACT_INCOMING_ON,      //         cop,50
+    ACT_LOGIN,            // <id+code> auth,a
+    ACT_LOGIN_STATUS,     //         auth,s
+    ACT_LOGOUT,           //         auth,l
     ACT_COUNT
 } cmd_action_t;
 
-typedef struct { char code[8]; int action; } cfg_cmd_t;
+// Which group of control-operator switches gates an action (app_rpt:
+// linking functions need linkfundisable off, status needs userfundisable off).
+typedef enum { CMDK_OTHER, CMDK_LINK, CMDK_USER } cmd_kind_t;
 
-typedef struct { const char *name; const char *label; bool takes_node; } cmd_action_info_t;
+// login: this command needs a DTMF login (*A1) first, when DTMF logins are set up
+typedef struct { char code[8]; uint8_t action; bool login; } cfg_cmd_t;
+
+typedef struct { const char *name; const char *label; bool takes_node; uint8_t kind; } cmd_action_info_t;
 extern const cmd_action_info_t CMD_ACTIONS[ACT_COUNT];
 
 int  cmd_action_by_name(const char *name);          // ACT_NONE if unknown
 void cmd_table_defaults(cfg_cmd_t *t);
+// The table older firmware shipped as its default. A stored table equal to
+// it was never edited, so it is moved to the ASL layout.
+bool cmd_table_is_old_default(const cfg_cmd_t *t);
 // Find the entry for a full command string such as "*32000". Node actions
 // need at least one digit after the code; others need an exact match. The
-// longest matching code wins. Returns the action and sets *arg to the
-// digits after the code ("" for none), or ACT_NONE.
+// longest matching code wins. Returns the entry's index and sets *arg to the
+// digits after the code ("" for none), or -1.
+int  cmd_find(const cfg_cmd_t *t, const char *cmd, const char **arg);
+// The same, returning the action (ACT_NONE for no match).
 int  cmd_match(const cfg_cmd_t *t, const char *cmd, const char **arg);
 // Check a table: codes start with '*', are 2-7 DTMF digits, are unique,
 // and actions are valid. Fills err on failure.

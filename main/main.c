@@ -10,6 +10,7 @@
 #include "safety.h"
 #include "sa818.h"
 #include "commands.h"
+#include "control.h"
 #include "wifi.h"
 #include "eth.h"
 #include "ota.h"
@@ -94,6 +95,7 @@ void app_main(void)
         nvs_flash_init();
     }
     config_init();
+    control_init();                 // control operator switches start from the settings
     ota_init();
     links_init();
     repeater_init();

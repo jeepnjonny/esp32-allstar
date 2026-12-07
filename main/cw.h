@@ -6,7 +6,7 @@
 
 // CW sender. The text is compiled to a list of keyed/unkeyed runs (in dot
 // units) at start, then played out sample by sample with soft keying.
-#define CW_MAX_RUNS 640
+#define CW_MAX_RUNS 700          // fits a 63-character message of digits
 typedef struct {
     int8_t runs[CW_MAX_RUNS];   // >0 key down for n dots, <0 key up
     int    nruns, idx;

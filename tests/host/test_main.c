@@ -7,6 +7,7 @@
 #include "dtmf.h"
 #include "ctcss.h"
 #include "cw.h"
+#include "totp.h"
 #include "ulaw.h"
 #include "jitter.h"
 #include "iax2_proto.h"
@@ -252,13 +253,36 @@ static void test_cmd_table(void)
     char err[96];
     CHECK(cmd_table_valid(t, err, sizeof(err)));
     const char *arg;
+    // AllStarLink rpt.conf layout
     CHECK(cmd_match(t, "*32000", &arg) == ACT_CONNECT && strcmp(arg, "2000") == 0);
     CHECK(cmd_match(t, "*12000", &arg) == ACT_DISCONNECT && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*22000", &arg) == ACT_MONITOR);
     CHECK(cmd_match(t, "*3", &arg) == ACT_NONE);              // node action needs a node
-    CHECK(cmd_match(t, "*71", &arg) == ACT_DISCONNECT_ALL);    // longer code beats *7x prefix
+    CHECK(cmd_match(t, "*70", &arg) == ACT_STATUS);
+    CHECK(cmd_match(t, "*711", &arg) == ACT_ID && cmd_match(t, "*721", &arg) == ACT_ID);
+    CHECK(cmd_match(t, "*722", &arg) == ACT_TIME && cmd_match(t, "*723", &arg) == ACT_VERSION);
+    CHECK(cmd_match(t, "*806", &arg) == ACT_DISCONNECT_ALL && cmd_match(t, "*816", &arg) == ACT_RECONNECT);
+    CHECK(cmd_match(t, "*8132000", &arg) == ACT_CONNECT_PERM && strcmp(arg, "2000") == 0);
+    CHECK(cmd_match(t, "*8112000", &arg) == ACT_DISCONNECT_PERM);
+    CHECK(cmd_match(t, "*8082000", &arg) == ACT_LOCAL_MONITOR);
+    CHECK(cmd_match(t, "*42000", &arg) == ACT_NONE);           // *4 is ASL's command mode: left free
     CHECK(cmd_match(t, "*715", &arg) == ACT_NONE);             // no-arg action needs exact match
-    CHECK(cmd_match(t, "*91", &arg) == ACT_PANEL_ON);
+    CHECK(cmd_match(t, "*903", &arg) == ACT_SYS_DISABLE && t[cmd_find(t, "*903", NULL)].login);
+    CHECK(!t[cmd_find(t, "*32000", NULL)].login);
+    CHECK(cmd_match(t, "*A11234123456", &arg) == ACT_LOGIN && strcmp(arg, "1234123456") == 0);
+    CHECK(cmd_match(t, "*A3", &arg) == ACT_LOGOUT);
+    CHECK(cmd_match(t, "*02", &arg) == ACT_PANEL_ON);
     CHECK(cmd_match(t, "*55", &arg) == ACT_NONE);
+    CHECK(!cmd_table_is_old_default(t));
+    // the table older firmware shipped moves to the new layout; an edited one doesn't
+    memset(t, 0, sizeof(t));
+    const char *oc[] = { "*1", "*2", "*3", "*4", "*70", "*71", "*80", "*81", "*90", "*91" };
+    const int oa[] = { ACT_DISCONNECT, ACT_MONITOR, ACT_CONNECT, ACT_CONNECT_PERM, ACT_STATUS, ACT_DISCONNECT_ALL,
+                       ACT_ID, ACT_SAY_IP, ACT_PANEL_OFF, ACT_PANEL_ON };
+    for (int i = 0; i < 10; i++) { strcpy(t[i].code, oc[i]); t[i].action = oa[i]; }
+    CHECK(cmd_table_is_old_default(t));
+    strcpy(t[9].code, "*92");
+    CHECK(!cmd_table_is_old_default(t));
     // remap: connect moves to *6, and *61 is a separate exact command
     memset(t, 0, sizeof(t));
     strcpy(t[0].code, "*6");  t[0].action = ACT_CONNECT;
@@ -272,6 +296,28 @@ static void test_cmd_table(void)
     strcpy(t[3].code, "*1#"); t[3].action = ACT_ID;
     CHECK(!cmd_table_valid(t, err, sizeof(err)));              // '#' ends commands, not allowed in codes
     CHECK(cmd_action_by_name("connect_perm") == ACT_CONNECT_PERM && cmd_action_by_name("bogus") == ACT_NONE);
+    for (int i = 1; i < ACT_COUNT; i++) CHECK(CMD_ACTIONS[i].name && cmd_action_by_name(CMD_ACTIONS[i].name) == i);
+}
+
+static void test_totp(void)
+{
+    uint8_t h[20];
+    totp_sha1((const uint8_t *)"abc", 3, h);
+    CHECK(h[0] == 0xa9 && h[1] == 0x99 && h[19] == 0x9d);      // FIPS 180 "abc"
+    const char *m = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    totp_sha1((const uint8_t *)m, strlen(m), h);
+    CHECK(h[0] == 0x84 && h[1] == 0x98 && h[19] == 0xf1);      // two-block message
+    // RFC 6238 appendix B (SHA1 key "12345678901234567890"), last 6 digits
+    uint8_t key[32];
+    int n = totp_base32_decode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", key, sizeof(key));
+    CHECK(n == 20 && memcmp(key, "12345678901234567890", 20) == 0);
+    CHECK(totp_base32_decode("gezd gnbv====", key, sizeof(key)) == 5);   // case, spaces, padding
+    CHECK(totp_base32_decode("GEZ1", key, sizeof(key)) < 0);
+    CHECK(totp_code(key, 20, 59 / 30) == 287082);
+    n = totp_base32_decode("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", key, sizeof(key));
+    CHECK(totp_code(key, 20, 1111111109 / 30) == 81804);
+    CHECK(totp_code(key, 20, 1234567890 / 30) == 5924);
+    CHECK(totp_code(key, 20, 2000000000ULL / 30) == 279037);
 }
 
 static void test_ver(void)
@@ -291,7 +337,7 @@ int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
-    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_ver();
+    test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

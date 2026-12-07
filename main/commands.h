@@ -5,7 +5,8 @@
 #pragma once
 #include <stdbool.h>
 
-typedef enum { CMD_SRC_RF, CMD_SRC_WEB, CMD_SRC_PHONE, CMD_SRC_LINK } cmd_src_t;
+// INTERNAL: the node's own timers (link activity timer), trusted like the web page
+typedef enum { CMD_SRC_RF, CMD_SRC_WEB, CMD_SRC_PHONE, CMD_SRC_LINK, CMD_SRC_INTERNAL } cmd_src_t;
 
 void commands_start(void);
 void commands_submit(const char *cmd, cmd_src_t src);
