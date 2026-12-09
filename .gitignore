@@ -11,3 +11,9 @@ tests/host/test.exe
 
 # KiCad automatic project backups
 hardware/kicad/*-backups/
+
+# built voice word pack (tools/voice/build_word_pack.py); upload it on the node, do not commit
+tools/voice/words.pak
+# Python bytecode
+__pycache__/
+*.pyc

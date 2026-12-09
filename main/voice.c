@@ -263,6 +263,22 @@ bool voice_say(const char *phrase, bool air)
     return true;
 }
 
+// Formatting a blank 7.8 MB partition erases ~2000 4 KB blocks back to back.
+// Each erase stops both CPUs' flash cache for tens of ms, and SPIFFS_format
+// never yields, so IDLE0, IDLE1 and the safety task starved, the task
+// watchdog reset the node, and the next boot started the format again: a
+// new board never came up. The linker routes SPIFFS's erase calls through
+// here (-Wl,--wrap=spiffs_api_erase in CMakeLists.txt): while formatting,
+// rest 20 ms after each block so both cores run. Normal writes are
+// unaffected. The format takes ~2 minutes, once.
+int32_t __real_spiffs_api_erase(void *fs, uint32_t addr, uint32_t size);
+int32_t __wrap_spiffs_api_erase(void *fs, uint32_t addr, uint32_t size)
+{
+    int32_t r = __real_spiffs_api_erase(fs, addr, size);
+    if (s_formatting) vTaskDelay(pdMS_TO_TICKS(20));
+    return r;
+}
+
 static void voice_task(void *arg)
 {
     esp_vfs_spiffs_conf_t c = {
