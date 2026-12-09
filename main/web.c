@@ -279,6 +279,7 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddBoolToObject(n, "eth_present", g_state.eth_present);
     cJSON_AddBoolToObject(n, "eth_link", g_state.eth_link);
     cJSON_AddBoolToObject(n, "wifi_up", g_state.sta_up);
+    if (g_state.eth_up && g_state.sta_up) cJSON_AddStringToObject(n, "wifi_ip", net_iface_get_ip(NET_IF_WIFI));
     cJSON *rg = cJSON_AddObjectToObject(j, "reg");
     cJSON_AddBoolToObject(rg, "enabled", g_cfg.reg_enable && g_cfg.net_mode == NET_INTERNET);
     cJSON_AddBoolToObject(rg, "ok", g_state.reg_ok);

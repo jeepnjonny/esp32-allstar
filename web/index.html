@@ -35,7 +35,8 @@ button.b{background:var(--acc);color:#04111f;border:0;border-radius:6px;padding:
 button.b.sec{background:var(--line);color:var(--text)}button.b.red{background:var(--bad);color:#fff}
 button.b:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 14px}.tiles .wide{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 14px}.tiles>.card{grid-column:span 6}.tiles>.w3{grid-column:span 3}.tiles>.w2{grid-column:span 2}
+@media(max-width:900px){.tiles>.w2{grid-column:span 3}}@media(max-width:600px){.tiles>.card{grid-column:span 6}}
 .dtrow{display:flex;gap:8px;flex-wrap:wrap}.dtrow>input,.dtrow>select{flex:1;min-width:130px}.dtrow>button{flex:none}
 .chips{margin-top:8px}.chip{background:#0d1014;border:1px solid var(--line);border-radius:999px;color:var(--text);font:inherit;font-family:monospace;padding:4px 12px;cursor:pointer}.chip:hover{border-color:var(--acc)}
 details{margin-top:8px}summary{cursor:pointer}details pre{margin-top:6px}
@@ -193,16 +194,17 @@ function render(){nav();const st=S.status||{};$("#title").textContent=st.node?`N
   const app=$("#app");app.innerHTML="";({dash:pageDash,settings:pageSettings,system:pageSystem}[S.page]||pageDash)(app)}
 
 // ---------- dashboard ----------
-// Tiles: [id, title, build, needs login]. The dash_tiles setting lists the
-// shown ones, in order; Customize edits it. Live values are filled in by
-// renderDashLive, which skips any tile that is not on the page.
-const TILES=[["connect","Connect",tConnect,1],["dtmf","Send DTMF",tDtmf,1],["quick","Quick commands",tQuick,1],["links","Connected nodes",tLinks],
-  ["radio","Radio port",tRadio],["panel","Front panel",tPanel],["node","Node",tNode],["ctl","Control operator",tCtl],["log","Recent link activity",tLog]];
-const WIDE=["connect","dtmf","links","log"],DASH_DEF="connect,dtmf,links,radio,panel,node";
+// Tiles: [id, title, build, needs login, width in sixths of the row (6 full,
+// 3 half, 2 third)]. The dash_tiles setting lists the shown ones, in order;
+// Customize edits it. Live values are filled in by renderDashLive, which
+// skips any tile that is not on the page.
+const TILES=[["connect","Connect",tConnect,1,3],["dtmf","Send DTMF",tDtmf,1,3],["quick","Quick commands",tQuick,1,3],["links","Connected nodes",tLinks,0,6],
+  ["radio","Radio port",tRadio,0,2],["panel","Front panel",tPanel,0,2],["node","Node",tNode,0,2],["ctl","Control operator",tCtl,0,3],["log","Recent link activity",tLog,0,6]];
+const DASH_DEF="connect,dtmf,links,radio,panel,node";
 const tileOk=id=>TILES.some(t=>t[0]===id&&(S.session.authed||!t[3]));
 const tileList=()=>((S.cfg?S.cfg.dash_tiles:S.session.dash_tiles)??DASH_DEF).split(",").filter(tileOk);
 function pageDash(app){const ids=S.edit||tileList(),g=h("div",{class:"tiles"});
-  for(const id of ids){const t=TILES.find(x=>x[0]===id),c=h("div",{class:"card"+(WIDE.includes(id)?" wide":"")},h("h2",{},t[1]));t[2](c);g.append(c)}
+  for(const id of ids){const t=TILES.find(x=>x[0]===id),c=h("div",{class:"card w"+t[4]},h("h2",{},t[1]));t[2](c);g.append(c)}
   if(S.edit)app.append(customizer());
   app.append(ids.length?g:h("p",{class:"muted"},"No tiles shown."));
   if(S.session.authed&&!S.edit)app.append(h("div",{class:"row",style:"justify-content:flex-end"},h("button",{class:"b sec",onclick:()=>{S.edit=tileList();render()}},"Customize dashboard")));
@@ -225,10 +227,30 @@ function tNode(c){c.append(h("div",{class:"kv",id:"nodekv"}))}
 function tCtl(c){c.append(h("div",{class:"kv",id:"ctl"}))}
 function tLinks(c){c.append(h("div",{id:"links"}))}
 function tLog(c){c.append(h("div",{id:"evlog"}))}
+// Static peers' names, for labels: node number -> name
+const peerName=n=>((S.cfg&&S.cfg.peers)||[]).find(p=>p.node===n&&p.name)?.name||"";
+const nodeLabel=n=>{const a=peerName(n);return a?`${n} · ${a}`:n};
+// Connect: pick a recent or static node, or type one. The last eight
+// connect requests are kept in this browser, newest first.
+const CONN="connRecent",MODES_SHORT={T:"",M:" (monitor)",P:" (permanent)"};
+const connRecent=()=>{try{return JSON.parse(localStorage.getItem(CONN))||[]}catch(e){return[]}};
 function tConnect(c){const cst=h("div",{class:"row",style:"margin-top:8px"}),node=h("input",{placeholder:"Node number",inputmode:"numeric","aria-label":"Node number"}),
-    mode=h("select",{"aria-label":"Link mode"},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)"));
-  const go=()=>connectNode(node.value.trim(),mode.value,cst);node.onkeydown=e=>{if(e.key==="Enter")go()};
-  c.append(h("div",{class:"dtrow"},node,mode,h("button",{class:"b",onclick:go},"Connect"),
+    mode=h("select",{"aria-label":"Link mode"},h("option",{value:"T"},"Transceive"),h("option",{value:"M"},"Monitor only"),h("option",{value:"P"},"Permanent (reconnects)")),
+    pick=h("select",{"aria-label":"Recent and saved nodes",style:"margin-bottom:8px"});
+  const fill=()=>{const R=connRecent(),P=((S.cfg&&S.cfg.peers)||[]).filter(p=>p.node);
+    pick.hidden=!R.length&&!P.length;
+    pick.replaceChildren(h("option",{value:""},"Recent and saved nodes\u2026"),
+      R.length?h("optgroup",{label:"Recent"},...R.map((r,i)=>h("option",{value:"r"+i},nodeLabel(r.n)+(MODES_SHORT[r.m]||"")))):"",
+      P.length?h("optgroup",{label:"Static peers"},...P.map(p=>h("option",{value:"p"+p.node},nodeLabel(p.node)))):"",
+      R.length?h("option",{value:"x"},"Clear recent"):"")};
+  pick.onchange=()=>{const v=pick.value;pick.value="";
+    if(v==="x"){try{localStorage.removeItem(CONN)}catch(e){}return fill()}
+    if(v[0]==="r"){const r=connRecent()[+v.slice(1)];if(r){node.value=r.n;mode.value=r.m}}else if(v){node.value=v.slice(1);mode.value="T"}
+    node.focus()};
+  const go=()=>{const n=node.value.trim(),m=mode.value;if(!n)return;
+    connectNode(n,m,cst,()=>{try{localStorage.setItem(CONN,JSON.stringify([{n,m},...connRecent().filter(r=>r.n!==n)].slice(0,8)))}catch(e){}fill()})};
+  node.onkeydown=e=>{if(e.key==="Enter")go()};fill();
+  c.append(pick,h("div",{class:"dtrow"},node,mode,h("button",{class:"b",onclick:go},"Connect"),
     h("button",{class:"b red",onclick:()=>api("/api/disconnect",{node:"all"}).then(()=>toast("Disconnecting all"))},"Disconnect all")),cst)}
 function tQuick(c){const q=(S.cfg&&S.cfg.quick)||[];
   c.append(q.length?h("div",{class:"row"},...q.map(b=>h("button",{class:"b sec",title:b.cmd,onclick:()=>api("/api/dtmf",{cmd:b.cmd}).then(()=>toast("Sent: "+b.label)).catch(e=>toast(e.message,1))},b.label))):h("p",{class:"muted"},"No buttons yet."),
@@ -249,11 +271,12 @@ function tDtmf(c){const tgt=h("select",{id:"dtgt","aria-label":"Send to"},h("opt
   tgt.onchange=()=>{rem.hidden=!tgt.value;list.hidden=!!tgt.value};dig.onkeydown=e=>{if(e.key==="Enter")go()};
   c.append(h("div",{class:"dtrow"},tgt,dig,h("button",{class:"b",onclick:go},"Send")),chips,rem,list);showChips()}
 // Connect, then follow the node's link events until the request succeeds or fails.
-async function connectNode(n,mode,cst){if(!n)return;
+async function connectNode(n,mode,cst,sent){if(!n)return;
   const show=(t,cls)=>cst.replaceChildren(ind(t,1,cls));
   let since=0;try{since=Math.max(0,...((await api("/api/status")).events||[]).map(e=>e.id))}catch(e){}
   show(`Connecting ${n}…`,"warn");
   try{await api("/api/connect",{node:n,mode})}catch(e){return show(e.message,"bad")}
+  if(sent)sent();
   const end=Date.now()+25000;
   while(Date.now()<end){await new Promise(r=>setTimeout(r,1000));
     let st;try{st=await api("/api/status")}catch(e){continue}
@@ -287,18 +310,18 @@ function renderDashLive(full=true){const st=S.status;if(!st)return;const p=st.po
   for(const k of["rx","tx","mic","spk"]){const e=E("m-"+k);if(e)e.style.width=pct(m[k]??-100)+"%"}
   if(full&&st.sys&&st.sys.spk_gain_db!=null)volSync(st.sys.spk_gain_db);
   if(!full||!st.net)return;const n=st.net,r=st.reg||{},s=st.sys||{},L=st.links||[];
-  if(E("nodekv"))E("nodekv").replaceChildren(...kv([["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip:(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
+  if(E("nodekv"))E("nodekv").replaceChildren(...kv([["Uptime",fmtDur(st.uptime)],["Firmware",st.version],["IP address",n.up?n.ip+(n.wifi_ip?`, WiFi ${n.wifi_ip}`:""):(n.ap?"setup portal (192.168.4.1)":"not connected")],["Connection",n.via==="ethernet"?"Ethernet":n.via==="wifi"?`WiFi, ${n.rssi} dBm (${n.rssi>=-60?"good":n.rssi>=-70?"fair":"weak"})${S.cfg&&S.cfg.net_iface>0?(n.eth_present?", Ethernet cable unplugged":", no Ethernet module found"):""}`:(S.cfg&&S.cfg.net_iface>0&&n.eth_present&&!n.eth_link?"Ethernet cable unplugged":"none")],["Mode",n.mode==="aredn"?"AREDN mesh":"Internet"],
     ["Registration",!r.enabled?"off":h("span",{class:r.ok?"okt":"err"},r.msg||"pending")],...(E("ctl")?[]:ctlRows(st.ctl)),["Free RAM",`${(s.heap_int/1024|0)} KB internal, ${(s.heap_psram/1024|0)} KB PSRAM`],...(s.supply_low?[["Supply",h("span",{class:"err"},`${(s.supply_mv/1000).toFixed(1)} V, too low`)]]:[])]));
   if(E("ctl"))E("ctl").replaceChildren(...(st.ctl?kv(ctlList(st.ctl)):[h("span",{class:"muted"},"Not reported")]));
   if(E("links"))E("links").replaceChildren(...(L.length?L.map(l=>h("div",{class:"lk"},
-    h("div",{class:"lk1"},h("b",{},l.node),l.name?h("span",{},l.name):"",h("span",{class:"muted"},(l.kind==="phone"?"phone · ":"")+(l.state==="up"?(MODES[l.mode]||l.mode):l.state+"…")+` · ${DIRS[l.dir]||l.dir}${l.permanent?", permanent":""} · ${fmtDur(l.up_s)}`),
+    h("div",{class:"lk1"},h("b",{},l.node),(l.name||peerName(l.node))?h("span",{},l.name||peerName(l.node)):"",h("span",{class:"muted"},(l.kind==="phone"?"phone · ":"")+(l.state==="up"?(MODES[l.mode]||l.mode):l.state+"…")+` · ${DIRS[l.dir]||l.dir}${l.permanent?", permanent":""} · ${fmtDur(l.up_s)}`),
       ind("RX",l.rx),ind("TX",l.tx,"tx"),S.session.authed?h("button",{class:"b sec",onclick:()=>api("/api/disconnect",{node:l.node}).then(()=>toast("Disconnecting "+l.node))},"Disconnect"):""),
     h("div",{class:"muted lk2"},`Last keyed ${fmtDur(l.last_keyed_s)} · ${l.rtt} ms, buffer ${l.jb_ms} ms, lost ${l.lost}`+(l.linked?` · links: ${l.linked}`:"")))):[h("p",{class:"muted"},"No links.")]));
   const ev=[...(st.events||[])].reverse();
   if(E("evlog"))E("evlog").replaceChildren(ev.length?h("div",{class:"kv"},...ev.flatMap(e=>[h("span",{},fmtDur(e.age_s)+" ago"),h("span",{class:e.ok?"":"err"},h("b",{},e.node)," ",e.msg)])):h("p",{class:"muted"},"Nothing since the last restart."));
   // Send DTMF: keep the target list in step with the links, without disturbing a choice
   const t=E("dtgt"),up=L.filter(l=>l.kind==="node"&&l.state==="up").map(l=>l.node);
-  if(t&&t.dataset.k!==up.join()){const cur=t.value;t.dataset.k=up.join();t.replaceChildren(h("option",{value:""},"This node"),...up.map(x=>h("option",{value:x},"Connected node "+x)));
+  if(t&&t.dataset.k!==up.join()){const cur=t.value;t.dataset.k=up.join();t.replaceChildren(h("option",{value:""},"This node"),...up.map(x=>h("option",{value:x},"Connected node "+nodeLabel(x))));
     t.value=up.includes(cur)?cur:"";t.onchange()}}
 
 // ---------- speaker volume ----------
@@ -497,15 +520,15 @@ function secretRow(label,key,isSet,hint){const i=h("input",{type:"password",id:"
 // ---------- peers & phones ----------
 // key: the config list this editor holds; the section's Save sends it.
 function listEditor(title,items,cols,blank,note,key){const box=h("div",{class:"card","data-list":key},h("h2",{},title),note?h("p",{class:"muted"},note):"");const tb=h("tbody");
-  const row=it=>{const tr=h("tr",{},...cols.map(([k,,t])=>{const e=h("input",{value:it[k]??"",type:t==="bool"?"checkbox":t==="int"?"number":"text"});if(t==="bool")e.checked=it[k]!==false;e.dataset.k=k;e.dataset.t=t;return h("td",{},e)}),h("td",{},h("button",{class:"b sec",onclick:()=>{tr.remove();markDirty()}},"Remove")));tb.append(tr)};
+  const row=it=>{const tr=h("tr",{},...cols.map(([k,,t,ml])=>{const e=h("input",{value:it[k]??"",type:t==="bool"?"checkbox":t==="int"?"number":"text",maxlength:ml});if(t==="bool")e.checked=it[k]!==false;e.dataset.k=k;e.dataset.t=t;return h("td",{},e)}),h("td",{},h("button",{class:"b sec",onclick:()=>{tr.remove();markDirty()}},"Remove")));tb.append(tr)};
   items.forEach(row);box.append(h("table",{class:"stack"},h("thead",{},h("tr",{},...cols.map(c=>h("th",{},c[1])),h("th"))),tb),h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:()=>{row(blank);markDirty()}},"Add")));
   box.read=()=>[...tb.children].map(tr=>{const o={};tr.querySelectorAll("input").forEach(e=>o[e.dataset.k]=e.dataset.t==="bool"?e.checked:e.dataset.t==="int"?Number(e.value):e.value);return o});return box}
 function pagePeers(app){
-  const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["host","Host or IP"],["port","Port","int"]],{node:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.","peers");
+  const peers=listEditor("Static peers",S.cfg.peers,[["node","Node"],["name","Name","",23],["host","Host or IP"],["port","Port","int"]],{node:"",name:"",host:"",port:4569},"Used first for lookups. In AREDN mode these are the only nodes that can link, in and out. The name is your own label: the dashboard's Connect tile lists these nodes by it.","peers");
   // Check: the node sends an IAX2 POKE to each peer; an answer means a node is listening there
   const pres=h("div",{class:"kv",style:"margin-top:10px"});
   const check=async()=>{const list=peers.read().filter(p=>p.host);if(!list.length)return toast("No peers to check",1);pres.replaceChildren();
-    for(const p of list){const port=p.port||4569,res=h("span",{class:"muted"},"checking…");pres.append(h("span",{},`${p.node||"?"} at ${p.host}:${port}`),res);
+    for(const p of list){const port=p.port||4569,res=h("span",{class:"muted"},"checking…");pres.append(h("span",{},`${p.node||"?"}${p.name?" ("+p.name+")":""} at ${p.host}:${port}`),res);
       try{const r=await api("/api/peer_check",{host:p.host,port});res.className=r.reachable?"okt":"err";
         res.textContent=r.reachable?`answers, ${r.rtt_ms} ms`+(r.ip&&r.ip!==p.host?` (${r.ip})`:""):r.error}catch(e){res.className="err";res.textContent=e.message}}};
   peers.append(h("div",{class:"row",style:"margin-top:8px"},h("button",{class:"b sec",onclick:check},"Check peers")),pres);

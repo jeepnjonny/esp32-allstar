@@ -4,6 +4,14 @@
 // register; a missing module just logs and leaves WiFi in charge.
 // The Ethernet interface gets a higher route priority than WiFi, so when
 // both are up ("Ethernet, with WiFi as backup") traffic uses Ethernet.
+// Routing with both up on different networks:
+//  - each network's own subnet goes out its own interface (lwIP netmask match);
+//  - everything else goes to Ethernet's gateway, or WiFi's once Ethernet drops;
+//  - TCP replies (web UI) leave by the interface they arrived on (IDF's
+//    source-address route hook), so the web page works from either side;
+//  - DNS follows the default interface (ESP_NETIF_SET_DNS_PER_DEFAULT_NETIF);
+//  - the IAX2 socket is bound to every address, so IAX2 from beyond WiFi's
+//    own subnet while Ethernet is up gets its replies through Ethernet.
 #include "eth.h"
 #include "wifi.h"
 #include "config.h"

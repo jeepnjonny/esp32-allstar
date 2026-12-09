@@ -78,6 +78,7 @@ cJSON *config_to_json(const node_config_t *c)
         if (!c->peers[i].node[0]) continue;
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "node", c->peers[i].node);
+        if (c->peers[i].name[0]) cJSON_AddStringToObject(o, "name", c->peers[i].name);
         cJSON_AddStringToObject(o, "host", c->peers[i].host);
         cJSON_AddNumberToObject(o, "port", c->peers[i].port);
         cJSON_AddItemToArray(a, o);
@@ -204,11 +205,16 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             if (i >= CFG_MAX_PEERS) break;
             const char *n = cJSON_GetStringValue(cJSON_GetObjectItem(o, "node"));
             const char *h = cJSON_GetStringValue(cJSON_GetObjectItem(o, "host"));
+            const char *nm = cJSON_GetStringValue(cJSON_GetObjectItem(o, "name"));
             int p = cJSON_GetNumberValue(cJSON_GetObjectItem(o, "port"));
             if (!n || !h || !digits_only(n) || strlen(n) >= 12 || strlen(h) >= 64) {
                 snprintf(err, el, "peer %d is invalid", i + 1); ok = false; break;
             }
+            if (nm && strlen(nm) >= sizeof(c->peers[i].name)) {
+                snprintf(err, el, "peer %d: name is longer than %d characters", i + 1, (int)sizeof(c->peers[i].name) - 1); ok = false; break;
+            }
             strcpy(c->peers[i].node, n); strcpy(c->peers[i].host, h);
+            if (nm) strcpy(c->peers[i].name, nm);
             c->peers[i].port = (p > 0 && p < 65536) ? p : 4569;
             i++;
         }
