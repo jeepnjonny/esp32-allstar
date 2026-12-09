@@ -3,7 +3,7 @@
 // same server, linked to the first; here port 2 has a private node number
 // (p2_node) and the usual link commands connect, monitor and drop it:
 // *3 1999 transceive, *2 1999 monitor (port 1 hears port 2, port 2 hears
-// nothing from here), *8 1999 local monitor, *1 1999 disconnect.
+// nothing from here), *808 1999 local monitor, *1 1999 disconnect.
 #pragma once
 #include <stdbool.h>
 #include "links.h"

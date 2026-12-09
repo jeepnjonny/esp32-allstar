@@ -126,7 +126,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
     X(ct_port_on,      B, ct_port_on,      0,        0, 1,    "Repeater", "Separate courtesy tone for audio from the other port", "") \
     X(telem_mode,      E, telem_mode,      2,        0, 2,    "Announcements", "Announcements", "Off|On|Only after a command, for 2 minutes") \
-    X(telem_ports,     E, telem_ports,     0,        0, 2,    "Announcements", "Announce on", "Both ports|Port 1 only|Port 2 only") \
+    X(telem_ports,     E, telem_ports,     1,        0, 2,    "Announcements", "Announce on", "Both ports|Port 1 only|Port 2 only") \
     X(telem_holdoff,   B, telem_holdoff,   0,        0, 1,    "Announcements", "Wait until nobody is talking", "") \
     X(telem_duck_db,   F, telem_duck_db,   -15,      -40, 0,  "Announcements", "Level over a talker (dB)", "") \
     X(telem_voice,     E, telem_voice,     1,        0, 1,    "Announcements", "Announce in", "CW|Voice") \
