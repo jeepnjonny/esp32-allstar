@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "ESP32-S3 AllStar node")
-		(date "2026-12-04")
-		(rev "A-draft3")
+		(date "2026-12-09")
+		(rev "A-draft4")
 		(comment 1 "Block diagram: each box is a sheet")
 	)
 	(lib_symbols)
@@ -323,7 +323,7 @@
 		)
 		(uuid "2fae0409-e657-468e-82c3-077eb84f0b75")
 	)
-	(text "Picks DB9 / DIN 9600 / DIN 1200 audio, buffers with x1/x4/x10"
+	(text "Jumper picks mini-DIN pin 4 or 5; buffer with x1/x4/x10"
 		(exclude_from_sim no)
 		(at 142 151 0)
 		(effects
@@ -334,7 +334,7 @@
 		)
 		(uuid "31672d8f-1711-48ff-bb72-1f60d8b70fc1")
 	)
-	(text "PCM1808 ADC + PCM5102A DAC, 16 kHz I2S"
+	(text "Pair 1: port 1 + speaker-mic, I2S0 master"
 		(exclude_from_sim no)
 		(at 252 151 0)
 		(effects
@@ -401,18 +401,7 @@
 		)
 		(uuid "586444be-5e57-4dc6-8938-c960198f022e")
 	)
-	(text "input 4, TX audio, PTT_OUT and the DIN COS buffer"
-		(exclude_from_sim no)
-		(at 32 39.2 0)
-		(effects
-			(font
-				(size 1.6 1.6)
-			)
-			(justify left bottom)
-		)
-		(uuid "5c79874d-7020-4f93-959c-8ec1740884f9")
-	)
-	(text "Status: generated from the design script, net check clean, ERC run (see README). Not yet breadboard-verified."
+	(text "Status: draft 4 edited from draft 3 by script; net check matches the intended netlist. Run ERC and re-plot the PDF in KiCad. Not yet breadboard-verified."
 		(exclude_from_sim no)
 		(at 20 274 0)
 		(effects
@@ -527,7 +516,7 @@
 		)
 		(uuid "8f5180ff-c9cc-42ea-b9af-e0f63e14fa6f")
 	)
-	(text "PTT safety: PTT only while PTT_REQ is high AND PTT_HB pulses arrive (74LVC1G123), with the time-out timer in firmware."
+	(text "PTT safety: each port keys only while its PTTn_REQ is high AND shared PTT_HB pulses arrive (one 74LVC1G123 per port); time-out timers in firmware."
 		(exclude_from_sim no)
 		(at 20 268 0)
 		(effects
@@ -549,19 +538,7 @@
 		)
 		(uuid "9b6d396a-5630-4a01-add6-44ad85c8b390")
 	)
-	(text "page 11"
-		(exclude_from_sim no)
-		(at 32 52 0)
-		(effects
-			(font
-				(size 1.4 1.4)
-				(bold yes)
-			)
-			(justify left bottom)
-		)
-		(uuid "adb31664-7f3a-44f6-8951-532708008171")
-	)
-	(text "DB9 (RC210) + mini-DIN-6, COS/CTCSS buffers, PTT with"
+	(text "Port 1 mini-DIN-6: COS buffer, PTT with"
 		(exclude_from_sim no)
 		(at 32 206 0)
 		(effects
@@ -572,7 +549,7 @@
 		)
 		(uuid "b454144f-1c48-4897-8f12-9fe5e0b05ed4")
 	)
-	(text "LM386: speaker-mic speaker + switchable panel speaker"
+	(text "LM386 + volume knob: K1 speaker + switched panel spk"
 		(exclude_from_sim no)
 		(at 142 91 0)
 		(effects
@@ -594,7 +571,7 @@
 		)
 		(uuid "b55ceda4-76ae-4844-bac6-3299f1918952")
 	)
-	(text "ESP32-S3 AllStar node - rev A draft 3 (2026-12-04) - block diagram"
+	(text "ESP32-S3 AllStar node - rev A draft 4 (2026-12-09) - block diagram"
 		(exclude_from_sim no)
 		(at 130 18 0)
 		(effects
@@ -641,18 +618,7 @@
 		)
 		(uuid "e74629e2-ab69-4aa7-88af-2aec8c7b6af0")
 	)
-	(text "Optional 1 W VHF/UHF module with harmonic filter. Uses RX mux"
-		(exclude_from_sim no)
-		(at 32 36 0)
-		(effects
-			(font
-				(size 1.6 1.6)
-			)
-			(justify left bottom)
-		)
-		(uuid "f4e66035-f2fd-4313-8cda-27250715c72b")
-	)
-	(text "COS, CTCSS, PTT request + heartbeat, RX source select"
+	(text "COS1, PTT1 request, PTT_HB heartbeat (shared)"
 		(exclude_from_sim no)
 		(at 120 243 0)
 		(effects
@@ -776,7 +742,7 @@
 			(color 0 0 0 0)
 		)
 		(uuid "168d510d-e491-41d5-b31a-e1199a430b00")
-		(property "Sheetname" "Audio converters (PCM1808 ADC, PCM5102A DAC)"
+		(property "Sheetname" "Audio converters 1 (PCM1808 ADC, PCM5102A DAC)"
 			(at 250 144.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -949,53 +915,6 @@
 		)
 	)
 	(sheet
-		(at 30 30)
-		(size 75 24)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(stroke
-			(width 0.3)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "550194f2-cc12-47ae-b875-8f05faf4f0f9")
-		(property "Sheetname" "Optional radio module (SA818 / DRA818, 1 W VHF or UHF)"
-			(at 30 29.3 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.8 1.8)
-					(bold yes)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "optional_radio_module_sa818_dra818_1_w_v.kicad_sch"
-			(at 30 54.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "allstar_node"
-				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
-					(page "11")
-				)
-			)
-		)
-	)
-	(sheet
 		(at 250 30)
 		(size 110 24)
 		(exclude_from_sim no)
@@ -1058,7 +977,7 @@
 			(color 0 0 0 0)
 		)
 		(uuid "aaa14fda-bec6-4bf0-be47-c15a65a1624a")
-		(property "Sheetname" "Radio RX audio: input select + buffer"
+		(property "Sheetname" "Port 1 RX audio: pin select + buffer"
 			(at 140 144.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1070,7 +989,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "radio_rx_audio_input_select_buffer.kicad_sch"
+		(property "Sheetfile" "radio_port_1_rx_audio.kicad_sch"
 			(at 140 169.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1105,7 +1024,7 @@
 			(color 0 0 0 0)
 		)
 		(uuid "d6c1caba-3d07-4283-8608-f3f41e6a5bad")
-		(property "Sheetname" "Radio port: DB9 (RC210 pinout) and mini-DIN-6"
+		(property "Sheetname" "Radio port 1 (mini-DIN-6)"
 			(at 30 199.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1117,7 +1036,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "radio_port_db9_rc210_pinout_and_mini_din.kicad_sch"
+		(property "Sheetfile" "radio_port_1_mini_din.kicad_sch"
 			(at 30 224.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1152,7 +1071,7 @@
 			(color 0 0 0 0)
 		)
 		(uuid "e8f5b36e-931e-4b7d-b613-6aef906d2d7b")
-		(property "Sheetname" "Radio TX audio"
+		(property "Sheetname" "Port 1 TX audio"
 			(at 140 199.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1164,7 +1083,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "radio_tx_audio.kicad_sch"
+		(property "Sheetfile" "radio_port_1_tx_audio.kicad_sch"
 			(at 140 224.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1182,6 +1101,456 @@
 				)
 			)
 		)
+	)
+	(sheet
+		(at 30 30)
+		(size 75 24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.3)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "135a57eb-aa18-43e7-bc73-beef99f36b7c")
+		(property "Sheetname" "Radio port 2 (mini-DIN-6)"
+			(at 30 29.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio_port_2_mini_din.kicad_sch"
+			(at 30 54.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
+					(page "11")
+				)
+			)
+		)
+	)
+	(text "Port 2 mini-DIN-6: COS buffer, PTT with"
+		(exclude_from_sim no)
+		(at 32 36 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "42fa2a71-506a-4794-8759-2f701d31321c")
+	)
+	(text "heartbeat gate (same circuit as page 5)"
+		(exclude_from_sim no)
+		(at 32 39.2 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "d54e6568-118a-486a-945b-98a3f333416b")
+	)
+	(text "page 11"
+		(exclude_from_sim no)
+		(at 32 52 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "37f363a2-edae-47e3-b9be-97c7cd08209f")
+	)
+	(sheet
+		(at 140 30)
+		(size 75 24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.3)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "791856a2-2853-49bc-9d25-a4c8c16cedfc")
+		(property "Sheetname" "Port 2 RX audio: pin select + buffer"
+			(at 140 29.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio_port_2_rx_audio.kicad_sch"
+			(at 140 54.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
+					(page "12")
+				)
+			)
+		)
+	)
+	(text "Same circuit as page 6; spare op-amp"
+		(exclude_from_sim no)
+		(at 142 36 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "afa7d8e0-fa94-453d-8e55-56c04c1973ed")
+	)
+	(text "unit tied off as a follower"
+		(exclude_from_sim no)
+		(at 142 39.2 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "67e84723-ce35-4d01-90fa-aba70dfae894")
+	)
+	(text "page 12"
+		(exclude_from_sim no)
+		(at 142 52 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "35661bef-ba4e-4d63-bd8c-892e6f0258ac")
+	)
+	(sheet
+		(at 250 60)
+		(size 75 24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.3)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "db58c2fa-8ea5-41fd-a09c-6108728c726e")
+		(property "Sheetname" "Audio converters 2 (port 2)"
+			(at 250 59.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "audio_converters_2_port_2.kicad_sch"
+			(at 250 84.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
+					(page "14")
+				)
+			)
+		)
+	)
+	(text "Pair 2 on I2S1 (slave): shares MCLK,"
+		(exclude_from_sim no)
+		(at 252 66 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "32039ff5-1a29-4637-92b7-ea092a2dc48b")
+	)
+	(text "BCLK, WS, XSMT; DIN IO12, DOUT IO13"
+		(exclude_from_sim no)
+		(at 252 69.2 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "524b431e-ff07-413b-9912-571df09c53f4")
+	)
+	(text "page 14"
+		(exclude_from_sim no)
+		(at 252 82 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "fe7fcf34-e06e-4d9b-b1a3-cc7b9516ba77")
+	)
+	(sheet
+		(at 335 60)
+		(size 70 24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.3)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c5848cdd-25e3-4707-a39c-25d7657b11c7")
+		(property "Sheetname" "Port 2 TX audio"
+			(at 335 59.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio_port_2_tx_audio.kicad_sch"
+			(at 335 84.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
+					(page "13")
+				)
+			)
+		)
+	)
+	(text "Same circuit as page 8"
+		(exclude_from_sim no)
+		(at 337 66 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "5c631b28-4e66-40ca-b771-cbaabf0e13f8")
+	)
+	(text "page 13"
+		(exclude_from_sim no)
+		(at 337 82 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "b06729f6-62ec-4286-be94-f508742b9af3")
+	)
+	(polyline
+		(pts
+			(xy 105 42) (xy 140 42)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "975a4112-5e78-4acd-961c-d1e2280eead0")
+	)
+	(polyline
+		(pts
+			(xy 137.5 40.8) (xy 140 42) (xy 137.5 43.2)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "64bccc5e-e3e6-4928-82be-4ba8427daed2")
+	)
+	(text "RX audio"
+		(exclude_from_sim no)
+		(at 110 41 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "d9d81714-7a3b-4576-af94-6e081c333c01")
+	)
+	(polyline
+		(pts
+			(xy 215 42) (xy 235 42) (xy 235 66) (xy 250 66)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "3f0ddfe7-73d9-4d45-a84e-ba7632d3b8f5")
+	)
+	(polyline
+		(pts
+			(xy 247.5 64.8) (xy 250 66) (xy 247.5 67.2)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "f3c17765-258d-43bb-a1f3-38c1cc8161a2")
+	)
+	(polyline
+		(pts
+			(xy 325 72) (xy 335 72)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "e80eedcd-b49f-45b1-a52a-52cf3c92a913")
+	)
+	(polyline
+		(pts
+			(xy 332.5 70.8) (xy 335 72) (xy 332.5 73.2)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "b3d30fca-a159-49f5-b12d-8290c32d900f")
+	)
+	(polyline
+		(pts
+			(xy 370 60) (xy 370 24) (xy 20 24) (xy 20 48) (xy 30 48)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "12e9e1d3-a232-4f2e-9a7c-2ab4e368d99e")
+	)
+	(polyline
+		(pts
+			(xy 27.5 46.8) (xy 30 48) (xy 27.5 49.2)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "a121ac1d-8491-4757-af07-c5012b47a8c6")
+	)
+	(text "TX audio"
+		(exclude_from_sim no)
+		(at 300 23 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "36eb2246-14ce-422d-8eeb-4a352f82ca67")
+	)
+	(text "COS2 IO17, PTT2_REQ IO11, PTT2_SENSE IO21"
+		(exclude_from_sim no)
+		(at 32 45.6 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "3b10caef-9e0f-4cf5-abb1-6fb9b6336735")
 	)
 	(sheet_instances
 		(path "/"

@@ -4801,16 +4801,6 @@
 	)
 	(wire
 		(pts
-			(xy 130 392) (xy 130 394.54)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2c6510b7-2233-4a66-a564-8ec812a5e61a")
-	)
-	(wire
-		(pts
 			(xy 53.34 52.07) (xy 55.88 52.07)
 		)
 		(stroke
@@ -6108,29 +6098,6 @@
 			(justify left bottom)
 		)
 		(uuid "f9666e76-4c60-4428-a5ea-b065cad6e120")
-	)
-	(global_label "DRA_VCC"
-		(shape bidirectional)
-		(at 130 394.54 270)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "088fa8e2-819a-46fc-a19e-983272abf0ad")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 130 394.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
 	)
 	(global_label "VIN_DC"
 		(shape bidirectional)
@@ -14533,82 +14500,6 @@
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/95aff602-e9ec-4743-98e2-0d75f7ff4209"
 					(reference "#FLG055")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 130 392 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "fd146631-1a02-4824-9e16-fefc4f98d2e2")
-		(property "Reference" "#FLG062"
-			(at 130 392 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 130 388.19 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 130 392 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 130 392 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 130 392 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "da9e72b8-7487-452f-8357-68aecd4e1f29")
-		)
-		(instances
-			(project "allstar_node"
-				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/95aff602-e9ec-4743-98e2-0d75f7ff4209"
-					(reference "#FLG062")
 					(unit 1)
 				)
 			)

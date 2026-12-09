@@ -1975,16 +1975,6 @@
 	)
 	(wire
 		(pts
-			(xy 77.47 100.33) (xy 80.01 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "02a280d5-7ecb-4776-ad3b-f52e2e3ae0b2")
-	)
-	(wire
-		(pts
 			(xy 46.99 95.25) (xy 44.45 95.25)
 		)
 		(stroke
@@ -1992,16 +1982,6 @@
 			(type default)
 		)
 		(uuid "0633b52f-96d9-47ff-ad46-25da26019e90")
-	)
-	(wire
-		(pts
-			(xy 77.47 92.71) (xy 80.01 92.71)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0efa39ce-005e-4e41-b20d-2a0f4a1c8162")
 	)
 	(wire
 		(pts
@@ -2142,16 +2122,6 @@
 			(type default)
 		)
 		(uuid "3f5f3402-6cec-4bb3-a562-2a1c305b7e68")
-	)
-	(wire
-		(pts
-			(xy 77.47 97.79) (xy 80.01 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4e957fce-b587-43e7-8ddf-31e60b158c6a")
 	)
 	(wire
 		(pts
@@ -2633,7 +2603,7 @@
 		)
 		(uuid "fe0ac8ed-297a-4502-8794-7aa4412aac31")
 	)
-	(global_label "CTCSS_DET"
+	(global_label "PTT2_SENSE"
 		(shape bidirectional)
 		(at 80.01 74.93 0)
 		(fields_autoplaced yes)
@@ -2679,7 +2649,7 @@
 			)
 		)
 	)
-	(global_label "COS_DIN"
+	(global_label "COS1"
 		(shape bidirectional)
 		(at 80.01 67.31 0)
 		(fields_autoplaced yes)
@@ -2725,7 +2695,7 @@
 			)
 		)
 	)
-	(global_label "PTT_SENSE"
+	(global_label "PTT1_SENSE"
 		(shape bidirectional)
 		(at 44.45 100.33 180)
 		(fields_autoplaced yes)
@@ -2909,7 +2879,7 @@
 			)
 		)
 	)
-	(global_label "RX_SEL_A"
+	(global_label "I2S1_DIN"
 		(shape bidirectional)
 		(at 44.45 95.25 180)
 		(fields_autoplaced yes)
@@ -2978,30 +2948,7 @@
 			)
 		)
 	)
-	(global_label "DRA_UART_TX"
-		(shape bidirectional)
-		(at 80.01 100.33 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "65ee507f-464d-4ba4-a0e4-bdaa4606c70b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 80.01 100.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "COS_DB9"
+	(global_label "COS2"
 		(shape bidirectional)
 		(at 80.01 64.77 0)
 		(fields_autoplaced yes)
@@ -3070,7 +3017,7 @@
 			)
 		)
 	)
-	(global_label "CTCSS_ENC"
+	(global_label "PTT2_REQ"
 		(shape bidirectional)
 		(at 44.45 92.71 180)
 		(fields_autoplaced yes)
@@ -3083,29 +3030,6 @@
 		(uuid "9be6b0c4-59f7-4e27-9c84-0dc77d86cfb2")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 44.45 92.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "DRA_HL_CTL"
-		(shape bidirectional)
-		(at 80.01 97.79 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "afee7ce6-379c-426a-b07f-bc185b84ffb3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 80.01 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3162,7 +3086,7 @@
 			)
 		)
 	)
-	(global_label "RX_SEL_B"
+	(global_label "I2S1_DOUT"
 		(shape bidirectional)
 		(at 44.45 97.79 180)
 		(fields_autoplaced yes)
@@ -3254,30 +3178,7 @@
 			)
 		)
 	)
-	(global_label "DRA_UART_RX"
-		(shape bidirectional)
-		(at 80.01 92.71 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "ee522fd4-78c5-45fa-961c-506fcf34962a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 80.01 92.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "PTT_REQ"
+	(global_label "PTT1_REQ"
 		(shape bidirectional)
 		(at 44.45 87.63 180)
 		(fields_autoplaced yes)
@@ -5647,5 +5548,17 @@
 				)
 			)
 		)
+	)
+	(no_connect
+		(at 77.47 100.33)
+		(uuid "3916ccf7-7457-45ea-9d8a-4bd8f0783b65")
+	)
+	(no_connect
+		(at 77.47 97.79)
+		(uuid "609525b9-137a-42d4-949a-8e1fcba53f18")
+	)
+	(no_connect
+		(at 77.47 92.71)
+		(uuid "b630a92f-6e38-4b2f-8332-e96da377ad01")
 	)
 )

@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "Audio converters (PCM1808 ADC, PCM5102A DAC)")
-		(date "2026-12-04")
-		(rev "A-draft3")
+		(date "2026-12-09")
+		(rev "A-draft4")
 		(company "ESP32-S3 AllStar node")
 		(comment 1 "Same label name = same wire.")
 		(comment 2 "Arrow labels continue on other sheets.")
@@ -1692,7 +1692,7 @@
 		)
 		(uuid "726a9731-1eb7-42ef-9c77-90ac94de7518")
 	)
-	(text "Left channel = radio transmit audio, right channel = speakers. Muted until firmware releases XSMT."
+	(text "Left channel = port 1 transmit audio, right channel = speakers. Muted until firmware releases XSMT."
 		(exclude_from_sim no)
 		(at 22.32 146.03 0)
 		(effects
@@ -1703,7 +1703,7 @@
 		)
 		(uuid "89082ed9-3bf0-441a-9ec3-ee392590784c")
 	)
-	(text "Left channel = radio receive audio, right channel = speaker-mic audio."
+	(text "Left channel = port 1 receive audio, right channel = speaker-mic audio."
 		(exclude_from_sim no)
 		(at 22.32 39.35 0)
 		(effects
