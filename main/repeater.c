@@ -25,8 +25,8 @@ typedef struct {
     tone_t tone;
 } ct_player_t;
 
-static struct {
-    bool     rx_prev, net_prev, timed_out;
+typedef struct {
+    bool     rx_prev, net_prev, other_prev, timed_out;
     uint32_t rx_start_ms, rx_valid_ms;
     uint32_t hang_until;
     int      ct_wait_ms;            // >0: courtesy tone pending
@@ -45,32 +45,68 @@ static struct {
     bool     no_pl;                 // current transmission is an ID without CTCSS
     uint32_t tx_start_ms;
     bool     tx_prev;
-} R;
+    bool     cc_waiting;            // clear-channel wait before keying (link radio)
+    uint32_t cc_start_ms;
+    QueueHandle_t cwq;              // this port's CW / announcement queue
+} rpt_t;
 
-static QueueHandle_t s_cwq;
+static rpt_t s_rpt[NPORTS];
 typedef struct cwmsg_s cwmsg_t;
 
 static float tone_amp(void) { return db_to_lin(g_cfg.cw_db); }
 
 void repeater_init(void)
 {
-    memset(&R, 0, sizeof(R));
-    s_cwq = xQueueCreate(8, sizeof(cwmsg_t));
+    memset(s_rpt, 0, sizeof(s_rpt));
+    for (int p = 0; p < NPORTS; p++) s_rpt[p].cwq = xQueueCreate(8, sizeof(cwmsg_t));
+}
+
+// Which ports announcements go to (Settings > Announcements), skipping a
+// port that is off.
+static bool telem_to(int p)
+{
+    bool on = p ? g_cfg.p2_role != P2_OFF : g_cfg.p1_role != 0;
+    if (!on) return false;
+    return g_cfg.telem_ports == TELEM_BOTH || g_cfg.telem_ports == (p ? TELEM_P2 : TELEM_P1);
 }
 
 void repeater_reload(void) { }
 
-static void queue_cw(const char *text, bool telem)
+static void queue_cw_port(int p, const char *text, bool telem)
 {
     cwmsg_t m = { .telem = telem };
     strncpy(m.text, text, sizeof(m.text) - 1);
-    if (s_cwq) xQueueSend(s_cwq, &m, 0);
+    if (s_rpt[p].cwq) xQueueSend(s_rpt[p].cwq, &m, 0);
 }
 
+static void queue_cw(const char *text, bool telem)
+{
+    for (int p = 0; p < NPORTS; p++) if (telem_to(p)) queue_cw_port(p, text, telem);
+}
+
+void repeater_port_cw(int port, const char *text)
+{
+    if (port >= 0 && port < NPORTS) queue_cw_port(port, text, false);
+}
+
+// Each port plays its own copy: the queue owns the buffer it is given.
 void repeater_send_voice(uint8_t *ulaw, int len, bool telem)
 {
-    cwmsg_t m = { .telem = telem, .voice = ulaw, .vlen = len };
-    if (!s_cwq || xQueueSend(s_cwq, &m, 0) != pdTRUE) free(ulaw);
+    for (int p = 0; p < NPORTS && ulaw; p++) {
+        if (!telem_to(p)) continue;
+        uint8_t *mine = ulaw;
+        bool later = false;
+        for (int q = p + 1; q < NPORTS; q++) later |= telem_to(q);
+        if (later) {                    // another port still wants it: give this one a copy
+            mine = malloc(len);
+            if (!mine) continue;
+            memcpy(mine, ulaw, len);
+        }
+        cwmsg_t m = { .telem = telem, .voice = mine, .vlen = len };
+        if (!s_rpt[p].cwq || xQueueSend(s_rpt[p].cwq, &m, 0) != pdTRUE) free(mine);
+        if (!later) ulaw = NULL;
+    }
+    free(ulaw);
 }
 
 static float voice_gain(void) { return db_to_lin(g_cfg.voice_db) / 32768.0f; }
@@ -97,7 +133,7 @@ static void vp_mix(vplay_t *v, float *out, float g)
 void repeater_send_cw(const char *text)    { queue_cw(text, false); }
 void repeater_send_telem(const char *text) { queue_cw(text, true); }
 
-void repeater_force_id(void) { R.force_id = true; }
+void repeater_force_id(void) { for (int p = 0; p < NPORTS; p++) s_rpt[p].force_id = true; }
 
 static void ct_start_p(ct_player_t *p, const cfg_ct_seg_t *segs)
 {
@@ -107,7 +143,6 @@ static void ct_start_p(ct_player_t *p, const cfg_ct_seg_t *segs)
     p->active = true;
 }
 
-static void ct_start(const cfg_ct_seg_t *segs) { ct_start_p(&R.ct, segs); }
 
 static bool ct_run_p(ct_player_t *p, float *out)
 {
@@ -130,7 +165,6 @@ static bool ct_run_p(ct_player_t *p, float *out)
     return true;
 }
 
-static bool ct_run(float *out) { return ct_run_p(&R.ct, out); }
 
 // ---- courtesy tone preview: front-panel speaker only, never transmitted ----
 
@@ -180,70 +214,82 @@ static const char *id_text(void)
     return g_cfg.cw_id[0] ? g_cfg.cw_id : g_cfg.callsign;
 }
 
-void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
+void repeater_frame(int port, const rpt_in_t *in, rpt_out_t *out, float *tones)
 {
+    rpt_t *R = &s_rpt[port];
+    port_cfg_t pc;
+    port_cfg_get(port, &pc);
     uint32_t t = now_ms();
-    int duplex = g_cfg.duplex;
+    int duplex = pc.duplex;
     bool repeat_mode = duplex == 2;
     bool tones_on = duplex >= 1;
     bool full = duplex >= 2;
 
     // --- local RX and timeout timer
-    if (in->rx_active && !R.rx_prev) { R.rx_start_ms = t; R.timed_out = false; g_state.keyups++; control_local_keyup(); }
-    if (in->rx_active && !R.timed_out && !g_ctl.tot_disabled && t - R.rx_start_ms > (uint32_t)g_cfg.tot_s * 1000) {
-        R.timed_out = true;
+    if (in->rx_active && !R->rx_prev) { R->rx_start_ms = t; R->timed_out = false; g_state.keyups++; control_local_keyup(); }
+    if (in->rx_active && !R->timed_out && !g_ctl.tot_disabled && t - R->rx_start_ms > (uint32_t)pc.tot_s * 1000) {
+        R->timed_out = true;
         g_state.timeouts++;         // logged by the main loop: no logging on the audio path
     }
-    bool rx_ok = in->rx_active && !R.timed_out;
-    if (rx_ok) R.rx_valid_ms = t;
-    if (!in->rx_active && R.rx_prev) {
-        if (R.timed_out) {
-            repeater_send_cw("TO");
-            R.timed_out = false;
-        } else if (tones_on && t - R.rx_start_ms > 300) {
-            R.ct_pending = g_cfg.ct_local;
-            R.ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
+    bool rx_ok = in->rx_active && !R->timed_out;
+    if (rx_ok) R->rx_valid_ms = t;
+    if (!in->rx_active && R->rx_prev) {
+        if (R->timed_out) {
+            queue_cw_port(port, "TO", false);
+            R->timed_out = false;
+        } else if (tones_on && t - R->rx_start_ms > 300) {
+            R->ct_pending = g_cfg.ct_local;
+            R->ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
         }
     }
-    R.rx_prev = in->rx_active;
+    R->rx_prev = in->rx_active;
 
     // --- network talker ended: link courtesy tone
-    if (!in->net_rx && R.net_prev && tones_on && !rx_ok) {
-        R.ct_pending = g_cfg.ct_link;
-        R.ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
+    if (!in->net_rx && R->net_prev && tones_on && !rx_ok) {
+        R->ct_pending = g_cfg.ct_link;
+        R->ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
     }
-    R.net_prev = in->net_rx;
+    R->net_prev = in->net_rx;
+    // --- other port's talker ended: the other port is a node linked to
+    // this one, so it gets the link courtesy tone, or its own if set
+    if (!in->other_rx && R->other_prev && tones_on && !rx_ok && !in->net_rx) {
+        R->ct_pending = g_cfg.ct_port_on ? g_cfg.ct_port : g_cfg.ct_link;
+        R->ct_wait_ms = g_cfg.ct_delay_ms > 0 ? g_cfg.ct_delay_ms : 1;
+    }
+    R->other_prev = in->other_rx;
 
-    bool busy = rx_ok || in->net_rx || in->mic_ptt;
-    if (busy) R.ct_wait_ms = 0;     // someone keyed again: their unkey reschedules it
+    bool remote = in->net_rx || in->other_rx;     // audio from elsewhere to send
+    bool busy = rx_ok || remote || in->mic_ptt;
+    if (busy) R->ct_wait_ms = 0;     // someone keyed again: their unkey reschedules it
 
     // --- courtesy tone
-    if (R.ct_wait_ms > 0 && !busy) {
-        R.ct_wait_ms -= FRAME_MS;
-        if (R.ct_wait_ms <= 0) { R.ct_wait_ms = 0; ct_start(R.ct_pending); }
+    if (R->ct_wait_ms > 0 && !busy) {
+        R->ct_wait_ms -= FRAME_MS;
+        if (R->ct_wait_ms <= 0) { R->ct_wait_ms = 0; ct_start_p(&R->ct, R->ct_pending); }
     }
-    bool tone_active = ct_run(tones);
+    bool tone_active = ct_run_p(&R->ct, tones);
 
     // --- CW: queued messages, then ID.
     // In-use ID: when there has been activity and the interval is up (or no
     // ID yet), waiting for a quiet moment for at most id_polite_s, but never
     // past 10 minutes from the last ID.
     // Idle ID: optional, when nothing has been on the air for id_idle_s.
-    if (!cw_active(&R.cw) && !vp_active(&R.vp)) {
+    if (!cw_active(&R->cw) && !vp_active(&R->vp)) {
         cwmsg_t m;
         bool need_id = false, idle_id = false;
-        if (id_text()[0] && (R.force_id || R.activity_since_id)) {
+        bool id_on = pc.id_mode == ID_CONTROLLER && id_text()[0];
+        if (id_on && (R->force_id || R->activity_since_id)) {
             uint32_t ival = (uint32_t)g_cfg.id_interval_s * 1000;
             uint32_t polite = (uint32_t)g_cfg.id_polite_s * 1000;
             if (ival + polite > 600000) polite = ival < 600000 ? 600000 - ival : 0;
             uint32_t due_since;     // how long the ID has been due
             bool due;
-            if (!R.ever_id) { due = true; due_since = t - R.activity_ms; }
-            else { due = t - R.last_id_ms >= ival; due_since = t - R.last_id_ms - ival; }
-            if (R.force_id) need_id = !busy || due_since >= polite;
+            if (!R->ever_id) { due = true; due_since = t - R->activity_ms; }
+            else { due = t - R->last_id_ms >= ival; due_since = t - R->last_id_ms - ival; }
+            if (R->force_id) need_id = !busy || due_since >= polite;
             else if (due) need_id = !busy || due_since >= polite;
-        } else if (id_text()[0] && g_cfg.id_idle_s > 0 && !busy && !tone_active &&
-                   R.ct_wait_ms == 0 && t - R.last_id_ms >= (uint32_t)g_cfg.id_idle_s * 1000) {
+        } else if (id_on && g_cfg.id_idle_s > 0 && !busy && !tone_active &&
+                   R->ct_wait_ms == 0 && t - R->last_id_ms >= (uint32_t)g_cfg.id_idle_s * 1000) {
             need_id = idle_id = true;
         }
         if (need_id) {
@@ -252,70 +298,80 @@ void repeater_frame(const rpt_in_t *in, rpt_out_t *out, float *tones)
             const uint8_t *idp;
             int idl;
             if (g_cfg.id_voice && !busy && voice_id_get(&idp, &idl))
-                R.vp = (vplay_t){ .p = idp, .len = idl, .is_id = true };
+                R->vp = (vplay_t){ .p = idp, .len = idl, .is_id = true };
             else
-                cw_start(&R.cw, id_text(), g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
-            R.cw_is_id = true;
-            R.cw_is_telem = false;
-            if (!(idle_id ? g_cfg.id_idle_ctcss : g_cfg.id_ctcss)) R.no_pl = true;
-            R.last_id_ms = t;
-            R.ever_id = true;
-            R.activity_since_id = false;
-            R.force_id = false;
+                cw_start(&R->cw, id_text(), g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
+            R->cw_is_id = true;
+            R->cw_is_telem = false;
+            if (!(idle_id ? g_cfg.id_idle_ctcss : g_cfg.id_ctcss)) R->no_pl = true;
+            R->last_id_ms = t;
+            R->ever_id = true;
+            R->activity_since_id = false;
+            R->force_id = false;
         } else {
             // holdofftelem: telemetry waits until nobody is talking (app_rpt
             // holds it while the receiver or a link is active)
-            if (!R.telem_held && s_cwq && xQueueReceive(s_cwq, &m, 0) == pdTRUE) {
-                R.held = m;
-                R.telem_held = true;
+            if (!R->telem_held && R->cwq && xQueueReceive(R->cwq, &m, 0) == pdTRUE) {
+                R->held = m;
+                R->telem_held = true;
             }
-            if (R.telem_held && !(R.held.telem && g_cfg.telem_holdoff && busy)) {
-                R.telem_held = false;
-                if (R.held.voice) R.vp = (vplay_t){ .p = R.held.voice, .len = R.held.vlen, .owned = true };
-                else cw_start(&R.cw, R.held.text, g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
-                R.cw_is_id = false;
-                R.cw_is_telem = R.held.telem;
+            if (R->telem_held && !(R->held.telem && g_cfg.telem_holdoff && busy)) {
+                R->telem_held = false;
+                if (R->held.voice) R->vp = (vplay_t){ .p = R->held.voice, .len = R->held.vlen, .owned = true };
+                else cw_start(&R->cw, R->held.text, g_cfg.cw_wpm, g_cfg.cw_pitch, tone_amp());
+                R->cw_is_id = false;
+                R->cw_is_telem = R->held.telem;
             }
         }
     }
-    bool cw_on = cw_active(&R.cw) || vp_active(&R.vp);
+    bool cw_on = cw_active(&R->cw) || vp_active(&R->vp);
     if (cw_on) {
         // telemetry over a talker is ducked (telemduckdb); IDs are not
-        float duck = R.cw_is_telem && busy ? db_to_lin(g_cfg.telem_duck_db) : 1.0f;
-        if (cw_active(&R.cw)) {
+        float duck = R->cw_is_telem && busy ? db_to_lin(g_cfg.telem_duck_db) : 1.0f;
+        if (cw_active(&R->cw)) {
             if (duck < 1.0f) {
                 float tmp[FRAME_N] = { 0 };
-                cw_mix(&R.cw, tmp, FRAME_N);
+                cw_mix(&R->cw, tmp, FRAME_N);
                 for (int i = 0; i < FRAME_N; i++) tones[i] += tmp[i] * duck;
-            } else cw_mix(&R.cw, tones, FRAME_N);
+            } else cw_mix(&R->cw, tones, FRAME_N);
         }
-        vp_mix(&R.vp, tones, voice_gain() * duck);
+        vp_mix(&R->vp, tones, voice_gain() * duck);
     }
 
     // --- keying decision
-    bool want = (repeat_mode && rx_ok) || in->net_rx || in->mic_ptt || tone_active || cw_on;
-    if (full && R.ct_wait_ms > 0) want = true;     // keep carrier up for the courtesy tone
-    if (full && want) R.hang_until = t + (g_ctl.alt_hang ? g_cfg.alt_hang_ms : g_cfg.hang_ms);
-    bool hang = full && (int32_t)(R.hang_until - t) > 0;
+    bool want = (repeat_mode && rx_ok) || remote || in->mic_ptt || tone_active || cw_on;
+    if (full && R->ct_wait_ms > 0) want = true;     // keep carrier up for the courtesy tone
+    // Clear-channel wait (link radio): before keying up from idle, wait while
+    // the far end is talking (our COS is up), for at most clear_wait_s, so
+    // both ends of a simplex link don't transmit over each other.
+    if (want && !R->tx_prev && pc.clear_wait_s > 0 && in->rx_active) {
+        if (!R->cc_waiting) { R->cc_waiting = true; R->cc_start_ms = t; }
+        if (t - R->cc_start_ms < (uint32_t)pc.clear_wait_s * 1000) want = false;
+    } else if (!want || R->tx_prev) {
+        R->cc_waiting = false;
+    }
+    if (want && R->tx_prev) R->cc_waiting = false;
+    if (full && want) R->hang_until = t + (g_ctl.alt_hang ? pc.alt_hang_ms : pc.hang_ms);
+    bool hang = full && (int32_t)(R->hang_until - t) > 0;
     out->ptt = (want || hang) && !g_ctl.tx_disabled;    // cop,3: transmitter off
     out->repeat_rx = repeat_mode && rx_ok;
     out->rx_valid = rx_ok;
-    out->timed_out = R.timed_out;
+    out->timed_out = R->timed_out;
 
     // An ID set to go without CTCSS keeps the tone off for the rest of that
     // transmission (ID and hang tail), unless real traffic comes along.
-    bool traffic = out->repeat_rx || in->net_rx || in->mic_ptt;
-    if (!out->ptt || traffic) R.no_pl = false;
-    out->ctcss_mute = R.no_pl;
+    bool traffic = out->repeat_rx || remote || in->mic_ptt;
+    if (!out->ptt || traffic) R->no_pl = false;
+    out->ctcss_mute = R->no_pl;
 
     if (out->ptt) {
-        if (!R.tx_prev) R.tx_start_ms = t;
+        if (!R->tx_prev) R->tx_start_ms = t;
         // real traffic on the air means an ID is owed (tails and the ID itself don't count)
-        if (busy && (out->repeat_rx || in->net_rx || in->mic_ptt) && !R.activity_since_id) {
-            R.activity_since_id = true;
-            R.activity_ms = t;
+        if (busy && (out->repeat_rx || remote || in->mic_ptt) && !R->activity_since_id) {
+            R->activity_since_id = true;
+            R->activity_ms = t;
         }
-        g_state.tx_ms_total += FRAME_MS;
+        if (port == 0) g_state.tx_ms_total += FRAME_MS;
     }
-    R.tx_prev = out->ptt;
+    R->tx_prev = out->ptt;
 }

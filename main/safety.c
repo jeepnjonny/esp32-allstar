@@ -17,7 +17,6 @@
 #include "node_state.h"
 #include "audio.h"
 #include "repeater.h"
-#include "sa818.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_task_wdt.h"
@@ -28,21 +27,88 @@
 static const char *TAG = "safety";
 #define TICK_MS 10
 
-void safety_ptt_test(int seconds)
+void safety_ptt_test(int port, int seconds)
 {
+    if (port < 0 || port >= NPORTS) return;
     if (seconds > 10) seconds = 10;
-    g_state.ptt_test_ms = seconds * 1000;
-    audio_test_tone(seconds);
+    g_state.port[port].ptt_test_ms = seconds * 1000;
+    audio_test_tone(port, seconds);
+}
+
+// One port's PTT: request, TX time-out, readback.
+typedef struct {
+    uint32_t tx_start, drop_until, mismatch_ms, fault_until;
+    bool tot;                       // TX time-out tripped: held off until the input goes quiet
+    int quiet_ms;                   // how long nothing has asked for TX while timed out
+    bool prev_out;
+} ptt_ctl_t;
+
+static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
+{
+    port_state_t *ps = &g_state.port[p];
+    int tx_max_s = p ? g_cfg.p2_tx_max_s : g_cfg.tx_max_s;
+    bool on = p ? g_cfg.p2_role != P2_OFF : g_cfg.p1_role != 0;
+    bool want = ps->ptt_want && audio_ok && on;
+    if (ps->ptt_test_ms > 0) { ps->ptt_test_ms -= TICK_MS; want = audio_ok; }
+    if (g_state.ota_busy) want = false;     // flash writes stall audio: never TX during an update
+
+    // TX time-out (the only one: the board has no hardware timer). After
+    // tx_max_s of continuous TX the transmitter stays off until whatever
+    // keeps asking for TX (a stuck COS, a link that never stops, a mic
+    // held down) has been quiet for 1 s, like a classic repeater
+    // time-out. Then it re-arms and sends "TOT" in CW so users know why.
+    if (want && c->prev_out && c->tx_start && t - c->tx_start > (uint32_t)tx_max_s * 1000) {
+        ESP_LOGW(TAG, "port %d TX time-out after %d s: off until the input goes quiet", p + 1, tx_max_s);
+        c->tot = true;
+        c->quiet_ms = 0;
+    }
+    if (c->tot) {
+        c->quiet_ms = ps->ptt_want ? 0 : c->quiet_ms + TICK_MS;
+        if (c->quiet_ms >= 1000) {
+            c->tot = false;
+            repeater_port_cw(p, "TOT");
+            ESP_LOGI(TAG, "port %d TX time-out reset", p + 1);
+        } else {
+            want = false;
+        }
+    }
+    ps->ptt_forced_drop = c->tot;         // shown as "TX TIME-OUT" on the dashboard
+    if ((int32_t)(c->drop_until - t) > 0) want = false;   // short drop to reset the heartbeat gate
+
+    if (want && !c->prev_out) c->tx_start = t;
+    board_set_ptt(p, want);
+    ps->ptt_out = want;                   // the audio task toggles the heartbeat while this is set
+    c->prev_out = want;
+
+    // Readback: the gate output should follow the request within 60 ms
+    // (the first heartbeat edge comes with the next 20 ms audio frame).
+    bool sense = board_ptt_sense(p);
+    ps->ptt_sense = sense;
+    if (sense != want) c->mismatch_ms += TICK_MS; else c->mismatch_ms = 0;
+    if (c->mismatch_ms > 60) {
+        if (!ps->ptt_fault) {
+            ps->ptt_faults++;
+            ESP_LOGE(TAG, "port %d PTT readback mismatch: request %d, sense %d", p + 1, want, sense);
+        }
+        ps->ptt_fault = true;
+        c->fault_until = t + 5000;        // keep the fault visible for 5 s
+        // Requested but not keyed: the heartbeat gate (74LVC1G123) timed
+        // out, e.g. after an audio stall, and stays latched while the
+        // request is high. Drop the request for 150 ms to reset it, then resume.
+        if (want && !sense) {
+            c->drop_until = t + 150;
+            c->mismatch_ms = 0;
+        }
+    } else if (ps->ptt_fault && c->mismatch_ms == 0 && (int32_t)(t - c->fault_until) >= 0) {
+        ps->ptt_fault = false;
+    }
 }
 
 static void safety_task(void *arg)
 {
     esp_task_wdt_add(NULL);
-    uint32_t tx_start = 0, drop_until = 0, mismatch_ms = 0, fault_until = 0;
-    bool tot = false;                         // TX time-out tripped: held off until the input goes quiet
-    int quiet_ms = 0;                         // how long nothing has asked for TX while timed out
+    static ptt_ctl_t ctl[NPORTS];
     int ptt_db = 0, btn_ms = 0;
-    bool prev_out = false;
     int adc_ms = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
@@ -53,63 +119,12 @@ static void safety_task(void *arg)
         // audio watchdog: no frame for 200 ms means the audio task is stuck
         bool audio_ok = g_state.audio_frames > 0 && (int32_t)(t - g_state.audio_last_ms) < 200;   // signed: the stamp may be newer than t
 
-        bool want = g_state.ptt_want && audio_ok;
-        if (g_state.ptt_test_ms > 0) { g_state.ptt_test_ms -= TICK_MS; want = audio_ok; }
-        if (g_state.ota_busy) want = false;     // flash writes stall audio: never TX during an update
+        for (int p = 0; p < NPORTS; p++) ptt_tick(p, &ctl[p], t, audio_ok);
+        g_state.ptt_out = g_state.port[0].ptt_out || g_state.port[1].ptt_out;
 
-        // TX time-out (the only one: the board has no hardware timer). After
-        // tx_max_s of continuous TX the transmitter stays off until whatever
-        // keeps asking for TX (a stuck COS, a link that never stops, a mic
-        // held down) has been quiet for 1 s, like a classic repeater
-        // time-out. Then it re-arms and sends "TOT" in CW so users know why.
-        if (want && prev_out && tx_start && t - tx_start > (uint32_t)g_cfg.tx_max_s * 1000) {
-            ESP_LOGW(TAG, "TX time-out after %d s: off until the input goes quiet", g_cfg.tx_max_s);
-            tot = true;
-            quiet_ms = 0;
-        }
-        if (tot) {
-            quiet_ms = g_state.ptt_want ? 0 : quiet_ms + TICK_MS;
-            if (quiet_ms >= 1000) {
-                tot = false;
-                repeater_send_cw("TOT");
-                ESP_LOGI(TAG, "TX time-out reset");
-            } else {
-                want = false;
-            }
-        }
-        g_state.ptt_forced_drop = tot;        // shown as "TX TIME-OUT" on the dashboard
-        if ((int32_t)(drop_until - t) > 0) want = false;   // short drop to reset the heartbeat gate
-
-        if (want && !prev_out) tx_start = t;
-        board_set_ptt(want);
-        g_state.ptt_out = want;               // the audio task toggles the heartbeat while this is set
-        prev_out = want;
-
-        // Readback: the gate output should follow the request within 60 ms
-        // (the first heartbeat edge comes with the next 20 ms audio frame).
-        bool sense = board_ptt_sense();
-        g_state.ptt_sense = sense;
-        if (sense != want) mismatch_ms += TICK_MS; else mismatch_ms = 0;
-        if (mismatch_ms > 60) {
-            if (!g_state.ptt_fault) {
-                g_state.ptt_faults++;
-                ESP_LOGE(TAG, "PTT readback mismatch: request %d, sense %d", want, sense);
-            }
-            g_state.ptt_fault = true;
-            fault_until = t + 5000;           // keep the fault visible for 5 s
-            // Requested but not keyed: the heartbeat gate (74LVC1G123) timed
-            // out, e.g. after an audio stall, and stays latched while PTT_REQ
-            // is high. Drop the request for 150 ms to reset it, then resume.
-            if (want && !sense) {
-                drop_until = t + 150;
-                mismatch_ms = 0;
-            }
-        } else if (g_state.ptt_fault && mismatch_ms == 0 && (int32_t)(t - fault_until) >= 0) {
-            g_state.ptt_fault = false;
-        }
-
-        // red TX LED: on while keyed, fast blink (4 Hz) on a PTT fault
-        bool red = g_state.ptt_fault ? ((t / 125) & 1) : sense;
+        // red TX LED: on while either port is keyed, fast blink (4 Hz) on a PTT fault
+        bool fault = g_state.port[0].ptt_fault || g_state.port[1].ptt_fault;
+        bool red = fault ? ((t / 125) & 1) : (g_state.port[0].ptt_sense || g_state.port[1].ptt_sense);
         board_tx_led(g_cfg.status_led && red);
 
         // speaker mic and supply, 50 Hz
@@ -130,7 +145,6 @@ static void safety_task(void *arg)
             int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 122 / 22;   // 100k / 22k divider
             // DC input present but below what the 5 V buck needs to regulate
             g_state.supply_low = supply_mv >= 5500 && supply_mv < 6500;
-            sa818_power_tick(supply_mv);
             // Thresholds are first guesses; tune once real mics are measured.
             bool sleeve = ptt_mv >= 0 && ptt_mv < 600;
             bool micline = mic_mv >= 0 && mic_mv < 250;

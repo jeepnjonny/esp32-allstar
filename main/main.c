@@ -2,6 +2,7 @@
 // ESP32-S3 AllStar node: startup and health checks.
 #include "voice.h"
 #include "board.h"
+#include "portlink.h"
 #include "config.h"
 #include "node_state.h"
 #include "links.h"
@@ -9,7 +10,6 @@
 #include "audio.h"
 #include "repeater.h"
 #include "safety.h"
-#include "sa818.h"
 #include "commands.h"
 #include "control.h"
 #include "wifi.h"
@@ -46,7 +46,7 @@ static void led_status(void)
     if (!g_cfg.status_led)    on = false;                 // turned off in Settings > System
     else if (g_state.ap_mode) on = tick & 1;              // fast blink: setup network is on
     else if (!g_state.net_up) on = (tick & 7) < 4;        // slow blink: no network
-    else if (g_state.rx_active || g_state.mic_ptt)
+    else if (g_state.port[0].rx_active || g_state.port[1].rx_active || g_state.mic_ptt)
                               on = (tick & 3) != 0;       // short off-flicker: receiving
     else                      on = true;                  // steady: network up, ready
     board_status_led(on);
@@ -101,12 +101,12 @@ void app_main(void)
     links_init();
     repeater_init();
     commands_start();
+    portlink_start();               // port 2 linked at start-up, if set
     voice_start();                  // word pack and recordings, mounted in the background
 
     // the repeater runs without the network: audio and safety come first
     audio_start();
     safety_start();
-    sa818_start();
 
     wifi_start();
     eth_start();
@@ -125,12 +125,13 @@ void app_main(void)
         static uint32_t seen_timeouts;
         if (g_state.timeouts != seen_timeouts) {
             seen_timeouts = g_state.timeouts;
-            ESP_LOGW(TAG, "RX timeout after %d s", g_cfg.tot_s);
+            ESP_LOGW(TAG, "RX timeout");
         }
         // CONFIG button actions, flagged by the safety task
         if (g_state.req_portal) { g_state.req_portal = false; wifi_start_portal(); }
         if (g_state.req_factory_reset) {
-            board_set_ptt(false);
+            board_set_ptt(0, false);
+            board_set_ptt(1, false);
             config_factory_reset();
             esp_restart();
         }

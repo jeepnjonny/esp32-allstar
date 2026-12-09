@@ -64,7 +64,8 @@ static void shutdown_safe(void)
 {
     // esp_restart() runs this (OTA, factory reset, reboot): unkey and mute
     // first. On a panic or hang the hardware heartbeat gate unkeys instead.
-    gpio_set_level(PIN_PTT_REQ, 0);
+    gpio_set_level(PIN_PTT1_REQ, 0);
+    gpio_set_level(PIN_PTT2_REQ, 0);
     gpio_set_level(PIN_DAC_XSMT, 0);
 }
 
@@ -72,16 +73,14 @@ void board_init(void)
 {
     // PTT readback is an input before anything else: it sits behind 100k
     // on the PTT gate, so it must never be driven.
-    in_pin(PIN_PTT_SENSE, false);
-    // PTT next, and off. The pin has an external pull-down too.
-    out_pin(PIN_PTT_REQ, 0);
+    in_pin(PIN_PTT1_SENSE, false);
+    in_pin(PIN_PTT2_SENSE, false);
+    // PTT next, and off. The pins have external pull-downs too.
+    out_pin(PIN_PTT1_REQ, 0);
+    out_pin(PIN_PTT2_REQ, 0);
     out_pin(PIN_PTT_HB, 0);
-    out_pin(PIN_CTCSS_ENC, 0);        // drives a 2N7002 gate: low = encoder off
     out_pin(PIN_DAC_XSMT, 0);         // muted until audio runs
     out_pin(PIN_PANEL_SPK_EN, 0);
-    out_pin(PIN_RX_SEL_A, 0);         // DB9 until configured; RX is muted digitally
-    out_pin(PIN_RX_SEL_B, 0);
-    out_pin(PIN_SA818_HL, 1);         // optional module: low power until told otherwise
     out_pin(PIN_STATUS_LED, 0);       // front-panel LEDs off until the main loop sets them
     out_pin(PIN_TX_LED, 0);
     esp_register_shutdown_handler(shutdown_safe);
@@ -89,9 +88,8 @@ void board_init(void)
     devkit_led_off(PIN_DEVKIT_LED_V10);
     devkit_led_off(PIN_DEVKIT_LED_V11);
 
-    in_pin(PIN_COS_DB9, false);
-    in_pin(PIN_COS_DIN, false);
-    in_pin(PIN_CTCSS_DET, false);
+    in_pin(PIN_COS1, false);
+    in_pin(PIN_COS2, false);
     in_pin(PIN_CFG_BTN, true);
 
     adc_oneshot_unit_init_cfg_t u = { .unit_id = ADC_UNIT_1 };
@@ -106,22 +104,13 @@ void board_init(void)
     ESP_LOGI(TAG, "board init done");
 }
 
-void board_set_rx_sel(int sel)
-{
-    gpio_set_level(PIN_RX_SEL_A, sel & 1);
-    gpio_set_level(PIN_RX_SEL_B, (sel >> 1) & 1);
-}
-
 void board_set_panel_spk(bool on) { gpio_set_level(PIN_PANEL_SPK_EN, on); }
 void board_set_dac_mute(bool m)   { gpio_set_level(PIN_DAC_XSMT, !m); }
-void board_set_ctcss_enc(bool on) { gpio_set_level(PIN_CTCSS_ENC, on); }
-void board_set_ptt(bool on)       { gpio_set_level(PIN_PTT_REQ, on); }
+void board_set_ptt(int port, bool on) { gpio_set_level(port ? PIN_PTT2_REQ : PIN_PTT1_REQ, on); }
 void board_toggle_hb(void)        { s_hb = !s_hb; gpio_set_level(PIN_PTT_HB, s_hb); }
-bool board_ptt_sense(void)        { return gpio_get_level(PIN_PTT_SENSE); }
+bool board_ptt_sense(int port)    { return gpio_get_level(port ? PIN_PTT2_SENSE : PIN_PTT1_SENSE); }
 // NPN buffers invert: pin low means the radio's line is high
-bool board_cos_db9(void)          { return !gpio_get_level(PIN_COS_DB9); }
-bool board_cos_din(void)          { return !gpio_get_level(PIN_COS_DIN); }
-bool board_ctcss_det(void)        { return !gpio_get_level(PIN_CTCSS_DET); }
+bool board_cos(int port)          { return !gpio_get_level(port ? PIN_COS2 : PIN_COS1); }
 bool board_button(void)           { return !gpio_get_level(PIN_CFG_BTN); }
 
 int board_adc_mv(int pin)

@@ -6,6 +6,7 @@
 #include "config.h"
 #include "node_state.h"
 #include "links.h"
+#include "portlink.h"
 #include "wifi.h"
 #include "audio.h"
 #include "dsp.h"
@@ -242,28 +243,47 @@ static cJSON *status_json(bool meters_only)
 {
     cJSON *j = cJSON_CreateObject();
     cJSON *m = cJSON_AddObjectToObject(j, "meters");
-    cJSON_AddNumberToObject(m, "rx", (int)g_state.rx_dbfs);
-    cJSON_AddNumberToObject(m, "tx", (int)g_state.tx_dbfs);
+    cJSON_AddNumberToObject(m, "rx", (int)g_state.port[0].rx_dbfs);
+    cJSON_AddNumberToObject(m, "tx", (int)g_state.port[0].tx_dbfs);
+    cJSON_AddNumberToObject(m, "rx2", (int)g_state.port[1].rx_dbfs);
+    cJSON_AddNumberToObject(m, "tx2", (int)g_state.port[1].tx_dbfs);
     cJSON_AddNumberToObject(m, "mic", (int)g_state.mic_dbfs);
     cJSON_AddNumberToObject(m, "spk", (int)g_state.spk_dbfs);
-    cJSON *p = cJSON_AddObjectToObject(j, "port");
-    cJSON_AddBoolToObject(p, "cos", g_state.rx_cos);
-    // VOX and CTCSS run on the RX audio all the time; report them only when they
-    // are part of carrier detect, so input noise does not light them idle
-    bool use_ctcss = g_cfg.cos_src == COS_CTCSS_HW || g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos;
-    cJSON_AddBoolToObject(p, "ctcss", use_ctcss && g_state.rx_ctcss);
-    cJSON_AddBoolToObject(p, "vox", g_cfg.cos_src == COS_VOX && g_state.rx_vox);
-    cJSON_AddBoolToObject(p, "rx", g_state.rx_active);
-    cJSON_AddBoolToObject(p, "timeout", g_state.rx_timed_out);
-    cJSON_AddBoolToObject(p, "ptt", g_state.ptt_out);
-    cJSON_AddBoolToObject(p, "ptt_sense", g_state.ptt_sense);
-    cJSON_AddBoolToObject(p, "ptt_fault", g_state.ptt_fault);
-    // which carrier-detect inputs are in use, so the dashboard shows only those
-    cJSON_AddNumberToObject(p, "cos_src", g_cfg.cos_src);
-    cJSON_AddBoolToObject(p, "ctcss_and_cos", g_cfg.ctcss_and_cos);
-    cJSON_AddBoolToObject(p, "forced_drop", g_state.ptt_forced_drop);
+    cJSON *pa = cJSON_AddArrayToObject(j, "ports");
+    for (int i = 0; i < NPORTS; i++) {
+        port_cfg_t pc;
+        port_cfg_get(i, &pc);
+        const port_state_t *ps = &g_state.port[i];
+        cJSON *p = cJSON_CreateObject();
+        cJSON_AddItemToArray(pa, p);
+        cJSON_AddStringToObject(p, "label", i ? g_cfg.p2_label : g_cfg.p1_label);
+        cJSON_AddBoolToObject(p, "on", pc.on);
+        cJSON_AddBoolToObject(p, "cos", ps->cos);
+        // VOX and CTCSS run on the RX audio all the time; report them only when they
+        // are part of carrier detect, so input noise does not light them idle
+        bool use_ctcss = pc.cos_src == COS_CTCSS || pc.ctcss_and_cos;
+        cJSON_AddBoolToObject(p, "ctcss", use_ctcss && ps->ctcss);
+        cJSON_AddBoolToObject(p, "vox", pc.cos_src == COS_VOX && ps->vox);
+        cJSON_AddBoolToObject(p, "rx", ps->rx_active);
+        cJSON_AddBoolToObject(p, "timeout", ps->rx_timed_out);
+        cJSON_AddBoolToObject(p, "cos_locked", ps->cos_locked);
+        cJSON_AddBoolToObject(p, "ptt", ps->ptt_out);
+        cJSON_AddBoolToObject(p, "ptt_sense", ps->ptt_sense);
+        cJSON_AddBoolToObject(p, "ptt_fault", ps->ptt_fault);
+        // which carrier-detect inputs are in use, so the dashboard shows only those
+        cJSON_AddNumberToObject(p, "cos_src", pc.cos_src);
+        cJSON_AddBoolToObject(p, "ctcss_and_cos", pc.ctcss_and_cos);
+        cJSON_AddBoolToObject(p, "forced_drop", ps->ptt_forced_drop);
+        cJSON_AddNumberToObject(p, "ptt_faults", ps->ptt_faults);
+        if (i == 1) {
+            cJSON_AddStringToObject(p, "node", g_cfg.p2_node);
+            cJSON_AddStringToObject(p, "link", !g_portlink.up ? "" : g_portlink.mode == LM_TRANSCEIVE ? "transceive" :
+                                               g_portlink.mode == LM_MONITOR ? "monitor" : "local monitor");
+            cJSON_AddBoolToObject(p, "codec_ok", audio_pair2_ok());
+        }
+    }
     // the audio path ignores mic PTT when the mic is set to None; so does the UI
-    cJSON_AddBoolToObject(p, "mic_ptt", g_cfg.kmic_enable && g_state.mic_ptt);
+    cJSON_AddBoolToObject(j, "mic_ptt", g_cfg.kmic_enable && g_state.mic_ptt);
     if (meters_only) return j;
 
     cJSON_AddStringToObject(j, "node", g_cfg.node);
@@ -297,15 +317,13 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(s, "keyups", g_state.keyups);
     cJSON_AddNumberToObject(s, "tx_s", g_state.tx_ms_total / 1000);
     cJSON_AddNumberToObject(s, "timeouts", g_state.timeouts);
-    cJSON_AddNumberToObject(s, "ptt_faults", g_state.ptt_faults);
+    cJSON_AddNumberToObject(s, "ptt_faults", g_state.port[0].ptt_faults + g_state.port[1].ptt_faults);
     // supply voltage: VIN_SENSE is VIN through a 100k / 22k divider
     cJSON_AddNumberToObject(s, "supply_mv", g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0);
     cJSON_AddBoolToObject(s, "supply_low", g_state.supply_low);
     cJSON_AddBoolToObject(s, "usb_only", g_state.usb_only);
-    if (g_cfg.module_enable) cJSON_AddBoolToObject(s, "module_ok", g_state.module_ok);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
-    cJSON_AddNumberToObject(s, "spk_gain_db", g_cfg.spk_gain_db);
     // control operator switches (DTMF cop commands; they last until a restart)
     cJSON *c = cJSON_AddObjectToObject(j, "ctl");
     cJSON_AddBoolToObject(c, "tx_disabled", g_ctl.tx_disabled);
@@ -324,7 +342,7 @@ static cJSON *status_json(bool meters_only)
     // Spare stack per task (bytes never used since boot). Under ~500 a
     // task is close to overflowing; shown on System > Diagnostics.
     static const char *const tasks[] = { "audio_rt", "safety", "iax2_net", "link_mgr", "repeater_ctl",
-                                         "reg_stats", "ws_push", "wifi_mon", "httpd", "main", "sa818", "mdns", "iax2_tx" };
+                                         "reg_stats", "ws_push", "wifi_mon", "httpd", "main", "mdns", "iax2_tx" };
     cJSON *st = cJSON_AddObjectToObject(s, "stack_free");
     for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
         TaskHandle_t h = xTaskGetHandle(tasks[i]);
@@ -333,6 +351,19 @@ static cJSON *status_json(bool meters_only)
 
     cJSON *a = cJSON_AddArrayToObject(j, "links");
     uint32_t t = now_ms();
+    if (g_portlink.up && g_cfg.p2_role != P2_OFF) {     // port 2, shown as a linked node
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "node", g_cfg.p2_node);
+        cJSON_AddStringToObject(o, "name", g_cfg.p2_label);
+        cJSON_AddStringToObject(o, "state", "up");
+        cJSON_AddStringToObject(o, "kind", "port");
+        cJSON_AddStringToObject(o, "mode", link_mode_name(g_portlink.mode));
+        cJSON_AddStringToObject(o, "dir", "local");
+        cJSON_AddBoolToObject(o, "permanent", false);
+        cJSON_AddBoolToObject(o, "rx", g_state.port[1].rx_active);
+        cJSON_AddBoolToObject(o, "tx", g_state.port[1].ptt_out);
+        cJSON_AddItemToArray(a, o);
+    }
     links_lock();
     for (int i = 0; i < MAX_LINKS_HARD; i++) {
         link_t *l = &g_links[i];
@@ -700,10 +731,19 @@ static esp_err_t h_dtmf(httpd_req_t *r)
     return send_ok(r);
 }
 
+// POST {"port":1|2} (default 1): key that port for 10 s with a 1 kHz tone
 static esp_err_t h_ptt_test(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
-    safety_ptt_test(10);
+    int port = 0;
+    cJSON *j = read_json(r);
+    if (j) {
+        const cJSON *v = cJSON_GetObjectItem(j, "port");
+        if (cJSON_IsNumber(v)) port = (int)v->valuedouble - 1;
+        cJSON_Delete(j);
+    }
+    if (port < 0 || port >= NPORTS) return send_err(r, "400 Bad Request", "port must be 1 or 2");
+    safety_ptt_test(port, 10);
     return send_ok(r);
 }
 
@@ -803,30 +843,6 @@ static esp_err_t h_diag(httpd_req_t *r)
     return send_json(r, j);
 }
 #endif
-
-// Speaker volume from the slider: {"spk_gain_db": -12}. The PCM5102A has no
-// volume register, so this is a digital gain on the speaker channel only
-// (radio TX has its own tx_gain_db). It applies on the next 20 ms audio
-// frame; the flash write waits until the slider has stopped moving.
-static esp_err_t h_volume(httpd_req_t *r)
-{
-    REQUIRE_AUTH(r);
-    cJSON *j = read_json(r);
-    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
-    const cJSON *v = cJSON_GetObjectItem(j, "spk_gain_db");
-    if (!cJSON_IsNumber(v) || cJSON_GetArraySize(j) != 1) {
-        cJSON_Delete(j);
-        return send_err(r, "400 Bad Request", "expected {\"spk_gain_db\": number}");
-    }
-    char err[96];
-    bool ok = config_apply_json(j, err, sizeof(err));
-    cJSON_Delete(j);
-    if (!ok) return send_err(r, "400 Bad Request", err);
-    config_save_soon();
-    cJSON *o = cJSON_CreateObject();
-    cJSON_AddNumberToObject(o, "spk_gain_db", g_cfg.spk_gain_db);
-    return send_json(r, o);
-}
 
 // Plays a courtesy tone on the front-panel speaker only (not transmitted),
 // from the segments sent, so unsaved edits can be heard.
@@ -1159,15 +1175,27 @@ static void ws_broadcast(const char *msg, const int *fds, int n) { ws_send(msg, 
 // Meter message, 5 times a second: four levels and the indicator lights as
 // bits, about 60 bytes instead of ~400 for the JSON object form. The page
 // keeps everything else from the last full status.
+static unsigned port_bits(int i)
+{
+    port_cfg_t pc;
+    port_cfg_get(i, &pc);
+    const port_state_t *ps = &g_state.port[i];
+    bool use_ctcss = pc.cos_src == COS_CTCSS || pc.ctcss_and_cos;
+    return ps->cos << 0 | (use_ctcss && ps->ctcss) << 1 | (pc.cos_src == COS_VOX && ps->vox) << 2 |
+           ps->rx_active << 3 | ps->rx_timed_out << 4 | ps->ptt_out << 5 | ps->ptt_sense << 6 |
+           ps->ptt_fault << 7 | ps->ptt_forced_drop << 8 | ps->cos_locked << 9;
+}
+
+// Meter message, 5 times a second: six levels (port 1 RX, TX, mic,
+// speaker, port 2 RX, TX) and the indicator lights as bits (port 1 in bits
+// 0-9, port 2 in 10-19, mic PTT bit 20), about 80 bytes instead of ~700 for
+// the JSON object form. The page keeps everything else from the last full status.
 static void meters_msg(char *b, size_t n)
 {
-    bool use_ctcss = g_cfg.cos_src == COS_CTCSS_HW || g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos;
-    unsigned f = g_state.rx_cos << 0 | (use_ctcss && g_state.rx_ctcss) << 1 |
-                 (g_cfg.cos_src == COS_VOX && g_state.rx_vox) << 2 | g_state.rx_active << 3 |
-                 g_state.rx_timed_out << 4 | g_state.ptt_out << 5 | g_state.ptt_sense << 6 |
-                 g_state.ptt_fault << 7 | g_state.ptt_forced_drop << 8 | (g_cfg.kmic_enable && g_state.mic_ptt) << 9;
-    snprintf(b, n, "{\"t\":\"m\",\"m\":[%d,%d,%d,%d],\"f\":%u}",
-             (int)g_state.rx_dbfs, (int)g_state.tx_dbfs, (int)g_state.mic_dbfs, (int)g_state.spk_dbfs, f);
+    unsigned f = port_bits(0) | port_bits(1) << 10 | (unsigned)(g_cfg.kmic_enable && g_state.mic_ptt) << 20;
+    snprintf(b, n, "{\"t\":\"m\",\"m\":[%d,%d,%d,%d,%d,%d],\"f\":%u}",
+             (int)g_state.port[0].rx_dbfs, (int)g_state.port[0].tx_dbfs, (int)g_state.mic_dbfs, (int)g_state.spk_dbfs,
+             (int)g_state.port[1].rx_dbfs, (int)g_state.port[1].tx_dbfs, f);
 }
 
 static void ws_task(void *arg)
@@ -1192,7 +1220,7 @@ static void ws_task(void *arg)
         bool full = (tick / 2 % 5) == 0;          // full status once a second
         if (n == 0) { tick = 0; continue; }       // nobody watching: build nothing
         if (!full) {
-            char m[96];
+            char m[128];
             meters_msg(m, sizeof(m));
             ws_broadcast(m, fds, n);
             continue;
@@ -1322,7 +1350,6 @@ void web_start(void)
         { "/api/link_dtmf",      HTTP_POST, h_link_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
         { "/api/ct_test",        HTTP_POST, h_ct_test },
-        { "/api/volume",         HTTP_POST, h_volume },
         { "/api/peer_check",     HTTP_POST, h_peer_check },
         { "/api/wifi/scan",      HTTP_GET,  h_scan },
         { "/api/logs",           HTTP_GET,  h_logs },

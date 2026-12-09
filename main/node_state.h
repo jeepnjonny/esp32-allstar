@@ -5,22 +5,33 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define NPORTS 2
+
 typedef struct {
-    // radio port (owner: audio task)
-    volatile bool  rx_cos, rx_ctcss, rx_vox, rx_active, rx_timed_out;
-    volatile float rx_dbfs, tx_dbfs, mic_dbfs, spk_dbfs;
-    volatile bool  tx_audio;            // something is being sent to TX
+    // receive side (owner: audio task)
+    volatile bool  cos, ctcss, vox;     // raw detectors
+    volatile bool  rx_active, rx_timed_out;
+    volatile bool  cos_locked;          // stuck-COS lockout: port ignored until COS drops
+    volatile float rx_dbfs, tx_dbfs;
+    volatile bool  tx_audio;            // something is being sent to this port's TX
+    volatile bool  ptt_want;            // the controller wants TX (owner: audio)
+    // PTT (owner: safety task)
+    volatile bool  ptt_out, ptt_sense, ptt_fault, ptt_forced_drop;
+    volatile uint32_t ptt_faults;       // readback faults since boot
+    volatile int   ptt_test_ms;         // >0: web PTT test running
+} port_state_t;
+
+typedef struct {
+    // radio ports (owner: audio task, except the PTT fields: safety task)
+    port_state_t   port[2];
+    volatile float mic_dbfs, spk_dbfs;
     // speaker mic (owner: safety task)
     volatile bool  mic_ptt;
     volatile int   mic_sense_mv, ptt_sense_mv, vin_mv;
-    // PTT (owner: safety task)
-    volatile bool  ptt_want;            // repeater wants TX (owner: audio)
-    volatile bool  ptt_out, ptt_sense, ptt_fault, ptt_forced_drop;
-    volatile uint32_t ptt_faults;       // readback faults since boot
+    volatile bool  ptt_out;             // either port is keyed (owner: safety task)
     volatile bool  ota_busy;            // firmware is being written: TX locked out
     volatile bool  req_portal, req_factory_reset;   // button actions, run by the main loop
-    volatile int   ptt_test_ms;         // >0: web PTT test running
-    volatile bool  module_ok, usb_only, supply_low; // SA818 answered its setup; DC input absent
+    volatile bool  usb_only, supply_low; // DC input absent / too low
     volatile uint32_t safety_last_ms;   // now_ms() of the safety task's last tick
     // health
     volatile uint32_t audio_frames;
