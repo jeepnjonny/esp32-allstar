@@ -63,7 +63,10 @@ const config = {
   node: "42424",
   callsign: "N0CALL",
   autoconnect: "2000",
-  dash_tiles: "connect,dtmf,links,radio,panel,node",
+  dash_tiles: "connect,dtmf,links,radio,radio2,panel,node",
+  p1_label: "2 m repeater",
+  p2_label: "Link to Mt. Ord",
+  p2_role: 1,
   peers: [
     { node: "2000", name: "Club hub", host: "10.0.0.20", port: 4569 },
     { node: "2345", host: "10.0.0.45", port: 4569 },
@@ -74,6 +77,7 @@ const config = {
     { f1: 1320, f2: 0, ms: 60 },
   ],
   ct_link: [{ f1: 660, f2: 880, ms: 120 }],
+  ct_port: [{ f1: 1200, f2: 0, ms: 80 }],
   macros: [{ code: "*51", cmd: "*355553" }],
   quick: [
     { label: "Status", cmd: "*70" },
@@ -103,12 +107,20 @@ const status = {
   callsign: "N0CALL",
   version: "v1.4.2",
   uptime: 3725,
-  port: {
-    cos: false, ctcss: true, vox: false, rx: false, ptt: false,
-    timeout: false, ptt_fault: false, forced_drop: false, mic_ptt: false,
-    cos_src: 1, ctcss_and_cos: false,
-  },
-  meters: { rx: -42, tx: -60, mic: -70, spk: -24 },
+  ports: [
+    {
+      label: "2 m repeater", on: true, cos: false, ctcss: true, vox: false, rx: false, ptt: false,
+      timeout: false, ptt_fault: false, forced_drop: false, cos_locked: false,
+      cos_src: 1, ctcss_and_cos: false,
+    },
+    {
+      label: "Link to Mt. Ord", on: true, cos: false, ctcss: false, vox: false, rx: false, ptt: false,
+      timeout: false, ptt_fault: false, forced_drop: false, cos_locked: false,
+      cos_src: 1, ctcss_and_cos: false, node: "1999", link: "transceive", codec_ok: true,
+    },
+  ],
+  mic_ptt: false,
+  meters: { rx: -42, tx: -60, mic: -70, spk: -24, rx2: -80, tx2: -60 },
   net: {
     up: true, ip: "192.168.1.42", ap: false, via: "wifi", rssi: -58,
     mode: "internet", eth_present: false, eth_link: false,
@@ -116,13 +128,17 @@ const status = {
   reg: { enabled: true, ok: true, msg: "registered" },
   sys: {
     heap_int: 142000, heap_int_min: 120000, heap_psram: 3200000,
-    panel_spk: true, spk_gain_db: -6, supply_low: false, supply_mv: 12000,
-    usb_only: false, module_ok: true, mic_sense_mv: 1200, ptt_sense_mv: 3300,
+    panel_spk: true, supply_low: false, supply_mv: 12000,
+    usb_only: false, mic_sense_mv: 1200, ptt_sense_mv: 3300,
     audio_overruns: 0, reset_reason: "power on", ptt_faults: 0,
     keyups: 14, tx_s: 320, timeouts: 0,
     stack_free: { audio: 2400, net: 3100, ui: 5200 },
   },
   links: [
+    {
+      node: "1999", name: "Link to Mt. Ord", kind: "port", state: "up", mode: "transceive",
+      dir: "local", permanent: false, rx: false, tx: true,
+    },
     {
       node: "2000", name: "W0ABC hub", kind: "node", state: "up", mode: "T",
       dir: "OUT", permanent: false, up_s: 600, last_keyed_s: 12, rtt: 42,
@@ -253,7 +269,6 @@ async function handleApi(req, res, url) {
   if (route === "/api/login" || route === "/api/logout") return json(res, { ok: true });
   if (route === "/api/setup") return json(res, { ok: true });
   if (route === "/api/secrets") return json(res, { ok: true });
-  if (route === "/api/volume") return json(res, { spk_gain_db: body.spk_gain_db });
   if (route === "/api/peer_check") {
     return json(res, { reachable: true, rtt_ms: 42, ip: "10.0.0.20" });
   }
@@ -305,8 +320,10 @@ sockets.on("connection", socket => {
   const flags = () => {
     const phase = Math.floor(Date.now() / 1000) % 8;
     const ptt = phase > 5;
-    // cos, ctcss, vox, rx, timeout, ptt, ptt_sense, ptt_fault, forced_drop, mic_ptt
-    return (ptt ? 1 << 5 : 0) | (ptt ? 0 : 1 << 3) | (ptt ? 0 : 1 << 1);
+    // per port (port 2 shifted by 10): cos, ctcss, vox, rx, timeout, ptt,
+    // ptt_sense, ptt_fault, forced_drop, cos_locked; bit 20 mic_ptt.
+    // Port 1 hears someone, port 2 (the link radio) transmits it.
+    return (ptt ? 1 << 5 : 0) | (ptt ? 0 : 1 << 3 | 1) | (ptt ? 0 : 1 << 15);
   };
 
   const sendMeters = () => {
@@ -319,6 +336,8 @@ sockets.on("connection", socket => {
         Number(level(flags() & 32).toFixed(1)),
         -70,
         -24,
+        -80,
+        Number(level(!(flags() & 32)).toFixed(1)),
       ],
       f: flags(),
     }));

@@ -2,7 +2,6 @@ import { h } from "../../core/dom.js";
 import { splitLabelUnit } from "../../core/format.js";
 import { state } from "../../core/state.js";
 import { showToast } from "../../ui/toast.js";
-import { setVolumeRange, volumeSlider } from "../../ui/volume.js";
 import { HINTS, TIME_ZONES, VISIBILITY } from "./schema.js";
 
 /** Build the input that matches a schema field type. */
@@ -39,16 +38,6 @@ export function fieldInput(field, value) {
 
 /** One setting: name, hint and control, in the shared grid. */
 export function fieldRow(field, value) {
-  if (field.key === "spk_gain_db") {
-    setVolumeRange(field.min, field.max);
-    const slider = volumeSlider("settings");
-    return h("div", { class: "field", "data-row": field.key },
-      h("div", { class: "lbl" },
-        h("label", { for: slider.querySelector("input").id }, splitLabelUnit(field.label)[0]),
-        h("span", { class: "hint" }, HINTS[field.key])),
-      slider);
-  }
-
   const [name, unit] = splitLabelUnit(field.label);
   const input = fieldInput(field, value);
   const labelCell = h("div", { class: "lbl" },

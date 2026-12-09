@@ -7,7 +7,7 @@ import { listenRefused, playListenAudio, resumeListening } from "./listen.js";
 /** Indicator lights carried as bits in the compact meter message. */
 const INDICATOR_FLAGS = [
   "cos", "ctcss", "vox", "rx", "timeout", "ptt", "ptt_sense", "ptt_fault",
-  "forced_drop", "mic_ptt",
+  "forced_drop", "cos_locked",
 ];
 
 let retryDelay = 1000;
@@ -84,24 +84,28 @@ function setOffline(offline) {
 }
 
 /**
- * Meter messages (5 Hz) come compact: m = [rx, tx, mic, spk] in dBFS and the
- * indicator lights as bits in f. Everything else stays from the last full
- * status.
+ * Meter messages (5 Hz) come compact: m = [rx, tx, mic, spk, rx2, tx2] in
+ * dBFS and the indicator lights as bits in f (port 1 in bits 0-9, port 2 in
+ * 10-19, mic PTT in bit 20). Everything else stays from the last full status.
  */
 function unpackMeters(message) {
   const status = state.status;
 
   if (message.t !== "m") {
     status.meters = message.meters;
-    status.port = message.port;
+    status.ports = message.ports;
+    status.mic_ptt = message.mic_ptt;
     return;
   }
 
-  const [rx, tx, mic, spk] = message.m;
-  status.meters = { rx, tx, mic, spk };
+  const [rx, tx, mic, spk, rx2, tx2] = message.m;
+  status.meters = { rx, tx, mic, spk, rx2, tx2 };
 
-  const port = (status.port = status.port || {});
-  INDICATOR_FLAGS.forEach((key, index) => {
-    port[key] = !!(message.f >> index & 1);
+  const ports = (status.ports = status.ports || [{}, {}]);
+  ports.forEach((port, portIndex) => {
+    INDICATOR_FLAGS.forEach((key, index) => {
+      port[key] = !!(message.f >> (portIndex * 10 + index) & 1);
+    });
   });
+  status.mic_ptt = !!(message.f >> 20 & 1);
 }

@@ -184,32 +184,6 @@ th {
 .pw button:hover { background: var(--line); }
 .pw input:disabled + button { display: none; }
 
-/* Speaker volume slider. */
-.vol {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.vol input[type=range] {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  accent-color: var(--acc);
-  height: 24px;
-  cursor: pointer;
-}
-
-.vol output {
-  color: var(--dim);
-  font-size: 12px;
-  min-width: 48px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 /* WiFi scan results. */
 .nets {
   display: flex;

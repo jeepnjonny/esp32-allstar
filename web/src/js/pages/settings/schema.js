@@ -8,7 +8,8 @@
 export const SETTINGS_SECTIONS = [
   ["allstar", "AllStar node"],
   ["network", "Network"],
-  ["radio", "Radio port"],
+  ["port1", "Port 1"],
+  ["port2", "Port 2"],
   ["repeater", "Repeater and ID"],
   ["voice", "Announcements and voice"],
   ["tones", "Courtesy tones"],
@@ -21,8 +22,8 @@ export const SETTINGS_SECTIONS = [
 export const GROUP_SECTIONS = {
   AllStar: "allstar",
   Network: "network",
-  "Radio port": "radio",
-  "Radio module": "radio",
+  "Port 1": "port1",
+  "Port 2": "port2",
   Repeater: "repeater",
   Announcements: "voice",
   "Front panel audio": "panel",
@@ -34,6 +35,7 @@ export const GROUP_SECTIONS = {
 /** Single settings that live in a different section than their group. */
 export const KEY_SECTIONS = {
   ct_delay_ms: "tones",
+  ct_port_on: "tones",
   status_led: "panel",
   public_dash: "access",
   allow_list: "access",
@@ -41,16 +43,15 @@ export const KEY_SECTIONS = {
   require_token: "access",
 };
 
-export const GROUP_TITLES = {
-  "Radio module": "Built-in radio module (SA818 / DRA818)",
-};
+export const GROUP_TITLES = {};
 
 /** Rarely changed settings: folded under Advanced at the bottom of a card. */
 export const ADVANCED_KEYS = [
   "iax_port", "max_links", "require_token", "wifi_tx_dbm", "hostname", "ntp",
-  "ctcss_enc_pin", "rx_deemph", "tx_preemph", "id_ctcss", "id_idle_ctcss",
+  "rx_deemph", "tx_preemph", "id_ctcss", "id_idle_ctcss",
   "id_polite_s", "cw_wpm", "cw_pitch", "cw_db", "alt_hang_ms", "telem_holdoff",
-  "telem_duck_db", "kmic_ptt_style", "module_filters",
+  "telem_duck_db", "kmic_ptt_style", "stuck_cos_min", "ctcss_tx_db",
+  "p2_rx_deemph", "p2_tx_preemph", "p2_stuck_cos_min", "p2_ctcss_tx_db", "p2_net_audio",
 ];
 
 /** Short explanations shown under a setting's name. */
@@ -68,8 +69,24 @@ export const HINTS = {
   net_iface: "Ethernet needs the plug-in Ethernet module. With WiFi as backup, the node switches to WiFi when the cable is unplugged. Restart to apply.",
   static_ip: "Most home networks use automatic. Use static with a DHCP reservation if you forward ports. With Ethernet, the static address is used on Ethernet.",
   tz: "POSIX time zone string. The default is US Mountain time.",
-  rx_sel: "Which radio audio pin feeds the node. Firmware CTCSS decode needs flat audio.",
-  cos_src: "How the node knows the radio is receiving a signal. Choose VOX to see the VOX threshold and hang time, or a CTCSS option to set the tone.",
+  p1_label: "A short name such as \"2 m repeater\", shown on the dashboard.",
+  p2_label: "A short name such as \"Link to Mt. Ord\", shown on the dashboard and in the links list.",
+  p1_role: "Off ignores the port and never keys its radio.",
+  cos_src: "How the node knows the radio is receiving a signal: the mini-DIN COS pin (6), VOX, or a CTCSS tone decoded from the audio. CTCSS decode needs the port's RX jumper on pin 4 (flat audio).",
+  p2_cos_src: "How the node knows the radio is receiving a signal: the mini-DIN COS pin (6), VOX, or a CTCSS tone decoded from the audio. CTCSS decode needs the port's RX jumper on pin 4 (flat audio).",
+  p2_role: "Link radio: a simplex radio to another site. It waits for a clear channel before keying and never repeats its own receive audio. Hotspot or repeater: a second local radio, set up like port 1.",
+  p2_node: "Port 2 acts as a node linked to this one, as a second node on an AllStarLink server would. Use a private number (1000-1999): *3 and this number links it, *2 monitors it, *1 drops it.",
+  p2_connect: "Monitor: port 1 and the network hear port 2, but port 2 hears nothing from here.",
+  p2_net_audio: "Off: port 2 carries port 1's local traffic only, not audio from linked nodes.",
+  p2_clear_wait_s: "Before keying the link radio, wait while the far end is still talking, up to this long. Keeps both ends of a simplex link from doubling.",
+  p2_dtmf: "Link and status only lets the far site connect and drop nodes and ask for status, but not change control-operator settings.",
+  id_mode: "Choose \"The radio or repeater IDs itself\" when the repeater on this port has its own controller doing the ID. The FCC wants every transmitter identified.",
+  p2_id_mode: "A link radio is its own transmitter and needs its own ID: the node IDs it on its own timer, only when it has transmitted.",
+  stuck_cos_min: "A carrier held longer than this is ignored until it drops, so a radio left with its squelch open can't hold the repeater and the network.",
+  p2_stuck_cos_min: "A carrier held longer than this is ignored until it drops.",
+  ct_port_on: "Lets users tell a talker on the other port from a talker on a linked node. Off: they get the link tone.",
+  telem_ports: "Where connect and drop announcements and command replies are sent. Each port's own ID and time-out messages always go on that port.",
+  con_mic_to: "The front-panel mic always talks to linked nodes; this picks which radio ports transmit it too.",
   dtmf_phone: "Commands keyed on a connected phone app's keypad (DVSwitch Mobile, IAXRpt).",
   dtmf_link: "Commands a linked node's user sends to this node, the way AllStar nodes pass DTMF between them.",
   cos_active_high: "On if the radio's COS line goes high when it hears a signal.",
@@ -78,15 +95,15 @@ export const HINTS = {
   tx_gain_db: "Set with the 10 s PTT test and a deviation meter.",
   kmic_enable: "Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
   kmic_ptt_style: "Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
-  spk_gain_db: "Sets both the panel speaker and a speaker mic's speaker, and takes effect as you move it. Also on the dashboard. A plugged-in speaker mic always plays.",
-  panel_spk: "Also DTMF *01 (off) and *02 (on).",
+  panel_spk: "Also DTMF *01 (off) and *02 (on). The volume knob sets both the panel speaker and a speaker mic's speaker.",
   alt_hang_ms: "Used instead of the hang time after DTMF *919, until *920 or a restart.",
   lnkact_enable: "If nobody keys up on the radio for this long after a link connects, the node runs the command below (like AllStarLink's link activity timer). It sends LAT 30 in CW 30 seconds before.",
   lnkact_macro: "A command or macro code. *806 disconnects all links.",
   telem_mode: "Link connects and drops, status replies and command replies, spoken or in CW (Announce in, below). AllStarLink's usual setting is only after a command.",
   telem_holdoff: "Holds announcements until nobody is talking on the radio or a link.",
   telem_duck_db: "How much quieter an announcement is when it goes out over someone talking.",
-  duplex: "Mode 2 is a normal repeater. Mode 0 is a simplex node.",
+  duplex: "Mode 2 is a normal repeater. Mode 3 is for a repeater that repeats by itself (its own controller). Mode 0 or 1 is a simplex node.",
+  p2_duplex: "A simplex link radio or hotspot uses 0 (no tones) or 1 (courtesy tones).",
   tot_s: "Stops repeating a user who talks longer than this.",
   tx_max_s: "The transmit time-out. After this long keyed without a break, the node stops transmitting until the input has been quiet for 1 second, then sends TOT in CW.",
   id_interval_s: "FCC rules require an ID at least every 10 minutes while in use.",
@@ -98,12 +115,6 @@ export const HINTS = {
   public_dash: "Anyone on your network can see the dashboard without logging in.",
   status_led: "The green status and red TX lights on the front panel. Turn them off for a dark room or to save a little power.",
   wifi_tx_dbm: "Lower power means less RF getting into the radio audio. 17 dBm suits a node in the same room as the access point; raise it if the signal is weak.",
-  module_enable: "Turn on if an SA818 or DRA818 module is soldered on the board. Also set RX audio source to Built-in radio module and Carrier detect source to COS on mini-DIN.",
-  module_rx_mhz: "Must suit the module: 134-174 MHz for VHF, 400-480 MHz for UHF.",
-  module_squelch: "Higher needs a stronger signal to open. 0 leaves the squelch open.",
-  module_volume: "The module's own audio output level. Fine-tune with RX gain.",
-  module_high_power: "1 W only with the DC input connected. On USB power the module stays at 0.5 W.",
-  module_filters: "Leave off: the node's own audio filters already do this.",
 };
 
 /** Common POSIX time zones; "Other" lets the user type any string. */
@@ -138,12 +149,20 @@ export const VISIBILITY = {
   id_idle_ctcss: config => config.id_idle_s > 0,
   reg_enable: config => config.net_mode == 0,
   stats_enable: config => config.net_mode == 0,
-  cos_active_high: config => config.cos_src == 1 || config.cos_src == 2,
-  ctcss_and_cos: config => config.cos_src == 1 || config.cos_src == 2,
-  ctcss_rx_hz: config => config.cos_src == 5 || config.ctcss_and_cos,
-  vox_db: config => config.cos_src == 3,
-  vox_hang_ms: config => config.cos_src == 3,
+  // carrier detect: 0 none, 1 COS pin, 2 VOX, 3 CTCSS (firmware decode)
+  cos_active_high: config => config.cos_src == 1,
+  ctcss_and_cos: config => config.cos_src == 1,
+  ctcss_rx_hz: config => config.cos_src == 3 || config.ctcss_and_cos,
+  vox_db: config => config.cos_src == 2,
+  vox_hang_ms: config => config.cos_src == 2,
   ctcss_tx_db: config => config.ctcss_tx_hz > 0,
+  p2_cos_active_high: config => config.p2_role > 0 && config.p2_cos_src == 1,
+  p2_ctcss_and_cos: config => config.p2_role > 0 && config.p2_cos_src == 1,
+  p2_ctcss_rx_hz: config => config.p2_role > 0 && (config.p2_cos_src == 3 || config.p2_ctcss_and_cos),
+  p2_vox_db: config => config.p2_role > 0 && config.p2_cos_src == 2,
+  p2_vox_hang_ms: config => config.p2_role > 0 && config.p2_cos_src == 2,
+  p2_ctcss_tx_db: config => config.p2_role > 0 && config.p2_ctcss_tx_hz > 0,
+  p2_clear_wait_s: config => config.p2_role == 1,
   lnkact_s: config => !!config.lnkact_enable,
   lnkact_macro: config => !!config.lnkact_enable,
   telem_holdoff: config => config.telem_mode > 0,
@@ -153,12 +172,13 @@ export const VISIBILITY = {
   dtmf_mic: config => config.kmic_enable == 1,
 };
 
+// Port 2's other settings show only while port 2 is on.
 for (const key of [
-  "module_rx_mhz", "module_tx_mhz", "module_rx_tone", "module_tx_tone",
-  "module_squelch", "module_bw", "module_volume", "module_high_power",
-  "module_filters",
+  "p2_label", "p2_node", "p2_connect", "p2_net_audio", "p2_cos_src", "p2_ctcss_tx_hz",
+  "p2_rx_gain_db", "p2_tx_gain_db", "p2_rx_deemph", "p2_tx_preemph", "p2_duplex",
+  "p2_hang_ms", "p2_tot_s", "p2_tx_max_s", "p2_id_mode", "p2_stuck_cos_min", "p2_dtmf",
 ]) {
-  VISIBILITY[key] = config => !!config.module_enable;
+  VISIBILITY[key] = config => config.p2_role > 0;
 }
 
 /** Which section a schema field is shown in. */

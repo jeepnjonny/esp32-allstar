@@ -7,7 +7,6 @@ import { nodeLabel } from "../../features/peer-names.js";
 import { recentCommands, rememberCommand } from "../../features/dtmf-recent.js";
 import { meter } from "../../ui/meter.js";
 import { showToast } from "../../ui/toast.js";
-import { volumeSlider } from "../../ui/volume.js";
 import { openSettings } from "../settings/index.js";
 
 /* ---------- Connect ---------- */
@@ -190,9 +189,18 @@ function buildQuick(card) {
 
 function buildRadio(card) {
   card.append(
+    h("div", { class: "muted", id: "port-name-0" }),
     h("div", { id: "radio-indicators" }),
     ...meter("RX", "rx"),
     ...meter("TX", "tx"));
+}
+
+function buildRadio2(card) {
+  card.append(
+    h("div", { class: "muted", id: "port-name-1" }),
+    h("div", { id: "radio-indicators-2" }),
+    ...meter("RX", "rx2"),
+    ...meter("TX", "tx2"));
 }
 
 function buildPanel(card) {
@@ -200,10 +208,6 @@ function buildPanel(card) {
     h("div", { id: "panel-indicators" }),
     ...meter("Mic", "mic"),
     ...meter("Speaker", "spk"));
-
-  if (state.session.authed) {
-    card.append(h("div", {}, h("div", { class: "muted" }, "Volume"), volumeSlider("dash")));
-  }
 }
 
 function buildNode(card) {
@@ -230,7 +234,8 @@ export const TILES = [
   { id: "dtmf", title: "Send DTMF", build: buildDtmf, requiresLogin: true, width: 3 },
   { id: "quick", title: "Quick commands", build: buildQuick, requiresLogin: true, width: 3 },
   { id: "links", title: "Connected nodes", build: buildLinks, width: 6 },
-  { id: "radio", title: "Radio port", build: buildRadio, width: 2 },
+  { id: "radio", title: "Port 1", build: buildRadio, width: 2 },
+  { id: "radio2", title: "Port 2", build: buildRadio2, width: 2 },
   { id: "panel", title: "Front panel", build: buildPanel, width: 2 },
   { id: "node", title: "Node", build: buildNode, width: 2 },
   { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
@@ -238,7 +243,7 @@ export const TILES = [
 ];
 
 /** Default layout, used until the node has a saved one. */
-export const DEFAULT_LAYOUT = "connect,dtmf,links,radio,panel,node";
+export const DEFAULT_LAYOUT = "connect,dtmf,links,radio,radio2,panel,node";
 
 /** A tile is visible when the session may use it (or it needs no login). */
 export function isTileAvailable(id) {

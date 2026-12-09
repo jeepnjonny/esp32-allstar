@@ -4,7 +4,6 @@ import { state } from "../../core/state.js";
 import { controlOperatorFacts, controlOperatorRows } from "./control-operator.js";
 import { indicator } from "../../ui/indicator.js";
 import { setMeter } from "../../ui/meter.js";
-import { syncVolume } from "../../ui/volume.js";
 import { api } from "../../core/api.js";
 import { showToast } from "../../ui/toast.js";
 import { nodeLabel, peerName } from "../../features/peer-names.js";
@@ -24,15 +23,16 @@ export function renderDashboardLive(isFullStatus = true) {
   if (!status) return;
 
   const byId = id => document.getElementById(id);
-  const port = status.port || {};
+  const ports = status.ports || [{}, {}];
   const meters = status.meters || {};
 
-  renderRadioIndicators(byId("radio-indicators"), port);
-  renderPanelIndicators(byId("panel-indicators"), port, status.sys);
+  renderRadioIndicators(byId("radio-indicators"), ports[0]);
+  renderRadioIndicators(byId("radio-indicators-2"), ports[1]);
+  ports.forEach((port, index) => renderPortName(byId("port-name-" + index), port, index));
+  renderPanelIndicators(byId("panel-indicators"), status.mic_ptt, status.sys);
 
-  for (const key of ["rx", "tx", "mic", "spk"]) setMeter(key, meters[key]);
+  for (const key of ["rx", "tx", "mic", "spk", "rx2", "tx2"]) setMeter(key, meters[key]);
 
-  if (isFullStatus && status.sys?.spk_gain_db != null) syncVolume(status.sys.spk_gain_db);
   if (!isFullStatus || !status.net) return;
 
   renderNodeFacts(byId("node-facts"), status);
@@ -42,13 +42,24 @@ export function renderDashboardLive(isFullStatus = true) {
   syncDtmfTargets(status.links || []);
 }
 
-function renderRadioIndicators(element, port) {
-  if (!element) return;
+/** The port's name and, for port 2, its link to this node. */
+function renderPortName(element, port, index) {
+  if (!element || !port) return;
+  const name = port.label || `Port ${index + 1}`;
+  let text = port.on === false ? `${name}: off` : name;
+  if (index === 1 && port.on) text += port.link ? ` · node ${port.node}, ${port.link}` : ` · node ${port.node}, not linked`;
+  if (index === 1 && port.on && port.codec_ok === false) text += " · no audio from codec 2";
+  if (element.textContent !== text) element.textContent = text;
+}
 
+function renderRadioIndicators(element, port) {
+  if (!element || !port) return;
+
+  // carrier detect: 0 none, 1 COS pin, 2 VOX, 3 CTCSS (firmware decode)
   const source = port.cos_src;
-  const useCos = source === 1 || source === 2;
-  const useVox = source === 3;
-  const useCtcss = source === 4 || source === 5 || port.ctcss_and_cos;
+  const useCos = source === 1;
+  const useVox = source === 2;
+  const useCtcss = source === 3 || port.ctcss_and_cos;
 
   element.replaceChildren(
     useCos ? indicator("COS", port.cos) : "",
@@ -58,15 +69,16 @@ function renderRadioIndicators(element, port) {
     indicator("PTT", port.ptt, "tx"),
     port.timeout ? indicator("TIMEOUT", true, "bad") : "",
     port.ptt_fault ? indicator("PTT FAULT", true, "bad") : "",
-    port.forced_drop ? indicator("TX TIME-OUT", true, "bad") : "");
+    port.forced_drop ? indicator("TX TIME-OUT", true, "bad") : "",
+    port.cos_locked ? indicator("STUCK COS", true, "bad") : "");
 }
 
-function renderPanelIndicators(element, port, system) {
+function renderPanelIndicators(element, micPtt, system) {
   if (!element) return;
   const speakerOn = !!system?.panel_spk;
 
   element.replaceChildren(
-    indicator("Mic PTT", port.mic_ptt, "tx"),
+    indicator("Mic PTT", micPtt, "tx"),
     indicator(speakerOn ? "Panel speaker on" : "Panel speaker off", speakerOn));
 }
 
@@ -131,7 +143,7 @@ function renderLinks(element, links) {
   }
 
   element.replaceChildren(...links.map(link => {
-    const details = (link.kind === "phone" ? "phone · " : "")
+    const details = link.kind === "port" ? `radio port 2 · ${link.mode}` : (link.kind === "phone" ? "phone · " : "")
       + (link.state === "up" ? MODE_NAMES[link.mode] || link.mode : link.state + "…")
       + ` · ${DIRECTION_NAMES[link.dir] || link.dir}`
       + (link.permanent ? ", permanent" : "")
@@ -152,7 +164,7 @@ function renderLinks(element, links) {
               .catch(error => showToast(error.message, true)),
           }, "Disconnect")
           : ""),
-      h("div", { class: "muted lk2" },
+      link.kind === "port" ? "" : h("div", { class: "muted lk2" },
         `Last keyed ${formatDuration(link.last_keyed_s)} · ${link.rtt} ms, buffer ${link.jb_ms} ms, lost ${link.lost}`
         + (link.linked ? ` · links: ${link.linked}` : "")));
   }));

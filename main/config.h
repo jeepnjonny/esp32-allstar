@@ -91,10 +91,10 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(stuck_cos_min,   I, stuck_cos_min,   10,       0, 120,  "Port 1", "Stuck COS lockout (min, 0 = off)", "") \
     X(p2_label,        S, p2_label,        "Port 2", 0, 0,  "Port 2", "Name shown on the dashboard", "") \
     X(p2_role,         E, p2_role,         0,        0, 2,    "Port 2", "Port 2", "Off|Link radio (simplex RF link)|Hotspot or repeater") \
-    X(p2_node,         S, p2_node,         "1999",   0, 0,    "Port 2", "Private node number (connect with *3, drop with *1)", "") \
+    X(p2_node,         S, p2_node,         "1999",   0, 0,    "Port 2", "Private node number", "") \
     X(p2_connect,      E, p2_connect,      1,        0, 2,    "Port 2", "At start-up", "Stay disconnected|Connect (transceive)|Connect (monitor)") \
     X(p2_net_audio,    B, p2_net_audio,    1,        0, 1,    "Port 2", "Send network audio to this port", "") \
-    X(p2_clear_wait_s, I, p2_clear_wait_s, 3,        0, 10,   "Port 2", "Wait for a clear channel before keying, up to (s, 0 = off)", "") \
+    X(p2_clear_wait_s, I, p2_clear_wait_s, 3,        0, 10,   "Port 2", "Clear-channel wait before keying (s, 0 = off)", "") \
     X(p2_cos_src,      E, p2_cos_src,      1,        0, 3,    "Port 2", "Carrier detect", "None|COS pin|VOX|CTCSS (firmware decode)") \
     X(p2_cos_active_high, B, p2_cos_active_high, 1,  0, 1,    "Port 2", "COS active high", "") \
     X(p2_ctcss_and_cos, B, p2_ctcss_and_cos, 0,      0, 1,    "Port 2", "Also require CTCSS with COS", "") \
@@ -139,7 +139,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
-    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
+    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
 
 typedef struct {
 #define X_S(m) char m[64];

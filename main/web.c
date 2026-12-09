@@ -673,7 +673,8 @@ static esp_err_t h_connect(httpd_req_t *r)
     bool mon = mode && mode[0] == 'M';
     bool perm = mode && mode[0] == 'P';
     telem_command_ran();             // like a command: its announcement is heard (timed telemetry)
-    linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
+    if (portlink_is_node(node)) portlink_connect(mon ? LM_MONITOR : LM_TRANSCEIVE, false);   // port 2
+    else linkmgr_connect(node, mon ? LM_MONITOR : LM_TRANSCEIVE, perm);
     cJSON_Delete(j);
     return send_ok(r);
 }
@@ -686,7 +687,8 @@ static esp_err_t h_disconnect(httpd_req_t *r)
     // a missing or malformed body must not drop every link: "all" is explicit
     if (!node || !node[0] || strlen(node) > 11) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "node required"); }
     telem_command_ran();
-    if (strcmp(node, "all") == 0) linkmgr_disconnect_all();
+    if (strcmp(node, "all") == 0) { portlink_save_and_drop(); linkmgr_disconnect_all(); }
+    else if (portlink_is_node(node)) portlink_disconnect(false);
     else linkmgr_disconnect(node);
     cJSON_Delete(j);
     return send_ok(r);
