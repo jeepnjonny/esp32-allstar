@@ -142,6 +142,15 @@ The page has three tabs. On a phone they sit in a bar along the bottom.
 
 ![Dashboard](images/web-dashboard.png)
 
+**Listen.** The *Listen* button at the top right plays what the node's
+speaker plays (radio receive, links, tones, and the front-panel mic while
+it talks) in your browser, on any tab, about a quarter second behind. The
+panel volume knob doesn't affect it; use your phone or computer's volume.
+It needs a login, and up to three browsers can listen at once. It is
+listen-only: browsers allow the microphone only on HTTPS pages, and the
+node serves plain HTTP. To talk from a phone, use a phone app
+([section 11](#11-phone-apps)).
+
 **Dashboard tiles.** Press *Customize dashboard* at the bottom of the
 dashboard to choose the tiles and their order: switch a tile on or off and
 move it with the arrows, then *Save layout*. The layout is stored on the

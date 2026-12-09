@@ -14,9 +14,11 @@ header .sub{color:var(--dim)}
 nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
 nav button{background:none;border:0;color:var(--dim);padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit}
 nav button.on,nav button:hover{background:var(--line);color:var(--text)}
-header{position:relative;padding-right:100px}
+header{position:relative;padding-right:190px}
 #logout{position:absolute;top:8px;right:12px;background:none;border:1px solid var(--tx);color:var(--tx);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 #logout:hover{background:#4a2410}
+#listen{position:absolute;top:8px;right:96px;background:none;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#listen[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#04111f}
 main{max-width:1100px;margin:0 auto;padding:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;overflow-x:auto}
 .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:0 0 10px}
@@ -90,7 +92,7 @@ body.offline .ind,body.offline .meter{opacity:.35}
   .side button::after{content:"\203A";color:var(--dim);font-size:20px}.savebar{bottom:68px}.lk1 .muted{order:9;flex-basis:100%}.lk1 button{margin-left:auto}.czr button{min-height:44px}
   body{padding-bottom:64px}#toast{bottom:72px}
   /* 44 px touch targets */
-  button.b,select,input:not([type=checkbox]):not([type=file]),button.net{min-height:44px}.vol input[type=range]{height:44px}#logout{min-height:36px}
+  button.b,select,input:not([type=checkbox]):not([type=file]),button.net{min-height:44px}.vol input[type=range]{height:44px}#logout,#listen{min-height:36px}
   .pw button{min-height:36px}
   main{padding:10px}.card{padding:12px}
   table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
@@ -129,8 +131,23 @@ const PAGES=[["dash","Dashboard"],["settings","Settings"],["system","System"]];
 function nav(){const n=$("#nav");n.innerHTML="";if(!S.session.authed){n.append(h("button",{onclick:showLogin},"Log in"));return}
   for(const[id,l]of PAGES)n.append(h("button",{class:S.page===id?"on":"","aria-current":S.page===id?"page":false,onclick:()=>{if(S.page===id&&(id!=="settings"||!S.sec&&!S.q))return;if(leaveOk()){S.page=id;S.sec=null;S.q="";S.edit=null;render()}}},l));
   // Log out sits apart from the page tabs, in the header's top-right corner
-  const old=$("#logout");if(old)old.remove();
-  $("header").append(h("button",{id:"logout",onclick:async()=>{await api("/api/logout",{});location.reload()}},"Log out"))}
+  for(const id of["logout","listen"]){const o=$("#"+id);if(o)o.remove()}
+  $("header").append(h("button",{id:"listen","aria-pressed":String(!!LS.on),title:"Hear the node's speaker audio in this browser",onclick:()=>listen(!LS.on)},"Listen"),
+    h("button",{id:"logout",onclick:async()=>{await api("/api/logout",{});location.reload()}},"Log out"))}
+
+// Listen: the node sends what its speaker plays as 8 kHz mu-law over the
+// WebSocket, about 100 ms per message. Each piece is scheduled just after
+// the last one, 150 ms ahead of now, to ride out network jitter.
+const LS={on:false,ctx:null,t:0};
+const ULAW=new Float32Array(256).map((_,i)=>{const u=~i&255,e=(u>>4)&7,m=u&15,v=(((m<<3)+132)<<e)-132;return(u&128?-v:v)/32768});
+function listen(on){LS.on=on;const b=$("#listen");if(b)b.setAttribute("aria-pressed",String(on));
+  if(on){if(!LS.ctx)LS.ctx=new(window.AudioContext||window.webkitAudioContext)();LS.ctx.resume();LS.t=0}
+  else if(LS.ctx)LS.ctx.suspend();
+  if(S.ws&&S.ws.readyState===1)S.ws.send(on?"L1":"L0")}
+function playUlaw(buf){if(!LS.on||!LS.ctx)return;const u=new Uint8Array(buf),c=LS.ctx,ab=c.createBuffer(1,u.length,8000),d=ab.getChannelData(0);
+  for(let i=0;i<u.length;i++)d[i]=ULAW[u[i]];
+  const now=c.currentTime;if(LS.t<now+0.03||LS.t>now+0.6)LS.t=now+0.15;
+  const s=c.createBufferSource();s.buffer=ab;s.connect(c.destination);s.start(LS.t);LS.t+=ab.duration}
 
 async function boot(){
   S.session=await api("/api/session");
@@ -144,9 +161,11 @@ async function boot(){
 let wsDelay=1000;
 function setOffline(off){S.wsDown=off;document.body.classList.toggle("offline",off)}
 function connectWs(){let ws;try{ws=new WebSocket(`ws://${location.host}/ws`)}catch(e){setTimeout(connectWs,wsDelay);return}
-  ws.onopen=async()=>{const was=S.wsDown;wsDelay=1000;setOffline(false);if(!was)return;
+  ws.binaryType="arraybuffer";
+  ws.onopen=async()=>{const was=S.wsDown;if(LS.on)ws.send("L1");wsDelay=1000;setOffline(false);if(!was)return;
     try{const se=await api("/api/session");if(S.session.authed&&!se.authed)return showLogin();const st=await api("/api/status");if(S.status&&st.version!==S.status.version)return location.reload();S.status=st;if(S.page==="dash")renderDashLive()}catch(e){}};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}const full=m.t==="status";if(full)S.status=m;else if(S.status)unpackMeters(m);if(S.page==="dash")renderDashLive(full)};
+  ws.onmessage=e=>{if(typeof e.data!=="string")return playUlaw(e.data);let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.t==="listen"){listen(false);return toast("Three browsers are already listening. Try again later.",1)}const full=m.t==="status";if(full)S.status=m;else if(S.status)unpackMeters(m);if(S.page==="dash")renderDashLive(full)};
   ws.onclose=()=>{if(S.ws!==ws)return;setOffline(true);setTimeout(connectWs,wsDelay);wsDelay=Math.min(wsDelay*2,10000)};S.ws=ws}
 
 // Meter messages (5 Hz) come compact: m = [rx, tx, mic, spk] in dBFS and the

@@ -5,6 +5,13 @@
 void audio_start(void);
 void audio_reload(void);            // re-read config (filters, tones, mux)
 void audio_test_tone(int seconds);  // 1 kHz into TX for the PTT test
+#include <stddef.h>
+#include <stdint.h>
+// Web Listen: while on, each 20 ms frame of what the speaker plays (before
+// the volume control, plus the front-panel mic while it talks) is queued as
+// 8 kHz mu-law, up to 400 ms. The web server drains it with audio_listen_read.
+void   audio_listen(bool on);
+size_t audio_listen_read(uint8_t *buf, size_t cap);
 
 #include "sdkconfig.h"
 #if CONFIG_ALLSTAR_AUDIO_DIAG
