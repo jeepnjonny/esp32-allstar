@@ -1,0 +1,16 @@
+{
+  "name": "esp32-allstar-web",
+  "private": true,
+  "description": "The node's web page. Edit src/, then run npm run build: it writes dist/index.html, which the firmware embeds.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/mock-server.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "ws": "8.18.0"
+  }
+}

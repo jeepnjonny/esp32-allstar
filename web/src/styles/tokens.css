@@ -1,0 +1,13 @@
+/* Colour and spacing tokens. Change these to re-theme the whole node. */
+:root {
+  --bg: #111418;
+  --panel: #1a1f25;
+  --line: #2a313a;
+  --text: #e6e9ed;
+  --dim: #8b95a1;
+  --acc: #4ea1ff;
+  --ok: #3fb950;
+  --warn: #d29922;
+  --bad: #f85149;
+  --tx: #ff7b39;
+}

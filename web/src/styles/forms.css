@@ -1,0 +1,110 @@
+/* Inputs, buttons and the settings field grid. */
+
+input,
+select,
+textarea {
+  background: #0d1014;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  width: 100%;
+}
+
+input[type=checkbox] { width: auto; }
+
+button.b {
+  background: var(--acc);
+  color: #04111f;
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.b.sec { background: var(--line); color: var(--text); }
+button.b.red { background: var(--bad); color: #fff; }
+button.b:disabled { opacity: .5; }
+
+.dtrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dtrow > input,
+.dtrow > select { flex: 1; min-width: 130px; }
+.dtrow > button { flex: none; }
+
+/* One setting: name and hint on the left, control on the right. */
+.field {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 280px);
+  gap: 6px 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #20262d;
+}
+
+.field:last-of-type { border-bottom: 0; }
+
+.field .lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.field .hint {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.field.sw { grid-template-columns: 1fr auto; }
+.field[hidden] { display: none; }
+
+.unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.unit input { flex: 1; min-width: 0; }
+.unit span { color: var(--dim); font-size: 12px; min-width: 34px; }
+
+/* Switch built from a checkbox. */
+input.toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--line);
+  border: 1px solid #3a434e;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  transition: background .15s;
+}
+
+input.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform .15s, background .15s;
+}
+
+input.toggle:checked { background: var(--acc); border-color: var(--acc); }
+input.toggle:checked::after { transform: translateX(18px); background: #04111f; }
+
+.ferr { font-size: 12px; font-weight: 600; }

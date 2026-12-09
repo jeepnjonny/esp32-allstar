@@ -1,0 +1,4 @@
+web/dist/index.html linguist-generated=true
+web/package-lock.json linguist-generated=true
+# The built page must come out byte-identical on Windows and in CI
+web/** text eol=lf

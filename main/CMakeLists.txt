@@ -10,9 +10,11 @@ idf_component_register(
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 
-# The web page is embedded gzip-compressed (43 KB -> ~15 KB): less flash,
+# The web page is embedded gzip-compressed (66 KB -> ~24 KB): less flash,
 # and the browser downloads a third as much. mtime=0 keeps builds repeatable.
-set(WEB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../web/index.html")
+# web/dist/index.html is built from web/src by `npm run build` (in web/) and
+# committed, so a firmware build needs no Node.js. CI checks it is current.
+set(WEB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../web/dist/index.html")
 set(WEB_GZ "${CMAKE_CURRENT_BINARY_DIR}/index.html.gz")
 add_custom_command(OUTPUT ${WEB_GZ}
     COMMAND ${PYTHON} -c "import gzip,sys;open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))" ${WEB_SRC} ${WEB_GZ}
