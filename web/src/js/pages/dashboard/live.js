@@ -7,6 +7,7 @@ import { setMeter } from "../../ui/meter.js";
 import { api } from "../../core/api.js";
 import { showToast } from "../../ui/toast.js";
 import { nodeLabel, peerName } from "../../features/peer-names.js";
+import { renderRadioControl } from "./radio-control.js";
 
 const MODE_NAMES = { T: "Transceive", M: "Monitor" };
 const DIRECTION_NAMES = { IN: "inbound", OUT: "outbound" };
@@ -39,6 +40,7 @@ export function renderDashboardLive(isFullStatus = true) {
   renderControlOperatorFacts(byId("ctl-facts"), status.ctl);
   renderLinks(byId("links"), status.links || []);
   renderEventLog(byId("event-log"), status.events || []);
+  renderRadioControl(status.cat);
   syncDtmfTargets(status.links || []);
 }
 

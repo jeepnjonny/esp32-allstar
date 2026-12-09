@@ -14,7 +14,10 @@
 // inverter (Q10): high = RTS on. GPIO45 is a strapping pin, low at reset,
 // so RTS stays off while the node boots.
 //
-// The UART driver and its buffers exist only while the bridge is on.
+// The UART driver and its buffers exist only while the bridge or the CAT
+// controller (cat.c) is on. They share the port: CAT polls and commands go
+// through serial_port_xfer() while no TCP client is connected, and pause
+// while one is, so CAT software on a computer always gets the radio to itself.
 #include "serial_bridge.h"
 #include "config.h"
 #include "board_pins.h"
@@ -27,12 +30,15 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 
 static const char *TAG = "serial";
 #define SER_UART   UART_NUM_1
 #define SER_BUF    1024
 static const int BAUDS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
 static volatile uint32_t s_client_ip;
+static volatile bool s_uart_up;
+static SemaphoreHandle_t s_mx;      // the UART: bridge traffic, CAT exchanges, setup
 
 uint32_t serial_bridge_client(void) { return s_client_ip; }
 
@@ -116,26 +122,43 @@ static void bridge_task(void *arg)
     uint8_t buf[256];
     for (;;) {
         bool want = g_cfg.ser_enable;
+        bool want_uart = want || g_cfg.cat_model > 0;
         // serial settings changed (other settings don't drop the client)
         uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
         if (now_sig != sig) {
             sig = now_sig;
             drop_client(&cs);
             if (ls >= 0) { close(ls); ls = -1; }
+            xSemaphoreTake(s_mx, portMAX_DELAY);
+            s_uart_up = false;
             if (uart) { uart_off(); uart = false; }
+            xSemaphoreGive(s_mx);
             port = g_cfg.ser_tcp_port;
         }
-        rts_update(want);
+        rts_update(want_uart);
         if (!want) {
             drop_client(&cs);
             if (ls >= 0) { close(ls); ls = -1; }
-            if (uart) { uart_off(); uart = false; }
+        }
+        if (!want_uart) {
+            if (uart) {
+                xSemaphoreTake(s_mx, portMAX_DELAY);
+                s_uart_up = false;
+                uart_off(); uart = false;
+                xSemaphoreGive(s_mx);
+            }
             vTaskDelay(pdMS_TO_TICKS(500));
             continue;
         }
-        if (!uart) uart = uart_on();
+        if (!uart) {
+            xSemaphoreTake(s_mx, portMAX_DELAY);
+            uart = s_uart_up = uart_on();
+            xSemaphoreGive(s_mx);
+        }
+        if (!uart) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
+        if (!want) { vTaskDelay(pdMS_TO_TICKS(200)); continue; }     // CAT only
         if (ls < 0) ls = listen_on(port);
-        if (!uart || ls < 0) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
+        if (ls < 0) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
 
         fd_set rd;
         FD_ZERO(&rd);
@@ -164,7 +187,9 @@ static void bridge_task(void *arg)
                     setsockopt(cs, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
                     struct timeval st = { .tv_sec = 2 };
                     setsockopt(cs, SOL_SOCKET, SO_SNDTIMEO, &st, sizeof(st));
+                    xSemaphoreTake(s_mx, portMAX_DELAY);    // waits out a CAT exchange
                     uart_flush_input(SER_UART);
+                    xSemaphoreGive(s_mx);
                     ESP_LOGI(TAG, "client %s", ips);
                 }
             }
@@ -174,12 +199,45 @@ static void bridge_task(void *arg)
             if (r <= 0) { ESP_LOGI(TAG, "client left"); drop_client(&cs); }
             else uart_write_bytes(SER_UART, buf, r);
         }
-        int r = uart_read_bytes(SER_UART, buf, sizeof(buf), 0);
-        if (r > 0 && cs >= 0 && send(cs, buf, r, 0) < 0) { ESP_LOGI(TAG, "send failed, client dropped"); drop_client(&cs); }
+        // Only a client reads the port: with none, the CAT controller owns it
+        if (cs >= 0) {
+            int r = uart_read_bytes(SER_UART, buf, sizeof(buf), 0);
+            if (r > 0 && send(cs, buf, r, 0) < 0) { ESP_LOGI(TAG, "send failed, client dropped"); drop_client(&cs); }
+        }
     }
+}
+
+bool serial_port_busy(void) { return s_client_ip != 0; }
+
+int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
+                     bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx)
+{
+    if (!s_mx || !s_uart_up || s_client_ip) return -1;
+    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(500)) != pdTRUE) return -1;
+    if (!s_uart_up || s_client_ip) { xSemaphoreGive(s_mx); return -1; }
+    uart_flush_input(SER_UART);          // stale replies and unasked reports
+    if (txn > 0) uart_write_bytes(SER_UART, tx, txn);
+    int n = 0;
+    if (rx && rxcap > 0) {
+        TickType_t end = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
+        while (n < rxcap) {
+            TickType_t now = xTaskGetTickCount();
+            if ((int32_t)(end - now) <= 0) break;
+            int r = uart_read_bytes(SER_UART, rx + n, rxcap - n, pdMS_TO_TICKS(10));
+            if (r > 0) {
+                n += r;
+                if (done && done(rx, n, ctx)) break;
+            }
+        }
+    } else {
+        uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(timeout_ms));
+    }
+    xSemaphoreGive(s_mx);
+    return n;
 }
 
 void serial_bridge_start(void)
 {
+    s_mx = xSemaphoreCreateMutex();
     xTaskCreate(bridge_task, "serial", 4096, NULL, 3, NULL);
 }

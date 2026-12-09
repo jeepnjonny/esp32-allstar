@@ -50,6 +50,19 @@ const cmd_action_info_t CMD_ACTIONS[ACT_COUNT] = {
     [ACT_LOGIN]          = { "login",          "DTMF login: 4-digit ID, then 6-digit code",   true,  O },
     [ACT_LOGIN_STATUS]   = { "login_status",   "DTMF login check",                            false, O },
     [ACT_LOGOUT]         = { "logout",         "DTMF logout",                                 false, O },
+    [ACT_CAT_MEM]        = { "cat_mem",        "Radio: recall memory channel",                true,  O },
+    [ACT_CAT_FREQ]       = { "cat_freq",       "Radio: set frequency, MHz*kHz*shift (1 minus, 2 simplex, 3 plus)", true, O },
+    [ACT_CAT_TX_TONE]    = { "cat_tx_tone",    "Radio: set CTCSS tone, Hz*tenths (100*0)",    true,  O },
+    [ACT_CAT_RX_TONE]    = { "cat_rx_tone",    "Radio: set CTCSS tone, Hz*tenths (same tone as TX)", true, O },
+    [ACT_CAT_STATUS]     = { "cat_status",     "Radio: say frequency and mode",               false, U },
+    [ACT_CAT_MODE]       = { "cat_mode",       "Radio: mode 1 FM, 2 USB, 3 LSB, 4 AM, 5 CW, 6 data", true, O },
+    [ACT_CAT_RX_PL_OFF]  = { "cat_rx_pl_off",  "Radio: tone squelch off",                     false, O },
+    [ACT_CAT_RX_PL_ON]   = { "cat_rx_pl_on",   "Radio: tone squelch on",                      false, O },
+    [ACT_CAT_TX_PL_OFF]  = { "cat_tx_pl_off",  "Radio: CTCSS encode off",                     false, O },
+    [ACT_CAT_TX_PL_ON]   = { "cat_tx_pl_on",   "Radio: CTCSS encode on",                      false, O },
+    [ACT_CAT_PWR_LOW]    = { "cat_pwr_low",    "Radio: low power",                            false, O },
+    [ACT_CAT_PWR_MED]    = { "cat_pwr_med",    "Radio: medium power",                         false, O },
+    [ACT_CAT_PWR_HIGH]   = { "cat_pwr_high",   "Radio: high power",                           false, O },
 };
 #undef L
 #undef U
@@ -60,6 +73,24 @@ int cmd_action_by_name(const char *name)
     for (int i = 1; i < ACT_COUNT; i++)
         if (strcmp(CMD_ACTIONS[i].name, name) == 0) return i;
     return ACT_NONE;
+}
+
+const char *cmd_action_arg(int act)
+{
+    switch (act) {
+    case ACT_LOGIN:       return "<id><code>";
+    case ACT_CAT_MEM:     return "<channel>";
+    case ACT_CAT_FREQ:    return "MMM*kkk*o";
+    case ACT_CAT_TX_TONE:
+    case ACT_CAT_RX_TONE: return "ttt*t";
+    case ACT_CAT_MODE:    return "<mode>";
+    default: return act > ACT_NONE && act < ACT_COUNT && CMD_ACTIONS[act].takes_node ? "<node>" : "";
+    }
+}
+
+int cmd_action_stars(int act)
+{
+    return act == ACT_CAT_FREQ ? 2 : (act == ACT_CAT_TX_TONE || act == ACT_CAT_RX_TONE) ? 1 : 0;
 }
 
 // app_rpt rpt.conf: mandatory *1 to *4 and *70, the status (*7xx), ilink
@@ -86,6 +117,14 @@ static const def_t DEFAULTS[] = {
     { "*A1", ACT_LOGIN, false }, { "*A2", ACT_LOGIN_STATUS, false }, { "*A3", ACT_LOGOUT, false },
     { "*01", ACT_PANEL_OFF, false }, { "*02", ACT_PANEL_ON, false }, { "*03", ACT_MIC_OFF, false }, { "*04", ACT_MIC_ON, false },
     { "*05", ACT_SAY_IP, false },
+    // Radio control (RS232 CAT): *6 plus app_rpt's remote base codes
+    // (functions_remote 0-6, 40-46). ASL's *6 is the autopatch, which this
+    // node doesn't have.
+    { "*60", ACT_CAT_MEM, true }, { "*61", ACT_CAT_FREQ, true }, { "*62", ACT_CAT_TX_TONE, true },
+    { "*63", ACT_CAT_RX_TONE, true }, { "*65", ACT_CAT_STATUS, false }, { "*66", ACT_CAT_MODE, true },
+    { "*640", ACT_CAT_RX_PL_OFF, true }, { "*641", ACT_CAT_RX_PL_ON, true },
+    { "*642", ACT_CAT_TX_PL_OFF, true }, { "*643", ACT_CAT_TX_PL_ON, true },
+    { "*644", ACT_CAT_PWR_LOW, true }, { "*645", ACT_CAT_PWR_MED, true }, { "*646", ACT_CAT_PWR_HIGH, true },
 };
 
 // what firmware before 0.4 shipped (codes and actions, in this order)
@@ -107,22 +146,54 @@ void cmd_table_defaults(cfg_cmd_t *t)
     }
 }
 
-bool cmd_table_is_old_default(const cfg_cmd_t *t)
+static bool same_as(const cfg_cmd_t *t, const def_t *d, size_t n, int below_action)
 {
-    size_t n = sizeof(OLD_DEFAULTS) / sizeof(OLD_DEFAULTS[0]), k = 0;
+    size_t k = 0;
     for (int i = 0; i < CFG_MAX_CMDS; i++) {
         if (!t[i].code[0]) continue;
-        if (k >= n || strcmp(t[i].code, OLD_DEFAULTS[k].code) != 0 || t[i].action != OLD_DEFAULTS[k].action || t[i].login)
+        while (k < n && d[k].action >= below_action) k++;
+        if (k >= n || strcmp(t[i].code, d[k].code) != 0 || t[i].action != d[k].action || t[i].login != d[k].login)
             return false;
         k++;
     }
+    while (k < n && d[k].action >= below_action) k++;
     return k == n;
 }
 
-static bool all_digits(const char *s)
+bool cmd_table_is_old_default(const cfg_cmd_t *t)
 {
-    for (; *s; s++) if (*s < '0' || *s > '9') return false;
+    // what firmware before 0.4 shipped, and the table before radio control
+    return same_as(t, OLD_DEFAULTS, sizeof(OLD_DEFAULTS) / sizeof(OLD_DEFAULTS[0]), ACT_COUNT) ||
+           same_as(t, DEFAULTS, sizeof(DEFAULTS) / sizeof(DEFAULTS[0]), ACT_CAT_MEM);
+}
+
+// digits, with up to max_stars '*' between them
+static bool arg_ok(const char *s, int max_stars)
+{
+    if (*s < '0' || *s > '9') return false;
+    int stars = 0;
+    for (; *s; s++) {
+        if (*s == '*') { if (++stars > max_stars) return false; }
+        else if (*s < '0' || *s > '9') return false;
+    }
     return true;
+}
+
+bool cmd_star_continues(const cfg_cmd_t *t, const char *partial)
+{
+    for (int i = 0; i < CFG_MAX_CMDS; i++) {
+        const cfg_cmd_t *e = &t[i];
+        if (!e->code[0] || e->action <= ACT_NONE || e->action >= ACT_COUNT) continue;
+        int max = cmd_action_stars(e->action);
+        size_t n = strlen(e->code);
+        if (!max || strncmp(partial, e->code, n) != 0) continue;
+        const char *rest = partial + n;
+        int stars = 0;
+        for (const char *p = rest; *p; p++) if (*p == '*') stars++;
+        // the argument has begun, ends in a digit, and has room for one more '*'
+        if (*rest && arg_ok(rest, max) && rest[strlen(rest) - 1] != '*' && stars < max) return true;
+    }
+    return false;
 }
 
 int cmd_find(const cfg_cmd_t *t, const char *cmd, const char **arg)
@@ -135,7 +206,7 @@ int cmd_find(const cfg_cmd_t *t, const char *cmd, const char **arg)
         size_t n = strlen(e->code);
         if (strncmp(cmd, e->code, n) != 0) continue;
         const char *rest = cmd + n;
-        bool ok = CMD_ACTIONS[e->action].takes_node ? (*rest && all_digits(rest)) : (*rest == 0);
+        bool ok = CMD_ACTIONS[e->action].takes_node ? (*rest && arg_ok(rest, cmd_action_stars(e->action))) : (*rest == 0);
         if (ok && n > best_len) { best = i; best_len = n; }
     }
     if (arg) *arg = best < 0 ? "" : cmd + best_len;

@@ -22,7 +22,8 @@ export function pageDtmf(app) {
   const exampleText = (code, actionName) => {
     const action = actionByName[actionName];
     if (!action || !action.node) return code;
-    return actionName === "login" ? `${code} 1234 123456` : `${code} 2000`;
+    const examples = { login: " 1234 123456", cat_freq: " 146*52*3", cat_tx_tone: " 100*0", cat_rx_tone: " 100*0", cat_mode: " 1", cat_mem: " 12" };
+    return code + (examples[actionName] ?? " 2000");
   };
 
   const addRow = command => {
@@ -34,7 +35,7 @@ export function pageDtmf(app) {
     });
     const actionSelect = h("select", { "aria-label": "Action" },
       ...actions.map(action => h("option", { value: action.name },
-        action.label + (action.node ? " (add node number)" : ""))));
+        action.label + (action.node && (!action.arg || action.arg === "<node>") ? " (add node number)" : ""))));
     actionSelect.value = command.action;
     const login = h("input", { type: "checkbox", "aria-label": "Needs login" });
     login.checked = !!command.login;

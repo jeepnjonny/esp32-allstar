@@ -8,6 +8,8 @@
 #include "links.h"
 #include "portlink.h"
 #include "serial_bridge.h"
+#include "cat.h"
+#include "cat_proto.h"
 #include "wifi.h"
 #include "audio.h"
 #include "dsp.h"
@@ -330,6 +332,22 @@ static cJSON *status_json(bool meters_only)
         char cip[16] = "";
         if (ca.s_addr) inet_ntoa_r(ca, cip, sizeof(cip));
         cJSON_AddStringToObject(s, "serial_client", cip);
+    }
+    {   // radio control (RS232 CAT), when a radio is chosen
+        cat_status_t cs;
+        cat_get(&cs);
+        if (cs.on) {
+            cJSON *k = cJSON_AddObjectToObject(j, "cat");
+            cJSON_AddStringToObject(k, "radio", CAT_MODELS[cs.model < CAT_MODEL_COUNT ? cs.model : 0].label);
+            cJSON_AddBoolToObject(k, "ok", cs.ok);
+            cJSON_AddBoolToObject(k, "paused", cs.paused);
+            cJSON_AddNumberToObject(k, "freq", cs.freq_hz);
+            cJSON_AddStringToObject(k, "mode", CAT_MODE_NAMES[cs.mode < CAT_MODE_COUNT ? cs.mode : 0]);
+            cJSON_AddNumberToObject(k, "caps", cs.caps);
+            cJSON_AddNumberToObject(k, "tone", cs.tone / 10.0);
+            cJSON_AddNumberToObject(k, "tone_mode", cs.tone_mode);
+            cJSON_AddStringToObject(k, "err", cs.err);
+        }
     }
     // control operator switches (DTMF cop commands; they last until a restart)
     cJSON *c = cJSON_AddObjectToObject(j, "ctl");
@@ -737,6 +755,64 @@ static esp_err_t h_dtmf(httpd_req_t *r)
     }
     commands_submit(c, CMD_SRC_WEB);
     cJSON_Delete(j);
+    return send_ok(r);
+}
+
+// Radio control. POST one of:
+//   {"freq": 146520000}  {"mode": "FM"}  {"shift": "-"|"s"|"+"}
+//   {"tone": 100.0}  {"tone_mode": "off"|"enc"|"tsql"}  {"power": "low"|"med"|"high"}  {"mem": 12}
+static esp_err_t h_cat(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "JSON body required");
+    int op = -1;
+    uint32_t val = 0;
+    const char *bad = NULL;
+    const cJSON *v;
+    if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "freq"))) {
+        op = CATOP_FREQ;
+        if (v->valuedouble < 100000 || v->valuedouble > 2000000000.0) bad = "frequency out of range";
+        else val = (uint32_t)(v->valuedouble + 0.5);
+    } else if ((v = cJSON_GetObjectItem(j, "mode"))) {
+        op = CATOP_MODE;
+        val = (uint32_t)cat_mode_by_name(cJSON_GetStringValue(v));
+        if (!val) bad = "mode must be LSB, USB, CW, FM, AM or DIG";
+    } else if ((v = cJSON_GetObjectItem(j, "shift"))) {
+        const char *s = cJSON_GetStringValue(v);
+        op = CATOP_SHIFT;
+        if (s && strcmp(s, "-") == 0) val = CAT_SHIFT_MINUS;
+        else if (s && strcmp(s, "+") == 0) val = CAT_SHIFT_PLUS;
+        else if (s && strcmp(s, "s") == 0) val = CAT_SHIFT_SIMPLEX;
+        else bad = "shift must be -, s or +";
+    } else if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "tone"))) {
+        op = CATOP_TONE_HZ;
+        val = (uint32_t)(v->valuedouble * 10 + 0.5);
+        if (cat_ctcss_index(val) < 0) bad = "not a standard CTCSS tone";
+    } else if ((v = cJSON_GetObjectItem(j, "tone_mode"))) {
+        const char *s = cJSON_GetStringValue(v);
+        op = CATOP_TONE_MODE;
+        if (s && strcmp(s, "off") == 0) val = CAT_TONE_OFF;
+        else if (s && strcmp(s, "enc") == 0) val = CAT_TONE_ENC;
+        else if (s && strcmp(s, "tsql") == 0) val = CAT_TONE_TSQL;
+        else bad = "tone_mode must be off, enc or tsql";
+    } else if ((v = cJSON_GetObjectItem(j, "power"))) {
+        const char *s = cJSON_GetStringValue(v);
+        op = CATOP_POWER;
+        if (s && strcmp(s, "low") == 0) val = CAT_PWR_LOW;
+        else if (s && strcmp(s, "med") == 0) val = CAT_PWR_MED;
+        else if (s && strcmp(s, "high") == 0) val = CAT_PWR_HIGH;
+        else bad = "power must be low, med or high";
+    } else if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "mem"))) {
+        op = CATOP_MEM;
+        if (v->valuedouble < 0 || v->valuedouble > 9999) bad = "memory channel out of range";
+        else val = (uint32_t)v->valuedouble;
+    }
+    cJSON_Delete(j);
+    if (op < 0) return send_err(r, "400 Bad Request", "nothing to set");
+    if (bad) return send_err(r, "400 Bad Request", bad);
+    const char *e = cat_set(op, val);
+    if (e) return send_err(r, "409 Conflict", e);
     return send_ok(r);
 }
 
@@ -1358,6 +1434,7 @@ void web_start(void)
         { "/api/dtmf",           HTTP_POST, h_dtmf },
         { "/api/link_dtmf",      HTTP_POST, h_link_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
+        { "/api/cat",            HTTP_POST, h_cat },
         { "/api/ct_test",        HTTP_POST, h_ct_test },
         { "/api/peer_check",     HTTP_POST, h_peer_check },
         { "/api/wifi/scan",      HTTP_GET,  h_scan },

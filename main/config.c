@@ -429,6 +429,7 @@ cJSON *config_actions_json(void)
         cJSON_AddStringToObject(o, "name", CMD_ACTIONS[i].name);
         cJSON_AddStringToObject(o, "label", CMD_ACTIONS[i].label);
         cJSON_AddBoolToObject(o, "node", CMD_ACTIONS[i].takes_node);
+        cJSON_AddStringToObject(o, "arg", cmd_action_arg(i));
         cJSON_AddItemToArray(a, o);
     }
     return a;

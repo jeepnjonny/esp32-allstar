@@ -15,6 +15,7 @@
 #include "cmd_table.h"
 #include "ota_ver.h"
 #include "voice_phrase.h"
+#include "cat_proto.h"
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -216,6 +217,8 @@ static void test_iax(void)
 static int cmd_calls;
 static char cmd_last[64];
 static void on_cmd(const char *cmd, void *ctx) { (void)ctx; cmd_calls++; strncpy(cmd_last, cmd, 63); }
+static const cfg_cmd_t *star_table;
+static bool star_hook(const char *partial) { return cmd_star_continues(star_table, partial); }
 
 static void test_cmd(void)
 {
@@ -357,12 +360,188 @@ static void test_voice_phrase(void)
 #undef VP
 }
 
+static int enc(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *o) { return cat_encode(c, op, v, part, o, 96); }
+#define BYTES(o, n, ...) (n == (int)sizeof((uint8_t[]){__VA_ARGS__}) && memcmp(o, (uint8_t[]){__VA_ARGS__}, n) == 0)
+#define STR(o, n, s) (n == (int)strlen(s) && memcmp(o, s, n) == 0)
+
+static void test_cat(void)
+{
+    uint8_t o[96];
+    int n;
+    cat_ctx_t c;
+    cat_reading_t r;
+    CHECK(cat_ctcss_index(670) == 0 && cat_ctcss_index(885) == 8 && cat_ctcss_index(2541) == 49 && cat_ctcss_index(886) < 0);
+    for (int i = 1; i < 50; i++) CHECK(CAT_CTCSS[i] > CAT_CTCSS[i - 1]);
+
+    // Kenwood TS
+    cat_ctx_init(&c, 1, 0);
+    n = enc(&c, CATOP_FREQ, 14074000, 0, o); CHECK(STR(o, n, "FA00014074000;"));
+    CHECK(enc(&c, CATOP_FREQ, 14074000, 1, o) == 0);
+    n = enc(&c, CATOP_MODE, CAT_USB, 0, o); CHECK(STR(o, n, "MD2;"));
+    n = enc(&c, CATOP_POWER, CAT_PWR_LOW, 0, o); CHECK(STR(o, n, "PC010;"));
+    CHECK(enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o) == -1 && enc(&c, CATOP_MODE, CAT_DIG, 0, o) == -1);
+    n = cat_poll_query(&c, 0, o, sizeof(o)); CHECK(STR(o, n, "FA;"));
+    CHECK(cat_poll_query(&c, 2, o, sizeof(o)) == 0);
+    memset(&r, 0, sizeof(r));
+    CHECK(cat_parse(&c, (const uint8_t *)"FA00007200000;", 14, &r) && r.freq_hz == 7200000);
+    CHECK(cat_parse(&c, (const uint8_t *)"MD1;", 4, &r) && r.mode == CAT_LSB);
+    CHECK(!cat_reply_done(&c, (const uint8_t *)"FA0001", 6) && cat_reply_done(&c, (const uint8_t *)"MD1;", 4));
+
+    // Yaesu ASCII (FT-991A)
+    cat_ctx_init(&c, 3, 0);
+    n = enc(&c, CATOP_FREQ, 146520000, 0, o); CHECK(STR(o, n, "FA146520000;"));
+    n = enc(&c, CATOP_MODE, CAT_FM, 0, o); CHECK(STR(o, n, "MD04;"));
+    n = enc(&c, CATOP_MODE, CAT_DIG, 0, o); CHECK(STR(o, n, "MD0C;"));
+    n = enc(&c, CATOP_SHIFT, CAT_SHIFT_MINUS, 0, o); CHECK(STR(o, n, "OS02;"));
+    n = enc(&c, CATOP_TONE_MODE, CAT_TONE_ENC, 0, o); CHECK(STR(o, n, "CT02;"));
+    n = enc(&c, CATOP_TONE_HZ, 885, 0, o); CHECK(STR(o, n, "CN0008;"));
+    CHECK(enc(&c, CATOP_TONE_HZ, 886, 0, o) == -1);
+    n = enc(&c, CATOP_MEM, 5, 0, o); CHECK(STR(o, n, "MC005;"));
+    n = enc(&c, CATOP_POWER, CAT_PWR_HIGH, 0, o); CHECK(STR(o, n, "PC100;"));
+    memset(&r, 0, sizeof(r));
+    CHECK(cat_parse(&c, (const uint8_t *)"FA445000000;MD0B;", 17, &r) && r.freq_hz == 445000000 && r.mode == CAT_FM);
+
+    // Yaesu 5-byte (FT-857)
+    cat_ctx_init(&c, 4, 0);
+    n = enc(&c, CATOP_FREQ, 439700000, 0, o); CHECK(BYTES(o, n, 0x43, 0x97, 0x00, 0x00, 0x01));
+    n = enc(&c, CATOP_MODE, CAT_FM, 0, o); CHECK(BYTES(o, n, 0x08, 0, 0, 0, 0x07));
+    n = enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o); CHECK(BYTES(o, n, 0x49, 0, 0, 0, 0x09));
+    n = enc(&c, CATOP_TONE_MODE, CAT_TONE_OFF, 0, o); CHECK(BYTES(o, n, 0x8A, 0, 0, 0, 0x0A));
+    n = enc(&c, CATOP_TONE_HZ, 885, 0, o); CHECK(BYTES(o, n, 0x08, 0x85, 0x08, 0x85, 0x0B));
+    CHECK(enc(&c, CATOP_POWER, CAT_PWR_LOW, 0, o) == -1);
+    n = cat_poll_query(&c, 0, o, sizeof(o)); CHECK(BYTES(o, n, 0, 0, 0, 0, 0x03));
+    memset(&r, 0, sizeof(r));
+    CHECK(cat_parse(&c, (const uint8_t[]){ 0x01, 0x42, 0x34, 0x56, 0x01 }, 5, &r) && r.freq_hz == 14234560 && r.mode == CAT_USB);
+    CHECK(!cat_parse(&c, (const uint8_t[]){ 0x01, 0x4A, 0x34, 0x56, 0x01 }, 5, &r));   // not BCD
+
+    // Icom CI-V (IC-7300 at 94h)
+    cat_ctx_init(&c, 5, 0);
+    CHECK(c.civ == 0x94);
+    n = enc(&c, CATOP_FREQ, 14074000, 0, o);
+    CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x05, 0x00, 0x40, 0x07, 0x14, 0x00, 0xFD));
+    n = enc(&c, CATOP_MODE, CAT_FM, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x06, 0x05, 0xFD));
+    n = enc(&c, CATOP_TONE_HZ, 885, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x1B, 0x00, 0x00, 0x08, 0x85, 0xFD));
+    n = enc(&c, CATOP_TONE_HZ, 885, 1, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x1B, 0x01, 0x00, 0x08, 0x85, 0xFD));
+    CHECK(enc(&c, CATOP_TONE_HZ, 885, 2, o) == 0);
+    n = enc(&c, CATOP_TONE_MODE, CAT_TONE_TSQL, 1, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x16, 0x43, 0x01, 0xFD));
+    n = enc(&c, CATOP_POWER, CAT_PWR_MED, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x14, 0x0A, 0x01, 0x28, 0xFD));
+    n = enc(&c, CATOP_MEM, 12, 1, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x08, 0x00, 0x12, 0xFD));
+    // echo of our own query, then the radio's answer
+    const uint8_t rep[] = { 0xFE, 0xFE, 0x94, 0xE0, 0x03, 0xFD,
+                            0xFE, 0xFE, 0xE0, 0x94, 0x03, 0x00, 0x20, 0x52, 0x46, 0x01, 0xFD };
+    CHECK(!cat_reply_done(&c, rep, 6) && !cat_reply_done(&c, rep, 16) && cat_reply_done(&c, rep, sizeof(rep)));
+    memset(&r, 0, sizeof(r));
+    CHECK(cat_parse(&c, rep, sizeof(rep), &r) && r.freq_hz == 146522000);
+    const uint8_t mrep[] = { 0xFE, 0xFE, 0xE0, 0x94, 0x04, 0x05, 0x01, 0xFD };
+    CHECK(cat_parse(&c, mrep, sizeof(mrep), &r) && r.mode == CAT_FM);
+    const uint8_t ack[] = { 0xFE, 0xFE, 0x94, 0xE0, 0x06, 0x05, 0xFD, 0xFE, 0xFE, 0xE0, 0x94, 0xFB, 0xFD };
+    const uint8_t nak[] = { 0xFE, 0xFE, 0xE0, 0x94, 0xFA, 0xFD };
+    CHECK(cat_set_ok(&c, ack, sizeof(ack)) && !cat_set_ok(&c, nak, sizeof(nak)));
+    cat_ctx_init(&c, 10, 0);                     // "other": no address, nothing sent
+    CHECK(enc(&c, CATOP_FREQ, 14074000, 0, o) == -1 && cat_poll_query(&c, 0, o, sizeof(o)) == 0);
+    cat_ctx_init(&c, 10, 0x76);
+    n = enc(&c, CATOP_MODE, CAT_USB, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x76, 0xE0, 0x06, 0x01, 0xFD));
+
+    // Kenwood TM-D710: read the FO line, then send it back changed
+    cat_ctx_init(&c, 2, 0);
+    CHECK(enc(&c, CATOP_FREQ, 146520000, 0, o) == -1);     // nothing read yet
+    const char *fo = "FO 0,0146520000,0,0,0,0,0,0,08,08,000,00600000,0\r";
+    memset(&r, 0, sizeof(r));
+    CHECK(cat_reply_done(&c, (const uint8_t *)fo, strlen(fo)));
+    CHECK(cat_parse(&c, (const uint8_t *)fo, strlen(fo), &r) && r.freq_hz == 146520000 && r.mode == CAT_FM);
+    n = enc(&c, CATOP_FREQ, 147000000, 0, o); CHECK(STR(o, n, "FO 0,0147000000,0,0,0,0,0,0,08,08,000,00600000,0\r"));
+    n = enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o); CHECK(STR(o, n, "FO 0,0146520000,0,1,0,0,0,0,08,08,000,00600000,0\r"));
+    n = enc(&c, CATOP_TONE_MODE, CAT_TONE_TSQL, 0, o); CHECK(STR(o, n, "FO 0,0146520000,0,0,0,0,1,0,08,08,000,00600000,0\r"));
+    n = enc(&c, CATOP_TONE_HZ, 1000, 0, o); CHECK(STR(o, n, "FO 0,0146520000,0,0,0,0,0,0,12,12,000,00600000,0\r"));
+    n = enc(&c, CATOP_TONE_HZ, 2035, 0, o); CHECK(STR(o, n, "FO 0,0146520000,0,0,0,0,0,0,32,32,000,00600000,0\r"));
+    CHECK(enc(&c, CATOP_TONE_HZ, 1598, 0, o) == -1);       // not in Kenwood's list
+    n = enc(&c, CATOP_POWER, CAT_PWR_LOW, 0, o); CHECK(STR(o, n, "PC 0,2\r"));
+    CHECK(enc(&c, CATOP_MODE, CAT_USB, 0, o) == -1);
+    CHECK(!cat_parse(&c, (const uint8_t *)"N\r", 2, &r));
+
+    // app_rpt remote base DTMF arguments
+    uint32_t hz, t;
+    int sh;
+    CHECK(cat_parse_dtmf_freq("146*52*3", &hz, &sh) && hz == 146520000 && sh == CAT_SHIFT_PLUS);
+    CHECK(cat_parse_dtmf_freq("446*0", &hz, &sh) && hz == 446000000 && sh == -1);
+    CHECK(cat_parse_dtmf_freq("14*2075*2", &hz, &sh) && hz == 14207500 && sh == CAT_SHIFT_SIMPLEX);
+    CHECK(!cat_parse_dtmf_freq("146", &hz, &sh) && !cat_parse_dtmf_freq("146*52*4", &hz, &sh) && !cat_parse_dtmf_freq("146*", &hz, &sh));
+    CHECK(cat_parse_dtmf_tone("100*0", &t) && t == 1000);
+    CHECK(cat_parse_dtmf_tone("88*5", &t) && t == 885);
+    CHECK(cat_parse_dtmf_tone("885", &t) && t == 885);
+    CHECK(cat_parse_dtmf_tone("100", &t) && t == 1000);
+    CHECK(cat_parse_dtmf_tone("0670", &t) && t == 670);
+    CHECK(!cat_parse_dtmf_tone("88*6", &t) && !cat_parse_dtmf_tone("12", &t));
+    CHECK(cat_dtmf_mode("1") == CAT_FM && cat_dtmf_mode("3") == CAT_LSB && cat_dtmf_mode("7") == CAT_MODE_NONE);
+    CHECK(cat_mode_by_name("USB") == CAT_USB && cat_mode_by_name("XX") == CAT_MODE_NONE);
+
+    // the Settings list (config.h cat_model) names the models in this order
+    FILE *f = fopen("../../main/config.h", "r");
+    CHECK(f != NULL);
+    char line[1024];
+    bool found = false;
+    while (f && fgets(line, sizeof(line), f)) {
+        if (!strstr(line, "X(cat_model,")) continue;
+        char *e = strrchr(line, '"');
+        if (e) *e = 0;
+        char *o = e ? strrchr(line, '"') : NULL;
+        char want[1024] = "";
+        for (int i = 0; i < CAT_MODEL_COUNT; i++) { if (i) strcat(want, "|"); strcat(want, CAT_MODELS[i].label); }
+        found = o && strcmp(o + 1, want) == 0;
+    }
+    if (f) fclose(f);
+    CHECK(found);
+}
+
+static void test_cat_dtmf(void)
+{
+    static cfg_cmd_t t[CFG_MAX_CMDS];
+    cmd_table_defaults(t);
+    const char *arg;
+    CHECK(cmd_match(t, "*61146*52*3", &arg) == ACT_CAT_FREQ && strcmp(arg, "146*52*3") == 0);
+    CHECK(cmd_match(t, "*61146*52*3*", &arg) == ACT_NONE);       // only two '*'
+    CHECK(cmd_match(t, "*62100*0", &arg) == ACT_CAT_TX_TONE);
+    CHECK(cmd_match(t, "*62100*0*1", &arg) == ACT_NONE);
+    CHECK(cmd_match(t, "*6012", &arg) == ACT_CAT_MEM && strcmp(arg, "12") == 0);
+    CHECK(cmd_match(t, "*601*2", &arg) == ACT_NONE);
+    CHECK(cmd_match(t, "*661", &arg) == ACT_CAT_MODE && cmd_match(t, "*65", &arg) == ACT_CAT_STATUS);
+    CHECK(cmd_match(t, "*646", &arg) == ACT_CAT_PWR_HIGH && cmd_match(t, "*640", &arg) == ACT_CAT_RX_PL_OFF);
+    CHECK(cmd_star_continues(t, "*61146") && cmd_star_continues(t, "*61146*52"));
+    CHECK(!cmd_star_continues(t, "*61146*52*3") && !cmd_star_continues(t, "*61") && !cmd_star_continues(t, "*32000"));
+    CHECK(cmd_star_continues(t, "*62100") && !cmd_star_continues(t, "*62100*0"));
+    CHECK(strcmp(cmd_action_arg(ACT_CAT_FREQ), "MMM*kkk*o") == 0 && strcmp(cmd_action_arg(ACT_CONNECT), "<node>") == 0);
+
+    // the table before radio control, never edited, moves to the new default
+    static cfg_cmd_t prev[CFG_MAX_CMDS];
+    memset(prev, 0, sizeof(prev));
+    for (int i = 0, k = 0; i < CFG_MAX_CMDS; i++)
+        if (t[i].code[0] && t[i].action < ACT_CAT_MEM) prev[k++] = t[i];
+    CHECK(cmd_table_is_old_default(prev));
+    prev[0].login = !prev[0].login;
+    CHECK(!cmd_table_is_old_default(prev));
+
+    // the collector keeps '*' inside a frequency, through the hook
+    dtmf_cmd_set_star_hook(NULL);
+    cmd_calls = 0;
+    dtmf_cmd_t c; dtmf_cmd_init(&c, on_cmd, NULL);
+    for (const char *p = "*61146*52*3#"; *p; p++) dtmf_cmd_digit(&c, *p, 1000);
+    CHECK(cmd_calls == 3 && strcmp(cmd_last, "*3") == 0);        // without the hook: split up
+    star_table = t;
+    dtmf_cmd_set_star_hook(star_hook);
+    cmd_calls = 0;
+    for (const char *p = "*61146*52*3#"; *p; p++) dtmf_cmd_digit(&c, *p, 2000);
+    CHECK(cmd_calls == 1 && strcmp(cmd_last, "*61146*52*3") == 0);
+    for (const char *p = "*70*32000#"; *p; p++) dtmf_cmd_digit(&c, *p, 3000);
+    CHECK(cmd_calls == 3 && strcmp(cmd_last, "*32000") == 0);    // other commands still split on '*'
+    dtmf_cmd_set_star_hook(NULL);
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
-    test_voice_phrase();
+    test_voice_phrase(); test_cat(); test_cat_dtmf();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

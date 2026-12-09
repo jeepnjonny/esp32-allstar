@@ -502,6 +502,14 @@ node a command named, so **\*10** disconnects it again.
 | \*01 / \*02 | Panel speaker off / on |
 | \*03 / \*04 | Front-panel mic off / on |
 | \*05 | Send the node's IP address in CW |
+| \*61 *MMM\*kkk\*o* | Radio control: set frequency, for example \*61146\*52\*3 (see [Radio control](#radio-control-cat)) |
+| \*62 / \*63 *ttt\*t* | Radio control: CTCSS tone, for example \*62100\*0 |
+| \*640 / \*641 | Radio control: tone squelch off / on |
+| \*642 / \*643 | Radio control: CTCSS encode off / on |
+| \*644 / \*645 / \*646 | Radio control: low / medium / high power |
+| \*65 | Radio control: say frequency and mode |
+| \*66 *m* | Radio control: mode 1 FM, 2 USB, 3 LSB, 4 AM, 5 CW, 6 data |
+| \*60 *ch* | Radio control: recall memory channel |
 
 \*4 is left free: on AllStarLink it is *command mode* on a link, which this
 node doesn't have. The \*9xx switches last until the node restarts, as on
@@ -649,6 +657,45 @@ one. The socket has no password, so by default only addresses on the local
 network (home ranges and AREDN 10.x) may connect. Choose *Any address* only
 when the node is behind a VPN or a firewall rule, and never forward the port
 on your router.
+
+### Radio control (CAT)
+
+The node can also control a radio on the DB9 itself: read its frequency and
+mode, and change frequency, mode, repeater shift, CTCSS tone, power and
+memory channel from the dashboard or by DTMF, the way an AllStarLink remote
+base does. Supported radios:
+
+| Setting | Radios | Notes |
+|---|---|---|
+| Kenwood TS | TS-480, TS-590, TS-890, TS-2000 | Frequency, mode, power |
+| Kenwood TM-D710 / TM-V71 | TM-D710, TM-D710G, TM-V71 | Band A, in VFO mode. Frequency, FM/AM, shift, tone, power |
+| Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | Everything, memory channels too |
+| Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | No power or memory command on these radios |
+| Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address | Everything |
+
+1. Settings > RS232 CAT port: pick the radio under *Radio to control*, and
+   set *Baud rate* to the radio's CAT (or CI-V) baud rate. For an Icom, set
+   the CI-V address if you changed it from the radio's default, and turn
+   *CI-V transceive* off in the radio's menu.
+2. Cable: a radio with an RS232 CAT jack uses a straight serial cable. A
+   radio whose CAT jack is a logic-level one needs the maker's RS232
+   interface cable or an equivalent level converter: Icom CI-V (CT-17
+   style), the FT-817 family (CT-62, RS232 version), TM-V71 (PG-5G).
+3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
+   It shows the frequency and mode about once a second, and its buttons
+   change the radio. Buttons the radio has no CAT command for are hidden.
+
+DTMF uses app_rpt's remote base codes after **\*6** (ASL's \*6 is the
+autopatch, which this node doesn't have), so **\*61146\*52\*3** is
+146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus, or
+leave it off), **\*62100\*0** sets a 100.0 Hz tone and **\*65** reads
+back the frequency. The commands that change the radio need a DTMF login
+once logins are set up. Each is a row in Settings > DTMF commands, so you
+can move them.
+
+The pass-through and radio control share the port. While a TCP client is
+connected the node stops talking to the radio (the dashboard tile says so),
+so CAT software on a computer always has the radio to itself.
 
 ## 13. AREDN mesh mode
 

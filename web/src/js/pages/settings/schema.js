@@ -54,12 +54,15 @@ export const ADVANCED_KEYS = [
   "id_polite_s", "cw_wpm", "cw_pitch", "cw_db", "alt_hang_ms", "telem_holdoff",
   "telem_duck_db", "kmic_ptt_style", "stuck_cos_min", "ctcss_tx_db",
   "p2_rx_deemph", "p2_tx_preemph", "p2_stuck_cos_min", "p2_ctcss_tx_db", "p2_net_audio",
+  "cat_poll_ms",
 ];
 
 /** Short explanations shown under a setting's name. */
 export const HINTS = {
   ser_enable: "Passes a TCP connection straight through to the rear DB9, so CAT software on another computer can control a radio here. Point a network serial port (for example ser2net raw mode, or a virtual COM port in TCP client mode) at this node and port.",
   ser_rts: "For radios keyed or switched through RTS. \"While port N transmits\" follows that port's PTT.",
+  cat_model: "The node reads the radio's frequency and mode through the rear DB9 and can change them from the dashboard's Radio control tile and DTMF commands (*61 frequency, *66 mode, *65 status, ...). Set the baud rate below to match the radio's CAT setting. Polling pauses while a TCP pass-through client is connected.",
+  cat_civ_addr: "Icom only. The radio's CI-V address in hex, as set in its menu (IC-7300 94, IC-705 A4, IC-7100 88, IC-9700 A2, IC-706MKIIG 58). Turn CI-V transceive off for the quickest replies.",
   ser_allow: "The socket has no password. Keep it on the local network (home, AREDN 10.x) unless the node sits behind a VPN or a firewall rule.",
   telem_voice: "Spoken the way AllStarLink does it: \"node 2345 connected to node 1999\". Needs the word pack, below; until it is loaded, announcements are in CW.",
   voice_db: "Level of the voice words and recordings on the air and on the panel speaker.",
@@ -177,10 +180,15 @@ export const VISIBILITY = {
   dtmf_mic: config => config.kmic_enable == 1,
 };
 
-// Serial port settings show only while the pass-through is on.
-for (const key of ["ser_tcp_port", "ser_baud", "ser_format", "ser_rts", "ser_allow"]) {
+// Serial port settings show only while the pass-through or radio control is on.
+for (const key of ["ser_tcp_port", "ser_allow"]) {
   VISIBILITY[key] = config => !!config.ser_enable;
 }
+for (const key of ["ser_baud", "ser_format", "ser_rts"]) {
+  VISIBILITY[key] = config => !!config.ser_enable || config.cat_model > 0;
+}
+VISIBILITY.cat_civ_addr = config => config.cat_model >= 5;
+VISIBILITY.cat_poll_ms = config => config.cat_model > 0;
 
 // Port 2's other settings show only while port 2 is on.
 for (const key of [

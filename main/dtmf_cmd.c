@@ -6,6 +6,9 @@
 
 #define CMD_TIMEOUT_MS 2000
 
+static bool (*s_star_hook)(const char *partial);
+void dtmf_cmd_set_star_hook(bool (*hook)(const char *partial)) { s_star_hook = hook; }
+
 void dtmf_cmd_init(dtmf_cmd_t *c, dtmf_cmd_cb cb, void *ctx)
 {
     memset(c, 0, sizeof(*c));
@@ -21,8 +24,15 @@ static void finish(dtmf_cmd_t *c)
 void dtmf_cmd_digit(dtmf_cmd_t *c, char d, uint32_t now)
 {
     c->last_ms = now;
-    if (d == '*') {               // '*' always starts a fresh command
-        if (c->len > 1) finish(c);
+    if (d == '*') {               // '*' starts a fresh command, unless the one being keyed takes it
+        if (c->len > 1) {
+            c->buf[c->len] = 0;
+            if (s_star_hook && c->len < (int)sizeof(c->buf) - 1 && s_star_hook(c->buf)) {
+                c->buf[c->len++] = '*';
+                return;
+            }
+            finish(c);
+        }
         c->buf[0] = '*'; c->len = 1;
         return;
     }
