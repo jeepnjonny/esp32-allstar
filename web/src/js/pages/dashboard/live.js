@@ -7,6 +7,7 @@ import { setMeter } from "../../ui/meter.js";
 import { syncVolume } from "../../ui/volume.js";
 import { api } from "../../core/api.js";
 import { showToast } from "../../ui/toast.js";
+import { nodeLabel, peerName } from "../../features/peer-names.js";
 
 const MODE_NAMES = { T: "Transceive", M: "Monitor" };
 const DIRECTION_NAMES = { IN: "inbound", OUT: "outbound" };
@@ -79,7 +80,7 @@ function renderNodeFacts(element, status) {
   const rows = [
     ["Uptime", formatDuration(status.uptime)],
     ["Firmware", status.version],
-    ["IP address", network.up ? network.ip : network.ap ? "setup portal (192.168.4.1)" : "not connected"],
+    ["IP address", network.up ? network.ip + (network.wifi_ip ? `, WiFi ${network.wifi_ip}` : "") : network.ap ? "setup portal (192.168.4.1)" : "not connected"],
     ["Connection", connectionLabel(network)],
     ["Mode", network.mode === "aredn" ? "AREDN mesh" : "Internet"],
     ["Registration", !registration.enabled
@@ -139,7 +140,7 @@ function renderLinks(element, links) {
     return h("div", { class: "lk" },
       h("div", { class: "lk1" },
         h("b", {}, link.node),
-        link.name ? h("span", {}, link.name) : "",
+        link.name || peerName(link.node) ? h("span", {}, link.name || peerName(link.node)) : "",
         h("span", { class: "muted" }, details),
         indicator("RX", link.rx),
         indicator("TX", link.tx, "tx"),
@@ -189,7 +190,7 @@ function syncDtmfTargets(links) {
   target.dataset.links = key;
   target.replaceChildren(
     h("option", { value: "" }, "This node"),
-    ...nodes.map(node => h("option", { value: node }, "Connected node " + node)));
+    ...nodes.map(node => h("option", { value: node }, "Connected node " + nodeLabel(node))));
   target.value = nodes.includes(previous) ? previous : "";
   target.onchange?.();
 }

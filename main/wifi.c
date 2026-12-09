@@ -45,6 +45,11 @@ void net_iface_ip(int iface, const char *ip)
     if (ip && ip[0]) ESP_LOGI(TAG, "%s up, IP %s", iface == NET_IF_ETH ? "Ethernet" : "WiFi", ip);
 }
 
+const char *net_iface_get_ip(int iface)
+{
+    return (iface == NET_IF_WIFI || iface == NET_IF_ETH) ? s_if_ip[iface] : "";
+}
+
 void net_apply_static(esp_netif_t *n)
 {
     if (!g_cfg.static_ip || !g_cfg.ip[0]) return;

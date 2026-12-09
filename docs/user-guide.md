@@ -142,6 +142,15 @@ The page has three tabs. On a phone they sit in a bar along the bottom.
 
 ![Dashboard](images/web-dashboard.png)
 
+**Listen.** The *Listen* button at the top right plays what the node's
+speaker plays (radio receive, links, tones, and the front-panel mic while
+it talks) in your browser, on any tab, about a quarter second behind. The
+panel volume knob doesn't affect it; use your phone or computer's volume.
+It needs a login, and up to three browsers can listen at once. It is
+listen-only: browsers allow the microphone only on HTTPS pages, and the
+node serves plain HTTP. To talk from a phone, use a phone app
+([section 11](#11-phone-apps)).
+
 **Dashboard tiles.** Press *Customize dashboard* at the bottom of the
 dashboard to choose the tiles and their order: switch a tile on or off and
 move it with the arrows, then *Save layout*. The layout is stored on the
@@ -149,7 +158,7 @@ node, so every browser sees the same dashboard.
 
 | Tile | What it does |
 |---|---|
-| Connect | Link to a node (transceive, monitor or permanent), or drop all links |
+| Connect | Link to a node (transceive, monitor or permanent), or drop all links. The list above the field holds your last eight connects (kept in that browser) and your static peers, by name. |
 | Send DTMF | Run a command on this node, or send digits to a connected node. Your last five sends are buttons, to send again with one tap (kept in that browser). |
 | Quick commands | Your own one-tap buttons, such as *Parrot test*. Set them in Settings > DTMF commands > *Dashboard buttons*. |
 | Connected nodes | Each link with its mode, direction, time connected, RX/TX lights, network stats and a Disconnect button |
@@ -377,7 +386,9 @@ seconds each.
 
 ## 9. Linking to other nodes
 
-**From the web.** On **Connect**, enter a node number and choose:
+**From the web.** On **Connect**, enter a node number, or pick one from the
+list of recent and saved nodes (your static peers, by the names you gave
+them), and choose:
 
 - *Transceive*: you hear them and they hear you.
 - *Monitor only*: you hear them, they don't hear you.
@@ -561,6 +572,16 @@ gateway and DNS server. With Ethernet, the static address is used on
 Ethernet and backup WiFi uses automatic addressing. A DHCP reservation on
 your router does the same job and is usually easier.
 
+**WiFi and Ethernet on different networks.** With *Ethernet, with WiFi as
+backup*, both can be up at once. Devices on each network's own subnet are
+reached through that network, and the web page answers on either address
+(the Node tile shows both). Everything else, the internet and AllStarLink
+included, goes through Ethernet while its cable is in, and through WiFi when
+it isn't; the DNS server follows. One limit: while Ethernet is up, IAX2
+links and phone apps reaching the node through the WiFi network's router
+from outside it won't connect, because the replies go out through Ethernet.
+Forward the IAX2 port on the Ethernet network's router.
+
 **Port forwarding.** For other nodes and phone apps to reach you, forward
 **UDP 4569** (or your *IAX2 UDP port*) on your router to the node's
 address. Outbound links work without it.
@@ -569,8 +590,9 @@ address. Outbound links work without it.
 
 Set *Network mode* to **AREDN mesh**. The node then doesn't register with
 AllStarLink or use internet DNS. It links only to and from the nodes in the
-**Static peers** table (Settings > Peers and access): node number, host name or IP on the
-mesh, and port.
+**Static peers** table (Settings > Peers and access): node number, a name of
+your own (up to 23 characters, shown on the dashboard), host name or IP on
+the mesh, and port.
 
 Connecting the node to an AREDN node over Ethernet (using the add-on) is the
 most reliable way to join a mesh. WiFi works too, if the mesh node offers a

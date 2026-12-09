@@ -94,13 +94,20 @@ th {
   font-size: 12px;
 }
 
+/* Dashboard: a 6-column grid; each tile spans 6 (full), 3 (half) or 2 (third). */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0 14px;
 }
 
-.tiles .wide { grid-column: 1 / -1; }
+.tiles > .card { grid-column: span 6; }
+.tiles > .w3 { grid-column: span 3; }
+.tiles > .w2 { grid-column: span 2; }
+
+@media (max-width: 900px) {
+  .tiles > .w2 { grid-column: span 3; }
+}
 
 .row {
   display: flex;

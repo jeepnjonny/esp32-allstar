@@ -7,7 +7,7 @@ import { markDirty } from "./dirty.js";
  *
  * @param {string} title
  * @param {Array<object>} items     current rows
- * @param {Array<[string,string,string?]>} columns  [field, label, type]
+ * @param {Array<[string,string,string?,number?]>} columns  [field, label, type, maxLength]
  * @param {object} blankRow         row added by "Add"
  * @param {string} note             explanation above the table
  * @param {string} key              config key the section's Save sends
@@ -21,10 +21,11 @@ export function listEditor(title, items, columns, blankRow, note, key) {
   const body = h("tbody");
 
   const addRow = item => {
-    const inputs = columns.map(([field, , type]) => {
+    const inputs = columns.map(([field, , type, maxLength]) => {
       const input = h("input", {
         value: item[field] ?? "",
         type: type === "bool" ? "checkbox" : type === "int" ? "number" : "text",
+        maxlength: maxLength,
       });
       if (type === "bool") input.checked = item[field] !== false;
       input.dataset.field = field;

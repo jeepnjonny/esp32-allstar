@@ -65,7 +65,7 @@ const config = {
   autoconnect: "2000",
   dash_tiles: "connect,dtmf,links,radio,panel,node",
   peers: [
-    { node: "2000", host: "10.0.0.20", port: 4569 },
+    { node: "2000", name: "Club hub", host: "10.0.0.20", port: 4569 },
     { node: "2345", host: "10.0.0.45", port: 4569 },
   ],
   phones: [{ user: "n0call", callsign: "N0CALL", enabled: true }],
@@ -328,9 +328,35 @@ sockets.on("connection", socket => {
   const fullTimer = setInterval(() => socket.send(JSON.stringify({ t: "status", ...status })), 1000);
   const meterTimer = setInterval(sendMeters, 200);
 
+  // Listen: "L1" starts a soft 440 Hz tone as 8 kHz mu-law, 100 ms per message.
+  let listenTimer = null, phase = 0;
+  const muLaw = sample => {
+    let value = Math.max(-32635, Math.min(32635, Math.round(sample)));
+    const sign = value < 0 ? 0x80 : 0;
+    value = Math.abs(value) + 0x84;
+    let exponent = 7;
+    for (let mask = 0x4000; !(value & mask) && exponent > 0; mask >>= 1) exponent--;
+    return ~(sign | (exponent << 4) | ((value >> (exponent + 3)) & 0x0f)) & 0xff;
+  };
+  socket.on("message", (data, isBinary) => {
+    if (isBinary) return;
+    const text = data.toString();
+    if (text === "L1" && !listenTimer) {
+      listenTimer = setInterval(() => {
+        const bytes = Buffer.alloc(800);
+        for (let i = 0; i < bytes.length; i++, phase++) bytes[i] = muLaw(4000 * Math.sin(2 * Math.PI * 440 * phase / 8000));
+        socket.send(bytes, { binary: true });
+      }, 100);
+    } else if (text === "L0") {
+      clearInterval(listenTimer);
+      listenTimer = null;
+    }
+  });
+
   socket.on("close", () => {
     clearInterval(fullTimer);
     clearInterval(meterTimer);
+    clearInterval(listenTimer);
   });
 });
 

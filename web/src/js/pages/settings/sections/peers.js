@@ -10,9 +10,9 @@ export function pagePeers(app) {
   const peers = listEditor(
     "Static peers",
     state.config.peers,
-    [["node", "Node"], ["host", "Host or IP"], ["port", "Port", "int"]],
-    { node: "", host: "", port: 4569 },
-    "Used first for lookups. In AREDN mode these are the only nodes that can link, in and out.",
+    [["node", "Node"], ["name", "Name", "", 23], ["host", "Host or IP"], ["port", "Port", "int"]],
+    { node: "", name: "", host: "", port: 4569 },
+    "Used first for lookups. In AREDN mode these are the only nodes that can link, in and out. The name is your own label: the dashboard's Connect tile lists these nodes by it.",
     "peers");
 
   // The node sends an IAX2 POKE to each peer; an answer means a node is listening there.
@@ -27,7 +27,7 @@ export function pagePeers(app) {
       const port = peer.port || 4569;
       const answer = h("span", { class: "muted" }, "checking…");
       results.append(
-        h("span", {}, `${peer.node || "?"} at ${peer.host}:${port}`),
+        h("span", {}, `${peer.node || "?"}${peer.name ? " (" + peer.name + ")" : ""} at ${peer.host}:${port}`),
         answer);
 
       try {

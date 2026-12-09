@@ -3,9 +3,10 @@ import { indicator } from "../ui/indicator.js";
 
 /**
  * Connect to a node, then follow the node's link events until the request
- * succeeds or fails. Gives up after 25 seconds.
+ * succeeds or fails. Gives up after 25 seconds. onSent runs once the node
+ * has accepted the request.
  */
-export async function connectNode(nodeNumber, mode, statusBox) {
+export async function connectNode(nodeNumber, mode, statusBox, onSent) {
   if (!nodeNumber) return;
 
   const show = (text, variant) => statusBox.replaceChildren(indicator(text, true, variant));
@@ -25,6 +26,7 @@ export async function connectNode(nodeNumber, mode, statusBox) {
   } catch (error) {
     return show(error.message, "bad");
   }
+  onSent?.();
 
   const deadline = Date.now() + 25000;
   while (Date.now() < deadline) {
