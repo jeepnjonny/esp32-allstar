@@ -1,0 +1,154 @@
+/* Page frame: reset, header, navigation, typography helpers. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  position: relative;
+  padding-right: 190px;
+}
+
+header h1 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 600;
+}
+
+header .sub { color: var(--dim); }
+
+nav {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+nav button {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+nav button.on,
+nav button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+#logout {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: none;
+  border: 1px solid var(--tx);
+  color: var(--tx);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#logout:hover { background: #4a2410; }
+
+#listen {
+  position: absolute;
+  top: 8px;
+  right: 96px;
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#listen[aria-pressed=true] {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #04111f;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+a { color: var(--acc); }
+
+details { margin-top: 8px; }
+summary { cursor: pointer; }
+details pre { margin-top: 6px; }
+details[hidden] { display: none; }
+
+pre {
+  background: #0d1014;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  overflow: auto;
+  max-height: 420px;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.muted { color: var(--dim); }
+.err { color: var(--bad); }
+.okt { color: var(--ok); }
+.state { font-size: 12px; color: var(--dim); margin-right: 8px; }
+
+.center { max-width: 380px; margin: 60px auto; }
+
+#toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--line);
+  padding: 8px 14px;
+  border-radius: 8px;
+  display: none;
+}
+
+input.toggle:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Shown when the WebSocket to the node is down. */
+body.offline::before {
+  content: "Lost contact with the node. Reconnecting\2026";
+  display: block;
+  background: var(--bad);
+  color: #fff;
+  text-align: center;
+  padding: 6px;
+  font-weight: 600;
+}
+
+body.offline .ind,
+body.offline .meter { opacity: .35; }

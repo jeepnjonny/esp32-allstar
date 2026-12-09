@@ -1,0 +1,20 @@
+/**
+ * One store for the whole page. Modules read and write this object directly;
+ * a re-render is asked for through core/router.js.
+ */
+export const state = {
+  session: null,   // /api/session reply: authed, needs_setup, dash_tiles...
+  status: null,    // last full /api/status reply, updated by the WebSocket
+  config: null,    // /api/config
+  schema: null,    // /api/schema: the settings definitions
+  actions: null,   // /api/actions: DTMF actions for the command editor
+
+  page: "dashboard",
+  section: null,   // open settings section, null on a phone shows the list
+  query: "",       // settings search text
+  tileEdit: null,  // tile id list while the dashboard is being customised
+  dirty: false,    // unsaved settings edits
+
+  socket: null,
+  offline: false,
+};

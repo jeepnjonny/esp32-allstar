@@ -130,7 +130,7 @@ with both images, and nodes see it under *System > Check for updates*.
 | `main/ota.c` | Firmware upload, GitHub release updates, rollback |
 | `main/commands.c`, `cmd_table.c` | DTMF commands |
 | `main/config.c` | Settings (JSON in NVS) and secrets |
-| `main/web.c`, `web/index.html` | Web UI and API |
+| `main/web.c`, `web/src/` | Web UI and API (page source: see [web/README.md](web/README.md)) |
 | `main/dtmf.c`, `ctcss.c`, `cw.c`, `jitter.c`, `ulaw.c` | Portable DSP, host-tested |
 | `tests/host/` | Host unit tests |
 | `hardware/` | Schematic, BOM, simulations |

@@ -1,0 +1,247 @@
+import { api } from "../../core/api.js";
+import { h } from "../../core/dom.js";
+import { state } from "../../core/state.js";
+import { connectNode } from "../../features/connect-node.js";
+import { recentConnects, rememberConnect, forgetConnects } from "../../features/connect-recent.js";
+import { nodeLabel } from "../../features/peer-names.js";
+import { recentCommands, rememberCommand } from "../../features/dtmf-recent.js";
+import { meter } from "../../ui/meter.js";
+import { showToast } from "../../ui/toast.js";
+import { volumeSlider } from "../../ui/volume.js";
+import { openSettings } from "../settings/index.js";
+
+/* ---------- Connect ---------- */
+
+const MODE_SUFFIX = { T: "", M: " (monitor)", P: " (permanent)" };
+
+function buildConnect(card) {
+  const statusBox = h("div", { class: "row", style: "margin-top:8px" });
+  const nodeInput = h("input", {
+    placeholder: "Node number",
+    inputmode: "numeric",
+    "aria-label": "Node number",
+  });
+  const modeSelect = h("select", { "aria-label": "Link mode" },
+    h("option", { value: "T" }, "Transceive"),
+    h("option", { value: "M" }, "Monitor only"),
+    h("option", { value: "P" }, "Permanent (reconnects)"));
+
+  // Recent connects (this browser) and static peers, by name. Picking one
+  // fills the form; Connect still sends.
+  const picker = h("select", { "aria-label": "Recent and saved nodes", style: "margin-bottom:8px" });
+
+  const fillPicker = () => {
+    const recent = recentConnects();
+    const peers = (state.config?.peers || []).filter(peer => peer.node);
+    picker.hidden = !recent.length && !peers.length;
+    picker.replaceChildren(
+      h("option", { value: "" }, "Recent and saved nodes…"),
+      recent.length ? h("optgroup", { label: "Recent" }, ...recent.map((entry, index) =>
+        h("option", { value: "r" + index }, nodeLabel(entry.n) + (MODE_SUFFIX[entry.m] || "")))) : "",
+      peers.length ? h("optgroup", { label: "Static peers" }, ...peers.map(peer =>
+        h("option", { value: "p" + peer.node }, nodeLabel(peer.node)))) : "",
+      recent.length ? h("option", { value: "x" }, "Clear recent") : "");
+  };
+
+  picker.onchange = () => {
+    const value = picker.value;
+    picker.value = "";
+    if (value === "x") {
+      forgetConnects();
+      fillPicker();
+    } else if (value[0] === "r") {
+      const entry = recentConnects()[Number(value.slice(1))];
+      if (entry) { nodeInput.value = entry.n; modeSelect.value = entry.m; }
+    } else if (value) {
+      nodeInput.value = value.slice(1);
+      modeSelect.value = "T";
+    }
+    nodeInput.focus();
+  };
+
+  const connect = () => {
+    const node = nodeInput.value.trim(), mode = modeSelect.value;
+    if (!node) return;
+    connectNode(node, mode, statusBox, () => { rememberConnect({ n: node, m: mode }); fillPicker(); });
+  };
+  nodeInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") connect();
+  });
+  fillPicker();
+
+  card.append(
+    picker,
+    h("div", { class: "dtrow" },
+      nodeInput,
+      modeSelect,
+      h("button", { class: "b", onclick: connect }, "Connect"),
+      h("button", {
+        class: "b red",
+        onclick: () => api("/api/disconnect", { node: "all" })
+          .then(() => showToast("Disconnecting all"))
+          .catch(error => showToast(error.message, true)),
+      }, "Disconnect all")),
+    statusBox);
+}
+
+/* ---------- Send DTMF ---------- */
+
+function buildDtmf(card) {
+  const target = h("select", { id: "dtmf-target", "aria-label": "Send to" },
+    h("option", { value: "" }, "This node"));
+  const digits = h("input", {
+    placeholder: "*355553",
+    inputmode: "tel",
+    autocomplete: "off",
+    "aria-label": "DTMF digits",
+    style: "font-family:monospace",
+  });
+  const history = h("div", { class: "row chips" });
+
+  const linkNote = h("p", { class: "muted", hidden: true },
+    "Digits go to the connected node, and its own command table runs them, as if keyed on its radio. On most AllStar nodes *3<node> connects, *1<node> disconnects and *70 reads its status. The node's owner decides which commands it accepts from links.");
+
+  const help = h("pre");
+  const helpDetails = h("details", {},
+    h("summary", { class: "muted" }, "Commands on this node"), help);
+
+  helpDetails.ontoggle = () => {
+    if (!helpDetails.open || help.textContent) return;
+    fetch("/api/help")
+      .then(response => response.text())
+      .then(text => { help.textContent = text; })
+      .catch(error => showToast(error.message, true));
+  };
+
+  const showHistory = () => {
+    history.replaceChildren(...recentCommands().map(entry =>
+      h("button", {
+        class: "chip",
+        title: entry.n ? "Send to " + entry.n : "Run on this node",
+        onclick: () => send(entry.n, entry.d),
+      }, entry.d + (entry.n ? " → " + entry.n : ""))));
+  };
+
+  const send = (node, code) => {
+    if (!code) return;
+    const request = node
+      ? api("/api/link_dtmf", { node, digits: code })
+      : api("/api/dtmf", { cmd: code });
+
+    request.then(() => {
+      showToast(node ? `Sent ${code} to ${node}` : `Sent ${code}`);
+      rememberCommand({ n: node, d: code });
+      showHistory();
+    }).catch(error => showToast(error.message, true));
+  };
+
+  const submit = () => {
+    const code = digits.value.trim().toUpperCase();
+    if (!code) return;
+    send(target.value, code);
+    digits.value = "";
+  };
+
+  target.onchange = () => {
+    linkNote.hidden = !target.value;
+    helpDetails.hidden = !!target.value;
+  };
+  digits.addEventListener("keydown", event => {
+    if (event.key === "Enter") submit();
+  });
+
+  card.append(
+    h("div", { class: "dtrow" },
+      target,
+      digits,
+      h("button", { class: "b", onclick: submit }, "Send")),
+    history,
+    linkNote,
+    helpDetails);
+
+  showHistory();
+}
+
+/* ---------- Quick commands ---------- */
+
+function buildQuick(card) {
+  const buttons = state.config?.quick || [];
+
+  card.append(
+    buttons.length
+      ? h("div", { class: "row" }, ...buttons.map(button =>
+        h("button", {
+          class: "b sec",
+          title: button.cmd,
+          onclick: () => api("/api/dtmf", { cmd: button.cmd })
+            .then(() => showToast("Sent: " + button.label))
+            .catch(error => showToast(error.message, true)),
+        }, button.label)))
+      : h("p", { class: "muted" }, "No buttons yet."),
+    h("p", { class: "muted", style: "margin:8px 0 0" },
+      h("a", {
+        href: "#",
+        onclick: event => { event.preventDefault(); openSettings("dtmf"); },
+      }, "Edit buttons"),
+      " in Settings, DTMF commands."));
+}
+
+/* ---------- Read-only tiles ---------- */
+
+function buildRadio(card) {
+  card.append(
+    h("div", { id: "radio-indicators" }),
+    ...meter("RX", "rx"),
+    ...meter("TX", "tx"));
+}
+
+function buildPanel(card) {
+  card.append(
+    h("div", { id: "panel-indicators" }),
+    ...meter("Mic", "mic"),
+    ...meter("Speaker", "spk"));
+
+  if (state.session.authed) {
+    card.append(h("div", {}, h("div", { class: "muted" }, "Volume"), volumeSlider("dash")));
+  }
+}
+
+function buildNode(card) {
+  card.append(h("div", { class: "kv", id: "node-facts" }));
+}
+
+function buildControlOperator(card) {
+  card.append(h("div", { class: "kv", id: "ctl-facts" }));
+}
+
+function buildLinks(card) {
+  card.append(h("div", { id: "links" }));
+}
+
+function buildEventLog(card) {
+  card.append(h("div", { id: "event-log" }));
+}
+
+/* ---------- Registry ---------- */
+
+/** width: sixths of the row, 6 full, 3 half, 2 third. Phones stack them all. */
+export const TILES = [
+  { id: "connect", title: "Connect", build: buildConnect, requiresLogin: true, width: 3 },
+  { id: "dtmf", title: "Send DTMF", build: buildDtmf, requiresLogin: true, width: 3 },
+  { id: "quick", title: "Quick commands", build: buildQuick, requiresLogin: true, width: 3 },
+  { id: "links", title: "Connected nodes", build: buildLinks, width: 6 },
+  { id: "radio", title: "Radio port", build: buildRadio, width: 2 },
+  { id: "panel", title: "Front panel", build: buildPanel, width: 2 },
+  { id: "node", title: "Node", build: buildNode, width: 2 },
+  { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
+  { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
+];
+
+/** Default layout, used until the node has a saved one. */
+export const DEFAULT_LAYOUT = "connect,dtmf,links,radio,panel,node";
+
+/** A tile is visible when the session may use it (or it needs no login). */
+export function isTileAvailable(id) {
+  const tile = TILES.find(item => item.id === id);
+  return !!tile && !!(state.session?.authed || !tile.requiresLogin);
+}
