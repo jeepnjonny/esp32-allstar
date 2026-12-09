@@ -1,4 +1,5 @@
 import { h } from "../core/dom.js";
+import { listenButton } from "../features/listen.js";
 
 const PAGES = [
   ["dashboard", "Dashboard"],
@@ -7,15 +8,14 @@ const PAGES = [
 ];
 
 /**
- * Draw the page tabs and the Log out button.
- * Passing onLogout removes the button; it only exists while logged in.
+ * Draw the page tabs and the Listen and Log out buttons.
+ * Those two only exist while logged in.
  */
 export function renderNav({ authed, active, onSelect, onLogin, onLogout }) {
   const nav = document.getElementById("nav");
   nav.replaceChildren();
 
-  const oldLogout = document.getElementById("logout");
-  if (oldLogout) oldLogout.remove();
+  for (const id of ["logout", "listen"]) document.getElementById(id)?.remove();
 
   if (!authed) {
     nav.append(h("button", { onclick: onLogin }, "Log in"));
@@ -31,6 +31,7 @@ export function renderNav({ authed, active, onSelect, onLogin, onLogout }) {
   }
 
   document.querySelector("header").append(
+    listenButton(),
     h("button", { id: "logout", onclick: onLogout }, "Log out"),
   );
 }

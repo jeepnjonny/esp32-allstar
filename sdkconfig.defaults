@@ -40,6 +40,10 @@ CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y
 # out before httpd reached its own limit, so new connections were reset and
 # httpd's LRU purge never fired: the web UI stayed down until reboot.
 CONFIG_LWIP_MAX_SOCKETS=18
+# Ethernet + WiFi on different networks: lwIP keeps one global DNS list, and
+# the last DHCP lease to arrive wrote it. Without this, a failover to WiFi
+# kept asking the Ethernet network's DNS server, which WiFi can't reach.
+CONFIG_ESP_NETIF_SET_DNS_PER_DEFAULT_NETIF=y
 
 # Brownout + core dump
 CONFIG_ESP_BROWNOUT_DET=y

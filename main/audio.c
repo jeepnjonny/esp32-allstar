@@ -14,12 +14,15 @@
 #include "iax2.h"
 #include "repeater.h"
 #include "commands.h"
+#include "ulaw.h"
 #include <string.h>
+#include <stdlib.h>
 #include "driver/i2s_std.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_task_wdt.h"
 #include "freertos/task.h"
+#include "esp_heap_caps.h"
 
 static const char *TAG = "audio";
 
@@ -52,6 +55,36 @@ static struct {
 } A;
 
 static volatile bool s_reload;
+
+// Web Listen queue: 20 frames (400 ms) of mu-law in PSRAM, allocated on
+// first use. One writer (this task) moves s_lw, one reader (the web
+// server's task) moves s_lr; each frame is FRAME_N bytes.
+#define LISTEN_FRAMES 20
+static uint8_t *s_listen;
+static volatile uint32_t s_lw, s_lr;
+static volatile bool s_listen_on;
+
+void audio_listen(bool on)
+{
+    if (on && !s_listen) {
+        s_listen = heap_caps_malloc(LISTEN_FRAMES * FRAME_N, MALLOC_CAP_SPIRAM);
+        if (!s_listen) s_listen = malloc(LISTEN_FRAMES * FRAME_N);
+    }
+    if (on && !s_listen_on) s_lr = s_lw;      // start fresh: drop what an earlier listener left
+    s_listen_on = on && s_listen;
+}
+
+size_t audio_listen_read(uint8_t *buf, size_t cap)
+{
+    size_t n = 0;
+    while (s_listen && s_lr != s_lw && n + FRAME_N <= cap) {
+        memcpy(buf + n, s_listen + (s_lr % LISTEN_FRAMES) * FRAME_N, FRAME_N);
+        __sync_synchronize();
+        s_lr++;
+        n += FRAME_N;
+    }
+    return n;
+}
 
 #if CONFIG_ALLSTAR_AUDIO_DIAG
 #include <math.h>
@@ -360,6 +393,17 @@ static void audio_task(void *arg)
             for (int i = 0; i < FRAME_N; i++) spk[i] += tones[i];
         }
         repeater_preview_mix(spk);                      // courtesy tone test, speaker only
+        if (s_listen_on && s_lw - s_lr < LISTEN_FRAMES) {   // web Listen, before the volume control (full: frame dropped)
+            uint8_t *u = s_listen + (s_lw % LISTEN_FRAMES) * FRAME_N;
+            for (int i = 0; i < FRAME_N; i++) {
+                float v = spk[i] + (mic_ptt ? mic[i] : 0.0f);
+                if (v > 0.999f) v = 0.999f;
+                if (v < -0.999f) v = -0.999f;
+                u[i] = ulaw_encode((int16_t)(v * 32767.0f));
+            }
+            __sync_synchronize();                       // the frame is written before the reader sees it
+            s_lw++;
+        }
         // Volume: the PCM5102A has no volume register, so this digital gain is
         // the volume control. The bottom of the slider (-40 dB) is off.
         float sg = g_cfg.spk_gain_db <= -40.0f ? 0.0f : db_to_lin(g_cfg.spk_gain_db);

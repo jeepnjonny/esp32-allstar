@@ -62,7 +62,8 @@
   button.net { min-height: 44px; }
 
   .vol input[type=range] { height: 44px; }
-  #logout { min-height: 36px; }
+  #logout, #listen { min-height: 36px; }
+  .tiles > .card { grid-column: span 6; }
   .pw button { min-height: 36px; }
 
   main { padding: 10px; }

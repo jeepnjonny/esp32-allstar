@@ -2,6 +2,8 @@ import { api } from "../../core/api.js";
 import { h } from "../../core/dom.js";
 import { state } from "../../core/state.js";
 import { connectNode } from "../../features/connect-node.js";
+import { recentConnects, rememberConnect, forgetConnects } from "../../features/connect-recent.js";
+import { nodeLabel } from "../../features/peer-names.js";
 import { recentCommands, rememberCommand } from "../../features/dtmf-recent.js";
 import { meter } from "../../ui/meter.js";
 import { showToast } from "../../ui/toast.js";
@@ -9,6 +11,8 @@ import { volumeSlider } from "../../ui/volume.js";
 import { openSettings } from "../settings/index.js";
 
 /* ---------- Connect ---------- */
+
+const MODE_SUFFIX = { T: "", M: " (monitor)", P: " (permanent)" };
 
 function buildConnect(card) {
   const statusBox = h("div", { class: "row", style: "margin-top:8px" });
@@ -22,12 +26,51 @@ function buildConnect(card) {
     h("option", { value: "M" }, "Monitor only"),
     h("option", { value: "P" }, "Permanent (reconnects)"));
 
-  const connect = () => connectNode(nodeInput.value.trim(), modeSelect.value, statusBox);
+  // Recent connects (this browser) and static peers, by name. Picking one
+  // fills the form; Connect still sends.
+  const picker = h("select", { "aria-label": "Recent and saved nodes", style: "margin-bottom:8px" });
+
+  const fillPicker = () => {
+    const recent = recentConnects();
+    const peers = (state.config?.peers || []).filter(peer => peer.node);
+    picker.hidden = !recent.length && !peers.length;
+    picker.replaceChildren(
+      h("option", { value: "" }, "Recent and saved nodes…"),
+      recent.length ? h("optgroup", { label: "Recent" }, ...recent.map((entry, index) =>
+        h("option", { value: "r" + index }, nodeLabel(entry.n) + (MODE_SUFFIX[entry.m] || "")))) : "",
+      peers.length ? h("optgroup", { label: "Static peers" }, ...peers.map(peer =>
+        h("option", { value: "p" + peer.node }, nodeLabel(peer.node)))) : "",
+      recent.length ? h("option", { value: "x" }, "Clear recent") : "");
+  };
+
+  picker.onchange = () => {
+    const value = picker.value;
+    picker.value = "";
+    if (value === "x") {
+      forgetConnects();
+      fillPicker();
+    } else if (value[0] === "r") {
+      const entry = recentConnects()[Number(value.slice(1))];
+      if (entry) { nodeInput.value = entry.n; modeSelect.value = entry.m; }
+    } else if (value) {
+      nodeInput.value = value.slice(1);
+      modeSelect.value = "T";
+    }
+    nodeInput.focus();
+  };
+
+  const connect = () => {
+    const node = nodeInput.value.trim(), mode = modeSelect.value;
+    if (!node) return;
+    connectNode(node, mode, statusBox, () => { rememberConnect({ n: node, m: mode }); fillPicker(); });
+  };
   nodeInput.addEventListener("keydown", event => {
     if (event.key === "Enter") connect();
   });
+  fillPicker();
 
   card.append(
+    picker,
     h("div", { class: "dtrow" },
       nodeInput,
       modeSelect,
@@ -181,16 +224,17 @@ function buildEventLog(card) {
 
 /* ---------- Registry ---------- */
 
+/** width: sixths of the row, 6 full, 3 half, 2 third. Phones stack them all. */
 export const TILES = [
-  { id: "connect", title: "Connect", build: buildConnect, requiresLogin: true, wide: true },
-  { id: "dtmf", title: "Send DTMF", build: buildDtmf, requiresLogin: true, wide: true },
-  { id: "quick", title: "Quick commands", build: buildQuick, requiresLogin: true },
-  { id: "links", title: "Connected nodes", build: buildLinks, wide: true },
-  { id: "radio", title: "Radio port", build: buildRadio },
-  { id: "panel", title: "Front panel", build: buildPanel },
-  { id: "node", title: "Node", build: buildNode },
-  { id: "ctl", title: "Control operator", build: buildControlOperator },
-  { id: "log", title: "Recent link activity", build: buildEventLog, wide: true },
+  { id: "connect", title: "Connect", build: buildConnect, requiresLogin: true, width: 3 },
+  { id: "dtmf", title: "Send DTMF", build: buildDtmf, requiresLogin: true, width: 3 },
+  { id: "quick", title: "Quick commands", build: buildQuick, requiresLogin: true, width: 3 },
+  { id: "links", title: "Connected nodes", build: buildLinks, width: 6 },
+  { id: "radio", title: "Radio port", build: buildRadio, width: 2 },
+  { id: "panel", title: "Front panel", build: buildPanel, width: 2 },
+  { id: "node", title: "Node", build: buildNode, width: 2 },
+  { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
+  { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
 ];
 
 /** Default layout, used until the node has a saved one. */

@@ -8,6 +8,7 @@
 #include "links.h"
 #include "wifi.h"
 #include "audio.h"
+#include "dsp.h"
 #include "safety.h"
 #include "commands.h"
 #include "control.h"
@@ -279,6 +280,7 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddBoolToObject(n, "eth_present", g_state.eth_present);
     cJSON_AddBoolToObject(n, "eth_link", g_state.eth_link);
     cJSON_AddBoolToObject(n, "wifi_up", g_state.sta_up);
+    if (g_state.eth_up && g_state.sta_up) cJSON_AddStringToObject(n, "wifi_ip", net_iface_get_ip(NET_IF_WIFI));
     cJSON *rg = cJSON_AddObjectToObject(j, "reg");
     cJSON_AddBoolToObject(rg, "enabled", g_cfg.reg_enable && g_cfg.net_mode == NET_INTERNET);
     cJSON_AddBoolToObject(rg, "ok", g_state.reg_ok);
@@ -1022,6 +1024,8 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 #define WS_MAX 8
 static int s_ws_fd[WS_MAX];
 static char s_ws_tok[WS_MAX][33];     // the session each socket signed in with ("" = public dashboard)
+static bool s_ws_listen[WS_MAX];      // socket asked for Listen audio
+#define LISTEN_MAX 3                  // browsers listening at once
 static int s_ws_n;
 static portMUX_TYPE s_ws_mux = portMUX_INITIALIZER_UNLOCKED;
 
@@ -1044,7 +1048,7 @@ static esp_err_t ws_post_handshake(httpd_req_t *r)
     ws_token(r, tok);
     int fd = httpd_req_to_sockfd(r);
     portENTER_CRITICAL(&s_ws_mux);
-    if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_n++; }
+    if (s_ws_n < WS_MAX) { s_ws_fd[s_ws_n] = fd; memcpy(s_ws_tok[s_ws_n], tok, 33); s_ws_listen[s_ws_n] = false; s_ws_n++; }
     portEXIT_CRITICAL(&s_ws_mux);
     return ESP_OK;
 }
@@ -1062,15 +1066,38 @@ static esp_err_t h_ws(httpd_req_t *r)
     httpd_ws_frame_t f = { 0 };
     uint8_t b[64];
     f.payload = b;
-    return httpd_ws_recv_frame(r, &f, sizeof(b));   // clients only send pings
+    esp_err_t e = httpd_ws_recv_frame(r, &f, sizeof(b) - 1);
+    // Text "L1" / "L0": start or stop Listen audio on this socket. Signed-in
+    // sockets only (not the public dashboard), at most LISTEN_MAX at once.
+    if (e == ESP_OK && f.type == HTTPD_WS_TYPE_TEXT && f.len == 2 && b[0] == 'L') {
+        int fd = httpd_req_to_sockfd(r), on = 0;
+        bool refused = false;
+        portENTER_CRITICAL(&s_ws_mux);
+        for (int i = 0; i < s_ws_n; i++) on += s_ws_listen[i];
+        for (int i = 0; i < s_ws_n; i++) {
+            if (s_ws_fd[i] != fd) continue;
+            bool want = b[1] == '1' && s_ws_tok[i][0];
+            if (want && !s_ws_listen[i] && on >= LISTEN_MAX) { want = false; refused = true; }
+            on += (int)want - (int)s_ws_listen[i];
+            s_ws_listen[i] = want;
+        }
+        portEXIT_CRITICAL(&s_ws_mux);
+        audio_listen(on > 0);
+        if (refused) {
+            static const char busy[] = "{\"t\":\"listen\",\"busy\":true}";
+            httpd_ws_frame_t m = { .type = HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)busy, .len = sizeof(busy) - 1, .final = true };
+            httpd_ws_send_frame(r, &m);
+        }
+    }
+    return e;
 }
 
-typedef struct { int fd; char *msg; } ws_job_t;
+typedef struct { int fd; size_t len; bool bin; char *msg; } ws_job_t;
 
 static void ws_send_job(void *arg)
 {
     ws_job_t *j = arg;
-    httpd_ws_frame_t f = { .type = HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)j->msg, .len = strlen(j->msg), .final = true };
+    httpd_ws_frame_t f = { .type = j->bin ? HTTPD_WS_TYPE_BINARY : HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)j->msg, .len = j->len, .final = true };
     httpd_ws_send_frame_async(s_srv, j->fd, &f);
     free(j->msg);
     free(j);
@@ -1080,12 +1107,12 @@ static void ws_send_job(void *arg)
 // sockets whose session has ended (logout, password change, expiry) unless
 // the dashboard is public, and return how many listeners are left, with
 // their fds copied to out.
-static int ws_clients(int out[WS_MAX])
+static int ws_clients(int out[WS_MAX], bool lis[WS_MAX])
 {
     static char tok[WS_MAX][33];
     int n = 0;
     portENTER_CRITICAL(&s_ws_mux);
-    for (int i = 0; i < s_ws_n; i++) { out[i] = s_ws_fd[i]; memcpy(tok[i], s_ws_tok[i], 33); }
+    for (int i = 0; i < s_ws_n; i++) { out[i] = s_ws_fd[i]; memcpy(tok[i], s_ws_tok[i], 33); lis[i] = s_ws_listen[i]; }
     n = s_ws_n;
     portEXIT_CRITICAL(&s_ws_mux);
     int keep = 0;
@@ -1097,25 +1124,37 @@ static int ws_clients(int out[WS_MAX])
         keep++;
     }
     portENTER_CRITICAL(&s_ws_mux);
+    // Listen flags as they are now (h_ws may have changed them), matched by fd
+    for (int k = 0; k < keep; k++) {
+        lis[k] = false;
+        for (int i = 0; i < s_ws_n; i++) if (s_ws_fd[i] == out[k]) { lis[k] = s_ws_listen[i]; break; }
+    }
     // keep sockets that h_ws added while we were checking (they sit past n)
-    for (int i = n; i < s_ws_n && keep < WS_MAX; i++) { out[keep] = s_ws_fd[i]; memcpy(tok[keep], s_ws_tok[i], 33); keep++; }
+    for (int i = n; i < s_ws_n && keep < WS_MAX; i++) { out[keep] = s_ws_fd[i]; memcpy(tok[keep], s_ws_tok[i], 33); lis[keep] = s_ws_listen[i]; keep++; }
     memcpy(s_ws_fd, out, keep * sizeof(int));
     memcpy(s_ws_tok, tok, keep * 33);
+    memcpy(s_ws_listen, lis, keep * sizeof(bool));
     s_ws_n = keep;
     portEXIT_CRITICAL(&s_ws_mux);
     return keep;
 }
 
-static void ws_broadcast(const char *msg, const int *fds, int n)
+static void ws_send(const void *data, size_t len, bool bin, const int *fds, const bool *only, int n)
 {
     for (int i = 0; i < n; i++) {
+        if (only && !only[i]) continue;
         ws_job_t *j = malloc(sizeof(*j));
         if (!j) continue;
         j->fd = fds[i];
-        j->msg = strdup(msg);
+        j->len = len;
+        j->bin = bin;
+        j->msg = malloc(len ? len : 1);
+        if (j->msg) memcpy(j->msg, data, len);
         if (!j->msg || httpd_queue_work(s_srv, ws_send_job, j) != ESP_OK) { free(j->msg); free(j); }
     }
 }
+
+static void ws_broadcast(const char *msg, const int *fds, int n) { ws_send(msg, strlen(msg), false, fds, NULL, n); }
 
 // Meter message, 5 times a second: four levels and the indicator lights as
 // bits, about 60 bytes instead of ~400 for the JSON object form. The page
@@ -1135,10 +1174,22 @@ static void ws_task(void *arg)
 {
     int tick = 0;
     int fds[WS_MAX];
+    bool lis[WS_MAX];
+    uint8_t *pcm = NULL;                         // Listen audio, up to 200 ms per send (PSRAM)
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(200));
-        bool full = (tick++ % 5) == 0;            // full status once a second
-        int n = ws_clients(fds);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        int n = ws_clients(fds, lis);
+        // Listen: every 100 ms, the queued audio (normally 5 frames) as one binary message
+        int nl = 0;
+        for (int i = 0; i < n; i++) nl += lis[i];
+        audio_listen(nl > 0);                     // also stops it when a listener's socket closes
+        if (nl && !pcm) pcm = heap_caps_malloc(FRAME_N * 10, MALLOC_CAP_SPIRAM);
+        if (nl && pcm) {
+            size_t got = audio_listen_read(pcm, FRAME_N * 10);
+            if (got) ws_send(pcm, got, true, fds, lis, n);
+        }
+        if (tick++ % 2) continue;                 // status and meters every 200 ms
+        bool full = (tick / 2 % 5) == 0;          // full status once a second
         if (n == 0) { tick = 0; continue; }       // nobody watching: build nothing
         if (!full) {
             char m[96];

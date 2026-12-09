@@ -15,7 +15,7 @@
 #define CFG_MAX_DTMF_USERS 8
 #define CFG_MAX_QUICK   6
 
-typedef struct { char node[12]; char host[64]; uint16_t port; } cfg_peer_t;
+typedef struct { char node[12]; char name[24]; char host[64]; uint16_t port; } cfg_peer_t;   // name: optional label
 typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
 typedef struct { char code[8]; char cmd[32]; } cfg_macro_t;
 typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;

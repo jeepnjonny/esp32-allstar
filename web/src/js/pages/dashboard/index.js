@@ -23,7 +23,7 @@ export function pageDashboard(app) {
     const tile = TILES.find(item => item.id === id);
     if (!tile) continue;
 
-    const card = h("div", { class: "card" + (tile.wide ? " wide" : "") }, h("h2", {}, tile.title));
+    const card = h("div", { class: "card w" + tile.width }, h("h2", {}, tile.title));
     tile.build(card);
     grid.append(card);
   }
