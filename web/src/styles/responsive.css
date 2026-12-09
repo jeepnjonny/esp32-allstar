@@ -1,0 +1,102 @@
+/* Phones: bottom tab bar, one-column fields, stacked tables. */
+@media (max-width: 600px) {
+  .field { grid-template-columns: 1fr; }
+  .field.sw { grid-template-columns: 1fr auto; }
+  .ex { display: none; }
+
+  nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    margin: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    padding: 4px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  nav button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .setwrap { display: block; }
+
+  .setwrap.in:not(.q) .side,
+  .setwrap:not(.in) > div:last-child,
+  .setwrap.q .side button { display: none; }
+
+  .side button {
+    min-height: 48px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    color: var(--text);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .side button::after { content: "\203A"; color: var(--dim); font-size: 20px; }
+  .savebar { bottom: 68px; }
+  .lk1 .muted { order: 9; flex-basis: 100%; }
+  .lk1 button { margin-left: auto; }
+  .czr button { min-height: 44px; }
+
+  body { padding-bottom: 64px; }
+  #toast { bottom: 72px; }
+
+  /* 44 px touch targets */
+  button.b,
+  select,
+  input:not([type=checkbox]):not([type=file]),
+  button.net { min-height: 44px; }
+
+  .vol input[type=range] { height: 44px; }
+  #logout { min-height: 36px; }
+  .pw button { min-height: 36px; }
+
+  main { padding: 10px; }
+  .card { padding: 12px; }
+
+  /* Tables become labelled cards. */
+  table.stack,
+  table.stack tbody,
+  table.stack tr,
+  table.stack td { display: block; width: 100%; }
+
+  table.stack thead,
+  table.stack tr.hd { display: none; }
+
+  table.stack tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+
+  table.stack td {
+    display: grid;
+    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    border: 0;
+    padding: 3px 0;
+    overflow-wrap: anywhere;
+  }
+
+  table.stack td::before {
+    content: attr(data-label);
+    color: var(--dim);
+    font-size: 12px;
+  }
+
+  table.stack td[data-label=""] { grid-template-columns: minmax(0, 1fr); }
+  table.stack td[data-label=""]::before { display: none; }
+  table.stack td.ex { display: none; }
+  table.stack td > .ind { justify-self: start; }
+}

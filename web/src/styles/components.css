@@ -1,0 +1,350 @@
+/* Reusable panels and read-only displays: cards, badges, meters, tables. */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+
+.card h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--dim);
+  margin: 0 0 10px;
+}
+
+.card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+/* Status pill, e.g. "RX" or "PTT". */
+.ind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--dim);
+  margin: 2px 4px 2px 0;
+  font-size: 12px;
+}
+
+.ind.on { background: #1f3a24; color: #9be9a8; }
+.ind.tx { background: #4a2410; color: #ffb68a; }
+.ind.bad { background: #4a1515; color: #ffaba8; }
+.ind.warn { background: #3d2e0b; color: #f2cc60; }
+
+/* Level bar. The inner <i> width is the level in percent. */
+.meter {
+  height: 8px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 3px 0 8px;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ok), var(--warn) 80%, var(--bad));
+  width: 0;
+  transition: width .2s linear;
+}
+
+.meter.prog i {
+  background: var(--acc);
+  transition: width .3s;
+}
+
+/* Two-column label/value table. */
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+}
+
+.kv span:nth-child(odd) { color: var(--dim); }
+
+table { width: 100%; border-collapse: collapse; }
+
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+th {
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 14px;
+}
+
+.tiles .wide { grid-column: 1 / -1; }
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Connected node row. */
+.lk {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lk:last-child { border: 0; }
+
+.lk1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lk1 .muted { flex: 1; min-width: 0; }
+.lk2 { font-size: 12px; margin-top: 2px; }
+
+/* Dashboard tile customiser row. */
+.czr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #20262d;
+}
+
+.czr label { flex: 1; }
+.czr button { width: 44px; }
+
+.chips { margin-top: 8px; }
+
+.chip {
+  background: #0d1014;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font: inherit;
+  font-family: monospace;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.chip:hover { border-color: var(--acc); }
+
+/* Password input with a Show/Hide button. */
+.pw { position: relative; width: 100%; }
+.pw input { padding-right: 58px; }
+
+.pw button {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--acc);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.pw button:hover { background: var(--line); }
+.pw input:disabled + button { display: none; }
+
+/* Speaker volume slider. */
+.vol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vol input[type=range] {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--acc);
+  height: 24px;
+  cursor: pointer;
+}
+
+.vol output {
+  color: var(--dim);
+  font-size: 12px;
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* WiFi scan results. */
+.nets {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0;
+  max-height: 264px;
+  overflow-y: auto;
+}
+
+.nets:empty { display: none; }
+
+button.net {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: #0d1014;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.net:hover { border-color: #3a434e; }
+button.net.on { border-color: var(--acc); background: #0f2033; }
+
+.net .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.net .sec { color: var(--dim); font-size: 12px; }
+
+/* Signal strength: four bars, lit up to the current level. */
+.sig {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex: none;
+}
+
+.sig i {
+  width: 3px;
+  background: var(--line);
+  border-radius: 1px;
+}
+
+.sig i:nth-child(1) { height: 30%; }
+.sig i:nth-child(2) { height: 55%; }
+.sig i:nth-child(3) { height: 80%; }
+.sig i:nth-child(4) { height: 100%; }
+
+.sig.s1 i:nth-child(-n+1),
+.sig.s2 i:nth-child(-n+2),
+.sig.s3 i:nth-child(-n+3),
+.sig.s4 i { background: var(--acc); }
+
+/* Settings: sidebar plus content. */
+.setwrap {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.side {
+  position: sticky;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side input { margin-bottom: 8px; }
+
+.side button {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.side button.on,
+.side button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+details.adv {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+details.adv summary {
+  color: var(--acc);
+  font-weight: 600;
+  padding: 8px 0;
+}
+
+.sub-h {
+  font-size: 12px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-top: 14px;
+}
+
+.crumb {
+  background: none;
+  border: 0;
+  color: var(--acc);
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 0 10px;
+  cursor: pointer;
+}
+
+/* Sticky bar shown while settings have unsaved edits. */
+.savebar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #0f2033;
+  border: 1px solid var(--acc);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.savebar span { flex: 1; }
+.savebar[hidden] { display: none; }
