@@ -63,7 +63,7 @@ const config = {
   node: "42424",
   callsign: "N0CALL",
   autoconnect: "2000",
-  dash_tiles: "connect,dtmf,links,radio,radio2,panel,node",
+  dash_tiles: "connect,cat,dtmf,links,radio,radio2,panel,node",
   p1_label: "2 m repeater",
   p2_label: "Link to Mt. Ord",
   p2_role: 1,
@@ -120,6 +120,10 @@ const status = {
     },
   ],
   mic_ptt: false,
+  cat: {
+    radio: "Icom IC-7300", ok: true, paused: false, freq: 146520000, mode: "FM",
+    caps: 31, tone: 100, tone_mode: 1, err: "",
+  },
   meters: { rx: -42, tx: -60, mic: -70, spk: -24, rx2: -80, tx2: -60 },
   net: {
     up: true, ip: "192.168.1.42", ap: false, via: "wifi", rssi: -58,
@@ -274,6 +278,13 @@ async function handleApi(req, res, url) {
   }
   if (route === "/api/ct_test" || route === "/api/ptt_test") return json(res, { ok: true });
   if (route === "/api/dtmf" || route === "/api/link_dtmf") return json(res, { ok: true });
+  if (route === "/api/cat") {
+    if (body.freq) status.cat.freq = body.freq;
+    if (body.mode) status.cat.mode = body.mode;
+    if (body.tone) status.cat.tone = body.tone;
+    if (body.tone_mode) status.cat.tone_mode = { off: 0, enc: 1, tsql: 2 }[body.tone_mode];
+    return json(res, { ok: true });
+  }
   if (route === "/api/disconnect") return json(res, { ok: true });
   if (route === "/api/reboot" || route === "/api/factory_reset") return json(res, { ok: true });
 

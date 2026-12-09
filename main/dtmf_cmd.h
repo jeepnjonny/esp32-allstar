@@ -18,6 +18,10 @@ typedef struct {
 void dtmf_cmd_init(dtmf_cmd_t *c, dtmf_cmd_cb cb, void *ctx);
 void dtmf_cmd_digit(dtmf_cmd_t *c, char d, uint32_t now_ms);
 void dtmf_cmd_tick(dtmf_cmd_t *c, uint32_t now_ms);
+// '*' normally starts a new command. A command whose argument holds '*'
+// (radio frequency 146*52*3, tone 100*0) keeps it when this hook, given the
+// digits so far, says so. One hook for every collector.
+void dtmf_cmd_set_star_hook(bool (*hook)(const char *partial));
 
 // Linked AllStar nodes pass DTMF to each other as IAX2 text frames, one digit
 // per frame: "D <dest> <src> <seq> <digit>" (app_rpt send_link_dtmf). dest "0"

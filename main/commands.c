@@ -8,6 +8,9 @@
 #include "portlink.h"
 #include "repeater.h"
 #include "board.h"
+#include "cat.h"
+#include "cat_proto.h"
+#include "dtmf_cmd.h"
 #include "esp_app_desc.h"
 #include <string.h>
 #include <stdio.h>
@@ -37,8 +40,7 @@ const char *commands_help(void)
     for (int i = 0; i < CFG_MAX_CMDS && n < cap - 120; i++) {
         const cfg_cmd_t *c = &g_cfg.cmds[i];
         if (!c->code[0]) continue;
-        n += snprintf(buf + n, cap - n, "%s%s  %s%s\n", c->code,
-                      CMD_ACTIONS[c->action].takes_node ? (c->action == ACT_LOGIN ? "<id><code>" : "<node>") : "",
+        n += snprintf(buf + n, cap - n, "%s%s  %s%s\n", c->code, cmd_action_arg(c->action),
                       CMD_ACTIONS[c->action].label, c->login && auth ? " (needs login)" : "");
     }
     for (int i = 0; i < CFG_MAX_MACROS && n < cap - 60; i++) {
@@ -156,6 +158,41 @@ static bool node_arg(const char *arg, char *node, size_t cap)
     return strlen(arg) < cap;
 }
 
+// radio control: R when the radio took it, ? when not
+static void cat_reply(const char *err)
+{
+    if (err) { ESP_LOGW(TAG, "radio: %s", err); nak(); }
+    else ack();
+}
+
+static void cat_freq(const char *arg)
+{
+    uint32_t hz;
+    int shift;
+    if (!cat_parse_dtmf_freq(arg, &hz, &shift)) { nak(); return; }
+    cat_status_t st;
+    cat_get(&st);
+    // "simplex" on a radio with no repeater shift (an HF rig) is no error
+    if (shift > 0 && !(st.caps & CATCAP_SHIFT)) { cat_reply("no repeater shift on this radio"); return; }
+    const char *e = cat_set(CATOP_FREQ, hz);
+    if (!e && shift >= 0 && (st.caps & CATCAP_SHIFT)) e = cat_set(CATOP_SHIFT, (uint32_t)shift);
+    cat_reply(e);
+}
+
+static void cat_tone(const char *arg)
+{
+    uint32_t t;
+    if (!cat_parse_dtmf_tone(arg, &t)) { nak(); return; }
+    cat_reply(cat_set(CATOP_TONE_HZ, t));
+}
+
+static void cat_say_status(void)
+{
+    char cw[40], say[64];
+    if (cat_status_text(cw, sizeof(cw), say, sizeof(say))) telem_say(cw, say);
+    else nak();
+}
+
 static void set_flag(volatile bool *f, bool v, const char *reply)
 {
     *f = v;
@@ -206,7 +243,7 @@ static void execute(const char *c, cmd_src_t src, int depth)
     }
 
     char node[12];
-    if (CMD_ACTIONS[act].takes_node && act != ACT_LOGIN) {
+    if (strcmp(cmd_action_arg(act), "<node>") == 0) {
         if (!node_arg(arg, node, sizeof(node))) { nak(); return; }
         control_set_last_link(node);
         // port 2's private node number links port 2, not a network node
@@ -306,6 +343,25 @@ static void execute(const char *c, cmd_src_t src, int depth)
     }
     case ACT_LOGIN_STATUS: ack(); return;           // app_rpt: COMPLETE either way
     case ACT_LOGOUT:       dtmf_auth_logout(); ack(); return;
+    // ---- radio control through the RS232 port (app_rpt remote base)
+    case ACT_CAT_MEM:      cat_reply(cat_set(CATOP_MEM, (uint32_t)atoi(arg))); return;
+    case ACT_CAT_FREQ:     cat_freq(arg); return;
+    case ACT_CAT_TX_TONE:
+    case ACT_CAT_RX_TONE:  cat_tone(arg); return;
+    case ACT_CAT_STATUS:   cat_say_status(); return;
+    case ACT_CAT_MODE: {
+        int m = cat_dtmf_mode(arg);
+        if (m == CAT_MODE_NONE) { nak(); return; }
+        cat_reply(cat_set(CATOP_MODE, (uint32_t)m));
+        return;
+    }
+    case ACT_CAT_RX_PL_OFF: cat_reply(cat_set_pl(true, false)); return;
+    case ACT_CAT_RX_PL_ON:  cat_reply(cat_set_pl(true, true)); return;
+    case ACT_CAT_TX_PL_OFF: cat_reply(cat_set_pl(false, false)); return;
+    case ACT_CAT_TX_PL_ON:  cat_reply(cat_set_pl(false, true)); return;
+    case ACT_CAT_PWR_LOW:   cat_reply(cat_set(CATOP_POWER, CAT_PWR_LOW)); return;
+    case ACT_CAT_PWR_MED:   cat_reply(cat_set(CATOP_POWER, CAT_PWR_MED)); return;
+    case ACT_CAT_PWR_HIGH:  cat_reply(cat_set(CATOP_POWER, CAT_PWR_HIGH)); return;
     default:
         nak();
         return;
@@ -323,8 +379,11 @@ static void cmd_task(void *arg)
     }
 }
 
+static bool star_hook(const char *partial) { return cmd_star_continues(g_cfg.cmds, partial); }
+
 void commands_start(void)
 {
+    dtmf_cmd_set_star_hook(star_hook);
     s_q = xQueueCreate(8, sizeof(cmdmsg_t));
     xTaskCreatePinnedToCore(cmd_task, "repeater_ctl", 4096, NULL, 12, NULL, 1);
 }

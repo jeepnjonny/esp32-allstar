@@ -32,6 +32,7 @@ the repeater controller and the web UI all run on the chip.
 | DTMF | From both radios and the speaker mic, muted from repeat and link audio. Editable command table and macros; port 2 can be limited to link and status commands |
 | Front panel | Kenwood K1 speaker mic (PTT sense, mic to the chosen ports and links), panel speaker on/off and volume knob, green status and red TX LEDs, CONFIG button |
 | Remote CAT | TCP to RS232 pass-through on a rear DB9 (raw socket, one client, local network only by default), RTS fixed or following a port's PTT |
+| Radio control | Built-in CAT controller on the same DB9: Kenwood TS and TM-D710/V71, Yaesu FT-991A and FT-817 families, Icom CI-V. Dashboard tile, and app_rpt remote base DTMF commands after \*6 (\*61 frequency, \*66 mode, \*65 status) |
 | Network | WiFi (power save off), or the W5500 Ethernet add-on, alone or with WiFi as backup. mDNS name `allstar-node.local` |
 | Updates | Upload a `.bin` or install the latest GitHub release from the web UI. Image checks, 5-minute startup check with automatic rollback |
 | Safety | PTT needs a firmware heartbeat into a hardware gate (drops within ~470 ms if the CPU hangs). Firmware TX time-out, PTT readback, audio and task watchdogs |

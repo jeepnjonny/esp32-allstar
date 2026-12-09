@@ -56,6 +56,20 @@ typedef enum {
     ACT_LOGIN,            // <id+code> auth,a
     ACT_LOGIN_STATUS,     //         auth,s
     ACT_LOGOUT,           //         auth,l
+    // radio control through the RS232 port (app_rpt remote base functions)
+    ACT_CAT_MEM,          // <ch>    remote,1
+    ACT_CAT_FREQ,         // MMM*kkk*o remote,2
+    ACT_CAT_TX_TONE,      // ttt*t   remote,3
+    ACT_CAT_RX_TONE,      // ttt*t   remote,4
+    ACT_CAT_STATUS,       //         remote,5
+    ACT_CAT_MODE,         // <m>     remote,6
+    ACT_CAT_RX_PL_OFF,    //         remote,100
+    ACT_CAT_RX_PL_ON,     //         remote,101
+    ACT_CAT_TX_PL_OFF,    //         remote,102
+    ACT_CAT_TX_PL_ON,     //         remote,103
+    ACT_CAT_PWR_LOW,      //         remote,104
+    ACT_CAT_PWR_MED,      //         remote,105
+    ACT_CAT_PWR_HIGH,     //         remote,106
     ACT_COUNT
 } cmd_action_t;
 
@@ -70,6 +84,14 @@ typedef struct { const char *name; const char *label; bool takes_node; uint8_t k
 extern const cmd_action_info_t CMD_ACTIONS[ACT_COUNT];
 
 int  cmd_action_by_name(const char *name);          // ACT_NONE if unknown
+// What follows the code, for help text: "<node>", "MMM*kkk*o", ... ("" for none)
+const char *cmd_action_arg(int act);
+// How many '*' an action's digits may hold (frequency 2, tone 1, else 0).
+int  cmd_action_stars(int act);
+// For the DTMF collector: partial is a command being keyed ("*61146") and
+// the next digit is '*'. True when it belongs to the command (the frequency
+// and tone arguments), false when it starts a new one.
+bool cmd_star_continues(const cfg_cmd_t *t, const char *partial);
 void cmd_table_defaults(cfg_cmd_t *t);
 // The table older firmware shipped as its default. A stored table equal to
 // it was never edited, so it is moved to the ASL layout.

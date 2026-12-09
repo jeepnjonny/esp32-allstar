@@ -8,6 +8,7 @@ import { recentCommands, rememberCommand } from "../../features/dtmf-recent.js";
 import { meter } from "../../ui/meter.js";
 import { showToast } from "../../ui/toast.js";
 import { openSettings } from "../settings/index.js";
+import { buildRadioControl } from "./radio-control.js";
 
 /* ---------- Connect ---------- */
 
@@ -240,6 +241,7 @@ export const TILES = [
   { id: "node", title: "Node", build: buildNode, width: 2 },
   { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
   { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
+  { id: "cat", title: "Radio control", build: buildRadioControl, width: 3 },
 ];
 
 /** Default layout, used until the node has a saved one. */

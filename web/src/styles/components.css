@@ -329,3 +329,10 @@ details.adv summary {
 
 .savebar span { flex: 1; }
 .savebar[hidden] { display: none; }
+
+/* Radio control tile */
+.cat-freq { font: 600 1.9rem/1.2 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0 10px; letter-spacing: .02em; }
+.cat-label { min-width: 58px; }
+#cat-controls .row { align-items: center; margin-top: 8px; }
+#cat-controls select { width: auto; }
+button.b.sec.on { background: var(--acc); color: #04111f; }

@@ -139,6 +139,9 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
+    X(cat_model,       E, cat_model,       0,        0, 10,   "Serial",  "Radio to control", "Off|Kenwood TS-480 / TS-590 / TS-890 / TS-2000|Kenwood TM-D710 / TM-V71 (band A)|Yaesu FT-991A / FT-891 / FT-710 / FTDX10|Yaesu FT-817 / FT-818 / FT-857 / FT-897|Icom IC-7300|Icom IC-705|Icom IC-7100|Icom IC-9700|Icom IC-706MKIIG|Icom, other (set the CI-V address)") \
+    X(cat_civ_addr,    S, cat_civ_addr,    "",       0, 0,    "Serial",  "CI-V address (hex, blank = the radio's default)", "") \
+    X(cat_poll_ms,     I, cat_poll_ms,     1000,     250, 10000, "Serial","Read the radio every (ms)", "") \
     X(ser_enable,      B, ser_enable,      0,        0, 1,    "Serial",  "TCP to RS232 pass-through", "") \
     X(ser_tcp_port,    I, ser_tcp_port,    4001,     1024, 65535, "Serial", "TCP port", "") \
     X(ser_baud,        E, ser_baud,        3,        0, 7,    "Serial",  "Baud rate", "1200|2400|4800|9600|19200|38400|57600|115200") \
