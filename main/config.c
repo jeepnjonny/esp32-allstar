@@ -11,7 +11,7 @@
 #include "freertos/semphr.h"
 
 static const char *TAG = "config";
-#define CFG_VERSION 1
+#define CFG_VERSION 2
 
 static node_config_t s_cfg_buf[2];
 node_config_t *volatile g_cfg_p = &s_cfg_buf[0];
@@ -24,6 +24,7 @@ void config_mark_changed(void) { s_gen++; }
 
 static const cfg_ct_seg_t CT_LOCAL_DEFAULT[CFG_CT_SEGS] = { { 880, 0, 60 }, { 0, 0, 30 }, { 660, 0, 60 } };
 static const cfg_ct_seg_t CT_LINK_DEFAULT[CFG_CT_SEGS]  = { { 660, 880, 120 } };
+static const cfg_ct_seg_t CT_PORT_DEFAULT[CFG_CT_SEGS]  = { { 1200, 0, 80 } };
 
 void config_defaults(node_config_t *c)
 {
@@ -38,6 +39,7 @@ void config_defaults(node_config_t *c)
 #undef X
     memcpy(c->ct_local, CT_LOCAL_DEFAULT, sizeof(c->ct_local));
     memcpy(c->ct_link, CT_LINK_DEFAULT, sizeof(c->ct_link));
+    memcpy(c->ct_port, CT_PORT_DEFAULT, sizeof(c->ct_port));
     cmd_table_defaults(c->cmds);
     // a few ASL-style macros as examples
     strcpy(c->macros[0].code, "*51"); strcpy(c->macros[0].cmd, "*355553");   // parrot test
@@ -127,6 +129,7 @@ cJSON *config_to_json(const node_config_t *c)
     }
     cJSON_AddItemToObject(j, "ct_local", segs_json(c->ct_local));
     cJSON_AddItemToObject(j, "ct_link", segs_json(c->ct_link));
+    cJSON_AddItemToObject(j, "ct_port", segs_json(c->ct_port));
     return j;
 }
 
@@ -177,10 +180,28 @@ static bool digits_only(const char *s)
     return true;
 }
 
+// Version 1 (one radio port, DB9 + mini-DIN) to 2 (two mini-DIN ports):
+// the carrier-detect choices changed. Returns a migrated copy, or NULL when
+// j needs no change.
+static cJSON *migrate(const cJSON *j)
+{
+    const cJSON *ver = cJSON_GetObjectItem(j, "version");
+    const cJSON *cos = cJSON_GetObjectItem(j, "cos_src");
+    if (!ver || !cJSON_IsNumber(ver) || ver->valuedouble >= 2 || !cJSON_IsNumber(cos)) return NULL;
+    // old: None, COS on DB9, COS on mini-DIN, VOX, CTCSS detect pin, CTCSS firmware
+    static const int MAP[6] = { COS_NONE, COS_PIN, COS_PIN, COS_VOX, COS_CTCSS, COS_CTCSS };
+    int o = (int)cos->valuedouble;
+    cJSON *c = cJSON_Duplicate(j, true);
+    if (c) cJSON_ReplaceItemInObject(c, "cos_src", cJSON_CreateNumber(o >= 0 && o < 6 ? MAP[o] : COS_PIN));
+    return c;
+}
+
 bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
 {
+    cJSON *mig = migrate(j);
+    if (mig) j = mig;
     node_config_t *c = malloc(sizeof(*c));
-    if (!c) { snprintf(err, el, "out of memory"); return false; }
+    if (!c) { snprintf(err, el, "out of memory"); cJSON_Delete(mig); return false; }
     memcpy(c, dst, sizeof(*c));
     const cJSON *v;
     double d;
@@ -303,10 +324,40 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
     }
     if (ok && (v = cJSON_GetObjectItem(j, "ct_local"))) ok = segs_from(v, c->ct_local, err, el);
     if (ok && (v = cJSON_GetObjectItem(j, "ct_link")))  ok = segs_from(v, c->ct_link, err, el);
+    if (ok && (v = cJSON_GetObjectItem(j, "ct_port")))  ok = segs_from(v, c->ct_port, err, el);
+    if (ok && c->p2_node[0] && (!digits_only(c->p2_node) || strlen(c->p2_node) > 6)) { snprintf(err, el, "port 2 node must be up to 6 digits"); ok = false; }
 
     if (ok) memcpy(dst, c, sizeof(*c));
     free(c);
+    cJSON_Delete(mig);
     return ok;
+}
+
+void port_cfg_get(int port, port_cfg_t *pc)
+{
+    const node_config_t *c = &g_cfg;
+    if (port == 0) {
+        *pc = (port_cfg_t){
+            .on = c->p1_role != 0, .cos_src = c->cos_src, .cos_active_high = c->cos_active_high,
+            .ctcss_and_cos = c->ctcss_and_cos, .rx_deemph = c->rx_deemph, .tx_preemph = c->tx_preemph,
+            .ctcss_rx_hz = c->ctcss_rx_hz, .ctcss_tx_hz = c->ctcss_tx_hz, .ctcss_tx_db = c->ctcss_tx_db,
+            .vox_db = c->vox_db, .rx_gain_db = c->rx_gain_db, .tx_gain_db = c->tx_gain_db,
+            .vox_hang_ms = c->vox_hang_ms, .duplex = c->duplex, .hang_ms = c->hang_ms,
+            .alt_hang_ms = c->alt_hang_ms, .tot_s = c->tot_s, .tx_max_s = c->tx_max_s,
+            .id_mode = c->id_mode, .stuck_cos_min = c->stuck_cos_min, .clear_wait_s = 0,
+        };
+    } else {
+        *pc = (port_cfg_t){
+            .on = c->p2_role != P2_OFF, .cos_src = c->p2_cos_src, .cos_active_high = c->p2_cos_active_high,
+            .ctcss_and_cos = c->p2_ctcss_and_cos, .rx_deemph = c->p2_rx_deemph, .tx_preemph = c->p2_tx_preemph,
+            .ctcss_rx_hz = c->p2_ctcss_rx_hz, .ctcss_tx_hz = c->p2_ctcss_tx_hz, .ctcss_tx_db = c->p2_ctcss_tx_db,
+            .vox_db = c->p2_vox_db, .rx_gain_db = c->p2_rx_gain_db, .tx_gain_db = c->p2_tx_gain_db,
+            .vox_hang_ms = c->p2_vox_hang_ms, .duplex = c->p2_duplex, .hang_ms = c->p2_hang_ms,
+            .alt_hang_ms = c->p2_hang_ms, .tot_s = c->p2_tot_s, .tx_max_s = c->p2_tx_max_s,
+            .id_mode = c->p2_id_mode, .stuck_cos_min = c->p2_stuck_cos_min,
+            .clear_wait_s = c->p2_role == P2_LINK ? c->p2_clear_wait_s : 0,
+        };
+    }
 }
 
 bool config_apply_json(const cJSON *j, char *err, int el)
@@ -330,7 +381,7 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link" };
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link", "ct_port" };
     if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
     const cJSON *it;
     cJSON_ArrayForEach(it, j) {

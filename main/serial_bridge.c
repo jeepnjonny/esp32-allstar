@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// TCP to RS232 pass-through for remote CAT control.
+//
+// A raw TCP socket (like ser2net's "raw" mode): every byte from the client
+// goes out of the rear DB9, and every byte from the radio goes back to the
+// client. One client at a time; a new connection replaces the old one, so a
+// half-open connection from a laptop that went to sleep never locks it out.
+// There is no login on the socket, so by default only private addresses
+// (home network, AREDN 10.x) may connect. Set it to accept any address only
+// behind a VPN or a firewall rule.
+//
+// RTS is a plain level set from the settings, or it follows a port's PTT
+// for radios keyed through RTS. GPIO45 drives the MAX3232 through an
+// inverter (Q10): high = RTS on. GPIO45 is a strapping pin, low at reset,
+// so RTS stays off while the node boots.
+//
+// The UART driver and its buffers exist only while the bridge is on.
+#include "serial_bridge.h"
+#include "config.h"
+#include "board_pins.h"
+#include "node_state.h"
+#include <string.h>
+#include "driver/uart.h"
+#include "driver/gpio.h"
+#include "lwip/sockets.h"
+#include "lwip/inet.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char *TAG = "serial";
+#define SER_UART   UART_NUM_1
+#define SER_BUF    1024
+static const int BAUDS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
+static volatile uint32_t s_client_ip;
+
+uint32_t serial_bridge_client(void) { return s_client_ip; }
+
+static bool addr_private(uint32_t a)   // host byte order
+{
+    return (a >> 24) == 10 || (a >> 20) == (172 << 4 | 1) || (a >> 16) == (192 << 8 | 168) ||
+           (a >> 16) == (169 << 8 | 254) || (a >> 24) == 127;
+}
+
+static bool uart_on(void)
+{
+    int b = g_cfg.ser_baud;
+    if (b < 0 || b >= (int)(sizeof(BAUDS) / sizeof(BAUDS[0]))) b = 3;
+    uart_config_t c = {
+        .baud_rate = BAUDS[b],
+        .data_bits = UART_DATA_8_BITS,
+        .parity = g_cfg.ser_format == 2 ? UART_PARITY_EVEN : UART_PARITY_DISABLE,
+        .stop_bits = g_cfg.ser_format == 1 ? UART_STOP_BITS_2 : UART_STOP_BITS_1,
+        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
+        .source_clk = UART_SCLK_DEFAULT,
+    };
+    if (uart_driver_install(SER_UART, SER_BUF, SER_BUF, 0, NULL, 0) != ESP_OK) return false;
+    uart_param_config(SER_UART, &c);
+    uart_set_pin(SER_UART, PIN_SER_TX, PIN_SER_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    ESP_LOGI(TAG, "UART1 %d baud, format %d", BAUDS[b], g_cfg.ser_format);
+    return true;
+}
+
+static void uart_off(void)
+{
+    if (uart_is_driver_installed(SER_UART)) uart_driver_delete(SER_UART);
+    // TX back to a plain low output: the MAX3232 input then sits where the
+    // strap pull-down holds it at reset
+    gpio_reset_pin(PIN_SER_TX);
+    gpio_set_direction(PIN_SER_TX, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_SER_TX, 0);
+}
+
+static void rts_update(bool enabled)
+{
+    bool on = false;
+    if (enabled) {
+        switch (g_cfg.ser_rts) {
+        case 1: on = true; break;
+        case 2: on = g_state.port[0].ptt_out; break;
+        case 3: on = g_state.port[1].ptt_out; break;
+        default: break;
+        }
+    }
+    gpio_set_level(PIN_SER_RTS, on);
+}
+
+static int listen_on(int port)
+{
+    int s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s < 0) return -1;
+    int one = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_ANY) };
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0 || listen(s, 1) < 0) {
+        ESP_LOGE(TAG, "cannot listen on TCP %d", port);
+        close(s);
+        return -1;
+    }
+    ESP_LOGI(TAG, "listening on TCP %d", port);
+    return s;
+}
+
+static void drop_client(int *c)
+{
+    if (*c >= 0) close(*c);
+    *c = -1;
+    s_client_ip = 0;
+}
+
+static void bridge_task(void *arg)
+{
+    int ls = -1, cs = -1, port = 0;
+    bool uart = false;
+    uint32_t sig = 0;
+    uint8_t buf[256];
+    for (;;) {
+        bool want = g_cfg.ser_enable;
+        // serial settings changed (other settings don't drop the client)
+        uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
+        if (now_sig != sig) {
+            sig = now_sig;
+            drop_client(&cs);
+            if (ls >= 0) { close(ls); ls = -1; }
+            if (uart) { uart_off(); uart = false; }
+            port = g_cfg.ser_tcp_port;
+        }
+        rts_update(want);
+        if (!want) {
+            drop_client(&cs);
+            if (ls >= 0) { close(ls); ls = -1; }
+            if (uart) { uart_off(); uart = false; }
+            vTaskDelay(pdMS_TO_TICKS(500));
+            continue;
+        }
+        if (!uart) uart = uart_on();
+        if (ls < 0) ls = listen_on(port);
+        if (!uart || ls < 0) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
+
+        fd_set rd;
+        FD_ZERO(&rd);
+        FD_SET(ls, &rd);
+        if (cs >= 0) FD_SET(cs, &rd);
+        struct timeval tv = { .tv_sec = 0, .tv_usec = 10000 };
+        int n = select((cs > ls ? cs : ls) + 1, &rd, NULL, NULL, &tv);
+        if (n > 0 && FD_ISSET(ls, &rd)) {
+            struct sockaddr_in a;
+            socklen_t al = sizeof(a);
+            int ns = accept(ls, (struct sockaddr *)&a, &al);
+            if (ns >= 0) {
+                char ips[16];
+                inet_ntoa_r(a.sin_addr, ips, sizeof(ips));
+                uint32_t ip = ntohl(a.sin_addr.s_addr);
+                if (g_cfg.ser_allow == 0 && !addr_private(ip)) {
+                    ESP_LOGW(TAG, "refused %s (local network only)", ips);
+                    close(ns);
+                } else {
+                    if (cs >= 0) ESP_LOGI(TAG, "new client replaces the old one");
+                    drop_client(&cs);
+                    cs = ns;
+                    s_client_ip = a.sin_addr.s_addr;
+                    int one = 1;
+                    setsockopt(cs, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+                    setsockopt(cs, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
+                    struct timeval st = { .tv_sec = 2 };
+                    setsockopt(cs, SOL_SOCKET, SO_SNDTIMEO, &st, sizeof(st));
+                    uart_flush_input(SER_UART);
+                    ESP_LOGI(TAG, "client %s", ips);
+                }
+            }
+        }
+        if (n > 0 && cs >= 0 && FD_ISSET(cs, &rd)) {
+            int r = recv(cs, buf, sizeof(buf), 0);
+            if (r <= 0) { ESP_LOGI(TAG, "client left"); drop_client(&cs); }
+            else uart_write_bytes(SER_UART, buf, r);
+        }
+        int r = uart_read_bytes(SER_UART, buf, sizeof(buf), 0);
+        if (r > 0 && cs >= 0 && send(cs, buf, r, 0) < 0) { ESP_LOGI(TAG, "send failed, client dropped"); drop_client(&cs); }
+    }
+}
+
+void serial_bridge_start(void)
+{
+    xTaskCreate(bridge_task, "serial", 4096, NULL, 3, NULL);
+}

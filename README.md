@@ -15,7 +15,7 @@ the repeater controller and the web UI all run on the chip.
 | **Licences** | Firmware and web UI: GPLv3 ([`LICENSE`](LICENSE)). Hardware: CERN-OHL-S-2.0 ([`hardware/LICENSE`](hardware/LICENSE)). Both are reciprocal: changed versions you share stay open. |
 
 > **Status: not yet run on the finished hardware.** The firmware builds with
-> ESP-IDF 5.5 and the host unit tests pass. The rev A schematic (draft 3) is
+> ESP-IDF 5.5 and the host unit tests pass. The rev A schematic (draft 4) is
 > net-checked but not breadboard-verified, and no PCB exists yet. See
 > [Phase 0](#phase-0-bench-checks-still-to-do).
 
@@ -23,14 +23,15 @@ the repeater controller and the web UI all run on the chip.
 
 | Area | What it does |
 |---|---|
-| Repeater controller | Full duplex, local repeat, hang timer, local and link courtesy tones, CW ID with a polite window, RX timeout, duplex modes 0 to 4 like app_rpt |
-| Carrier detect | COS on the DB9 or mini-DIN (either polarity), VOX, CTCSS detect pin, or firmware CTCSS decode (optionally ANDed with COS). CTCSS encode mixed into TX audio and/or on the encode pin |
+| Two radio ports | Port 1 for a repeater or hotspot, port 2 for a simplex link radio or a second hotspot, both full duplex at once. Port 2 acts as a second node linked to this one (private node number, \*3 / \*2 / \*1 like app_rpt), with a clear-channel wait for simplex links |
+| Repeater controller | Per port: full duplex, local repeat, hang timer, local, link and other-port courtesy tones, CW ID with a polite window (each port IDs its own transmitter), RX timeout, stuck-COS lockout, duplex modes 0 to 4 like app_rpt |
+| Carrier detect | COS pin (either polarity), VOX, or firmware CTCSS decode (optionally ANDed with COS), per port. CTCSS encode mixed into TX audio |
 | AllStar links | IAX2 µ-law, inbound and outbound, call tokens, key/unkey and `!NEWKEY!`, link lists, adaptive jitter buffer (60 to 300 ms) with loss concealment. 6 links by default (hard cap 10). Inbound callers are checked against their AllStar DNS record or the static peer table |
 | Registration | ASL3 HTTP registration every ~180 s and stats posting (internet mode). AREDN mesh mode: static peers only, no registration |
 | Phone apps | IAXRpt, Zoiper, DVSwitch Mobile, straight to the node (IAX2 MD5 login) |
-| DTMF | From the radio and the speaker mic, muted from repeat and link audio. Editable command table and macros |
-| Front panel | Kenwood K1 speaker mic (PTT sense, mic to radio and links), panel speaker on/off, green status and red TX LEDs, CONFIG button |
-| Optional radio | SA818 / DRA818 1 W VHF or UHF module on the board, programmed from the web UI |
+| DTMF | From both radios and the speaker mic, muted from repeat and link audio. Editable command table and macros; port 2 can be limited to link and status commands |
+| Front panel | Kenwood K1 speaker mic (PTT sense, mic to the chosen ports and links), panel speaker on/off and volume knob, green status and red TX LEDs, CONFIG button |
+| Remote CAT | TCP to RS232 pass-through on a rear DB9 (raw socket, one client, local network only by default), RTS fixed or following a port's PTT |
 | Network | WiFi (power save off), or the W5500 Ethernet add-on, alone or with WiFi as backup. mDNS name `allstar-node.local` |
 | Updates | Upload a `.bin` or install the latest GitHub release from the web UI. Image checks, 5-minute startup check with automatic rollback |
 | Safety | PTT needs a firmware heartbeat into a hardware gate (drops within ~470 ms if the CPU hangs). Firmware TX time-out, PTT readback, audio and task watchdogs |
@@ -42,18 +43,19 @@ the repeater controller and the web UI all run on the chip.
 | Block | Parts |
 |---|---|
 | MCU | ESP32-S3-WROOM-1U-N16R8 (u.FL to SMA WiFi antenna) |
-| Audio | PCM1808 ADC + PCM5102A DAC on one I2S bus, 74HC4052 RX source mux, LMV358 buffers and mic preamp, LM386 speaker amp |
-| Radio port | DB9 (Arcom RC210 pinout) and mini-DIN-6 data port, same signals in parallel |
-| PTT | AO3400A open-drain output, gated by a 74LVC1G123 heartbeat monostable |
+| Audio | Two PCM1808 ADC + PCM5102A DAC pairs (I2S0 master, I2S1 slave on the same clocks), LMV358 buffers and mic preamp, LM386 speaker amp with a panel volume pot |
+| Radio ports | Two mini-DIN-6 data ports (TX audio, RX audio on pin 4 or 5 by jumper, PTT, COS, GND) |
+| PTT | AO3400A open-drain output per port, each gated by a 74LVC1G123 heartbeat monostable on one shared heartbeat |
 | Power | DC 6 to 15 V (AP63201 buck) or USB-C 5 V. USB-C is also the console and flashing port (USB Serial/JTAG) |
-| Options | WIZ850io / USR-ES1 W5500 Ethernet socket, SA818 / DRA818 module sheet |
+| Serial | MAX3232 RS232 on a DB9 male (PC-style DTE) for remote CAT control |
+| Options | WIZ850io / USR-ES1 W5500 Ethernet socket |
 | PCB | 4-layer (signal / GND / power / signal), JLC assembly for SMD, through-hole hand-soldered |
 
 Details, layout rules and the BOM: [hardware/README.md](hardware/README.md).
 
 ### GPIO map
 
-From [`main/board_pins.h`](main/board_pins.h), which matches the rev A draft 3 schematic.
+From [`main/board_pins.h`](main/board_pins.h), which matches the rev A draft 4 schematic (two radio ports).
 
 | GPIO | Signal | Notes |
 |---|---|---|
@@ -61,32 +63,37 @@ From [`main/board_pins.h`](main/board_pins.h), which matches the rev A draft 3 s
 | 1 | KMIC_MIC_SENSE | ADC1, speaker-mic mic-line DC level |
 | 2 | KMIC_PTT_SENSE | ADC1, low = mic PTT |
 | 3 | ETH_CS | W5500 chip select |
-| 4 | VIN_SENSE | ADC1, supply divider (100k / 22k) |
-| 5 | COS_DB9 | NPN-buffered: pin low = input high |
-| 6 | COS_DIN | NPN-buffered (also the SA818 squelch, by jumper) |
-| 7 | CTCSS_DET | NPN-buffered |
-| 8 | PTT_SENSE | PTT readback after the gate, via 100k |
-| 9 | PTT_REQ | High = request TX |
-| 10 | PTT_HB | Heartbeat, toggle at least every 100 ms while keyed |
-| 11 | CTCSS_ENC | High = 2N7002 pulls DB9 pin 1 low |
-| 12, 13 | RX_SEL_A, RX_SEL_B | Mux: 0 DB9, 1 DIN pin 4 (flat), 2 DIN pin 5 (de-emph), 3 SA818 |
-| 14 | DAC_XSMT | PCM5102A soft mute, low = mute |
-| 15 | PANEL_SPK_EN | MOSFET in the panel speaker return |
-| 16 | TX_LED | Red, active high |
-| 17, 18, 21 | I2S MCLK, BCLK, WS | |
-| 38 | I2S DOUT | To the PCM5102A |
-| 39 | I2S DIN | From the PCM1808 |
+| 4, 5 | I2S BCLK, WS | Both codec pairs (same pins as the Radio Test Box) |
+| 6 | I2S DOUT | To PCM5102A 1 (port 1 TX left, speaker right) |
+| 7 | I2S DIN | From PCM1808 1 (port 1 RX left, mic right) |
+| 8 | VIN_SENSE | ADC1, supply divider (100k / 22k) |
+| 9 | PTT1_REQ | High = request TX on port 1 |
+| 10 | PTT_HB | Heartbeat for both PTT gates, toggles every 20 ms while either port is keyed |
+| 11 | PTT2_REQ | High = request TX on port 2 |
+| 12 | I2S1 DIN | From PCM1808 2 (port 2 RX left) |
+| 13 | I2S1 DOUT | To PCM5102A 2 (port 2 TX left) |
+| 14 | PTT1_SENSE | Port 1 PTT readback after the gate, via 100k |
+| 15 | DAC_XSMT | Both PCM5102A soft mutes, low = mute |
+| 16 | I2S MCLK | Both PCM1808s |
+| 17 | COS2 | Port 2, NPN-buffered: pin low = input high |
+| 18 | COS1 | Port 1, NPN-buffered |
+| 21 | PTT2_SENSE | Port 2 PTT readback after the gate, via 100k |
+| 38 | PANEL_SPK_EN | MOSFET in the panel speaker return |
+| 39 | TX_LED | Red, active high |
 | 40 | STATUS_LED | Green, active high |
-| 41 | SA818_RX | UART1 from the module, 9600 8N1 |
+| 41 | SER_RX | RS232 CAT port RXD (MAX3232 R1OUT) |
+| 45 | SER_RTS | RS232 RTS through a 2N7002 inverter: high = RTS on. Strapping pin, 10k pull-down |
+| 46 | SER_TX | RS232 CAT port TXD (MAX3232 T1IN). Strapping pin, 10k pull-down |
 | 42 | ETH_MISO | |
 | 43 | ETH_RST | Active low |
 | 44 | ETH_INT | Active low |
-| 45 | SA818_HL | High = low power (strapping pin, pull-down) |
-| 46 | SA818_TX | UART1 to the module (strapping pin, pull-down) |
 | 47, 48 | ETH_SCLK, ETH_MOSI | SPI2 |
 
-GPIO35 to 37 are used by the octal PSRAM. UART0's pins (43/44) go to the
-Ethernet socket, so the console is the USB Serial/JTAG port.
+GPIO19/20 are USB, 26 to 32 the flash and 33 to 37 the octal PSRAM.
+UART0's pins (43/44) go to the Ethernet socket, so the console is the USB
+Serial/JTAG port. If sharing pair 1's clocks with I2S1 fails on hardware,
+menuconfig > *Codec pair 2 on its own clocks* moves pair 2's BCLK/WS to
+GPIO43/44 and runs Ethernet polled.
 
 ## Building
 
@@ -119,14 +126,14 @@ with both images, and nodes see it under *System > Check for updates*.
 |---|---|
 | `main/board_pins.h` | GPIO map |
 | `main/audio.c`, `dsp.c` | I2S, 16 to 8 kHz, per-port DSP, mixer |
-| `main/repeater.c` | Hang, courtesy tones, ID, timeouts |
+| `main/repeater.c` | Hang, courtesy tones, ID, timeouts, clear-channel wait (one instance per port) |
+| `main/portlink.c` | Port 2 as a linked local node |
 | `main/safety.c` | PTT heartbeat, TX time-out, readback, mic PTT, button |
 | `main/board.c` | Board init, LEDs |
 | `main/iax2.c`, `iax2_proto.c` | IAX2 endpoint and wire format |
 | `main/links.c`, `node_lookup.c` | Link table and manager, static peers, DNS node lookup |
 | `main/asl_http.c` | ASL3 registration and stats |
 | `main/wifi.c`, `eth.c`, `mdns_lite.c` | WiFi and setup portal, W5500 Ethernet, mDNS |
-| `main/sa818.c` | SA818 / DRA818 module setup |
 | `main/ota.c` | Firmware upload, GitHub release updates, rollback |
 | `main/commands.c`, `cmd_table.c` | DTMF commands |
 | `main/config.c` | Settings (JSON in NVS) and secrets |
@@ -150,6 +157,7 @@ haven't been checked against real ASL3 traffic or the real board:
 | Key/unkey frames, `!NEWKEY!`, `L` link list, outbound `USERNAME` | `iax2.c` | Parrot (55553) and a local ASL3 VM |
 | Inbound IP check | `node_lookup.c` | SRV/A record format for `<node>.nodes.allstarlink.org` |
 | Audio levels, CTCSS thresholds, mic PTT ADC thresholds | `audio.c`, `safety.c` | Measure with real radios and mics |
+| Codec pair 2 as an I2S1 slave on pair 1's BCLK/WS | `audio.c` | Two codec modules on the dev board: tone in on port 2 RX, out on port 2 TX. Fallback: menuconfig *Codec pair 2 on its own clocks* |
 | RAM and WiFi under load | | Internal heap with 6 links and TLS registration |
 
 Not in this version: DVSwitch/Web Transceiver through ASL's

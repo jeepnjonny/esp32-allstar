@@ -59,16 +59,19 @@ export function pageSystem(app) {
 
     h("div", { class: "card" },
       h("h2", {}, "Radio test"),
-      h("p", { class: "muted" }, "Keys the radio for 10 seconds with a 1 kHz tone, to set TX level and check the PTT wiring."),
-      h("button", {
-        class: "b",
-        onclick: () => {
-          if (!confirm("Key the transmitter for 10 seconds with a 1 kHz tone?")) return;
-          api("/api/ptt_test", {})
-            .then(() => showToast("Transmitting for 10 s"))
-            .catch(error => showToast(error.message, true));
-        },
-      }, "10 s PTT test"),
+      h("p", { class: "muted" }, "Keys a port's radio for 10 seconds with a 1 kHz tone, to set its TX level and check the PTT wiring. Watch that port's TX meter on the dashboard."),
+      h("div", { class: "row" }, ...[1, 2].map(port => {
+        const name = state.status?.ports?.[port - 1]?.label || `Port ${port}`;
+        return h("button", {
+          class: "b",
+          onclick: () => {
+            if (!confirm(`Key ${name} for 10 seconds with a 1 kHz tone?`)) return;
+            api("/api/ptt_test", { port })
+              .then(() => showToast(`${name}: transmitting for 10 s`))
+              .catch(error => showToast(error.message, true));
+          },
+        }, `${name}: 10 s PTT test`);
+      })),
       h("div", { class: "kv", style: "margin-top:10px" },
         h("span", {}, "Supply"),
         h("span", { class: system.supply_low ? "err" : "" },
@@ -77,11 +80,6 @@ export function pageSystem(app) {
             : system.supply_mv
               ? (system.supply_mv / 1000).toFixed(1) + " V" + (system.supply_low ? ", too low: the 5 V regulator needs at least 6.5 V" : "")
               : "not measured"),
-        ...(system.module_ok === undefined ? [] : [
-          h("span", {}, "Radio module"),
-          h("span", { class: system.module_ok ? "okt" : "err" },
-            system.module_ok ? "set up" : "not answering (check it is fitted, and the settings)"),
-        ]),
         h("span", {}, "Mic sense"), h("span", {}, system.mic_sense_mv + " mV"),
         h("span", {}, "Mic PTT sense"), h("span", {}, system.ptt_sense_mv + " mV"))),
 

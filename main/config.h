@@ -22,7 +22,12 @@ typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
 typedef struct { char id[5]; char name[16]; } cfg_dtmf_user_t;   // DTMF login: 4-digit ID, its key is a secret
 typedef struct { char label[16]; char cmd[32]; } cfg_quick_t;    // dashboard Quick commands button
 
-enum { COS_NONE, COS_DB9, COS_DIN, COS_VOX, COS_CTCSS_HW, COS_CTCSS_FW };
+enum { COS_NONE, COS_PIN, COS_VOX, COS_CTCSS };
+enum { ID_CONTROLLER, ID_RADIO, ID_OFF };
+enum { P2_OFF, P2_LINK, P2_HOTSPOT };
+enum { P2_DTMF_OFF, P2_DTMF_ALL, P2_DTMF_LINK };
+enum { MIC_ALL, MIC_NET, MIC_NET_P1, MIC_NET_P2 };
+enum { TELEM_BOTH, TELEM_P1, TELEM_P2 };
 enum { NET_INTERNET, NET_AREDN };
 enum { IFACE_WIFI, IFACE_ETH, IFACE_ETH_WIFI };
 enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
@@ -55,30 +60,60 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dns,             S, dns,             "",       0, 0,    "Network",  "DNS server", "") \
     X(ntp,             S, ntp,             "pool.ntp.org", 0, 0, "Network", "NTP server", "") \
     X(tz,              S, tz,              "MST7MDT,M3.2.0,M11.1.0", 0, 0, "Network", "Time zone (POSIX TZ)", "") \
-    X(rx_sel,          E, rx_sel,          0,        0, 3,    "Radio port", "RX audio source", "DB9 pin 5|Mini-DIN pin 4 (flat)|Mini-DIN pin 5 (de-emphasized)|Built-in radio module") \
-    X(cos_src,         E, cos_src,         1,        0, 5,    "Radio port", "Carrier detect source", "None|COS on DB9|COS on mini-DIN|VOX|CTCSS detect pin|CTCSS firmware decode") \
-    X(cos_active_high, B, cos_active_high, 1,        0, 1,    "Radio port", "COS active high", "") \
-    X(ctcss_and_cos,   B, ctcss_and_cos,   0,        0, 1,    "Radio port", "Also require CTCSS (firmware) with COS", "") \
-    X(ctcss_rx_hz,     F, ctcss_rx_hz,     100.0,    0, 260,  "Radio port", "CTCSS decode tone (Hz)", "") \
-    X(ctcss_tx_hz,     F, ctcss_tx_hz,     0,        0, 260,  "Radio port", "CTCSS encode tone into TX audio (Hz, 0 = off)", "") \
-    X(ctcss_tx_db,     F, ctcss_tx_db,     -20,      -40, 0,  "Radio port", "CTCSS encode level (dBFS)", "") \
-    X(ctcss_enc_pin,   B, ctcss_enc_pin,   0,        0, 1,    "Radio port", "Assert CTCSS encode pin while transmitting", "") \
-    X(vox_db,          F, vox_db,          -35,      -60, -5, "Radio port", "VOX threshold (dBFS)", "") \
-    X(vox_hang_ms,     I, vox_hang_ms,     800,      100, 5000, "Radio port", "VOX hang (ms)", "") \
-    X(rx_gain_db,      F, rx_gain_db,      0,        -20, 20, "Radio port", "RX gain (dB)", "") \
-    X(tx_gain_db,      F, tx_gain_db,      -6,       -40, 6,  "Radio port", "TX gain (dB)", "") \
-    X(rx_deemph,       B, rx_deemph,       0,        0, 1,    "Radio port", "De-emphasize RX audio", "") \
-    X(tx_preemph,      B, tx_preemph,      0,        0, 1,    "Radio port", "Pre-emphasize TX audio", "") \
+    X(p1_label,        S, p1_label,        "Port 1", 0, 0,  "Port 1", "Name shown on the dashboard", "") \
+    X(p1_role,         E, p1_role,         1,        0, 1,    "Port 1", "Port 1", "Off|Repeater or hotspot") \
+    X(cos_src,         E, cos_src,         1,        0, 3,    "Port 1", "Carrier detect", "None|COS pin|VOX|CTCSS (firmware decode)") \
+    X(cos_active_high, B, cos_active_high, 1,        0, 1,    "Port 1", "COS active high", "") \
+    X(ctcss_and_cos,   B, ctcss_and_cos,   0,        0, 1,    "Port 1", "Also require CTCSS with COS", "") \
+    X(ctcss_rx_hz,     F, ctcss_rx_hz,     100.0,    0, 260,  "Port 1", "CTCSS decode tone (Hz)", "") \
+    X(ctcss_tx_hz,     F, ctcss_tx_hz,     0,        0, 260,  "Port 1", "CTCSS encode tone into TX audio (Hz, 0 = off)", "") \
+    X(ctcss_tx_db,     F, ctcss_tx_db,     -20,      -40, 0,  "Port 1", "CTCSS encode level (dBFS)", "") \
+    X(vox_db,          F, vox_db,          -35,      -60, -5, "Port 1", "VOX threshold (dBFS)", "") \
+    X(vox_hang_ms,     I, vox_hang_ms,     800,      100, 5000, "Port 1", "VOX hang (ms)", "") \
+    X(rx_gain_db,      F, rx_gain_db,      0,        -20, 20, "Port 1", "RX gain (dB)", "") \
+    X(tx_gain_db,      F, tx_gain_db,      -6,       -40, 6,  "Port 1", "TX gain (dB)", "") \
+    X(rx_deemph,       B, rx_deemph,       0,        0, 1,    "Port 1", "De-emphasize RX audio", "") \
+    X(tx_preemph,      B, tx_preemph,      0,        0, 1,    "Port 1", "Pre-emphasize TX audio", "") \
     X(kmic_enable,     E, kmic_enable,     1,        0, 1,    "Front panel audio", "Microphone", "None (ignore the mic jack)|Hand mic or speaker mic") \
     X(kmic_ptt_style,  E, kmic_ptt_style,  0,        0, 2,    "Front panel audio", "Mic PTT wiring", "Detect automatically|PTT grounds the sleeve|PTT pulls down the mic line") \
     X(mic_gain_db,     F, mic_gain_db,     0,        -20, 20, "Front panel audio", "Mic gain (dB)", "") \
-    X(spk_gain_db,     F, spk_gain_db,     -6,       -40, 6,  "Front panel audio", "Speaker volume (dB)", "") \
     X(panel_spk,       B, panel_spk,       1,        0, 1,    "Front panel audio", "Panel speaker", "") \
-    X(duplex,          E, duplex,          2,        0, 4,    "Repeater", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
-    X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Repeater", "Hang time (ms)", "") \
-    X(alt_hang_ms,     I, alt_hang_ms,     4000,     0, 10000, "Repeater", "Alternate hang time (ms)", "") \
-    X(tot_s,           I, tot_s,           120,      10, 170, "Repeater", "RX timeout timer (s)", "") \
-    X(tx_max_s,        I, tx_max_s,        120,      30, 600, "Repeater", "TX time-out (s)", "") \
+    X(con_mic_to,      E, con_mic_to,      0,        0, 3,    "Front panel audio", "Mic talks on", "The network and both ports|The network only|The network and port 1|The network and port 2") \
+    X(con_hear_p1,     B, con_hear_p1,     1,        0, 1,    "Front panel audio", "Speaker plays port 1", "") \
+    X(con_hear_p2,     B, con_hear_p2,     1,        0, 1,    "Front panel audio", "Speaker plays port 2", "") \
+    X(con_hear_net,    B, con_hear_net,    1,        0, 1,    "Front panel audio", "Speaker plays the network", "") \
+    X(duplex,          E, duplex,          2,        0, 4,    "Port 1", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
+    X(hang_ms,         I, hang_ms,         1500,     0, 10000, "Port 1", "Hang time (ms)", "") \
+    X(alt_hang_ms,     I, alt_hang_ms,     4000,     0, 10000, "Port 1", "Alternate hang time (ms)", "") \
+    X(tot_s,           I, tot_s,           120,      10, 170, "Port 1", "RX timeout timer (s)", "") \
+    X(tx_max_s,        I, tx_max_s,        120,      30, 600, "Port 1", "TX time-out (s)", "") \
+    X(id_mode,         E, id_mode,         0,        0, 2,    "Port 1", "Station ID", "This controller IDs|The radio or repeater IDs itself|Off") \
+    X(stuck_cos_min,   I, stuck_cos_min,   10,       0, 120,  "Port 1", "Stuck COS lockout (min, 0 = off)", "") \
+    X(p2_label,        S, p2_label,        "Port 2", 0, 0,  "Port 2", "Name shown on the dashboard", "") \
+    X(p2_role,         E, p2_role,         0,        0, 2,    "Port 2", "Port 2", "Off|Link radio (simplex RF link)|Hotspot or repeater") \
+    X(p2_node,         S, p2_node,         "1999",   0, 0,    "Port 2", "Private node number", "") \
+    X(p2_connect,      E, p2_connect,      1,        0, 2,    "Port 2", "At start-up", "Stay disconnected|Connect (transceive)|Connect (monitor)") \
+    X(p2_net_audio,    B, p2_net_audio,    1,        0, 1,    "Port 2", "Send network audio to this port", "") \
+    X(p2_clear_wait_s, I, p2_clear_wait_s, 3,        0, 10,   "Port 2", "Clear-channel wait before keying (s, 0 = off)", "") \
+    X(p2_cos_src,      E, p2_cos_src,      1,        0, 3,    "Port 2", "Carrier detect", "None|COS pin|VOX|CTCSS (firmware decode)") \
+    X(p2_cos_active_high, B, p2_cos_active_high, 1,  0, 1,    "Port 2", "COS active high", "") \
+    X(p2_ctcss_and_cos, B, p2_ctcss_and_cos, 0,      0, 1,    "Port 2", "Also require CTCSS with COS", "") \
+    X(p2_ctcss_rx_hz,  F, p2_ctcss_rx_hz,  100.0,    0, 260,  "Port 2", "CTCSS decode tone (Hz)", "") \
+    X(p2_ctcss_tx_hz,  F, p2_ctcss_tx_hz,  0,        0, 260,  "Port 2", "CTCSS encode tone into TX audio (Hz, 0 = off)", "") \
+    X(p2_ctcss_tx_db,  F, p2_ctcss_tx_db,  -20,      -40, 0,  "Port 2", "CTCSS encode level (dBFS)", "") \
+    X(p2_vox_db,       F, p2_vox_db,       -35,      -60, -5, "Port 2", "VOX threshold (dBFS)", "") \
+    X(p2_vox_hang_ms,  I, p2_vox_hang_ms,  800,      100, 5000, "Port 2", "VOX hang (ms)", "") \
+    X(p2_rx_gain_db,   F, p2_rx_gain_db,   0,        -20, 20, "Port 2", "RX gain (dB)", "") \
+    X(p2_tx_gain_db,   F, p2_tx_gain_db,   -6,       -40, 6,  "Port 2", "TX gain (dB)", "") \
+    X(p2_rx_deemph,    B, p2_rx_deemph,    0,        0, 1,    "Port 2", "De-emphasize RX audio", "") \
+    X(p2_tx_preemph,   B, p2_tx_preemph,   0,        0, 1,    "Port 2", "Pre-emphasize TX audio", "") \
+    X(p2_duplex,       E, p2_duplex,       0,        0, 4,    "Port 2", "Duplex mode", "0 Half duplex node (no tones)|1 Half duplex with tones|2 Full duplex repeater|3 Full duplex, no local repeat|4 Full duplex, courtesy tone only") \
+    X(p2_hang_ms,      I, p2_hang_ms,      500,      0, 10000, "Port 2", "Hang time (ms)", "") \
+    X(p2_tot_s,        I, p2_tot_s,        120,      10, 170, "Port 2", "RX timeout timer (s)", "") \
+    X(p2_tx_max_s,     I, p2_tx_max_s,     120,      30, 600, "Port 2", "TX time-out (s)", "") \
+    X(p2_id_mode,      E, p2_id_mode,      0,        0, 2,    "Port 2", "Station ID", "This controller IDs|The radio or repeater IDs itself|Off") \
+    X(p2_stuck_cos_min, I, p2_stuck_cos_min, 10,     0, 120,  "Port 2", "Stuck COS lockout (min, 0 = off)", "") \
+    X(p2_dtmf,         E, p2_dtmf,         2,        0, 2,    "Port 2", "Commands from this port", "Ignore|All commands|Link and status commands only") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "In-Use ID interval (s)", "") \
     X(id_ctcss,        B, id_ctcss,        1,        0, 1,    "Repeater", "Send CTCSS with the in-use ID", "") \
     X(id_idle_s,       I, id_idle_s,       0,        0, 86400, "Repeater", "Idle ID interval (0 = off) (s)", "") \
@@ -89,30 +124,28 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(cw_pitch,        I, cw_pitch,        800,      300, 1500, "Repeater", "CW pitch (Hz)", "") \
     X(cw_db,           F, cw_db,           -18,      -40, 0,  "Repeater", "CW / tone level (dBFS)", "") \
     X(ct_delay_ms,     I, ct_delay_ms,     300,      0, 2000, "Repeater", "Courtesy tone delay (ms)", "") \
+    X(ct_port_on,      B, ct_port_on,      0,        0, 1,    "Repeater", "Separate courtesy tone for audio from the other port", "") \
     X(telem_mode,      E, telem_mode,      2,        0, 2,    "Announcements", "Announcements", "Off|On|Only after a command, for 2 minutes") \
+    X(telem_ports,     E, telem_ports,     1,        0, 2,    "Announcements", "Announce on", "Both ports|Port 1 only|Port 2 only") \
     X(telem_holdoff,   B, telem_holdoff,   0,        0, 1,    "Announcements", "Wait until nobody is talking", "") \
     X(telem_duck_db,   F, telem_duck_db,   -15,      -40, 0,  "Announcements", "Level over a talker (dB)", "") \
     X(telem_voice,     E, telem_voice,     1,        0, 1,    "Announcements", "Announce in", "CW|Voice") \
     X(voice_db,        F, voice_db,        -6,       -30, 6,  "Announcements", "Voice level (dB)", "") \
     X(id_voice,        B, id_voice,        0,        0, 1,    "Announcements", "Voice ID", "") \
-    X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from the radio port", "") \
+    X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from port 1", "") \
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_link,       B, dtmf_link,       1,        0, 1,    "DTMF", "Accept commands from linked nodes", "") \
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
-    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "") \
-    X(module_enable,   B, module_enable,   0,        0, 1,    "Radio module", "SA818 / DRA818 module fitted", "") \
-    X(module_rx_mhz,   F, module_rx_mhz,   146.52,   134, 480, "Radio module", "Receive frequency (MHz)", "") \
-    X(module_tx_mhz,   F, module_tx_mhz,   146.52,   134, 480, "Radio module", "Transmit frequency (MHz)", "") \
-    X(module_rx_tone,  F, module_rx_tone,  0,        0, 260, "Radio module", "Receive CTCSS tone (Hz, 0 = none)", "") \
-    X(module_tx_tone,  F, module_tx_tone,  0,        0, 260, "Radio module", "Transmit CTCSS tone (Hz, 0 = none)", "") \
-    X(module_squelch,  I, module_squelch,  4,        0, 8,   "Radio module", "Squelch level (0 = open)", "") \
-    X(module_bw,       E, module_bw,       1,        0, 1,   "Radio module", "Channel width", "12.5 kHz (narrow)|25 kHz (wide)") \
-    X(module_volume,   I, module_volume,   6,        1, 8,   "Radio module", "Module audio level", "") \
-    X(module_high_power, B, module_high_power, 0,     0, 1,   "Radio module", "High power (1 W; 0.5 W on USB power)", "") \
-    X(module_filters,  B, module_filters,  0,        0, 1,   "Radio module", "Use the module's emphasis and high-pass filters", "")
+    X(ser_enable,      B, ser_enable,      0,        0, 1,    "Serial",  "TCP to RS232 pass-through", "") \
+    X(ser_tcp_port,    I, ser_tcp_port,    4001,     1024, 65535, "Serial", "TCP port", "") \
+    X(ser_baud,        E, ser_baud,        3,        0, 7,    "Serial",  "Baud rate", "1200|2400|4800|9600|19200|38400|57600|115200") \
+    X(ser_format,      E, ser_format,      0,        0, 2,    "Serial",  "Data format", "8N1|8N2|8E1") \
+    X(ser_rts,         E, ser_rts,         0,        0, 3,    "Serial",  "RTS line", "Off|On|On while port 1 transmits|On while port 2 transmits") \
+    X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
+    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
 
 typedef struct {
 #define X_S(m) char m[64];
@@ -131,6 +164,7 @@ typedef struct {
     cfg_quick_t  quick[CFG_MAX_QUICK];
     cfg_ct_seg_t ct_local[CFG_CT_SEGS];
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
+    cfg_ct_seg_t ct_port[CFG_CT_SEGS];    // audio from the other port (ct_port on)
 } node_config_t;
 
 // Settings are double-buffered: tasks read the live copy through g_cfg
@@ -157,6 +191,18 @@ cJSON *config_schema_json(void);
 cJSON *config_actions_json(void);       // command actions for the UI
 uint32_t config_generation(void);         // bumps on every change
 void   config_mark_changed(void);
+
+// One radio port's settings, gathered from the flat setting list (port 1
+// keeps the original setting names, port 2's start with p2_).
+typedef struct {
+    bool  on;
+    int   cos_src;
+    bool  cos_active_high, ctcss_and_cos, rx_deemph, tx_preemph;
+    float ctcss_rx_hz, ctcss_tx_hz, ctcss_tx_db, vox_db, rx_gain_db, tx_gain_db;
+    int   vox_hang_ms, duplex, hang_ms, alt_hang_ms, tot_s, tx_max_s, id_mode, stuck_cos_min;
+    int   clear_wait_s;     // 0 unless port 2 is a link radio
+} port_cfg_t;
+void port_cfg_get(int port, port_cfg_t *pc);
 
 // Secrets (NVS namespace "secrets")
 bool secret_get(const char *key, char *out, size_t cap);

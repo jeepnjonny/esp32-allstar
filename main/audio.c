@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Real-time audio: I2S at 16 kHz (PCM1808 in, PCM5102A out), processed at
-// 8 kHz in 20 ms frames. Left = radio port, right = speaker mic.
+// Real-time audio: two codec pairs at 16 kHz, processed at 8 kHz in 20 ms
+// frames. Pair 1 (I2S0, master): left = port 1, right = speaker mic in and
+// speaker out. Pair 2 (I2S1, slave on pair 1's clocks): left = port 2,
+// right = spare.
+//
+// Routing follows app_rpt with port 2 as a second node linked to this one
+// (portlink.h): port 1 hears port 2 while it is linked in any mode; port 2
+// hears port 1 and the network only while it is linked in transceive. The
+// network hears port 2 unless the link is a local monitor.
 #include "audio.h"
 #include "board.h"
 #include "board_pins.h"
@@ -11,6 +18,7 @@
 #include "dtmf_cmd.h"
 #include "ctcss.h"
 #include "links.h"
+#include "portlink.h"
 #include "iax2.h"
 #include "repeater.h"
 #include "commands.h"
@@ -27,22 +35,37 @@
 static const char *TAG = "audio";
 
 #define N16 (FRAME_N * 2)
-static i2s_chan_handle_t s_tx, s_rx;
+static i2s_chan_handle_t s_tx, s_rx, s_tx2, s_rx2;
 static int32_t s_inbuf[N16 * 2], s_outbuf[N16 * 2];
+static int32_t s_inbuf2[N16 * 2], s_outbuf2[N16 * 2];
+static bool s_pair2_ok;               // pair 2 delivered its last frame
 
-static struct {
-    resamp_t dec_l, dec_r, int_l, int_r;
-    hpf6_t   hpf_rx, hpf_mic;
+// One radio port's signal chain
+typedef struct {
+    resamp_t dec, intp;
+    hpf6_t   hpf;
     emph_t   deemph, preemph;
     ctcss_det_t ctcss;
     vox_t    vox;
-    dtmf_det_t dtmf_rx, dtmf_mic;
+    dtmf_det_t dtmf;
     dtmf_cmd_t cmd;
     tone_t   ctcss_enc;
     tone_t   test;
     int      test_frames;
     float    rx_delay[3][FRAME_N];   // repeat-path delay for DTMF muting
     int      dtmf_hold;              // frames left to mute
+    bool     cos_db, cos_last;       // debounce
+    uint32_t cos_since;              // when the (debounced) COS came up, for the stuck-COS lockout
+    bool     locked;                 // stuck-COS lockout
+    float    ctcss_rx_hz, vox_db, ctcss_tx_hz, ctcss_tx_db;   // settings the detectors were built with
+    int      vox_hang_ms;
+} port_dsp_t;
+
+static struct {
+    port_dsp_t p[NPORTS];
+    resamp_t dec_mic, int_spk;
+    hpf6_t   hpf_mic;
+    dtmf_det_t dtmf_mic;
     bool     link_sending[MAX_LINKS_HARD];
     bool     links_were_sending;     // last frame had link audio: kick once more for the unkey
     int      link_idle[MAX_LINKS_HARD];
@@ -50,8 +73,6 @@ static struct {
     int      mic_hold;               // frames of mic audio still ignored after its PTT
     bool     mic_ptt_prev;
     bool     filters_ready;          // fixed filters set up (once)
-    float    ctcss_rx_hz, vox_db, ctcss_tx_hz, ctcss_tx_db;   // settings the detectors were built with
-    int      vox_hang_ms;
 } A;
 
 static volatile bool s_reload;
@@ -170,48 +191,63 @@ void audio_diag_tone_get(int *ch, float *hz, float *dbfs) { *ch = s_gen_ch; *hz 
 
 void audio_reload(void) { s_reload = true; }
 
-void audio_test_tone(int seconds)
+void audio_test_tone(int port, int seconds)
 {
-    A.test_frames = seconds * 50;
+    if (port >= 0 && port < NPORTS) A.p[port].test_frames = seconds * 50;
 }
 
 // Called at start and after every settings change (including *90/*91 and
 // mic on/off by DTMF). Detectors are rebuilt only when their own settings
 // changed: resetting the CTCSS or VOX detector mid-transmission would drop
 // COS for a moment and send a courtesy tone.
+static void apply_port(int p)
+{
+    port_dsp_t *d = &A.p[p];
+    port_cfg_t pc;
+    port_cfg_get(p, &pc);
+    if (pc.ctcss_rx_hz != d->ctcss_rx_hz) {
+        ctcss_init(&d->ctcss, pc.ctcss_rx_hz);
+        d->ctcss_rx_hz = pc.ctcss_rx_hz;
+    }
+    if (pc.vox_db != d->vox_db || pc.vox_hang_ms != d->vox_hang_ms) {
+        vox_init(&d->vox, pc.vox_db, pc.vox_hang_ms);
+        d->vox_db = pc.vox_db;
+        d->vox_hang_ms = pc.vox_hang_ms;
+    }
+    if (pc.ctcss_tx_hz != d->ctcss_tx_hz || pc.ctcss_tx_db != d->ctcss_tx_db) {
+        tone_set(&d->ctcss_enc, DSP_FS, pc.ctcss_tx_hz, 0, db_to_lin(pc.ctcss_tx_db));
+        tone_key(&d->ctcss_enc, false);
+        d->ctcss_tx_hz = pc.ctcss_tx_hz;
+        d->ctcss_tx_db = pc.ctcss_tx_db;
+    }
+}
+
 static void apply_config(void)
 {
     if (!A.filters_ready) {               // fixed filters: set up once
-        hpf6_init(&A.hpf_rx, DSP_FS, 300);    // 300 Hz voice high-pass, keeps CTCSS out
+        for (int p = 0; p < NPORTS; p++) {
+            port_dsp_t *d = &A.p[p];
+            hpf6_init(&d->hpf, DSP_FS, 300);    // 300 Hz voice high-pass, keeps CTCSS out
+            deemph_init(&d->deemph, DSP_FS);
+            preemph_init(&d->preemph, DSP_FS);
+            tone_set(&d->test, DSP_FS, 1000, 0, db_to_lin(-10));
+            d->ctcss_rx_hz = d->ctcss_tx_hz = -1;   // force the first build of everything in apply_port
+            d->vox_hang_ms = -1;
+        }
         hpf6_init(&A.hpf_mic, DSP_FS, 300);
-        deemph_init(&A.deemph, DSP_FS);
-        preemph_init(&A.preemph, DSP_FS);
-        tone_set(&A.test, DSP_FS, 1000, 0, db_to_lin(-10));
-        A.ctcss_rx_hz = A.ctcss_tx_hz = -1;   // force the first build of everything below
-        A.vox_hang_ms = -1;
         A.filters_ready = true;
     }
-    if (g_cfg.ctcss_rx_hz != A.ctcss_rx_hz) {
-        ctcss_init(&A.ctcss, g_cfg.ctcss_rx_hz);
-        A.ctcss_rx_hz = g_cfg.ctcss_rx_hz;
-    }
-    if (g_cfg.vox_db != A.vox_db || g_cfg.vox_hang_ms != A.vox_hang_ms) {
-        vox_init(&A.vox, g_cfg.vox_db, g_cfg.vox_hang_ms);
-        A.vox_db = g_cfg.vox_db;
-        A.vox_hang_ms = g_cfg.vox_hang_ms;
-    }
-    if (g_cfg.ctcss_tx_hz != A.ctcss_tx_hz || g_cfg.ctcss_tx_db != A.ctcss_tx_db) {
-        tone_set(&A.ctcss_enc, DSP_FS, g_cfg.ctcss_tx_hz, 0, db_to_lin(g_cfg.ctcss_tx_db));
-        tone_key(&A.ctcss_enc, false);
-        A.ctcss_tx_hz = g_cfg.ctcss_tx_hz;
-        A.ctcss_tx_db = g_cfg.ctcss_tx_db;
-    }
-    board_set_rx_sel(g_cfg.rx_sel);
+    for (int p = 0; p < NPORTS; p++) apply_port(p);
     board_set_panel_spk(g_cfg.panel_spk);
     A.cfg_gen = config_generation();
 }
 
-static void on_command(const char *cmd, void *ctx) { (void)ctx; commands_submit(cmd, CMD_SRC_RF); }
+static void on_command(const char *cmd, void *ctx)
+{
+    int port = (int)(intptr_t)ctx;
+    if (port == 1 && g_cfg.p2_dtmf == P2_DTMF_OFF) return;
+    commands_submit(cmd, port == 1 ? CMD_SRC_RF2 : CMD_SRC_RF);
+}
 
 static void i2s_setup(void)
 {
@@ -228,56 +264,169 @@ static void i2s_setup(void)
             .dout = PIN_I2S_DOUT, .din = PIN_I2S_DIN,
         },
     };
-    sc.clk_cfg.mclk_multiple = I2S_MCLK_MULTIPLE_256;   // 4.096 MHz for PCM1808
+    sc.clk_cfg.mclk_multiple = I2S_MCLK_MULTIPLE_256;   // 4.096 MHz for both PCM1808s
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_tx, &sc));
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_rx, &sc));
+
+    // Pair 2. Normally I2S1 is a slave on pair 1's BCLK and WS: the driver
+    // only adds an input connection to those pins, so I2S0 keeps driving
+    // them and both pairs run on the same clock edges.
+#if CONFIG_ALLSTAR_I2S1_OWN_CLOCKS
+    i2s_chan_config_t cc2 = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_1, I2S_ROLE_MASTER);
+#else
+    i2s_chan_config_t cc2 = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_1, I2S_ROLE_SLAVE);
+#endif
+    cc2.dma_desc_num = 6;
+    cc2.dma_frame_num = N16;
+    cc2.auto_clear = true;
+    ESP_ERROR_CHECK(i2s_new_channel(&cc2, &s_tx2, &s_rx2));
+    i2s_std_config_t sc2 = sc;
+    sc2.gpio_cfg.mclk = I2S_GPIO_UNUSED;  // pair 2's PCM1808 takes MCLK from GPIO16 too
+#if CONFIG_ALLSTAR_I2S1_OWN_CLOCKS
+    sc2.gpio_cfg.bclk = PIN_I2S1_BCLK;
+    sc2.gpio_cfg.ws = PIN_I2S1_WS;
+#endif
+    sc2.gpio_cfg.dout = PIN_I2S1_DOUT;
+    sc2.gpio_cfg.din = PIN_I2S1_DIN;
+    ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_tx2, &sc2));
+    ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_rx2, &sc2));
+
     // preload TX with silence so read and write stay one frame apart
     size_t w;
     memset(s_outbuf, 0, sizeof(s_outbuf));
-    for (int i = 0; i < 2; i++) i2s_channel_preload_data(s_tx, s_outbuf, sizeof(s_outbuf), &w);
+    memset(s_outbuf2, 0, sizeof(s_outbuf2));
+    for (int i = 0; i < 2; i++) {
+        i2s_channel_preload_data(s_tx, s_outbuf, sizeof(s_outbuf), &w);
+        i2s_channel_preload_data(s_tx2, s_outbuf2, sizeof(s_outbuf2), &w);
+    }
+    // the slave first, so it is listening when the master's clocks start
+    ESP_ERROR_CHECK(i2s_channel_enable(s_tx2));
+    ESP_ERROR_CHECK(i2s_channel_enable(s_rx2));
     ESP_ERROR_CHECK(i2s_channel_enable(s_tx));
     ESP_ERROR_CHECK(i2s_channel_enable(s_rx));
 }
 
-static bool cos_input(float *rx8k_raw, float *rx8k_hpf)
+// Carrier detect for one port, with a 40 ms debounce and the stuck-COS
+// lockout: a carrier held longer than stuck_cos_min minutes is ignored
+// until it drops, so a radio left with its squelch open can't hold the
+// repeater and the network forever.
+static bool cos_input(int p, const port_cfg_t *pc, float *rx8k_raw, float *rx8k_hpf)
 {
+    port_dsp_t *d = &A.p[p];
+    port_state_t *ps = &g_state.port[p];
     bool ctcss_fw = false;
-    if (g_cfg.cos_src == COS_CTCSS_FW || g_cfg.ctcss_and_cos) ctcss_fw = ctcss_process(&A.ctcss, rx8k_raw, FRAME_N);
-    bool vox = vox_run(&A.vox, rx8k_hpf, FRAME_N);
-    bool line_hi = false, cos = false;
-    switch (g_cfg.cos_src) {
-    case COS_DB9:      line_hi = board_cos_db9(); cos = line_hi == g_cfg.cos_active_high; break;
-    case COS_DIN:      line_hi = board_cos_din(); cos = line_hi == g_cfg.cos_active_high; break;
-    case COS_VOX:      cos = vox; break;
-    case COS_CTCSS_HW: cos = board_ctcss_det(); break;
-    case COS_CTCSS_FW: cos = ctcss_fw; break;
-    default:           cos = false; break;
+    if (pc->cos_src == COS_CTCSS || pc->ctcss_and_cos) ctcss_fw = ctcss_process(&d->ctcss, rx8k_raw, FRAME_N);
+    bool vox = vox_run(&d->vox, rx8k_hpf, FRAME_N);
+    bool cos = false;
+    switch (pc->cos_src) {
+    case COS_PIN:   cos = board_cos(p) == pc->cos_active_high; break;
+    case COS_VOX:   cos = vox; break;
+    case COS_CTCSS: cos = ctcss_fw; break;
+    default:        cos = false; break;
     }
-    if (g_cfg.ctcss_and_cos && (g_cfg.cos_src == COS_DB9 || g_cfg.cos_src == COS_DIN)) cos = cos && ctcss_fw;
+    if (pc->ctcss_and_cos && pc->cos_src == COS_PIN) cos = cos && ctcss_fw;
+    if (!pc->on) cos = false;
     // Debounce: the carrier state only changes after 2 frames (40 ms) in a
     // row agree, so a noise burst or a pin glitch can't key the repeater.
-    static bool cos_db, cos_last;
-    if (cos == cos_last) cos_db = cos;
-    cos_last = cos;
-    g_state.rx_cos = cos_db;
-    g_state.rx_ctcss = ctcss_fw || board_ctcss_det();
-    g_state.rx_vox = vox;
-    return cos_db;
+    if (cos == d->cos_last) d->cos_db = cos;
+    d->cos_last = cos;
+    ps->cos = d->cos_db;
+    ps->ctcss = ctcss_fw;
+    ps->vox = vox;
+
+    uint32_t t = now_ms();
+    if (!d->cos_db) { d->cos_since = 0; d->locked = false; }
+    else if (!d->cos_since) d->cos_since = t ? t : 1;
+    else if (pc->stuck_cos_min > 0 && !d->locked && t - d->cos_since > (uint32_t)pc->stuck_cos_min * 60000u) {
+        d->locked = true;
+        g_state.timeouts++;          // counted with the RX time-outs; logged by the main loop
+    }
+    ps->cos_locked = d->locked;
+    return d->cos_db && !d->locked;
+}
+
+// RX chain for one port: gain, de-emphasis, high-pass, carrier detect,
+// DTMF (commands and muting) and the two-frame repeat delay.
+static bool port_rx(int p, const port_cfg_t *pc, float *rx_raw, float *rx, uint32_t t)
+{
+    port_dsp_t *d = &A.p[p];
+    float rxg = db_to_lin(pc->rx_gain_db);
+    for (int i = 0; i < FRAME_N; i++) rx_raw[i] *= rxg;
+    if (pc->rx_deemph) deemph_run(&d->deemph, rx_raw, FRAME_N);
+    memcpy(rx, rx_raw, sizeof(float) * FRAME_N);
+    hpf6_run(&d->hpf, rx, FRAME_N);
+    bool cos = cos_input(p, pc, rx_raw, rx);
+    g_state.port[p].rx_dbfs = block_dbfs(rx, FRAME_N);
+
+    bool tone = false;
+    if (cos) {
+        char dg = dtmf_process(&d->dtmf, rx, FRAME_N, &tone);
+        bool accept = p == 0 ? g_cfg.dtmf_rf : g_cfg.p2_dtmf != P2_DTMF_OFF;
+        if (dg && accept) dtmf_cmd_digit(&d->cmd, dg, t);
+    }
+    dtmf_cmd_tick(&d->cmd, t);
+    if (g_cfg.dtmf_mute && tone) d->dtmf_hold = 4;
+    // two-frame delay on the repeat path so the first DTMF frame is caught
+    memmove(d->rx_delay[1], d->rx_delay[0], sizeof(d->rx_delay[0]) * 2);
+    memcpy(d->rx_delay[0], rx, sizeof(float) * FRAME_N);
+    memcpy(rx, d->rx_delay[2], sizeof(float) * FRAME_N);
+    if (d->dtmf_hold > 0) { d->dtmf_hold--; memset(rx, 0, sizeof(float) * FRAME_N); }
+    return cos;
+}
+
+// TX chain for one port: test tone, controller tones, emphasis, gain,
+// limiter, CTCSS encode.
+static void port_tx(int p, const port_cfg_t *pc, float *tx, const float *tones, const rpt_out_t *ro)
+{
+    port_dsp_t *d = &A.p[p];
+    if (d->test_frames > 0) { d->test_frames--; tone_key(&d->test, true); }
+    else tone_key(&d->test, false);
+    tone_mix(&d->test, tx, FRAME_N);
+    for (int i = 0; i < FRAME_N; i++) tx[i] += tones[i];
+    if (pc->tx_preemph) preemph_run(&d->preemph, tx, FRAME_N);
+    float txg = db_to_lin(pc->tx_gain_db);
+    for (int i = 0; i < FRAME_N; i++) tx[i] *= txg;
+    soft_limit(tx, FRAME_N);
+    bool pl = g_state.port[p].ptt_out && !ro->ctcss_mute;
+    tone_key(&d->ctcss_enc, pl && pc->ctcss_tx_hz > 0);
+    tone_mix(&d->ctcss_enc, tx, FRAME_N);            // after HPF/limiter: sub-audible
+    g_state.port[p].ptt_want = ro->ptt || d->test_frames > 0;
+    g_state.port[p].tx_dbfs = block_dbfs(tx, FRAME_N);
+    if (!pc->on) memset(tx, 0, sizeof(float) * FRAME_N);
+}
+
+static inline void add(float *dst, const float *src) { for (int i = 0; i < FRAME_N; i++) dst[i] += src[i]; }
+
+static void to_codec(const float *l16, const float *r16, int32_t *out)
+{
+    for (int i = 0; i < N16; i++) {
+        float a = l16[i], b = r16[i];
+        if (a > 0.999f) a = 0.999f;
+        if (a < -0.999f) a = -0.999f;
+        if (b > 0.999f) b = 0.999f;
+        if (b < -0.999f) b = -0.999f;
+        out[2 * i] = (int32_t)(a * 2147483647.0f) & ~0xFF;
+        out[2 * i + 1] = (int32_t)(b * 2147483647.0f) & ~0xFF;
+    }
 }
 
 static void audio_task(void *arg)
 {
-    static float l16[N16], r16[N16], rx[FRAME_N], rx_raw[FRAME_N], mic[FRAME_N];
+    static float l16[N16], r16[N16], mic[FRAME_N], zero16[N16];
+    static float rx_raw[NPORTS][FRAME_N], rx[NPORTS][FRAME_N], tx[NPORTS][FRAME_N], tones[NPORTS][FRAME_N];
     static float net[MAX_LINKS_HARD][FRAME_N];
     static bool  net_ok[MAX_LINKS_HARD];
-    static float tx[FRAME_N], spk[FRAME_N], tones[FRAME_N], mix[FRAME_N], o16l[N16], o16r[N16];
+    static float netsum[FRAME_N], spk[FRAME_N], mix[FRAME_N], o16l[N16], o16r[N16];
+    static bool  rx_valid_prev[NPORTS];
 
     esp_task_wdt_add(NULL);
     resamp_init_tables();
     apply_config();
-    dtmf_init(&A.dtmf_rx);
+    for (int p = 0; p < NPORTS; p++) {
+        dtmf_init(&A.p[p].dtmf);
+        dtmf_cmd_init(&A.p[p].cmd, on_command, (void *)(intptr_t)p);
+    }
     dtmf_init(&A.dtmf_mic);
-    dtmf_cmd_init(&A.cmd, on_command, NULL);
     board_set_dac_mute(false);            // the LM386 is always powered; XSMT is the mute
 
     for (;;) {
@@ -287,27 +436,33 @@ static void audio_task(void *arg)
             continue;
         }
         esp_task_wdt_reset();
+        // Pair 2 runs on the same clock, so its frame is ready (or nearly).
+        // If it is missing, port 2 hears silence this frame and port 1 goes on.
+        size_t got2 = 0;
+        s_pair2_ok = i2s_channel_read(s_rx2, s_inbuf2, sizeof(s_inbuf2), &got2, pdMS_TO_TICKS(25)) == ESP_OK &&
+                     got2 == sizeof(s_inbuf2);
+        if (!s_pair2_ok) memset(s_inbuf2, 0, sizeof(s_inbuf2));
 #if CONFIG_ALLSTAR_AUDIO_DIAG
         diag_input(s_inbuf);
 #endif
         if (s_reload || A.cfg_gen != config_generation()) { s_reload = false; apply_config(); }
+        uint32_t t = now_ms();
+        port_cfg_t pc[NPORTS];
+        for (int p = 0; p < NPORTS; p++) port_cfg_get(p, &pc[p]);
 
         // --- input: deinterleave, 24-bit in 32-bit slots, decimate to 8 kHz
         for (int i = 0; i < N16; i++) {
             l16[i] = s_inbuf[2 * i] * (1.0f / 2147483648.0f);
             r16[i] = s_inbuf[2 * i + 1] * (1.0f / 2147483648.0f);
         }
-        decim2_run(&A.dec_l, l16, rx_raw, FRAME_N);
-        decim2_run(&A.dec_r, r16, mic, FRAME_N);
+        decim2_run(&A.p[0].dec, l16, rx_raw[0], FRAME_N);
+        decim2_run(&A.dec_mic, r16, mic, FRAME_N);
+        for (int i = 0; i < N16; i++) l16[i] = s_inbuf2[2 * i] * (1.0f / 2147483648.0f);
+        decim2_run(&A.p[1].dec, l16, rx_raw[1], FRAME_N);
 
-        // --- radio RX chain
-        float rxg = db_to_lin(g_cfg.rx_gain_db);
-        for (int i = 0; i < FRAME_N; i++) rx_raw[i] *= rxg;
-        if (g_cfg.rx_deemph) deemph_run(&A.deemph, rx_raw, FRAME_N);
-        memcpy(rx, rx_raw, sizeof(rx));
-        hpf6_run(&A.hpf_rx, rx, FRAME_N);
-        bool cos = cos_input(rx_raw, rx);
-        g_state.rx_dbfs = block_dbfs(rx, FRAME_N);
+        // --- radio RX chains (DTMF commands run from here)
+        bool cos[NPORTS];
+        for (int p = 0; p < NPORTS; p++) cos[p] = port_rx(p, &pc[p], rx_raw[p], rx[p], t);
 
         // --- speaker mic chain
         bool mic_ptt = g_cfg.kmic_enable && g_state.mic_ptt;
@@ -320,80 +475,73 @@ static void audio_task(void *arg)
         A.mic_ptt_prev = mic_ptt;
         if (A.mic_hold > 0) { A.mic_hold--; memset(mic, 0, sizeof(mic)); }
         g_state.mic_dbfs = block_dbfs(mic, FRAME_N);
-
-        // --- DTMF (commands and muting)
-        bool tone_rx = false, tone_mic = false;
-        uint32_t t = now_ms();
-        if (cos) {
-            char d = dtmf_process(&A.dtmf_rx, rx, FRAME_N, &tone_rx);
-            if (d && g_cfg.dtmf_rf) dtmf_cmd_digit(&A.cmd, d, t);
-        }
         if (mic_ptt) {
-            char d = dtmf_process(&A.dtmf_mic, mic, FRAME_N, &tone_mic);
-            if (d && g_cfg.dtmf_mic) dtmf_cmd_digit(&A.cmd, d, t);
+            bool tone_mic = false;
+            char dg = dtmf_process(&A.dtmf_mic, mic, FRAME_N, &tone_mic);
+            if (dg && g_cfg.dtmf_mic) dtmf_cmd_digit(&A.p[0].cmd, dg, t);
+            if (g_cfg.dtmf_mute && tone_mic) memset(mic, 0, sizeof(mic));
         }
-        dtmf_cmd_tick(&A.cmd, t);
-        if (g_cfg.dtmf_mute && (tone_rx || tone_mic)) A.dtmf_hold = 4;
-        // two-frame delay on the repeat path so the first DTMF frame is caught
-        memmove(A.rx_delay[1], A.rx_delay[0], sizeof(A.rx_delay[0]) * 2);
-        memcpy(A.rx_delay[0], rx, sizeof(rx));
-        memcpy(rx, A.rx_delay[2], sizeof(rx));
-        if (A.dtmf_hold > 0) {
-            A.dtmf_hold--;
-            memset(rx, 0, sizeof(rx));
-            if (tone_mic) memset(mic, 0, sizeof(mic));
-        }
+        bool mic_p[NPORTS] = {
+            mic_ptt && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P1),
+            mic_ptt && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P2),
+        };
 
         // --- network audio
         bool any_net = false;
+        memset(netsum, 0, sizeof(netsum));
         for (int i = 0; i < MAX_LINKS_HARD; i++) {
             net_ok[i] = link_audio_pull(i, net[i]);
-            any_net |= net_ok[i];
+            if (net_ok[i]) { any_net = true; add(netsum, net[i]); }
         }
 
-        // --- repeater logic
-        rpt_in_t ri = { .rx_active = cos, .mic_ptt = mic_ptt, .net_rx = any_net };
-        rpt_out_t ro;
-        memset(tones, 0, sizeof(tones));
-        repeater_frame(&ri, &ro, tones);
-        g_state.rx_active = ro.rx_valid;
-        g_state.rx_timed_out = ro.timed_out;
+        // --- port 2's link (portlink.h): who hears whom
+        bool p2_on = pc[1].on;
+        bool p2_up = p2_on && g_portlink.up;
+        link_mode_t p2_mode = g_portlink.mode;
+        bool p1_hears_p2 = p2_up;                                  // every mode: we hear them
+        bool p2_hears_node = p2_up && p2_mode == LM_TRANSCEIVE;    // they hear us only in transceive
+        bool net_hears_p2 = p2_up && p2_mode != LM_LOCAL_MONITOR;  // a local monitor stays here
+        bool p2_net = p2_hears_node && g_cfg.p2_net_audio;
 
-        // --- mix radio TX
-        memset(tx, 0, sizeof(tx));
-        if (ro.repeat_rx) for (int i = 0; i < FRAME_N; i++) tx[i] += rx[i];
-        if (mic_ptt) for (int i = 0; i < FRAME_N; i++) tx[i] += mic[i];
-        for (int k = 0; k < MAX_LINKS_HARD; k++)
-            if (net_ok[k]) for (int i = 0; i < FRAME_N; i++) tx[i] += net[k][i];
-        g_state.tx_audio = ro.repeat_rx || mic_ptt || any_net;
-        if (A.test_frames > 0) {
-            A.test_frames--;
-            tone_key(&A.test, true);
-        } else tone_key(&A.test, false);
-        tone_mix(&A.test, tx, FRAME_N);
-        for (int i = 0; i < FRAME_N; i++) tx[i] += tones[i];
-        if (g_cfg.tx_preemph) preemph_run(&A.preemph, tx, FRAME_N);
-        float txg = db_to_lin(g_cfg.tx_gain_db);
-        for (int i = 0; i < FRAME_N; i++) tx[i] *= txg;
-        soft_limit(tx, FRAME_N);
-        bool keyed = g_state.ptt_out;
-        bool pl = keyed && !ro.ctcss_mute;
-        tone_key(&A.ctcss_enc, pl && g_cfg.ctcss_tx_hz > 0);
-        tone_mix(&A.ctcss_enc, tx, FRAME_N);            // after HPF/limiter: sub-audible
-        board_set_ctcss_enc(pl && g_cfg.ctcss_enc_pin);
-        g_state.ptt_want = ro.ptt || A.test_frames > 0;
-        g_state.tx_dbfs = block_dbfs(tx, FRAME_N);
+        // --- repeater logic, per port. The other port's audio counts if it
+        // was valid last frame (20 ms late, so neither waits on the other).
+        rpt_out_t ro[NPORTS];
+        for (int p = 0; p < NPORTS; p++) {
+            bool other = p == 0 ? p1_hears_p2 && rx_valid_prev[1] : p2_hears_node && rx_valid_prev[0];
+            rpt_in_t ri = {
+                .rx_active = cos[p], .mic_ptt = mic_p[p],
+                .net_rx = any_net && (p == 0 || p2_net), .other_rx = other,
+            };
+            memset(tones[p], 0, sizeof(tones[p]));
+            repeater_frame(p, &ri, &ro[p], tones[p]);
+            g_state.port[p].rx_active = ro[p].rx_valid;
+            g_state.port[p].rx_timed_out = ro[p].timed_out;
+        }
+        bool other_ok[NPORTS] = { p1_hears_p2 && rx_valid_prev[1], p2_hears_node && rx_valid_prev[0] };
+        for (int p = 0; p < NPORTS; p++) rx_valid_prev[p] = ro[p].rx_valid;
 
-        // --- speaker: what is on the channel; muted while the mic talks
+        // --- mix each port's TX
+        for (int p = 0; p < NPORTS; p++) {
+            int o = 1 - p;
+            memset(tx[p], 0, sizeof(tx[p]));
+            if (ro[p].repeat_rx) add(tx[p], rx[p]);
+            if (other_ok[p]) add(tx[p], rx[o]);
+            if (mic_p[p]) add(tx[p], mic);
+            if (any_net && (p == 0 || p2_net)) add(tx[p], netsum);
+            g_state.port[p].tx_audio = ro[p].repeat_rx || other_ok[p] || mic_p[p] || (any_net && (p == 0 || p2_net));
+            port_tx(p, &pc[p], tx[p], tones[p], &ro[p]);
+        }
+
+        // --- speaker: what is on the air here; muted while the mic talks
         memset(spk, 0, sizeof(spk));
         if (!mic_ptt) {
-            if (ro.rx_valid) for (int i = 0; i < FRAME_N; i++) spk[i] += rx[i];
-            for (int k = 0; k < MAX_LINKS_HARD; k++)
-                if (net_ok[k]) for (int i = 0; i < FRAME_N; i++) spk[i] += net[k][i];
-            for (int i = 0; i < FRAME_N; i++) spk[i] += tones[i];
+            if (g_cfg.con_hear_p1 && ro[0].rx_valid) add(spk, rx[0]);
+            if (g_cfg.con_hear_p2 && p2_on && ro[1].rx_valid) add(spk, rx[1]);
+            if (g_cfg.con_hear_net && any_net) add(spk, netsum);
+            add(spk, g_cfg.p1_role ? tones[0] : tones[1]);   // the main port's tones and announcements
         }
         repeater_preview_mix(spk);                      // courtesy tone test, speaker only
-        if (s_listen_on && s_lw - s_lr < LISTEN_FRAMES) {   // web Listen, before the volume control (full: frame dropped)
+        if (s_listen_on && s_lw - s_lr < LISTEN_FRAMES) {   // web Listen (full: frame dropped)
             uint8_t *u = s_listen + (s_lw % LISTEN_FRAMES) * FRAME_N;
             for (int i = 0; i < FRAME_N; i++) {
                 float v = spk[i] + (mic_ptt ? mic[i] : 0.0f);
@@ -404,26 +552,25 @@ static void audio_task(void *arg)
             __sync_synchronize();                       // the frame is written before the reader sees it
             s_lw++;
         }
-        // Volume: the PCM5102A has no volume register, so this digital gain is
-        // the volume control. The bottom of the slider (-40 dB) is off.
-        float sg = g_cfg.spk_gain_db <= -40.0f ? 0.0f : db_to_lin(g_cfg.spk_gain_db);
-        for (int i = 0; i < FRAME_N; i++) spk[i] *= sg;
+        // Volume is the front-panel knob in front of the LM386.
         soft_limit(spk, FRAME_N);
         g_state.spk_dbfs = block_dbfs(spk, FRAME_N);
 
         // --- links: everything except the link's own audio
+        bool p2_to_net = net_hears_p2 && ro[1].rx_valid;
         for (int k = 0; k < MAX_LINKS_HARD; k++) {
             link_t *l = &g_links[k];
             bool send = false;
             if (l->state == LS_UP && l->mode == LM_TRANSCEIVE) {
                 memset(mix, 0, sizeof(mix));
-                if (ro.rx_valid) { send = true; for (int i = 0; i < FRAME_N; i++) mix[i] += rx[i]; }
-                if (mic_ptt)     { send = true; for (int i = 0; i < FRAME_N; i++) mix[i] += mic[i]; }
+                if (ro[0].rx_valid) { send = true; add(mix, rx[0]); }
+                if (p2_to_net)      { send = true; add(mix, rx[1]); }
+                if (mic_ptt)        { send = true; add(mix, mic); }
                 for (int j = 0; j < MAX_LINKS_HARD; j++) {
                     // a local monitor link is heard here only (app_rpt MODE_LOCAL_MONITOR)
                     if (j == k || !net_ok[j] || g_links[j].mode == LM_LOCAL_MONITOR) continue;
                     send = true;
-                    for (int i = 0; i < FRAME_N; i++) mix[i] += net[j][i];
+                    add(mix, net[j]);
                 }
                 if (send) {
                     soft_limit(mix, FRAME_N);
@@ -444,28 +591,24 @@ static void audio_task(void *arg)
         A.links_were_sending = queued;
 
         // --- output: interpolate, interleave, write
-        interp2_run(&A.int_l, tx, o16l, FRAME_N);
-        interp2_run(&A.int_r, spk, o16r, FRAME_N);
-        for (int i = 0; i < N16; i++) {
-            float a = o16l[i], b = o16r[i];
-            if (a > 0.999f) a = 0.999f;
-            if (a < -0.999f) a = -0.999f;
-            if (b > 0.999f) b = 0.999f;
-            if (b < -0.999f) b = -0.999f;
-            s_outbuf[2 * i] = (int32_t)(a * 2147483647.0f) & ~0xFF;
-            s_outbuf[2 * i + 1] = (int32_t)(b * 2147483647.0f) & ~0xFF;
-        }
+        interp2_run(&A.p[0].intp, tx[0], o16l, FRAME_N);
+        interp2_run(&A.int_spk, spk, o16r, FRAME_N);
+        to_codec(o16l, o16r, s_outbuf);
 #if CONFIG_ALLSTAR_AUDIO_DIAG
         diag_output(s_outbuf);
 #endif
+        interp2_run(&A.p[1].intp, tx[1], o16l, FRAME_N);
+        to_codec(o16l, zero16, s_outbuf2);
         size_t w;
         i2s_channel_write(s_tx, s_outbuf, sizeof(s_outbuf), &w, pdMS_TO_TICKS(40));
+        i2s_channel_write(s_tx2, s_outbuf2, sizeof(s_outbuf2), &w, pdMS_TO_TICKS(20));
         // PTT heartbeat: one edge per 20 ms frame while the safety task has
-        // PTT_REQ up. The hardware gate needs an edge at least every ~300 ms,
-        // so if this loop stalls for any reason the radio unkeys by itself.
-        // The safety task runs the only TX time-out, so the heartbeat also
-        // stops if that task hasn't ticked for 100 ms: a hung safety task
-        // can't leave the radio keyed with no time-out watching it.
+        // either port's PTT request up. The hardware gates need an edge at
+        // least every ~300 ms, so if this loop stalls for any reason both
+        // radios unkey by themselves. The safety task runs the only TX
+        // time-outs, so the heartbeat also stops if that task hasn't ticked
+        // for 100 ms: a hung safety task can't leave a radio keyed with no
+        // time-out watching it.
         uint32_t now = now_ms();
         if (g_state.ptt_out && (int32_t)(now - g_state.safety_last_ms) < 100) board_toggle_hb();
         g_state.audio_frames++;
@@ -473,9 +616,11 @@ static void audio_task(void *arg)
     }
 }
 
+bool audio_pair2_ok(void) { return s_pair2_ok; }
+
 void audio_start(void)
 {
     i2s_setup();
     xTaskCreatePinnedToCore(audio_task, "audio_rt", 8192, NULL, 22, NULL, 1);
-    ESP_LOGI(TAG, "audio running: %d Hz codec, %d Hz DSP", DSP_FS_CODEC, DSP_FS);
+    ESP_LOGI(TAG, "audio running: %d Hz codecs, %d Hz DSP", DSP_FS_CODEC, DSP_FS);
 }

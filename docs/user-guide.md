@@ -16,7 +16,7 @@ firmware updates.
 3. [Connections](#3-connections)
 4. [First-time setup](#4-first-time-setup)
 5. [The web interface](#5-the-web-interface)
-6. [Setting up the radio port](#6-setting-up-the-radio-port)
+6. [Setting up the radio ports](#6-setting-up-the-radio-ports)
 7. [Front-panel mic and speaker](#7-front-panel-mic-and-speaker)
 8. [Repeater controller](#8-repeater-controller)
 9. [Linking to other nodes](#9-linking-to-other-nodes)
@@ -37,10 +37,12 @@ firmware updates.
 The node is a complete AllStarLink node and repeater controller in one small
 box. There is no Raspberry Pi and no Asterisk. It:
 
-- connects one radio (a repeater, or a simplex or link radio) to the
-  AllStarLink network,
-- runs a repeater controller with hang time, courtesy tones, CW ID and
-  timeout timers,
+- connects up to two radios to the AllStarLink network: port 1 for a
+  repeater or a simplex hotspot, port 2 for a simplex link radio to another
+  site or a second hotspot,
+- runs a repeater controller on each port, with hang time, courtesy tones,
+  CW ID and timeout timers, or leaves those to a repeater that has its own
+  controller,
 - links to up to 6 other nodes at once (hard limit 10),
 - accepts phone apps such as IAXRpt, Zoiper and DVSwitch Mobile,
 - takes DTMF commands from the radio or from a hand mic on the front panel,
@@ -53,9 +55,9 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 - The node, a power supply (6 to 15 V DC, 12 V typical, or a 5 V USB-C
   supply) and the WiFi antenna.
-- A radio with a data or accessory port (6-pin mini-DIN "data" jack, or the
-  DB9 radio port wired to your radio). The radio provides audio, PTT and
-  ideally a carrier detect (COS / squelch) signal.
+- One or two radios with a data or accessory port (6-pin mini-DIN "data"
+  jack, or a cable wired to your radio's accessory connector). Each radio
+  provides audio, PTT and ideally a carrier detect (COS / squelch) signal.
 - An AllStarLink node number and its node password, from the AllStarLink
   portal (allstarlink.org). Not needed for AREDN-only use.
 - A phone or computer with a web browser, for setup.
@@ -72,33 +74,34 @@ box. There is no Raspberry Pi and no Asterisk. It:
 |---|---|---|
 | DC jack (5.5 x 2.1 mm) | Back | 6 to 15 V DC, centre positive |
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
-| DB9 | Back | Radio port for radios without a data jack (wired to your radio) |
-| Mini-DIN 6 | Back | Radio data port: audio in and out, PTT, squelch |
+| Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
+| Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
+| DB9 male (RS232) | Back | Remote CAT control of a radio, see [section 12](#rs232-cat-pass-through) |
 | Ethernet | Back | Optional W5500 Ethernet add-on module |
-| SMA | Back | Antenna for the optional built-in radio module |
 | SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
 | Green and red lights, CONFIG button | Front | See [section 16](#16-status-lights-and-button) |
+| Volume knob | Front | Panel speaker and speaker-mic volume |
 | Panel speaker | Top | Built in |
 
 If both DC and USB-C are connected, the node runs from DC.
 
-**Radio port pinouts.** Use one radio port at a time: both share the same
-PTT and transmit audio.
+**Radio port pinout.** Both ports are standard 6-pin mini-DIN data ports
+and work at the same time, each with its own audio, PTT and COS.
 
-| DB9 pin | Signal | | Mini-DIN pin | Signal |
-|---|---|---|---|---|
-| 1 | CTCSS encode out (pulled low when on) | | 1 | Audio to radio |
-| 2 | CTCSS detect in | | 2 | Ground |
-| 3 | PTT out | | 3 | PTT out |
-| 4 | Audio to radio | | 4 | Receive audio, flat (often labelled 9600) |
-| 5 | Receive audio | | 5 | Receive audio, de-emphasized (often labelled 1200) |
-| 6, 8, 9 | Ground | | 6 | Squelch / COS in |
-| 7 | COS in | | | |
+| Mini-DIN pin | Signal |
+|---|---|
+| 1 | Audio to radio |
+| 2 | Ground |
+| 3 | PTT out |
+| 4 | Receive audio, flat (often labelled 9600) |
+| 5 | Receive audio, de-emphasized (often labelled 1200) |
+| 6 | Squelch / COS in |
 
-The DB9 follows the Arcom RC210 pinout *(to confirm against a real cable)*.
-On the mini-DIN, choose pin 4 or pin 5 with the *RX audio source* setting.
-COS and CTCSS inputs accept 0 to 15 V logic.
+A 3-pin jumper next to each port picks pin 4 or pin 5 for receive audio.
+Use pin 4 if the node should decode CTCSS itself. COS inputs accept 0 to
+15 V logic. A radio without a data jack needs a cable from its accessory
+connector to a mini-DIN plug.
 
 ## 4. First-time setup
 
@@ -122,7 +125,8 @@ COS and CTCSS inputs accept 0 to 15 V logic.
 7. On **Settings**, fill in at least:
    - *Node number* and *Node password* (from the AllStarLink portal),
    - *Callsign* (used for the CW ID),
-   - the **Radio port** section (see [section 6](#6-setting-up-the-radio-port)),
+   - the **Port 1** section, and **Port 2** if a second radio is connected
+     (see [section 6](#6-setting-up-the-radio-ports)),
    - the **Repeater** section (see [section 8](#8-repeater-controller)).
 8. On the dashboard, *Registration* should show *registered* within a few
    minutes.
@@ -162,18 +166,17 @@ node, so every browser sees the same dashboard.
 | Send DTMF | Run a command on this node, or send digits to a connected node. Your last five sends are buttons, to send again with one tap (kept in that browser). |
 | Quick commands | Your own one-tap buttons, such as *Parrot test*. Set them in Settings > DTMF commands > *Dashboard buttons*. |
 | Connected nodes | Each link with its mode, direction, time connected, RX/TX lights, network stats and a Disconnect button |
-| Radio port | Activity lights (COS, CTCSS or VOX, RX, PTT, faults) and RX/TX meters |
-| Front panel | Mic PTT, panel speaker, mic and speaker meters, speaker volume |
+| Port 1, Port 2 | The port's name (and port 2's link), activity lights (COS, CTCSS or VOX, RX, PTT, faults, stuck COS) and RX/TX meters |
+| Front panel | Mic PTT, panel speaker, mic and speaker meters |
 | Node | Uptime, firmware, network, registration, free RAM |
 | Control operator | The \*9xx switches, DTMF login and link activity timer; red when not at the usual setting |
 | Recent link activity | The last link connects, drops and refusals |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
-**Settings** are in nine sections: *AllStar node*, *Network*, *Radio
-port* (with the SA818/DRA818 module), *Repeater and ID*, *Announcements
-and voice*, *Courtesy tones*, *Front panel*, *DTMF commands* and *Peers
-and access*. On a computer they are a list down the left side; on a phone
+**Settings** are in ten sections: *AllStar node*, *Network*, *Port 1*,
+*Port 2*, *Repeater and ID*, *Announcements and voice*, *Courtesy tones*,
+*Front panel*, *DTMF commands* and *Peers and access*. On a computer they are a list down the left side; on a phone
 the list opens each section on its own. Settings most people never change
 are folded under *Advanced* at the bottom of their section. Type in *Search
 settings* to find a setting by name from any section. Grey hints under
@@ -195,57 +198,92 @@ To let people see the dashboard without logging in, turn on *Read-only
 dashboard without login* under Settings > Peers and access. Visitors see
 the tiles you chose, without the ones that control the node.
 
-## 6. Setting up the radio port
+## 6. Setting up the radio ports
 
-All of these are under **Settings > Radio port**.
+Each port has its own section, **Settings > Port 1** and **Settings >
+Port 2**, with the same radio settings. Give each port a *Name* such as
+"2 m repeater" or "Link to Mt. Ord"; the dashboard shows it.
 
-![Settings, radio port section](images/web-settings-radio.png)
+![Settings, Port 1 section](images/web-settings-radio.png)
 
-**RX audio source.** Pick the pin your receive audio is on. Use flat audio
-(mini-DIN pin 4) if you want the node to decode CTCSS itself; turn on
-*De-emphasize RX audio* in that case so voices don't sound thin.
-
-**Carrier detect source.** How the node knows someone is transmitting:
+**Carrier detect.** How the node knows someone is transmitting:
 
 | Choice | Use when |
 |---|---|
-| COS on DB9 / COS on mini-DIN | The radio has a squelch or COS output. Best choice. Set *COS active high* to match the radio. |
-| CTCSS detect pin | The radio has a tone-decoder output. |
-| CTCSS firmware decode | The node listens for the tone itself. Needs flat audio. Set *CTCSS decode tone*. |
+| COS pin | The radio has a squelch or COS output on mini-DIN pin 6. Best choice. Set *COS active high* to match the radio. |
+| CTCSS (firmware decode) | The node listens for the tone itself. Needs flat audio (jumper on pin 4). Set *CTCSS decode tone*. |
 | VOX | No squelch signal at all. Set the *VOX threshold* just above the noise. |
 | None | Receive is ignored (for testing). |
 
 With COS you can also require the CTCSS tone, so carriers without the tone
-don't open the repeater.
+don't open the port. With flat audio, turn on *De-emphasize RX audio* so
+voices don't sound thin.
 
 **Levels.**
 
-1. *RX gain*: talk into the radio while watching the RX meter on the
+1. *RX gain*: talk into the radio while watching the port's RX meter on the
    dashboard. Adjust until normal speech peaks around -12 dBFS.
-2. *TX gain*: on the System page, run the **10 s PTT test**. It transmits a
-   1 kHz tone. Adjust *TX gain* until the deviation is right for your radio
-   (about 3 kHz for a wide channel, 2.5 kHz narrow).
+2. *TX gain*: on the System page, run that port's **10 s PTT test**. It
+   transmits a 1 kHz tone. Adjust *TX gain* until the deviation is right
+   for your radio (about 3 kHz for a wide channel, 2.5 kHz narrow).
 
 **CTCSS encode.** To send a tone with your transmissions, set *CTCSS encode
-tone* (mixed into the audio) or turn on *Assert CTCSS encode pin* if your
-radio generates the tone itself.
+tone*; it is mixed into the transmit audio. A radio that makes its own tone
+needs nothing here.
 
-**Built-in radio module (optional).** The board has room for an SA818 or
-DRA818 1 W VHF or UHF module, so the node can work without an external
-radio. If one is fitted:
+**Stuck COS lockout.** If a port's carrier stays up longer than the set
+time (10 minutes by default), the node ignores that port until the carrier
+drops, so a radio with its squelch left open can't hold the repeater and
+the network. The port's tile shows *STUCK COS* meanwhile.
 
-1. Close the solder jumper that sends the module's squelch to the mini-DIN
-   COS input, and leave the mini-DIN unplugged.
-2. Under **Settings > Radio module**, turn on *SA818 / DRA818 module
-   fitted* and set the frequencies, CTCSS tones, squelch and channel width.
-   The node programs the module at power-up and whenever you save.
-3. Under **Settings > Radio port**, set *RX audio source* to *Built-in radio
-   module* and *Carrier detect source* to *COS on mini-DIN*, with *COS
-   active high* off.
+### Port 1: repeater or hotspot
 
-System > Radio test shows *Radio module: set up* once the module has
-answered. *High power* (1 W) only applies with the DC input connected: on
-USB power alone the module stays at 0.5 W.
+Pick the *Duplex mode* for what is on port 1:
+
+| What's connected | Duplex mode | Station ID |
+|---|---|---|
+| A repeater with no controller of its own (the node repeats) | 2 | This controller IDs |
+| A repeater that repeats and IDs by itself | 3 (no local repeat); 0 if you want no courtesy tones from the node | The radio or repeater IDs itself |
+| A simplex radio (hotspot) | 1 (with courtesy tones) or 0 | This controller IDs |
+
+### Port 2: link radio or second hotspot
+
+Set *Port 2* to:
+
+- **Link radio** for a simplex radio that links to another site. The node
+  waits for the channel to clear before keying it (*Clear-channel wait*,
+  3 s by default), so both ends of the link don't talk over each other, and
+  never repeats its own receive audio back out.
+- **Hotspot or repeater** for a second local radio, set up like port 1.
+
+Port 2 behaves like a second AllStar node linked to this one, the way two
+nodes on one AllStarLink server do. It has a private *node number* (1999 by
+default), and the usual commands work on it:
+
+| Command | Effect |
+|---|---|
+| \*3 1999 | Link port 2 (transceive): everyone hears everyone |
+| \*2 1999 | Monitor: port 1 and the network hear port 2, port 2 hears nothing from here |
+| \*808 1999 | Local monitor: only port 1 hears port 2 |
+| \*1 1999 | Drop port 2 |
+
+*At start-up* links port 2 when the node starts. While linked, port 2 shows
+in the *Connected nodes* tile with a Disconnect button. *Send network audio
+to this port* off keeps audio from other nodes off port 2, so it carries
+port 1's local traffic only.
+
+*Commands from this port* can ignore DTMF from port 2, accept every
+command, or accept only linking and status commands, so the far site can
+connect nodes but not change control-operator settings.
+
+Each port is its own transmitter, so each has its own ID timer, TX time-out
+and RX timeout. A link radio IDs on its own schedule, only when it has
+transmitted. By default announcements (link connects, command replies) go
+on port 1 only, as they would on a separate ASL node; change *Announce on*
+under Settings > Announcements and voice.
+
+Use different bands on the two ports, or good filtering: a link radio
+transmitting on the same band as the repeater's receiver will desense it.
 
 ## 7. Front-panel mic and speaker
 
@@ -255,16 +293,18 @@ Under **Settings > Front panel**:
   or **None** to ignore the mic jack. The panel speaker still plays either
   way.
 - *Mic PTT wiring*: leave on *Detect automatically* unless PTT misbehaves.
-- *Speaker volume* is a slider for both the panel speaker and a speaker
-  mic's speaker. It changes the sound as you move it, with no Save needed,
-  and the same slider is on the Dashboard. All the way left is off. The DAC
-  has no volume control of its own, so this is a digital level on the
-  speaker audio only; the radio's transmit level is *TX gain*.
 - *Panel speaker* turns the built-in speaker on or off. DTMF **\*01** and
   **\*02** do the same. A plugged-in speaker mic's speaker always plays.
+- *Speaker plays port 1 / port 2 / the network* pick what the speakers
+  play.
+- *Mic talks on* picks which radio ports transmit the mic. It always goes
+  to linked nodes.
 
-Pressing the mic's PTT transmits on the radio and to all links, like a local
-user. DTMF keyed on a hand mic with a keypad works as commands.
+The **volume knob** on the front panel sets both the panel speaker and a
+speaker mic's speaker.
+
+Pressing the mic's PTT transmits on the chosen ports and to all links, like
+a local user. DTMF keyed on a hand mic with a keypad works as commands.
 
 ## 8. Repeater controller
 
@@ -585,6 +625,30 @@ Forward the IAX2 port on the Ethernet network's router.
 **Port forwarding.** For other nodes and phone apps to reach you, forward
 **UDP 4569** (or your *IAX2 UDP port*) on your router to the node's
 address. Outbound links work without it.
+
+### RS232 CAT pass-through
+
+The DB9 on the back is an RS232 port wired like a PC's serial port (pin 2
+receive, 3 transmit, 7 RTS, 5 ground), so a normal straight CAT cable or
+the cable that came with the radio fits. The node passes a TCP connection
+straight through to it, so CAT software on another computer can tune and
+read the radio at the site.
+
+1. Settings > RS232 CAT port: turn on *TCP to RS232 pass-through*, set the
+   baud rate and data format the radio expects, and save. The default TCP
+   port is 4001.
+2. On the computer, make a network serial port that connects to the node's
+   address and that port: for example a virtual COM port in "TCP client" or
+   "raw" mode on Windows, or `socat pty,link=/tmp/rig tcp:allstar-node.local:4001`
+   on Linux. Point the CAT program at that port.
+3. *RTS line* sets RTS for radios that need it on, or makes it follow a
+   port's PTT for radios keyed through RTS.
+
+One computer can use the port at a time; a new connection replaces the old
+one. The socket has no password, so by default only addresses on the local
+network (home ranges and AREDN 10.x) may connect. Choose *Any address* only
+when the node is behind a VPN or a firewall rule, and never forward the port
+on your router.
 
 ## 13. AREDN mesh mode
 

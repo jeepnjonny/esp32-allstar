@@ -11,7 +11,7 @@ const SEGMENTS = [
 ];
 const BLANK_SEGMENT = { f1: 880, f2: 0, ms: 80 };
 
-/** Courtesy tones: up to four segments for local and link users. */
+/** Courtesy tones: up to four segments for local, link and other-port users. */
 export function pageTones(app) {
   const local = listEditor(
     "Courtesy tone: local user", state.config.ct_local, SEGMENTS, BLANK_SEGMENT,
@@ -19,6 +19,10 @@ export function pageTones(app) {
 
   const link = listEditor(
     "Courtesy tone: link user", state.config.ct_link, SEGMENTS, BLANK_SEGMENT, "", "ct_link");
+
+  const port = listEditor(
+    "Courtesy tone: talker on the other port", state.config.ct_port || [], SEGMENTS, BLANK_SEGMENT,
+    "Used instead of the link tone after someone on the other radio port, when turned on in Settings, Repeater and ID.", "ct_port");
 
   // Plays the tone as edited (saved or not) on the front-panel speaker only;
   // it is never transmitted.
@@ -30,10 +34,10 @@ export function pageTones(app) {
       .catch(error => showToast(error.message, true));
   };
 
-  for (const editor of [local, link]) {
+  for (const editor of [local, link, port]) {
     editor.append(h("div", { class: "row", style: "margin-top:8px" },
       h("button", { class: "b sec", onclick: () => testTone(editor) }, "Test on speaker")));
   }
 
-  app.append(local, link);
+  app.append(local, link, port);
 }

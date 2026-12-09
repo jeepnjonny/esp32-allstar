@@ -93,6 +93,28 @@ float and the DAC is silent or noisy, so do one or the other for every pin.
 The jack and the LROUT/ROUT pins give 2.1 V rms full scale, fine for
 headphones at low volume.
 
+## Optional: second codec pair (radio port 2)
+
+Port 2 uses a second PCM1808 + PCM5102A pair on I2S1, running as a slave
+on the first pair's clocks. Wire a second pair of modules exactly like the
+first, except:
+
+| Signal | Connect to |
+|---|---|
+| PCM1808 #2 SCK (MCLK), BCK, LRC | GPIO16, 4 and 5, shared with pair 1 |
+| PCM1808 #2 OUT | GPIO12 |
+| PCM5102A #2 BCK, LRCK | GPIO4 and 5, shared |
+| PCM5102A #2 DIN | GPIO13 |
+| PCM5102A #2 XSMT | GPIO15, shared (one 10k to GND is enough) |
+| LIN / LROUT | port 2 radio RX / TX audio. The right channels are unused |
+
+Keep the shared clock wires short; four inputs on BCLK and WS is the
+reason the firmware has a fallback (`CONFIG_ALLSTAR_I2S1_OWN_CLOCKS`:
+pair 2 gets its own BCLK on GPIO43 and WS on GPIO44, Ethernet INT/RST
+unused). Without the second pair fitted the firmware still runs; port 2 is
+Off by default, so leave it off. Tie
+GPIO12 to GND with 10k so the empty input reads silence.
+
 ## Optional: W5500 Ethernet module
 
 A W5500 module (WIZ850io, or the small "W5500 Lite" boards) on SPI2. The
@@ -136,10 +158,9 @@ COS, mic PTT or PTT faults. Tie these:
 
 | GPIO | Tie | Why |
 |---|---|---|
-| 17 (COS DB9) | 10k to 3V3 | Idle. A jumper to GND fakes COS (default: COS on DB9, active high, through an inverting buffer) |
-| 18 (COS mini-DIN), 21 (CTCSS detect) | 10k to 3V3 | Idle |
+| 18 (COS1), 17 (COS2) | 10k to 3V3 | Idle. A jumper to GND fakes COS on that port (the PCB's buffer inverts, so low = carrier) |
 | 1, 2 (speaker-mic sense) | 10k to 3V3 | Below 0.6 V reads as mic PTT. Or set Microphone = None |
-| 9 to 14 | 1k jumper | PTT readback follows the request, so the PTT test doesn't flag a fault |
+| 9 to 14 (port 1), 11 to 21 (port 2) | 1k jumper | PTT readback follows the request, so the PTT test doesn't flag a fault |
 
 ## Test procedure
 

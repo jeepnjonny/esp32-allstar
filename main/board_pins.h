@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// GPIO map for the rev A board (schematic draft 3). Must match the KiCad
+// GPIO map for the rev A board (schematic draft 4: two radio ports). Must match the KiCad
 // schematic in hardware/kicad/. In firmware, change pins here only.
 #pragma once
 #include "sdkconfig.h"     // dev-board options (menuconfig > AllStar node: dev board testing)
@@ -9,30 +9,45 @@
 #define PIN_KMIC_PTT_SENSE   2   // ADC1_CH1, low = PTT (10k pull-up)
 #define PIN_VIN_SENSE        8   // ADC1_CH7, supply divider
 
-// I2S0, shared by PCM1808 (ADC) and PCM5102A (DAC), S3 is master.
+// I2S0: codec pair 1 (PCM1808 + PCM5102A), S3 is master.
 // Same GPIOs as the Radio Test Box rev A (same codec pair), so one
 // breadboard codec setup serves both projects.
+//   ADC1 left = port 1 RX, right = speaker mic
+//   DAC1 left = port 1 TX, right = speaker (LM386, through the panel volume pot)
 #define PIN_I2S_BCLK         4
 #define PIN_I2S_WS           5
-#define PIN_I2S_DOUT         6   // to PCM5102A
-#define PIN_I2S_DIN          7   // from PCM1808
-#define PIN_DAC_XSMT        15   // PCM5102A soft mute, low = mute (10k pull-down)
-#define PIN_I2S_MCLK        16   // 256 fs to PCM1808 SCKI (through 33 ohm)
+#define PIN_I2S_DOUT         6   // to PCM5102A #1
+#define PIN_I2S_DIN          7   // from PCM1808 #1
+#define PIN_DAC_XSMT        15   // both PCM5102A soft mutes, low = mute (10k pull-down)
+#define PIN_I2S_MCLK        16   // 256 fs to both PCM1808 SCKI (through 33 ohm each)
 
-// Radio port inputs, all through NPN buffers: pin LOW = input HIGH
-#define PIN_COS_DB9         17
-#define PIN_COS_DIN         18
-#define PIN_CTCSS_DET       21
+// I2S1: codec pair 2, a slave on pair 1's BCLK/WS (same nets, both
+// codecs clocked together), so only its two data lines need pins.
+//   ADC2 left = port 2 RX, right = spare
+//   DAC2 left = port 2 TX, right = spare
+#define PIN_I2S1_DIN        12   // from PCM1808 #2
+#define PIN_I2S1_DOUT       13   // to PCM5102A #2
+#if CONFIG_ALLSTAR_I2S1_OWN_CLOCKS
+// Fallback if sharing pair 1's clocks fails on hardware: I2S1 is a master
+// on its own BCLK/WS (GPIO43/44), and Ethernet runs polled without INT/RST.
+#define PIN_I2S1_BCLK       43
+#define PIN_I2S1_WS         44
+#endif
 
-// PTT chain
-#define PIN_PTT_SENSE       14   // readback after the hardware gate, via 100k; input only
-#define PIN_PTT_REQ          9   // high = request TX, external pull-down
-#define PIN_PTT_HB          10   // toggle <= 100 ms while PTT_REQ high
-#define PIN_CTCSS_ENC       11   // high = encoder on: a 2N7002 pulls DB9 pin 1 low
+// Radio ports: two mini-DIN-6 data ports (1 TX audio, 2 GND, 3 PTT,
+// 4 RX flat, 5 RX de-emphasized, 6 COS). A 3-pin jumper on each port picks
+// pin 4 or pin 5 for RX audio. COS inputs go through NPN buffers: pin LOW =
+// the radio's COS line HIGH.
+#define PIN_COS1            18
+#define PIN_COS2            17
 
-// RX audio mux (74HC4052): B A
-#define PIN_RX_SEL_A        12
-#define PIN_RX_SEL_B        13
+// PTT chain, one hardware gate per port. Both gates take the same
+// heartbeat, so a stalled audio task unkeys both radios.
+#define PIN_PTT1_REQ         9   // high = request TX on port 1, external pull-down
+#define PIN_PTT1_SENSE      14   // port 1 readback after the gate, via 100k; input only
+#define PIN_PTT2_REQ        11   // high = request TX on port 2, external pull-down
+#define PIN_PTT2_SENSE      21   // port 2 readback after the gate, via 100k; input only
+#define PIN_PTT_HB          10   // toggle <= 100 ms while either PTT request is high
 
 // Panel speaker MOSFET. On a bare DevKitC-1 v1.1 this pin also feeds the
 // onboard RGB LED; switching the panel speaker may glitch it (cosmetic).
@@ -55,12 +70,12 @@
 // (setup hotspot, factory reset) is "hold while running", never at boot.
 #define PIN_CFG_BTN          0
 
-// Optional SA818 / DRA818 radio module (draft 3). UART1 at 9600 8N1.
-// GPIO45 and GPIO46 are strapping pins: both have pull-downs on the board
-// and must stay low at reset, so they are only driven after boot.
-#define PIN_SA818_TX        46   // to the module's RXD (via 1k)
-#define PIN_SA818_RX        41   // from the module's TXD
-#define PIN_SA818_HL        45   // high = 2N7002 on = low power (0.5 W); low = 1 W
+// RS232 CAT port (MAX3232, rear DB9 male), UART1. 45 and 46 are strapping
+// pins: both have 10k pull-downs and only drive MAX3232 inputs. RTS goes
+// through an inverter (2N7002), so high = RTS on and it is off at reset.
+#define PIN_SER_RX          41
+#define PIN_SER_TX          46
+#define PIN_SER_RTS         45
 
 // Ethernet add-on socket (W5500, WIZ850io-style), SPI2. No presence pin:
 // the driver probes the W5500 version register. These pins replace the
@@ -70,16 +85,10 @@
 #define PIN_ETH_MOSI        48
 #define PIN_ETH_MISO        42
 #define PIN_ETH_CS           3   // 10k pull-up
-#if CONFIG_ALLSTAR_ETH_POLL
+#if CONFIG_ALLSTAR_ETH_POLL || CONFIG_ALLSTAR_I2S1_OWN_CLOCKS
 #define PIN_ETH_INT         -1   // dev board: polled, GPIO44 left to the USB-UART chip
 #define PIN_ETH_RST         -1
 #else
 #define PIN_ETH_INT         44   // active low, 10k pull-up
 #define PIN_ETH_RST         43   // active low, 10k pull-up
 #endif
-
-// Mux codes (B<<1 | A)
-#define RX_SEL_DB9           0
-#define RX_SEL_DIN_FLAT      1   // mini-DIN pin 4
-#define RX_SEL_DIN_DEEMPH    2   // mini-DIN pin 5
-#define RX_SEL_MODULE        3   // SA818/DRA818 audio (mute it digitally when not fitted)

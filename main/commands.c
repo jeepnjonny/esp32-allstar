@@ -5,6 +5,7 @@
 #include "dtmf_auth.h"
 #include "node_state.h"
 #include "links.h"
+#include "portlink.h"
 #include "repeater.h"
 #include "board.h"
 #include "esp_app_desc.h"
@@ -100,6 +101,12 @@ static void say_status(bool full)
     int n = snprintf(text, sizeof(text), "%s", g_cfg.node[0] ? g_cfg.node : "");
     int v = snprintf(say, sizeof(say), "N%s", g_cfg.node);
     int count = 0;
+    if (g_portlink.up) {            // port 2, as a linked node
+        char m = g_portlink.mode == LM_TRANSCEIVE ? 'T' : g_portlink.mode == LM_MONITOR ? 'R' : 'L';
+        n += snprintf(text + n, sizeof(text) - n, " %s %s", g_cfg.p2_node, mode_word(m));
+        v += snprintf(say + v, sizeof(say) - v, " N%s %s", g_cfg.p2_node, mode_voice(m));
+        count++;
+    }
     for (char *p = list; *p && n < (int)sizeof(text) - 24; ) {
         char *e = strchr(p, ',');
         if (e) *e = 0;
@@ -190,10 +197,28 @@ static void execute(const char *c, cmd_src_t src, int depth)
     if (kind == CMDK_LINK && (g_ctl.tx_disabled || g_ctl.link_disabled)) { ESP_LOGW(TAG, "%s: linking is disabled", c); nak(); return; }
     if (kind == CMDK_USER && (g_ctl.tx_disabled || g_ctl.user_disabled)) { ESP_LOGW(TAG, "%s: user commands are disabled", c); nak(); return; }
 
+    // Port 2's commands can be limited to linking and status (Settings > Port 2)
+    if (src == CMD_SRC_RF2 && g_cfg.p2_dtmf == P2_DTMF_LINK && kind != CMDK_LINK && kind != CMDK_USER &&
+        act != ACT_LOGIN && act != ACT_LOGOUT && act != ACT_LOGIN_STATUS) {
+        ESP_LOGW(TAG, "%s: not allowed from port 2", c);
+        nak();
+        return;
+    }
+
     char node[12];
     if (CMD_ACTIONS[act].takes_node && act != ACT_LOGIN) {
         if (!node_arg(arg, node, sizeof(node))) { nak(); return; }
         control_set_last_link(node);
+        // port 2's private node number links port 2, not a network node
+        if (portlink_is_node(node)) {
+            switch (act) {
+            case ACT_DISCONNECT: case ACT_DISCONNECT_PERM: portlink_disconnect(false); return;
+            case ACT_MONITOR: case ACT_MONITOR_PERM:       portlink_connect(LM_MONITOR, false); return;
+            case ACT_CONNECT: case ACT_CONNECT_PERM:       portlink_connect(LM_TRANSCEIVE, false); return;
+            case ACT_LOCAL_MONITOR: case ACT_LOCAL_MONITOR_PERM: portlink_connect(LM_LOCAL_MONITOR, false); return;
+            default: break;
+            }
+        }
     }
     switch (act) {
     // ---- linking (ilink)
@@ -205,8 +230,8 @@ static void execute(const char *c, cmd_src_t src, int depth)
     case ACT_MONITOR_PERM:       linkmgr_connect(node, LM_MONITOR, true); return;
     case ACT_CONNECT_PERM:       linkmgr_connect(node, LM_TRANSCEIVE, true); return;
     case ACT_LOCAL_MONITOR_PERM: linkmgr_connect(node, LM_LOCAL_MONITOR, true); return;
-    case ACT_DISCONNECT_ALL:     linkmgr_disconnect_all(); ack(); return;
-    case ACT_RECONNECT:          linkmgr_reconnect(); return;
+    case ACT_DISCONNECT_ALL:     portlink_save_and_drop(); linkmgr_disconnect_all(); ack(); return;
+    case ACT_RECONNECT:          portlink_restore(); linkmgr_reconnect(); return;
     case ACT_STATUS:             say_status(false); return;
     case ACT_FULL_STATUS:        say_status(true); return;
     case ACT_LAST_KEYED:

@@ -9,6 +9,16 @@ menu "AllStar node: dev board testing"
             it is polled every 10 ms and reset by software. Leave the
             module's INT and RST pins unconnected.
 
+    config ALLSTAR_I2S1_OWN_CLOCKS
+        bool "Codec pair 2 on its own clocks (GPIO43/44)"
+        default n
+        help
+            Codec pair 2 (port 2) normally shares pair 1's BCLK and WS, with
+            I2S1 as a slave on those pins. If that does not work on hardware,
+            this makes I2S1 a master on GPIO43 (BCLK) and GPIO44 (WS) for
+            pair 2 instead; pair 2's MCLK still comes from GPIO16. Ethernet
+            then runs without its INT and RST lines (polled).
+
     config ALLSTAR_AUDIO_DIAG
         bool "Audio codec diagnostics (/api/diag)"
         default n
