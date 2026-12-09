@@ -1552,6 +1552,124 @@
 		)
 		(uuid "3b10caef-9e0f-4cf5-abb1-6fb9b6336735")
 	)
+	(sheet
+		(at 350 112)
+		(size 55 24)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.3)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "992068e6-c43f-4bbd-8a70-0c19494183e6")
+		(property "Sheetname" "RS232 CAT port"
+			(at 350 111.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+					(bold yes)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "rs232_cat_port.kicad_sch"
+			(at 350 136.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d"
+					(page "15")
+				)
+			)
+		)
+	)
+	(text "MAX3232, DB9 male: TCP to serial"
+		(exclude_from_sim no)
+		(at 352 118 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "76a8c1eb-b0e8-4ae5-a933-09c9d19f5346")
+	)
+	(text "CAT pass-through on UART1"
+		(exclude_from_sim no)
+		(at 352 121.2 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left bottom)
+		)
+		(uuid "eccb4c25-dc5f-40b0-ba64-fa0ed9187715")
+	)
+	(text "page 15"
+		(exclude_from_sim no)
+		(at 352 134 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "cca95221-2a70-42d5-b8ef-8002c8f26a7d")
+	)
+	(polyline
+		(pts
+			(xy 390 136) (xy 390 145)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "c6a20f00-bf59-4bcc-896f-2dcd7719c0c5")
+	)
+	(polyline
+		(pts
+			(xy 388.8 142.5) (xy 390 145) (xy 391.2 142.5)
+		)
+		(stroke
+			(width 0.35)
+			(type default)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "75d12193-a6f0-4697-bd9c-04eb77928cc2")
+	)
+	(text "UART"
+		(exclude_from_sim no)
+		(at 391.5 141.5 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "b8105601-b4da-45c0-a105-e6743c64d5f7")
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")

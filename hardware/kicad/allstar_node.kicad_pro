@@ -724,6 +724,10 @@
     [
       "db58c2fa-8ea5-41fd-a09c-6108728c726e",
       "Audio converters 2 (port 2)"
+    ],
+    [
+      "992068e6-c43f-4bbd-8a70-0c19494183e6",
+      "RS232 CAT port"
     ]
   ],
   "text_variables": {},

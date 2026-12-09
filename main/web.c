@@ -7,6 +7,7 @@
 #include "node_state.h"
 #include "links.h"
 #include "portlink.h"
+#include "serial_bridge.h"
 #include "wifi.h"
 #include "audio.h"
 #include "dsp.h"
@@ -324,6 +325,12 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddBoolToObject(s, "usb_only", g_state.usb_only);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
+    {
+        struct in_addr ca = { .s_addr = serial_bridge_client() };
+        char cip[16] = "";
+        if (ca.s_addr) inet_ntoa_r(ca, cip, sizeof(cip));
+        cJSON_AddStringToObject(s, "serial_client", cip);
+    }
     // control operator switches (DTMF cop commands; they last until a restart)
     cJSON *c = cJSON_AddObjectToObject(j, "ctl");
     cJSON_AddBoolToObject(c, "tx_disabled", g_ctl.tx_disabled);

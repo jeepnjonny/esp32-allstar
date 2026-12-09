@@ -16,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   ["panel", "Front panel"],
   ["dtmf", "DTMF commands"],
   ["access", "Peers and access"],
+  ["serial", "RS232 CAT port"],
 ];
 
 /** Most settings follow their schema group; these groups move together. */
@@ -29,6 +30,7 @@ export const GROUP_SECTIONS = {
   "Front panel audio": "panel",
   DTMF: "dtmf",
   System: "panel",
+  Serial: "serial",
   Dashboard: "",
 };
 
@@ -56,6 +58,9 @@ export const ADVANCED_KEYS = [
 
 /** Short explanations shown under a setting's name. */
 export const HINTS = {
+  ser_enable: "Passes a TCP connection straight through to the rear DB9, so CAT software on another computer can control a radio here. Point a network serial port (for example ser2net raw mode, or a virtual COM port in TCP client mode) at this node and port.",
+  ser_rts: "For radios keyed or switched through RTS. \"While port N transmits\" follows that port's PTT.",
+  ser_allow: "The socket has no password. Keep it on the local network (home, AREDN 10.x) unless the node sits behind a VPN or a firewall rule.",
   telem_voice: "Spoken the way AllStarLink does it: \"node 2345 connected to node 1999\". Needs the word pack, below; until it is loaded, announcements are in CW.",
   voice_db: "Level of the voice words and recordings on the air and on the panel speaker.",
   id_voice: "Plays the recording below instead of the CW ID. When someone is talking at ID time the CW ID goes instead, as AllStarLink does.",
@@ -171,6 +176,11 @@ export const VISIBILITY = {
   mic_gain_db: config => config.kmic_enable == 1,
   dtmf_mic: config => config.kmic_enable == 1,
 };
+
+// Serial port settings show only while the pass-through is on.
+for (const key of ["ser_tcp_port", "ser_baud", "ser_format", "ser_rts", "ser_allow"]) {
+  VISIBILITY[key] = config => !!config.ser_enable;
+}
 
 // Port 2's other settings show only while port 2 is on.
 for (const key of [

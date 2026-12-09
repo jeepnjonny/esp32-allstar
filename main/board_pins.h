@@ -70,8 +70,12 @@
 // (setup hotspot, factory reset) is "hold while running", never at boot.
 #define PIN_CFG_BTN          0
 
-// GPIO41, 45 and 46 are free (the SA818 option was removed). 45 and 46
-// are strapping pins with pull-downs on the board.
+// RS232 CAT port (MAX3232, rear DB9 male), UART1. 45 and 46 are strapping
+// pins: both have 10k pull-downs and only drive MAX3232 inputs. RTS goes
+// through an inverter (2N7002), so high = RTS on and it is off at reset.
+#define PIN_SER_RX          41
+#define PIN_SER_TX          46
+#define PIN_SER_RTS         45
 
 // Ethernet add-on socket (W5500, WIZ850io-style), SPI2. No presence pin:
 // the driver probes the W5500 version register. These pins replace the

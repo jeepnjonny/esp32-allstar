@@ -2,7 +2,7 @@ idf_component_register(
     SRCS main.c board.c config.c audio.c dsp.c dtmf.c dtmf_cmd.c ctcss.c cw.c
          ulaw.c jitter.c repeater.c safety.c commands.c links.c node_lookup.c
          iax2_proto.c iax2.c cmd_table.c asl_http.c wifi.c eth.c ota.c ota_ver.c portlink.c web.c logbuf.c authlimit.c mdns_lite.c
-         control.c dtmf_auth.c totp.c voice.c voice_phrase.c
+         control.c dtmf_auth.c serial_bridge.c totp.c voice.c voice_phrase.c
     INCLUDE_DIRS "."
     REQUIRES esp_driver_i2s esp_driver_gpio esp_driver_rmt esp_driver_uart esp_adc esp_wifi esp_netif
              esp_event esp_http_server esp_http_client esp-tls nvs_flash json mbedtls

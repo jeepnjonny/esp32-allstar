@@ -76,6 +76,7 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
 | Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
+| DB9 male (RS232) | Back | Remote CAT control of a radio, see [section 12](#rs232-cat-pass-through) |
 | Ethernet | Back | Optional W5500 Ethernet add-on module |
 | SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
@@ -624,6 +625,30 @@ Forward the IAX2 port on the Ethernet network's router.
 **Port forwarding.** For other nodes and phone apps to reach you, forward
 **UDP 4569** (or your *IAX2 UDP port*) on your router to the node's
 address. Outbound links work without it.
+
+### RS232 CAT pass-through
+
+The DB9 on the back is an RS232 port wired like a PC's serial port (pin 2
+receive, 3 transmit, 7 RTS, 5 ground), so a normal straight CAT cable or
+the cable that came with the radio fits. The node passes a TCP connection
+straight through to it, so CAT software on another computer can tune and
+read the radio at the site.
+
+1. Settings > RS232 CAT port: turn on *TCP to RS232 pass-through*, set the
+   baud rate and data format the radio expects, and save. The default TCP
+   port is 4001.
+2. On the computer, make a network serial port that connects to the node's
+   address and that port: for example a virtual COM port in "TCP client" or
+   "raw" mode on Windows, or `socat pty,link=/tmp/rig tcp:allstar-node.local:4001`
+   on Linux. Point the CAT program at that port.
+3. *RTS line* sets RTS for radios that need it on, or makes it follow a
+   port's PTT for radios keyed through RTS.
+
+One computer can use the port at a time; a new connection replaces the old
+one. The socket has no password, so by default only addresses on the local
+network (home ranges and AREDN 10.x) may connect. Choose *Any address* only
+when the node is behind a VPN or a firewall rule, and never forward the port
+on your router.
 
 ## 13. AREDN mesh mode
 

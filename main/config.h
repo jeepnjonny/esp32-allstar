@@ -139,6 +139,12 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
+    X(ser_enable,      B, ser_enable,      0,        0, 1,    "Serial",  "TCP to RS232 pass-through", "") \
+    X(ser_tcp_port,    I, ser_tcp_port,    4001,     1024, 65535, "Serial", "TCP port", "") \
+    X(ser_baud,        E, ser_baud,        3,        0, 7,    "Serial",  "Baud rate", "1200|2400|4800|9600|19200|38400|57600|115200") \
+    X(ser_format,      E, ser_format,      0,        0, 2,    "Serial",  "Data format", "8N1|8N2|8E1") \
+    X(ser_rts,         E, ser_rts,         0,        0, 3,    "Serial",  "RTS line", "Off|On|On while port 1 transmits|On while port 2 transmits") \
+    X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
     X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
 
 typedef struct {

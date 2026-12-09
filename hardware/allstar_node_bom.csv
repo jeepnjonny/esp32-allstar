@@ -12,10 +12,11 @@ ETH J1,J9,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through
 ETH J2,J10,1,PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J2. Module draws ~130 mA at 3.3 V.
 RX PIN,"J12,J15",2,PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Shunt 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200)"
 PORT 2 (mini-DIN-6),J13,1,MiniDIN-6_Female_Horizontal_TBD,C77848,Extended,Hand-solder (through-hole),"Port 2. Same pinout as J4. Rear panel, hand-solder."
+SERIAL DB9 (male),J16,1,DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm,,check (male version of C75749),Hand-solder (through-hole),"RS232 CAT port, PC-style DTE pinout. Rear panel, hand-solder."
 A10k (log) pot,RV1,1,Potentiometer_Alps_RK09K_Single_Horizontal,,"check (9 mm horizontal, 6 mm shaft)",Hand-solder (through-hole),"Front-panel speaker volume, before the LM386"
 CONFIG,SW2,1,SW_Tactile_SKHH_Angled (6x6 right-angle with metal bracket),AliExpress 6x6x7 mm right-angle with bracket (alt: ALPS SKHHLUA010 C139764),Extended,Hand-solder (through-hole),"Front panel. Pins 4.5 mm apart, bracket legs 7.0 mm apart and 2.5 mm behind the pins (same pattern as C&K PTS645V and ALPS SKHH). Pin row 2.55 mm in from the board edge. Order stem height 7 mm: stem ~0.5-1 mm proud of a 2 mm panel (6 mm = about flush). Panel hole 4-4.5 mm, about 3.5 mm above PCB. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset"
 10u,"C1,C2",2,C_1206_3216Metric,C13585,Basic,JLC assembly,25V
-100n,"C3,C4,C9,C12,C15,C19,C21,C24,C26,C28,C33,C34,C49,C56,C58,C64,C65,C87,C91,C99,C106,C109,C110,C111,C112,C118",26,C_0603_1608Metric,C14663,Basic,JLC assembly,
+100n,"C3,C4,C9,C12,C15,C19,C21,C24,C26,C28,C33,C34,C49,C56,C58,C64,C65,C87,C91,C99,C106,C109,C110,C111,C112,C118,C121,C122,C123,C124,C125",31,C_0603_1608Metric,C14663,Basic,JLC assembly,
 100p,"C5,C38,C39,C40,C42,C43,C66,C67,C68,C71,C88,C89,C90,C93,C94",15,C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
 22u,"C6,C7,C11,C20,C63,C74,C86",7,C_0805_2012Metric,C45783,Basic,JLC assembly,10V
 220u,"C8,C13,C16,C83,C85",5,CP_Elec_6.3x5.4,C3345,Extended,JLC assembly,bulk
@@ -41,9 +42,10 @@ Bridged,"JP5,JP8",2,SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,,,JLC asse
 AO3401A,Q1,1,SOT-23,C15127,Basic,JLC assembly,Ideal-diode style USB path: on when no DC input; body diode blocks back-feed into USB
 MMBT3904,"Q3,Q9",2,SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
 AO3400A,"Q5,Q7,Q8",3,SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
+2N7002,Q10,1,SOT-23,C8545,Basic,JLC assembly,RTS inverter: RTS off while GPIO45 is low at reset
 5.1k,"R1,R2",2,R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
 100k,"R3,R7,R30,R32,R33,R55,R57,R58,R71,R76,R78,R82",12,R_0603_1608Metric,C25803,Basic,JLC assembly,
-10k,"R4,R10,R11,R15,R22,R25,R45,R46,R48,R53,R60,R61,R63,R72,R73,R74,R77,R83,R90,R92,R95,R98",22,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
+10k,"R4,R10,R11,R15,R22,R25,R45,R46,R48,R53,R60,R61,R63,R72,R73,R74,R77,R83,R90,R92,R95,R98,R103,R104,R105",25,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
 150k,R5,1,R_0603_1608Metric,C22807,Basic,JLC assembly,Vout = 0.8*(1+150/27) = 5.24 V
 27k,R6,1,R_0603_1608Metric,C22967,Basic,JLC assembly,
 22k,R8,1,R_0603_1608Metric,C31850,Basic,JLC assembly,
@@ -71,4 +73,5 @@ PCM5102APWR,"U7,U15",2,TSSOP-20_4.4x6.5mm_P0.65mm,C107671,Extended,JLC assembly,
 74LVC1G123DCUR,"U8,U12",2,VSSOP-8_2.3x2mm_P0.5mm,C352969,Extended,JLC assembly,Retriggerable monostable: Q high only while PTT1_REQ high AND PTT_HB rising edges keep arriving. tw ~ 470 ms. | Port 2 PTT gate: PTT2_REQ AND shared PTT_HB. tw ~ 470 ms.
 LMV358IDR,"U10,U13",2,SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = port 1 RX buffer, unit B = speaker-mic preamp | Unit A = port 2 RX buffer, unit B tied off as a follower"
 LM386MX-1,U11,1,SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
+MAX3232ESE+T,U16,1,SOIC-16_3.9x9.9mm_P1.27mm,C15846,Extended (check),JLC assembly,"RS-232 transceiver for the CAT port, 3.3 V, +/-15 kV ESD. 0.1 uF pump caps"
 LIGHT PIPE 3 mm 90deg,(on D4 D5 footprints),2,SLP3.0-L L=3.81 mm,,AliExpress,Press-fit after assembly,"Right-angle 3 mm light pipe, 2 pegs into 1.15 mm NPTH. Tip flush with outside of 2 mm front panel; panel hole 3.2 mm at 3.9 mm above PCB top."

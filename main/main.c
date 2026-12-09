@@ -3,6 +3,7 @@
 #include "voice.h"
 #include "board.h"
 #include "portlink.h"
+#include "serial_bridge.h"
 #include "config.h"
 #include "node_state.h"
 #include "links.h"
@@ -115,6 +116,7 @@ void app_main(void)
     asl_http_start();
     web_start();
     mdns_lite_start();
+    serial_bridge_start();          // idle until turned on in Settings
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(250));
