@@ -16,6 +16,7 @@ typedef struct {
     volatile bool link_disabled;  // cop,12: linking commands refused
     volatile bool user_disabled;  // cop,18: ID/time/version commands refused
     volatile bool alt_hang;       // cop,19: alternate hang time
+    volatile bool sched_off;      // cop,16: scheduler stopped (cop,15 starts it again)
     volatile bool no_incoming;    // cop,49: refuse incoming links
     volatile bool lat_enabled;    // cop,45/46: link activity timer (starts from the setting)
     volatile int  telem;          // TELEM_*: starts from the setting, cop,33/34/35 change it
@@ -29,6 +30,7 @@ void control_init(void);
 bool telem_allowed(void);
 void telem_command_ran(void);              // timed mode: telemetry for the next 2 minutes
 void telem_send(const char *text);         // in CW, if allowed (long text goes in parts)
+void telem_send_always(const char *text);  // the same, whatever the telemetry mode (the scheduler)
 // Telemetry with a voice form (voice_phrase.h): spoken when announcements
 // are set to voice and the word pack is loaded, else cw_text in CW.
 // phrase NULL: the CW text spelled out (app_rpt ARB_ALPHA); "": CW only.

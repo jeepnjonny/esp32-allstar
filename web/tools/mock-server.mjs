@@ -54,6 +54,12 @@ function readActions(table) {
 
 const { fields: schema, defaults } = readSchema(
   await readFile(path.join(repoRoot, "main/config.h"), "utf8"));
+
+// The scheduler switch, until main/config.h has it.
+if (!schema.some(field => field.key === "sched_enable")) {
+  schema.push({ key: "sched_enable", type: "bool", group: "Scheduler", label: "Run scheduled entries", min: 0, max: 1 });
+  defaults.sched_enable = true;
+}
 const actions = readActions(
   await readFile(path.join(repoRoot, "main/cmd_table.c"), "utf8"));
 
@@ -181,6 +187,7 @@ const voice = {
   pack: { words: 412, bytes: 1800000, credits: "Asterisk and AllStarLink recordings." },
   id_seconds: 0,
   names: [],
+  msgs: [8.5, 0, 0, 0, 0, 0, 0, 0],
 };
 
 const wifiNetworks = [
@@ -218,7 +225,10 @@ async function handleApi(req, res, url) {
   const route = url.pathname;
 
   if (route === "/api/session") return json(res, session);
-  if (route === "/api/status") return json(res, status);
+  if (route === "/api/status") {
+    refreshSchedStatus();
+    return json(res, status);
+  }
   if (route === "/api/schema") return json(res, schema);
   if (route === "/api/actions") return json(res, actions);
   if (route === "/api/config") {
@@ -245,10 +255,18 @@ async function handleApi(req, res, url) {
   if (route === "/api/voice") return json(res, voice);
   if (route === "/api/voice/upload") {
     await readBody(req);
-    voice.id_seconds = 12;
+    const message = /^msg\/([1-8])$/.exec(url.searchParams.get("what") || "");
+    if (message) voice.msgs[message[1] - 1] = 6.2;
+    else voice.id_seconds = 12;
     return json(res, voice);
   }
-  if (route === "/api/voice/delete" || route === "/api/voice/test") {
+  if (route === "/api/voice/delete") {
+    const body = JSON.parse((await readBody(req)).toString() || "{}");
+    const message = /^msg\/([1-8])$/.exec(body.what || "");
+    if (message) voice.msgs[message[1] - 1] = 0;
+    return json(res, voice);
+  }
+  if (route === "/api/voice/test") {
     await readBody(req);
     return json(res, { ok: true });
   }
@@ -267,9 +285,13 @@ async function handleApi(req, res, url) {
     return json(res, { ok: true });
   }
 
+  if (route === "/api/sched") return handleSched(req, res);
   if (req.method !== "POST") return json(res, { error: "not found" }, 404);
 
   const body = JSON.parse((await readBody(req)).toString() || "{}");
+  if (route === "/api/sched/run") return runSchedEntry(res, body);
+  if (route === "/api/sched/preview") return previewSched(res, body);
+  if (route === "/api/time") return setClock(res, body);
   if (route === "/api/login" || route === "/api/logout") return json(res, { ok: true });
   if (route === "/api/setup") return json(res, { ok: true });
   if (route === "/api/secrets") return json(res, { ok: true });
@@ -289,6 +311,167 @@ async function handleApi(req, res, url) {
   if (route === "/api/reboot" || route === "/api/factory_reset") return json(res, { ok: true });
 
   return json(res, { error: "not found" }, 404);
+}
+
+/* ---------- Scheduler ---------- */
+
+// MOCK_CLOCK=none starts with no clock, to try "Set from this browser".
+const clock = { src: process.env.MOCK_CLOCK || "ntp", setAt: Date.now() / 1000, offset: 0 };
+const sched = { enable: config.sched_enable, dtmf_off: false, last: null, entries: [
+  { on: true, name: "Net reminder", type: "daily", act: "say", action: "custom/msg1", at: "18:55", days: 1 << 3 },
+  { on: true, name: "Hourly time", type: "interval", act: "say", action: "T", every: 60, from: "07:00", to: "22:00", days: 127 },
+  { on: true, name: "Night mode on", type: "daily", act: "cmd", action: "*A3", at: "22:00", days: 127, reapply: true },
+  { on: false, name: "Monthly test", type: "monthly", act: "cw", action: "TEST", at: "10:00", mday: 0, nth: 1, wday: 6 },
+].map(entry => blankSchedEntry(entry)) };
+sched.entries[0].last = Math.floor(Date.now() / 1000) - 86400;
+sched.entries[0].result = "ok";
+sched.last = [0, sched.entries[0].last, "Net reminder", "ok", ""];
+
+function blankSchedEntry(fields) {
+  return {
+    on: true, name: "", type: "daily", act: "cmd", action: "", at: "00:00", days: 127,
+    mday: 0, nth: 0, wday: 0, date: "", every: 0, from: "00:00", to: "00:00",
+    delay: 0, reapply: false, ...fields,
+  };
+}
+
+const pad = number => String(number).padStart(2, "0");
+const minutesOf = text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+const nodeNow = () => Math.floor(Date.now() / 1000) + clock.offset;
+
+/** True when the entry is due in the minute that starts at date (server local time). */
+function isDue(entry, date) {
+  const minute = date.getHours() * 60 + date.getMinutes();
+  const day = date.getDay();
+  const dayOk = (entry.days >> day) & 1;
+
+  if (entry.type === "daily") return dayOk && minute === minutesOf(entry.at);
+  if (entry.type === "interval") {
+    const [start, end] = [minutesOf(entry.from), minutesOf(entry.to)];
+    const inside = start === end || (start < end ? minute >= start && minute < end : minute >= start || minute < end);
+    return dayOk && inside && minute % entry.every === 0;
+  }
+  if (entry.type === "monthly") {
+    if (minute !== minutesOf(entry.at)) return false;
+    if (entry.mday > 0) return date.getDate() === entry.mday;
+    const nth = Math.floor((date.getDate() - 1) / 7) + 1;
+    const isLast = date.getDate() + 7 > new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    return day === entry.wday && (entry.nth === 5 ? isLast : nth === entry.nth);
+  }
+  if (entry.type === "once") {
+    return minute === minutesOf(entry.at) && entry.date === `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+  return false;
+}
+
+/** The next runs (epoch seconds) of an entry, found by stepping minute by minute. */
+function nextRuns(entry, count) {
+  const runs = [];
+  if (entry.type === "startup") return runs;
+  const start = Math.floor(nodeNow() / 60 + 1) * 60;
+  for (let t = start; runs.length < count && t < start + 400 * 86400; t += 60) {
+    if (isDue(entry, new Date(t * 1000))) runs.push(t);
+  }
+  return runs;
+}
+
+const localText = epoch => new Date(epoch * 1000)
+  .toLocaleString("en-GB", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+  .replace(",", "");
+
+/** Check an entry the way the node does and return a message, or "" when fine. */
+function entryProblem(entry) {
+  if (!entry.name || entry.name.length > 15) return "name must be 1 to 15 characters";
+  if (!entry.action || entry.action.length > 47) return "action must be 1 to 47 characters";
+  if (entry.act === "cmd" && entry.action.trim().split(/\s+/).length > 3) return "at most 3 commands";
+  if (entry.type === "interval" && !(entry.every >= 5 && entry.every <= 1440)) return "every must be 5 to 1440 minutes";
+  if (entry.type === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return "date is missing";
+  return "";
+}
+
+function schedInfo() {
+  const now = nodeNow();
+  const set = clock.src !== "none";
+  return {
+    enable: sched.enable,
+    running: sched.enable && !sched.dtmf_off,
+    dtmf_off: sched.dtmf_off,
+    max: 20,
+    clock: {
+      set, src: clock.src, age_s: set ? Math.round(Date.now() / 1000 - clock.setAt) : -1,
+      now, local: set ? localText(now) : "", tz: config.tz,
+    },
+    entries: sched.entries.map(entry => {
+      const [next] = set ? nextRuns(entry, 1) : [];
+      return { ...entry, next: next || 0, next_local: next ? localText(next) : "", last: entry.last || 0, result: entry.result || "", why: entry.why || "" };
+    }),
+  };
+}
+
+/** The "sched" object of the status message. */
+function schedStatus() {
+  const info = schedInfo();
+  const soonest = info.entries
+    .map((entry, index) => [index, entry.next, entry.name, entry.next_local.replace(/ \d+ \w+ /, " ")])
+    .filter(([index, next]) => next && sched.entries[index].on)
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, 3);
+  return { running: info.running, enable: sched.enable, dtmf_off: sched.dtmf_off, clock: clock.src, next: soonest, last: sched.last };
+}
+
+let statusAt = 0;
+function refreshSchedStatus() {
+  if (Date.now() - statusAt < 1000) return;
+  statusAt = Date.now();
+  status.sched = schedStatus();
+}
+
+async function handleSched(req, res) {
+  if (req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString() || "{}");
+    if (body.entries) {
+      for (const [index, entry] of body.entries.entries()) {
+        const problem = entryProblem(entry);
+        if (problem) return json(res, { error: `entry ${index + 1}: ${problem}` }, 400);
+      }
+      sched.entries = body.entries.map(entry => {
+        const old = sched.entries.find(item => item.name === entry.name) || {};
+        return blankSchedEntry({ ...entry, last: old.last, result: old.result, why: old.why });
+      });
+    }
+    if (typeof body.enable === "boolean") {
+      sched.enable = body.enable;
+      config.sched_enable = body.enable;
+    }
+    statusAt = 0;
+  }
+  json(res, schedInfo());
+}
+
+function runSchedEntry(res, body) {
+  const entry = sched.entries[body.i];
+  if (!entry) return json(res, { error: "no such entry" }, 400);
+  entry.last = nodeNow();
+  entry.result = "ok";
+  sched.last = [body.i, entry.last, entry.name, "ok", ""];
+  statusAt = 0;
+  json(res, { ok: true });
+}
+
+function previewSched(res, entry) {
+  const problem = entryProblem(entry);
+  if (problem) return json(res, { error: problem }, 400);
+  const next = nextRuns(entry, 3);
+  json(res, { next, local: next.map(localText) });
+}
+
+function setClock(res, body) {
+  if (clock.src === "ntp") return json(res, { ok: false, src: clock.src });
+  clock.src = "browser";
+  clock.setAt = Date.now() / 1000;
+  clock.offset = body.t - Math.floor(Date.now() / 1000);
+  statusAt = 0;
+  json(res, { ok: true, src: clock.src });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -354,8 +537,12 @@ sockets.on("connection", socket => {
     }));
   };
 
-  socket.send(JSON.stringify({ t: "status", ...status }));
-  const fullTimer = setInterval(() => socket.send(JSON.stringify({ t: "status", ...status })), 1000);
+  const sendStatus = () => {
+    refreshSchedStatus();
+    socket.send(JSON.stringify({ t: "status", ...status }));
+  };
+  sendStatus();
+  const fullTimer = setInterval(sendStatus, 1000);
   const meterTimer = setInterval(sendMeters, 200);
 
   // Listen: "L1" starts a soft 440 Hz tone as 8 kHz mu-law, 100 ms per message.

@@ -8,6 +8,7 @@ import { api } from "../../core/api.js";
 import { showToast } from "../../ui/toast.js";
 import { nodeLabel, peerName } from "../../features/peer-names.js";
 import { renderRadioControl } from "./radio-control.js";
+import { renderScheduler } from "./sched-tile.js";
 
 const MODE_NAMES = { T: "Transceive", M: "Monitor" };
 const DIRECTION_NAMES = { IN: "inbound", OUT: "outbound" };
@@ -41,6 +42,7 @@ export function renderDashboardLive(isFullStatus = true) {
   renderLinks(byId("links"), status.links || []);
   renderEventLog(byId("event-log"), status.events || []);
   renderRadioControl(status.cat);
+  renderScheduler(byId("sched-facts"), status.sched);
   syncDtmfTargets(status.links || []);
 }
 

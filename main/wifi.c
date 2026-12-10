@@ -18,6 +18,7 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_sntp.h"
+#include "sched.h"
 #include "lwip/sockets.h"
 #include "lwip/inet.h"
 #include "freertos/FreeRTOS.h"
@@ -216,6 +217,7 @@ static void on_time_sync(struct timeval *tv)
     static bool done;
     if (!done) { done = first = true; }
     logbuf_clock_ok();
+    sched_clock_ntp();
     if (first) ESP_LOGI(TAG, "clock set by NTP");
 }
 

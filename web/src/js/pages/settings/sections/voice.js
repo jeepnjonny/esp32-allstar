@@ -10,6 +10,7 @@ const BYTES_PER_MB = 1048576;
  * Announcements and voice:
  *  - the word pack that turns text into speech
  *  - the voice ID recording
+ *  - custom messages 1 to 8, played by the scheduler
  *  - short per-node names
  *
  * Recordings are converted in the browser to the node's own format.
@@ -17,8 +18,9 @@ const BYTES_PER_MB = 1048576;
 export function pageVoice(app) {
   const packCard = h("div", { class: "card" }, h("h2", {}, "Word pack"));
   const idCard = h("div", { class: "card" }, h("h2", {}, "Voice ID recording"));
+  const messagesCard = h("div", { class: "card" }, h("h2", {}, "Custom messages"));
   const namesCard = h("div", { class: "card" }, h("h2", {}, "Node names"));
-  app.append(packCard, idCard, namesCard);
+  app.append(packCard, idCard, messagesCard, namesCard);
 
   const fail = error => showToast(error.message, true);
   const megabytes = bytes => (bytes / BYTES_PER_MB).toFixed(2) + " MB";
@@ -53,7 +55,7 @@ export function pageVoice(app) {
       const message = voice.formatting
         ? "The storage area is being prepared for first use. This takes a minute or two; reload the page then."
         : "The storage area is not available.";
-      for (const card of [packCard, idCard, namesCard]) {
+      for (const card of [packCard, idCard, messagesCard, namesCard]) {
         card.replaceChildren(card.firstChild, h("p", { class: "muted" }, message));
       }
       return;
@@ -119,6 +121,12 @@ export function pageVoice(app) {
           onclick: () => remove("id", "Delete the voice ID recording? The ID goes back to CW."),
         }, "Delete") : ""));
 
+    /* ----- custom messages ----- */
+    // voice.msgs: seconds recorded for messages 1 to 8, 0 when empty.
+    messagesCard.replaceChildren(messagesCard.firstChild,
+      h("p", { class: "muted" }, "Recordings the scheduler can play on the air: choose Custom message in a Say entry. Any audio file up to 30 seconds, for example \"Net starts in five minutes\"."),
+      ...(voice.msgs || []).map((seconds, index) => messageRow(index + 1, seconds)));
+
     /* ----- node names ----- */
     const nodeInput = h("input", {
       type: "text",
@@ -156,6 +164,27 @@ export function pageVoice(app) {
         : [h("p", {}, "None yet.")]),
       h("div", { class: "row", "data-non-field": true, style: "margin-top:8px" },
         h("div", {}, nodeInput), h("div", {}, nameFile), nameUpload));
+  };
+
+  const messageRow = (number, seconds) => {
+    const file = fileInput("audio/*");
+    const uploadButton = h("button", {
+      class: "b sec",
+      onclick: () => {
+        if (!file.files[0]) return showToast("Choose a recording first", true);
+        fileToMuLaw(file.files[0], 30).then(bytes => upload("msg/" + number, bytes, uploadButton)).catch(fail);
+      },
+    }, seconds ? "Replace" : "Upload");
+
+    return h("div", { class: "row", "data-non-field": true, style: "margin-bottom:6px" },
+      h("span", { style: "min-width:150px" }, `Message ${number}: `, h("span", { class: "muted" }, seconds ? seconds + " s" : "empty")),
+      h("div", {}, file),
+      uploadButton,
+      seconds ? h("button", { class: "b sec", onclick: () => test("msg", String(number)) }, "Play") : "",
+      seconds ? h("button", {
+        class: "b sec",
+        onclick: () => remove("msg/" + number, `Delete message ${number}?`),
+      }, "Delete") : "");
   };
 
   api("/api/voice").then(draw).catch(error => packCard.append(h("p", { class: "err" }, error.message)));

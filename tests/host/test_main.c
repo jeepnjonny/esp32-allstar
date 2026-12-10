@@ -16,6 +16,8 @@
 #include "ota_ver.h"
 #include "voice_phrase.h"
 #include "cat_proto.h"
+#include "sched_core.h"
+#include <time.h>
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
@@ -536,12 +538,335 @@ static void test_cat_dtmf(void)
     dtmf_cmd_set_star_hook(NULL);
 }
 
+// ---- scheduler rules ----
+
+// Local wall-clock time to UTC under the current TZ.
+static time_t L(int y, int mo, int d, int h, int mi)
+{
+    struct tm t = { .tm_year = y - 1900, .tm_mon = mo - 1, .tm_mday = d, .tm_hour = h, .tm_min = mi, .tm_isdst = -1 };
+    return mktime(&t);
+}
+
+static void set_tz(const char *tz) { setenv("TZ", tz, 1); tzset(); }
+
+static bool matches_at(const sched_entry_t *e, int y, int mo, int d, int h, int mi)
+{
+    time_t t = L(y, mo, d, h, mi);
+    struct tm lt;
+    localtime_r(&t, &lt);
+    return sched_matches(e, &lt);
+}
+
+static sched_entry_t mk(int type, const char *action)
+{
+    sched_entry_t e;
+    memset(&e, 0, sizeof e);
+    e.on = true; e.type = (uint8_t)type; e.act = SCHED_ACT_SAY;
+    e.days = SCHED_DAYS_ALL;
+    snprintf(e.action, sizeof e.action, "%s", action);
+    return e;
+}
+
+static sched_entry_t daily(int h, int m)
+{
+    sched_entry_t e = mk(SCHED_DAILY, "x");
+    e.hh = (uint8_t)h; e.mm = (uint8_t)m;
+    return e;
+}
+
+// Step one entry minute by minute (UTC) from..to; returns runs, records the times.
+static int walk(const sched_entry_t *e, time_t from, time_t to, time_t *when, int maxw)
+{
+    sched_clock_t c; sched_clock_reset(&c);
+    int32_t last = INT32_MIN;
+    uint8_t due[4];
+    int runs = 0;
+    for (time_t t = from; t <= to; t += 60) {
+        int n = sched_step(&c, e, 1, &last, t, due, 4);
+        if (n && runs < maxw) when[runs] = t;
+        runs += n;
+    }
+    return runs;
+}
+
+static void test_sched(void)
+{
+    char *old = getenv("TZ");
+    char saved[128] = "";
+    if (old) snprintf(saved, sizeof saved, "%s", old);
+    set_tz("UTC0");
+    time_t w[8];
+    char err[80];
+
+    // key arithmetic: epoch, a leap day, and strictly increasing
+    struct tm lt = { .tm_year = 70, .tm_mon = 0, .tm_mday = 1 };
+    CHECK(sched_key(&lt) == 0);
+    lt = (struct tm){ .tm_year = 124, .tm_mon = 1, .tm_mday = 29, .tm_hour = 1, .tm_min = 2 };
+    CHECK(sched_key(&lt) == 19782 * 1440 + 62);
+    struct tm back;
+    sched_key_tm(sched_key(&lt), &back);
+    CHECK(back.tm_year == 124 && back.tm_mon == 1 && back.tm_mday == 29 && back.tm_hour == 1 && back.tm_min == 2 && back.tm_wday == 4);
+
+    // daily + day mask (2026-12-09 is a Wednesday)
+    sched_entry_t e = daily(18, 55);
+    CHECK(matches_at(&e, 2026, 12, 9, 18, 55));
+    CHECK(!matches_at(&e, 2026, 12, 9, 18, 54));
+    e.days = 1 << 3;                                   // Wednesdays only
+    CHECK(matches_at(&e, 2026, 12, 9, 18, 55) && !matches_at(&e, 2026, 12, 10, 18, 55));
+    e.days = (1 << 0) | (1 << 6);                      // weekends
+    CHECK(!matches_at(&e, 2026, 12, 9, 18, 55) && matches_at(&e, 2026, 12, 12, 18, 55) && matches_at(&e, 2026, 12, 13, 18, 55));
+    e.on = false; e.days = SCHED_DAYS_ALL;
+    {   // sched_step skips entries that are off, and startup entries are never due
+        sched_entry_t list[2] = { e, mk(SCHED_STARTUP, "x") };
+        sched_clock_t c; sched_clock_reset(&c);
+        int32_t last[2] = { INT32_MIN, INT32_MIN };
+        uint8_t due[4];
+        time_t t0 = L(2026, 12, 9, 18, 54);
+        sched_step(&c, list, 2, last, t0, due, 4);
+        CHECK(sched_step(&c, list, 2, last, t0 + 60, due, 4) == 0);
+        list[0].on = true;
+        sched_clock_reset(&c);
+        sched_step(&c, list, 2, last, t0, due, 4);
+        CHECK(sched_step(&c, list, 2, last, t0 + 60, due, 4) == 1 && due[0] == 0);
+    }
+
+    // interval, with a window that crosses midnight
+    sched_entry_t iv = mk(SCHED_INTERVAL, "x");
+    iv.every_min = 30;
+    CHECK(matches_at(&iv, 2026, 12, 9, 0, 0) && matches_at(&iv, 2026, 12, 9, 13, 30) && !matches_at(&iv, 2026, 12, 9, 13, 15));
+    iv.win_start = 7 * 60; iv.win_end = 22 * 60;
+    CHECK(matches_at(&iv, 2026, 12, 9, 7, 0) && !matches_at(&iv, 2026, 12, 9, 6, 30));
+    CHECK(matches_at(&iv, 2026, 12, 9, 21, 30) && !matches_at(&iv, 2026, 12, 9, 22, 0));
+    iv.win_start = 22 * 60; iv.win_end = 6 * 60;
+    CHECK(matches_at(&iv, 2026, 12, 9, 22, 0) && matches_at(&iv, 2026, 12, 9, 23, 30) && matches_at(&iv, 2026, 12, 10, 0, 30));
+    CHECK(matches_at(&iv, 2026, 12, 10, 5, 30) && !matches_at(&iv, 2026, 12, 10, 6, 0) && !matches_at(&iv, 2026, 12, 10, 12, 0));
+    CHECK(sched_next(&iv, L(2026, 12, 9, 12, 0)) == L(2026, 12, 9, 22, 0));
+    CHECK(sched_next(&iv, L(2026, 12, 9, 23, 45)) == L(2026, 12, 10, 0, 0));
+    CHECK(sched_next(&iv, L(2026, 12, 10, 5, 30)) == L(2026, 12, 10, 22, 0));
+    iv.win_start = iv.win_end = 0; iv.every_min = 60;
+    CHECK(sched_next(&iv, L(2026, 12, 9, 10, 0) + 30) == L(2026, 12, 9, 11, 0));
+    CHECK(sched_next(&iv, L(2026, 12, 9, 23, 0)) == L(2026, 12, 10, 0, 0));
+    iv.days = 1 << 1;                                  // Mondays: next is 2026-12-14
+    CHECK(sched_next(&iv, L(2026, 12, 9, 10, 0)) == L(2026, 12, 14, 0, 0));
+    iv.days = SCHED_DAYS_ALL; iv.every_min = 30; iv.win_start = 7 * 60; iv.win_end = 22 * 60;
+    CHECK(sched_next(&iv, L(2026, 12, 9, 21, 45)) == L(2026, 12, 10, 7, 0));
+    CHECK(sched_next(&iv, L(2026, 12, 9, 21, 15)) == L(2026, 12, 9, 21, 30));
+
+    // monthly by day: Feb 31 is skipped, leap day works
+    sched_entry_t mo = mk(SCHED_MONTHLY, "x");
+    mo.hh = 12; mo.mm = 0; mo.mday = 31;
+    CHECK(matches_at(&mo, 2027, 1, 31, 12, 0) && !matches_at(&mo, 2027, 2, 28, 12, 0) && !matches_at(&mo, 2027, 4, 30, 12, 0));
+    CHECK(sched_next(&mo, L(2027, 1, 31, 12, 0)) == L(2027, 3, 31, 12, 0));
+    mo.mday = 29;
+    CHECK(sched_next(&mo, L(2027, 2, 1, 0, 0)) == L(2027, 3, 29, 12, 0));
+    CHECK(sched_next(&mo, L(2028, 2, 1, 0, 0)) == L(2028, 2, 29, 12, 0));
+    CHECK(matches_at(&mo, 2028, 2, 29, 12, 0));
+
+    // monthly by weekday: 2nd Tuesday, 4th Thursday, last Friday (Dec 2026)
+    mo.mday = 0; mo.nth = 2; mo.wday = 2;
+    CHECK(matches_at(&mo, 2026, 12, 8, 12, 0) && !matches_at(&mo, 2026, 12, 1, 12, 0) && !matches_at(&mo, 2026, 12, 15, 12, 0));
+    mo.nth = 4; mo.wday = 4;
+    CHECK(matches_at(&mo, 2026, 11, 26, 12, 0) && !matches_at(&mo, 2026, 11, 19, 12, 0));
+    mo.nth = SCHED_NTH_LAST; mo.wday = 5;
+    CHECK(matches_at(&mo, 2026, 12, 25, 12, 0) && !matches_at(&mo, 2026, 12, 18, 12, 0));
+    CHECK(sched_next(&mo, L(2026, 12, 9, 0, 0)) == L(2026, 12, 25, 12, 0));
+    CHECK(sched_next(&mo, L(2026, 12, 25, 12, 0)) == L(2027, 1, 29, 12, 0));   // last Friday of Jan 2027
+
+    // once: exact date; next only while in the future; prev within 7 days
+    sched_entry_t on = mk(SCHED_ONCE, "x");
+    on.hh = 6; on.mm = 30; on.year = 2027; on.month = 1; on.mday = 15;
+    CHECK(matches_at(&on, 2027, 1, 15, 6, 30) && !matches_at(&on, 2027, 1, 16, 6, 30) && !matches_at(&on, 2026, 1, 15, 6, 30));
+    CHECK(sched_next(&on, L(2026, 12, 9, 0, 0)) == L(2027, 1, 15, 6, 30));
+    CHECK(sched_next(&on, L(2027, 1, 15, 6, 30)) == 0);
+    CHECK(sched_prev(&on, L(2027, 1, 15, 6, 30)) == L(2027, 1, 15, 6, 30));
+    CHECK(sched_prev(&on, L(2027, 1, 20, 6, 30)) == L(2027, 1, 15, 6, 30));
+    CHECK(sched_prev(&on, L(2027, 1, 22, 6, 31)) == 0);
+    CHECK(sched_prev(&on, L(2027, 1, 15, 6, 29)) == 0);
+
+    // startup is never due and has no next/prev
+    sched_entry_t su = mk(SCHED_STARTUP, "x");
+    CHECK(!matches_at(&su, 2026, 12, 9, 0, 0) && sched_next(&su, 1000) == 0 && sched_prev(&su, 1000) == 0);
+
+    // sched_next / sched_prev for daily
+    e = daily(18, 55);
+    CHECK(sched_next(&e, L(2026, 12, 9, 18, 54)) == L(2026, 12, 9, 18, 55));
+    CHECK(sched_next(&e, L(2026, 12, 9, 18, 55)) == L(2026, 12, 10, 18, 55));
+    e.days = 1 << 1;
+    CHECK(sched_next(&e, L(2026, 12, 9, 12, 0)) == L(2026, 12, 14, 18, 55));
+    e.days = SCHED_DAYS_ALL;
+    CHECK(sched_prev(&e, L(2026, 12, 9, 12, 0)) == L(2026, 12, 8, 18, 55));
+    CHECK(sched_prev(&e, L(2026, 12, 9, 18, 55)) == L(2026, 12, 9, 18, 55));
+    e.days = 1 << 1;
+    CHECK(sched_prev(&e, L(2026, 12, 9, 12, 0)) == L(2026, 12, 7, 18, 55));
+    e.days = 1 << 2;
+    CHECK(sched_prev(&e, L(2026, 12, 9, 12, 0)) == L(2026, 12, 8, 18, 55));
+    e.days = 1 << 3;                                   // Wednesdays: only the one 7 days back is left
+    CHECK(sched_prev(&e, L(2026, 12, 9, 12, 0)) == L(2026, 12, 2, 18, 55));
+    iv.win_start = iv.win_end = 0; iv.every_min = 60;
+    CHECK(sched_prev(&iv, L(2026, 12, 9, 10, 20)) == L(2026, 12, 9, 10, 0));
+    CHECK(sched_prev(&iv, L(2026, 12, 9, 0, 20)) == L(2026, 12, 9, 0, 0));
+
+    // clock walking: no back-fill, no double run
+    e = daily(12, 0);
+    {
+        sched_clock_t c; sched_clock_reset(&c);
+        int32_t last = INT32_MIN;
+        uint8_t due[4];
+        time_t noon = L(2026, 12, 9, 12, 0);
+        CHECK(sched_step(&c, &e, 1, &last, noon, due, 4) == 0);            // first call: nothing, even if due
+        CHECK(sched_step(&c, &e, 1, &last, noon + 20, due, 4) == 0);       // same minute
+        CHECK(sched_step(&c, &e, 1, &last, noon + 60 + 5, due, 4) == 0);   // 12:01
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400 - 60, due, 4) == 0);  // jump of a day: no back-fill
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400, due, 4) == 1);    // then normal again
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400 - 60, due, 4) == 0);  // back one minute
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400, due, 4) == 0);    // does not run twice
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400 + 60, due, 4) == 0);
+        // set back by 2 hours then forward past noon again: runs once more only via a new key
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400 - 7200, due, 4) == 0);
+        CHECK(sched_step(&c, &e, 1, &last, noon + 86400 - 7200 + 60, due, 4) == 0);
+        // jump of 3 h across 13:00: nothing back-filled
+        sched_entry_t e13 = daily(13, 0);
+        sched_clock_reset(&c); last = INT32_MIN;
+        time_t t0 = L(2026, 12, 9, 11, 0);
+        sched_step(&c, &e13, 1, &last, t0, due, 4);
+        CHECK(sched_step(&c, &e13, 1, &last, t0 + 3 * 3600, due, 4) == 0);
+        // a stall of up to 90 s still catches the minute in between
+        sched_entry_t e1201 = daily(12, 1);
+        sched_clock_reset(&c); last = INT32_MIN;
+        sched_step(&c, &e1201, 1, &last, noon, due, 4);
+        CHECK(sched_step(&c, &e1201, 1, &last, noon + 60 + 80, due, 4) == 1);
+    }
+    {   // list order and the due cap
+        sched_entry_t list[3] = { daily(9, 0), daily(8, 0), daily(9, 0) };
+        int32_t last[3] = { INT32_MIN, INT32_MIN, INT32_MIN };
+        uint8_t due[4];
+        sched_clock_t c; sched_clock_reset(&c);
+        time_t t0 = L(2026, 12, 9, 8, 59);
+        sched_step(&c, list, 3, last, t0, due, 4);
+        CHECK(sched_step(&c, list, 3, last, t0 + 60, due, 4) == 2 && due[0] == 0 && due[1] == 2);
+        last[0] = last[2] = INT32_MIN;
+        sched_clock_reset(&c);
+        sched_step(&c, list, 3, last, t0, due, 1);
+        CHECK(sched_step(&c, list, 3, last, t0 + 60, due, 1) == 1 && due[0] == 0);
+    }
+
+    // DST start, US Mountain: 2026-03-08 02:00 -> 03:00
+    set_tz("MST7MDT,M3.2.0,M11.1.0");
+    e = daily(2, 30);
+    CHECK(walk(&e, L(2026, 3, 7, 23, 0), L(2026, 3, 8, 5, 0), w, 8) == 1 && w[0] == L(2026, 3, 8, 3, 0));
+    CHECK(walk(&e, L(2026, 3, 8, 23, 0), L(2026, 3, 9, 5, 0), w, 8) == 1 && w[0] == L(2026, 3, 9, 2, 30));
+    CHECK(sched_next(&e, L(2026, 3, 7, 12, 0)) == L(2026, 3, 8, 3, 0));
+    CHECK(sched_next(&e, L(2026, 3, 8, 3, 0)) == L(2026, 3, 9, 2, 30));
+    CHECK(sched_prev(&e, L(2026, 3, 8, 12, 0)) == L(2026, 3, 8, 3, 0));
+    e = daily(3, 0);                                   // an entry at the first minute after the gap runs once
+    CHECK(walk(&e, L(2026, 3, 7, 23, 0), L(2026, 3, 8, 5, 0), w, 8) == 1);
+    e = daily(2, 0);
+    CHECK(walk(&e, L(2026, 3, 7, 23, 0), L(2026, 3, 8, 5, 0), w, 8) == 1 && w[0] == L(2026, 3, 8, 3, 0));
+    iv.every_min = 30; iv.win_start = iv.win_end = 0;  // an interval entry runs once in the skipped hour's catch-up
+    CHECK(walk(&iv, L(2026, 3, 8, 1, 0), L(2026, 3, 8, 4, 0), w, 8) == 4);   // 01:30, 03:00 (the skipped 02:00-02:30 collapse into it), 03:30, 04:00
+    // DST end: 2026-11-01 02:00 MDT -> 01:00 MST
+    e = daily(1, 30);
+    CHECK(walk(&e, L(2026, 10, 31, 23, 0), L(2026, 11, 1, 6, 0) + 3600, w, 8) == 1);
+    CHECK(sched_next(&e, L(2026, 10, 31, 12, 0)) == w[0]);                  // the first of the two passes
+    e = daily(2, 30);
+    CHECK(walk(&e, L(2026, 10, 31, 23, 0), L(2026, 11, 1, 6, 0) + 3600, w, 8) == 1);
+    e = daily(1, 0);
+    CHECK(walk(&e, L(2026, 10, 31, 23, 0), L(2026, 11, 1, 6, 0) + 3600, w, 8) == 1);
+    // the day the clocks change is 23 / 25 hours long: monthly entries still fire once
+    mo.mday = 8; mo.hh = 2; mo.mm = 30;
+    CHECK(walk(&mo, L(2026, 3, 8, 0, 0) - 3600, L(2026, 3, 8, 6, 0), w, 8) == 1);
+    CHECK(sched_next(&mo, L(2026, 3, 1, 0, 0)) == L(2026, 3, 8, 3, 0));
+
+    // Central Europe: 2026-03-29 02:00 -> 03:00, 2026-10-25 03:00 -> 02:00
+    set_tz("CET-1CEST,M3.5.0,M10.5.0/3");
+    e = daily(2, 30);
+    CHECK(walk(&e, L(2026, 3, 28, 23, 0), L(2026, 3, 29, 5, 0), w, 8) == 1 && w[0] == L(2026, 3, 29, 3, 0));
+    CHECK(walk(&e, L(2026, 10, 24, 23, 0), L(2026, 10, 25, 6, 0) + 3600, w, 8) == 1);
+    CHECK(sched_next(&e, L(2026, 3, 28, 12, 0)) == L(2026, 3, 29, 3, 0));
+
+    // No DST: nothing special
+    set_tz("MST7");
+    e = daily(2, 30);
+    CHECK(walk(&e, L(2026, 3, 7, 23, 0), L(2026, 3, 8, 5, 0), w, 8) == 1 && w[0] == L(2026, 3, 8, 2, 30));
+    CHECK(walk(&e, L(2026, 10, 31, 23, 0), L(2026, 11, 1, 6, 0), w, 8) == 1);
+    CHECK(sched_next(&e, L(2026, 3, 8, 2, 30)) == L(2026, 3, 9, 2, 30));
+
+    // validation
+    set_tz("UTC0");
+    e = daily(7, 0); e.act = SCHED_ACT_SAY;
+    CHECK(sched_entry_valid(&e, err, sizeof err));
+    sched_entry_t b = e; b.hh = 24;  CHECK(!sched_entry_valid(&b, err, sizeof err) && err[0]);
+    b = e; b.mm = 60;                CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; b.days = 0;               CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; b.action[0] = 0;          CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; b.act = SCHED_ACT_COUNT;  CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; b.type = SCHED_TYPE_COUNT; CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; memset(b.name, 'a', sizeof b.name); CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = e; memset(b.action, 'a', sizeof b.action); CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = mk(SCHED_INTERVAL, "x"); b.every_min = 30;
+    CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.every_min = 4;                 CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.every_min = 1441;              CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.every_min = 5;                 CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.every_min = 1440;              CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.win_end = 1440;                CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.win_end = 0; b.days = 0;       CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = mk(SCHED_STARTUP, "x"); b.delay_s = 600;
+    CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.delay_s = 601;                 CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = mk(SCHED_MONTHLY, "x"); b.mday = 31;
+    CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.mday = 32;                     CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.mday = 0; b.nth = 0;           CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.nth = 6;                       CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.nth = 5; b.wday = 7;           CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.wday = 6;                      CHECK(sched_entry_valid(&b, err, sizeof err));
+    b = mk(SCHED_ONCE, "x"); b.year = 2028; b.month = 2; b.mday = 29;
+    CHECK(sched_entry_valid(&b, err, sizeof err));
+    b.year = 2027;                   CHECK(!sched_entry_valid(&b, err, sizeof err));   // no Feb 29
+    b.month = 4; b.mday = 31;        CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b.month = 13; b.mday = 1;        CHECK(!sched_entry_valid(&b, err, sizeof err));
+    b = mk(SCHED_DAILY, "*7 *8 123"); b.act = SCHED_ACT_CMD;
+    CHECK(sched_entry_valid(&b, err, sizeof err));
+    strcpy(b.action, "*1 *2 *3 *4");   CHECK(!sched_entry_valid(&b, err, sizeof err));
+    strcpy(b.action, "*1 hello");      CHECK(!sched_entry_valid(&b, err, sizeof err));
+    strcpy(b.action, "   ");           CHECK(!sched_entry_valid(&b, err, sizeof err));
+    strcpy(b.action, "*12345678901234567890123456789012"); CHECK(!sched_entry_valid(&b, err, sizeof err));
+    strcpy(b.action, "hello"); b.act = SCHED_ACT_SAY;  CHECK(sched_entry_valid(&b, err, sizeof err));
+
+    // names and splitting
+    CHECK(strcmp(sched_type_name(SCHED_MONTHLY), "monthly") == 0 && strcmp(sched_act_name(SCHED_ACT_CW), "cw") == 0);
+    CHECK(sched_type_by_name("once") == SCHED_ONCE && sched_type_by_name("x") == -1 && sched_act_by_name("say") == SCHED_ACT_SAY);
+    CHECK(sched_act_by_name("nope") == -1 && sched_type_by_name(NULL) == -1);
+    {
+        char o[3][32];
+        CHECK(sched_split_cmds("*71 *2 3", o, 3) == 3 && strcmp(o[0], "*71") == 0 && strcmp(o[2], "3") == 0);
+        CHECK(sched_split_cmds("  *71   ", o, 3) == 1 && strcmp(o[0], "*71") == 0);
+        CHECK(sched_split_cmds("", o, 3) == 0);
+        CHECK(sched_split_cmds("1 2 3 4", o, 3) == -1);
+        CHECK(sched_split_cmds("1234567890123456789012345678901", o, 3) == 1);     // 31 chars fits
+        CHECK(sched_split_cmds("12345678901234567890123456789012", o, 3) == -1);   // 32 does not
+    }
+
+    if (old) set_tz(saved); else { unsetenv("TZ"); tzset(); }
+}
+
+static void test_sched_say(void)
+{
+    struct tm lt = { .tm_hour = 9, .tm_min = 5 };
+    char out[48];
+    CHECK(sched_say_expand("T", &lt, out, sizeof(out)) && strcmp(out, "T0905") == 0);
+    CHECK(sched_say_expand("rpt/goodmorning T N2000", &lt, out, sizeof(out)) && strcmp(out, "rpt/goodmorning T0905 N2000") == 0);
+    CHECK(sched_say_expand("T1200 Txyz", &lt, out, sizeof(out)) && strcmp(out, "T1200 Txyz") == 0);
+    CHECK(!sched_say_expand("T T T", &lt, out, 8));
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
-    test_voice_phrase(); test_cat(); test_cat_dtmf();
+    test_voice_phrase(); test_cat(); test_cat_dtmf(); test_sched(); test_sched_say();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

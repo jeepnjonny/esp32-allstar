@@ -63,6 +63,8 @@ const cmd_action_info_t CMD_ACTIONS[ACT_COUNT] = {
     [ACT_CAT_PWR_LOW]    = { "cat_pwr_low",    "Radio: low power",                            false, O },
     [ACT_CAT_PWR_MED]    = { "cat_pwr_med",    "Radio: medium power",                         false, O },
     [ACT_CAT_PWR_HIGH]   = { "cat_pwr_high",   "Radio: high power",                           false, O },
+    [ACT_SCHED_ENABLE]   = { "sched_enable",   "Scheduler on",                                false, O },
+    [ACT_SCHED_DISABLE]  = { "sched_disable",  "Scheduler off",                               false, O },
 };
 #undef L
 #undef U

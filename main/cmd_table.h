@@ -70,6 +70,9 @@ typedef enum {
     ACT_CAT_PWR_LOW,      //         remote,104
     ACT_CAT_PWR_MED,      //         remote,105
     ACT_CAT_PWR_HIGH,     //         remote,106
+    // scheduler switches (appended: stored tables name actions, not numbers, but keep the order)
+    ACT_SCHED_ENABLE,     //         cop,15
+    ACT_SCHED_DISABLE,    //         cop,16
     ACT_COUNT
 } cmd_action_t;
 

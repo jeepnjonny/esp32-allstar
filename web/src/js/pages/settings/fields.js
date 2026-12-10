@@ -61,7 +61,7 @@ export function fieldRow(field, value) {
     const isKnown = TIME_ZONES.some(([, posix]) => posix === value);
     const select = h("select", { "aria-label": "Time zone" },
       ...TIME_ZONES.map(([zoneName, posix]) => h("option", { value: posix }, zoneName)),
-      h("option", { value: "" }, "Other (type a POSIX TZ string)"));
+      h("option", { value: "" }, "Custom (type a POSIX TZ string)"));
     select.value = isKnown ? value : "";
     input.hidden = isKnown;
 
