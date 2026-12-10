@@ -999,6 +999,8 @@ static void test_dash_health(void)
     CHECK(hl_get(&h, o, HL_N) == HL_N);
     CHECK(o[0].supply_mv == 10 && o[HL_N - 1].supply_mv == HL_N + 9);
     CHECK(hl_get(&h, o, 5) == 5 && o[0].supply_mv == 10);
+}
+
 static void test_macro_split(void)
 {
     cfg_cmd_t t[CFG_MAX_CMDS];
