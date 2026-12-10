@@ -7,7 +7,8 @@
   "engines": { "node": ">=20.11" },
   "scripts": {
     "build": "node tools/build.mjs",
-    "dev": "node tools/mock-server.mjs"
+    "dev": "node tools/mock-server.mjs",
+    "test": "node tools/test-asl.mjs"
   },
   "devDependencies": {
     "esbuild": "0.24.2",

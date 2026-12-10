@@ -9,7 +9,10 @@
 #include "config.h"
 #include "node_state.h"
 #include "links.h"
+#include "http_date.h"
+#include "sched.h"
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 #include <time.h>
 #include "esp_log.h"
@@ -31,11 +34,13 @@ static const char *TAG = "asl";
 static volatile bool s_kick;
 void asl_http_kick(void) { s_kick = true; }
 
-typedef struct { char *buf; int len, cap; } body_t;
+typedef struct { char *buf; int len, cap; char date[40]; } body_t;   // date: the reply's Date header
 
 static esp_err_t on_evt(esp_http_client_event_t *e)
 {
     body_t *b = e->user_data;
+    if (e->event_id == HTTP_EVENT_ON_HEADER && b && strcasecmp(e->header_key, "Date") == 0)
+        strlcpy(b->date, e->header_value, sizeof(b->date));
     if (e->event_id == HTTP_EVENT_ON_DATA && b && b->len + e->data_len < b->cap) {
         memcpy(b->buf + b->len, e->data, e->data_len);
         b->len += e->data_len;
@@ -84,6 +89,11 @@ static bool do_register(void)
     int status = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
     free(json);
+
+    // Any real HTTP answer carries the server's time. Used only when NTP has not set the clock.
+    time_t server_time;
+    if (err == ESP_OK && status >= 200 && status < 500 && http_date_parse(b.date, &server_time))
+        sched_clock_set_http(server_time);
 
     g_state.reg_last_s = uptime_s();
     if (err != ESP_OK) {

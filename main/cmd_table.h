@@ -95,6 +95,13 @@ int  cmd_action_stars(int act);
 // the next digit is '*'. True when it belongs to the command (the frequency
 // and tone arguments), false when it starts a new one.
 bool cmd_star_continues(const cfg_cmd_t *t, const char *partial);
+// Split a macro's text into its commands, the way the DTMF collector would
+// hear them: "*32000*81" and "*32000 *81" are both two commands. A '*' starts
+// a new command unless it belongs to a frequency or tone argument; spaces
+// also end a command. Returns the count, or -1 when there are more than max
+// commands or one is 31 characters or longer. Pieces are not checked
+// against the table.
+int  cmd_split_macro(const cfg_cmd_t *t, const char *s, char out[][32], int max);
 void cmd_table_defaults(cfg_cmd_t *t);
 // The table older firmware shipped as its default. A stored table equal to
 // it was never edited, so it is moved to the ASL layout.

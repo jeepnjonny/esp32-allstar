@@ -198,6 +198,33 @@ bool cmd_star_continues(const cfg_cmd_t *t, const char *partial)
     return false;
 }
 
+int cmd_split_macro(const cfg_cmd_t *t, const char *s, char out[][32], int max)
+{
+    int n = 0;
+    size_t len = 0;               // length of the command being collected
+    char cur[32];
+    for (const char *p = s;; p++) {
+        // a space or the end closes the command; so does a '*' that starts the next one
+        bool close = *p == 0 || *p == ' ' || *p == '\t';
+        if (!close && *p == '*' && len) {
+            cur[len] = 0;
+            close = !cmd_star_continues(t, cur);
+        }
+        if (close && len) {
+            if (n >= max) return -1;
+            memcpy(out[n], cur, len);
+            out[n][len] = 0;
+            n++;
+            len = 0;
+        }
+        if (!*p) break;
+        if (*p == ' ' || *p == '\t') continue;
+        if (len >= 31) return -1;
+        cur[len++] = *p;
+    }
+    return n;
+}
+
 int cmd_find(const cfg_cmd_t *t, const char *cmd, const char **arg)
 {
     int best = -1;

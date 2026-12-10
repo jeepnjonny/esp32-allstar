@@ -109,9 +109,9 @@ export function pageDtmf(app) {
   const macros = listEditor(
     "Macros",
     state.config.macros,
-    [["code", "Code"], ["cmd", "Runs command"]],
+    [["code", "Code"], ["cmd", "Runs command", "text", 47]],
     { code: "*5", cmd: "" },
-    "A macro runs another command. For example, *51 can run *355553 to link the parrot. Macros are checked before the commands above.",
+    "A macro runs commands from the table above. For example, *51 can run *355553 to link the parrot. Several commands in a row, like *32000*81. Macros are checked before the commands above.",
     "macros");
 
   const quick = listEditor(
