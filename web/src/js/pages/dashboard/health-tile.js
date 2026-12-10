@@ -30,8 +30,9 @@ export function renderHealth(element, status) {
     ["Supply", system.supply_mv > 0 ? (system.supply_mv / 1000).toFixed(1) + " V" : "n/a",
       history && sparkline(history.v.map(mv => mv / 1000), { unit: " V", digits: 1 })],
     ["WiFi", wifiNow, history && sparkline(history.rssi, { unit: " dBm" })],
-    ["Internal RAM", formatMemory(system.heap_int, system.heap_int_total), history && sparkline(history.heap, { unit: " KB free" })],
-    ["PSRAM", formatMemory(system.heap_psram, system.heap_psram_total), ""],
+    ["Internal RAM", formatMemory(system.heap_int, system.heap_int_total), history && sparkline(history.heap, { unit: " KB" })],
+    ["PSRAM", formatMemory(system.heap_psram, system.heap_psram_total),
+      history?.psram && sparkline(history.psram, { unit: " KB" })],
     ["CPU", cores.length ? cores.map(percent => percent + " %").join(" / ") : "n/a",
       history && sparkline(history.cpu, { unit: " %" })],
     ["Uptime", formatDuration(status.uptime), ""],
@@ -40,6 +41,6 @@ export function renderHealth(element, status) {
   element.replaceChildren(...rows.flatMap(([label, now, trend]) => [
     h("span", { class: "muted" }, label),
     h("span", {}, now),
-    h("span", {}, trend || ""),
+    trend || h("span", { class: "no-trend" }),   // fills the graph and range columns
   ]));
 }

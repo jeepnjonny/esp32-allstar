@@ -985,17 +985,17 @@ static void test_dash_health(void)
     hl_t h; hl_init(&h);
     hl_sample_t o[HL_N];
     CHECK(hl_get(&h, o, HL_N) == 0);
-    hl_add(&h, 13800, -55, 120, 30);
-    hl_add(&h, 13700, -128, 118, 99);
+    hl_add(&h, 13800, -55, 120, 3100, 30);
+    hl_add(&h, 13700, -128, 118, 3000, 99);
     CHECK(h.seq == 2 && hl_get(&h, o, HL_N) == 2);
-    CHECK(o[0].supply_mv == 13800 && o[0].rssi == -55 && o[0].heap_kb == 120 && o[0].cpu == 30);
+    CHECK(o[0].supply_mv == 13800 && o[0].rssi == -55 && o[0].heap_kb == 120 && o[0].psram_kb == 3100 && o[0].cpu == 30);
     CHECK(o[1].rssi == -128 && o[1].cpu == 99);
     // values are clamped to the field sizes
-    hl_add(&h, 1, -300, 100000, 250);
+    hl_add(&h, 1, -300, 100000, 100000, 250);
     hl_get(&h, o, HL_N);
-    CHECK(o[2].rssi == -128 && o[2].heap_kb == 65535 && o[2].cpu == 100);
+    CHECK(o[2].rssi == -128 && o[2].heap_kb == 65535 && o[2].psram_kb == 65535 && o[2].cpu == 100);
     // wrap: HL_N samples, oldest first
-    for (int k = 0; k < HL_N + 10; k++) hl_add(&h, (uint16_t)k, -60, 100, 1);
+    for (int k = 0; k < HL_N + 10; k++) hl_add(&h, (uint16_t)k, -60, 100, 3000, 1);
     CHECK(hl_get(&h, o, HL_N) == HL_N);
     CHECK(o[0].supply_mv == 10 && o[HL_N - 1].supply_mv == HL_N + 9);
     CHECK(hl_get(&h, o, 5) == 5 && o[0].supply_mv == 10);

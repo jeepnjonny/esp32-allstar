@@ -438,17 +438,35 @@ button.b.sec.on { background: var(--acc); color: #04111f; }
   align-items: baseline;
 }
 
-.al { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* Fixed time and length columns, so nothing shifts as stations key up. */
+.al { grid-template-columns: minmax(0, 1fr) 11.5ch 9ch; }
+.al > span:nth-child(3n+2),
+.al > span:nth-child(3n) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .al .now { background: #1f3a2433; }
 .dl { grid-template-columns: auto auto auto minmax(0, 1fr); }
 .dl code { font-size: 13px; }
 
 /* Node health: label, value, trend. */
+/* Node health: label, value, graph, range in fixed columns. The value wraps
+   rather than running into the graph. */
 .hl {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr) 100px 11ch;
   gap: 8px 12px;
   align-items: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.hl > span:nth-child(3n) { justify-self: end; }
+.hl .spark { display: contents; }              /* its graph and range take their own columns */
+.hl .spark svg { width: 100px; }
+.hl .spark small { text-align: right; white-space: normal; }
+.hl .spark.muted,
+.hl .no-trend { grid-column: span 2; }
+
+@media (max-width: 480px) {
+  .hl { grid-template-columns: max-content minmax(0, 1fr) 64px; }
+  .hl .spark svg { width: 64px; }
+  .hl .spark small { display: none; }          /* the range is in the graph's tooltip */
+  .hl .spark.muted,
+  .hl .no-trend { grid-column: auto; }
+}

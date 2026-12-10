@@ -62,7 +62,8 @@ int  dlog_get(const dlog_t *d, dlog_entry_t *out, int max);           // newest 
 typedef struct {
     uint16_t supply_mv;
     int8_t   rssi;             // dBm, -128 = no WiFi
-    uint16_t heap_kb;
+    uint16_t heap_kb;          // internal RAM free
+    uint16_t psram_kb;         // PSRAM free
     uint8_t  cpu;              // percent, busiest core
 } hl_sample_t;
 
@@ -74,5 +75,5 @@ typedef struct {
 } hl_t;
 
 void hl_init(hl_t *h);
-void hl_add(hl_t *h, uint16_t supply_mv, int rssi, uint32_t heap_kb, int cpu);
+void hl_add(hl_t *h, uint16_t supply_mv, int rssi, uint32_t heap_kb, uint32_t psram_kb, int cpu);
 int  hl_get(const hl_t *h, hl_sample_t *out, int max);               // oldest first

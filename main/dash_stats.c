@@ -65,8 +65,9 @@ static void sample_health(uint32_t t)
     int mv = g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0;   // same divider as status
     int cpu = s_cpu[0] > s_cpu[1] ? s_cpu[0] : s_cpu[1];
     uint32_t heap_kb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
+    uint32_t psram_kb = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
     portENTER_CRITICAL(&s_mux);
-    hl_add(&s_hl, (uint16_t)mv, rssi, heap_kb, cpu);
+    hl_add(&s_hl, (uint16_t)mv, rssi, heap_kb, psram_kb, cpu);
     s_hl_ms = t;
     portEXIT_CRITICAL(&s_mux);
 }
@@ -208,10 +209,12 @@ static cJSON *json_health(void)
     cJSON_AddNumberToObject(j, "age_s", n ? (now_ms() - taken) / 1000 : 0);
     cJSON *v = cJSON_AddArrayToObject(j, "v"), *r = cJSON_AddArrayToObject(j, "rssi");
     cJSON *h = cJSON_AddArrayToObject(j, "heap"), *c = cJSON_AddArrayToObject(j, "cpu");
+    cJSON *ps = cJSON_AddArrayToObject(j, "psram");
     for (int i = 0; i < n; i++) {
         cJSON_AddItemToArray(v, cJSON_CreateNumber(s[i].supply_mv));
         cJSON_AddItemToArray(r, s[i].rssi == -128 ? cJSON_CreateNull() : cJSON_CreateNumber(s[i].rssi));
         cJSON_AddItemToArray(h, cJSON_CreateNumber(s[i].heap_kb));
+        cJSON_AddItemToArray(ps, cJSON_CreateNumber(s[i].psram_kb));
         cJSON_AddItemToArray(c, cJSON_CreateNumber(s[i].cpu));
     }
     return j;

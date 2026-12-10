@@ -515,6 +515,7 @@ function healthSample(time) {
     mv: Math.round(12000 + wobble(time, 900, 150)),
     rssi: Math.round(-58 + wobble(time, 600, 5)),
     heap: Math.round(139 + wobble(time, 1200, 6)),
+    psram: Math.round(3125 + wobble(time, 1500, 40)),
     cpu: Math.round(18 + wobble(time, 300, 8) + (time / 7000 % 5)),
   };
 }
@@ -587,7 +588,7 @@ function dashJson(kind) {
       seq: status.dash.hl, every_s: 30,
       age_s: Math.round((now - (health.at(-1)?.at || startedAt)) / 1000),
       v: health.map(sample => sample.mv), rssi: health.map(sample => sample.rssi),
-      heap: health.map(sample => sample.heap), cpu: health.map(sample => sample.cpu),
+      heap: health.map(sample => sample.heap), psram: health.map(sample => sample.psram), cpu: health.map(sample => sample.cpu),
     };
   }
   return { error: "unknown kind" };
