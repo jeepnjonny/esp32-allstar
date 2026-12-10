@@ -83,8 +83,9 @@ void board_init(void)
     out_pin(PIN_PANEL_SPK_EN, 0);
     out_pin(PIN_STATUS_LED, 0);       // front-panel LEDs off until the main loop sets them
     out_pin(PIN_TX_LED, 0);
-    out_pin(PIN_SER_RTS, 0);         // RS232 RTS off (inverted on the board)
-    out_pin(PIN_SER_TX, 0);          // strap level until the serial bridge starts
+    out_pin(PIN_CAT_TX, 0);          // strap level until the CAT port starts
+    in_pin(PIN_CAT_RXD_N, false);     // driven by the CAT port's NAND; never an output
+    in_pin(PIN_CAT_TIP, false);
     esp_register_shutdown_handler(shutdown_safe);
 
     devkit_led_off(PIN_DEVKIT_LED_V10);

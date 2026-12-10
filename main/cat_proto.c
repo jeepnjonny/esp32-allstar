@@ -20,6 +20,7 @@ const cat_model_t CAT_MODELS[CAT_MODEL_COUNT] = {
     { "Icom IC-9700",                           CATP_CIV,        0xA2, HF | FMC | CATCAP_MEM,          100 },
     { "Icom IC-706MKIIG",                       CATP_CIV,        0x58, HF | FMC | CATCAP_MEM,          100 },
     { "Icom, other (set the CI-V address)",     CATP_CIV,        0x00, HF | FMC | CATCAP_MEM,          100 },
+    { "Xiegu G90 / X6100 / X108G",              CATP_CIV,        0x88, CATCAP_SSB | CATCAP_MEM,        20 },
 };
 #undef HF
 #undef FMC
@@ -638,5 +639,122 @@ int cat_dtmf_mode(const char *s)
     case '1': return CAT_FM; case '2': return CAT_USB; case '3': return CAT_LSB;
     case '4': return CAT_AM; case '5': return CAT_CW; case '6': return CAT_DIG;
     default: return CAT_MODE_NONE;
+    }
+}
+
+/* ---------- radio detection probes ---------- */
+
+// The FT-817 family reads any 5 bytes as a command, so every probe is sent
+// as 5-byte frames whose last byte is none of these.
+static const uint8_t Y5_OPS[] = {
+    0x00, 0x01, 0x02, 0x03, 0x05, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0F, 0x10,
+    0x80, 0x81, 0x82, 0x85, 0x88, 0x8F, 0xA7, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xE7,
+    0xF5, 0xF7, 0xF9,
+};
+
+bool cat_probe_yaesu_safe(const uint8_t *b, int n)
+{
+    if (n <= 0 || n % 5) return false;
+    for (int i = 4; i < n; i += 5)
+        for (size_t k = 0; k < sizeof(Y5_OPS); k++) if (b[i] == Y5_OPS[k]) return false;
+    return true;
+}
+
+static int put_bytes(uint8_t *out, int cap, const uint8_t *b, int n)
+{
+    if (n > cap) return 0;
+    memcpy(out, b, n);
+    return n;
+}
+
+int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
+{
+    switch (probe) {
+    case CATPR_Y5: {                    // read frequency and mode
+        static const uint8_t q[5] = { 0, 0, 0, 0, 0x03 };
+        return put_bytes(out, cap, q, 5);
+    }
+    case CATPR_Y5_PTT_OFF: {
+        static const uint8_t q[5] = { 0, 0, 0, 0, 0x88 };
+        return put_bytes(out, cap, q, 5);
+    }
+    case CATPR_ID:                      // Kenwood HF and newer Yaesu; the empty ";" commands pad it
+        return put_str(out, cap, ";;ID;");
+    case CATPR_ID_CR:                   // Kenwood TM-D710 / TM-V71
+        return put_str(out, cap, "\r\rID\r");
+    case CATPR_CIV: {                   // read transceiver ID, padded with spare end-of-message bytes
+        const uint8_t q[10] = { 0xFE, 0xFE, civ, CIV_CTRL, 0x19, 0x00, 0xFD, 0xFD, 0xFD, 0xFD };
+        return put_bytes(out, cap, q, 10);
+    }
+    default:
+        return 0;
+    }
+}
+
+// Model index for a CI-V address. A Xiegu sits on the separate TX/RX lines;
+// an Icom on the one-wire tip (or behind a CT-17 on the DB9).
+static int civ_model(uint8_t a, bool tip)
+{
+    if (!tip && (a == 0x88 || a == 0x70 || a == 0xA4)) return 11;
+    for (int i = 1; i < CAT_MODEL_COUNT; i++)
+        if (CAT_MODELS[i].proto == CATP_CIV && CAT_MODELS[i].civ == a && i != 11) return i;
+    return 10;                          // Icom, other
+}
+
+// "ID" followed by digits up to ';': the number of digits, or 0
+static int id_digits(const uint8_t *b, int n, char *num, int numcap)
+{
+    for (int i = 0; i + 2 < n; i++) {
+        if (b[i] != 'I' || b[i + 1] != 'D') continue;
+        int j = i + 2, d = 0;
+        while (j < n && b[j] >= '0' && b[j] <= '9') { if (d + 1 < numcap) num[d] = (char)b[j]; d++; j++; }
+        if (d >= 3 && j < n && b[j] == ';') { num[d < numcap ? d : numcap - 1] = 0; return d; }
+    }
+    return 0;
+}
+
+static bool has_text(const uint8_t *b, int n, const char *t)
+{
+    int k = (int)strlen(t);
+    for (int i = 0; i + k <= n; i++) if (memcmp(b + i, t, k) == 0) return true;
+    return false;
+}
+
+int cat_probe_match(int probe, const uint8_t *b, int n, bool tip, uint8_t *civ)
+{
+    char num[8];
+    switch (probe) {
+    case CATPR_Y5: {
+        if (n < 5) return 0;
+        // a 5-byte FT-817 family answer: 8 BCD digits of 10 Hz, then the mode
+        static const uint8_t modes[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x82, 0x88, 0x8A };
+        uint32_t f;
+        if (!from_bcd_be(b, 4, &f) || f < 10000 || f > 50000000) return 0;   // 100 kHz to 500 MHz
+        for (size_t i = 0; i < sizeof(modes); i++) if (b[4] == modes[i]) return 4;
+        return 0;
+    }
+    case CATPR_ID: {
+        int d = id_digits(b, n, num, sizeof(num));
+        if (d == 3) return 1;           // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
+        if (d == 4) return 3;           // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
+        return 0;
+    }
+    case CATPR_ID_CR:
+        return has_text(b, n, "TM-D710") || has_text(b, n, "TM-V71") ? 2 : 0;
+    case CATPR_CIV: {
+        int pos = 0, st, len;
+        while (civ_next(b, n, &pos, &st, &len)) {
+            const uint8_t *f = b + st;
+            if (len < 6 || f[2] != CIV_CTRL) continue;          // our own echo, or to someone else
+            if (f[4] == 0x19 || f[4] == 0xFA) {                 // its ID, or "not supported" from an older radio
+                uint8_t a = (f[4] == 0x19 && len >= 8) ? f[6] : f[3];
+                if (civ) *civ = f[3];
+                return civ_model(a, tip);
+            }
+        }
+        return 0;
+    }
+    default:
+        return 0;
     }
 }

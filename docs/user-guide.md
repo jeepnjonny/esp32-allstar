@@ -76,7 +76,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
 | Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
-| DB9 male (RS232) | Back | Remote CAT control of a radio, see [section 12](#rs232-cat-pass-through) |
+| DB9 male (RS232) | Back | CAT control of an RS232 radio, see [section 12](#cat-port-and-pass-through) |
+| 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
 | Ethernet | Back | Optional W5500 Ethernet add-on module |
 | SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
@@ -719,23 +720,33 @@ Forward the IAX2 port on the Ethernet network's router.
 **UDP 4569** (or your *IAX2 UDP port*) on your router to the node's
 address. Outbound links work without it.
 
-### RS232 CAT pass-through
+### CAT port and pass-through
 
-The DB9 on the back is an RS232 port wired like a PC's serial port (pin 2
-receive, 3 transmit, 7 RTS, 5 ground), so a normal straight CAT cable or
-the cable that came with the radio fits. The node passes a TCP connection
-straight through to it, so CAT software on another computer can tune and
-read the radio at the site.
+The CAT port has two jacks on the back. Use one radio at a time.
 
-1. Settings > RS232 CAT port: turn on *TCP to RS232 pass-through*, set the
-   baud rate and data format the radio expects, and save. The default TCP
-   port is 4001.
+- **DB9 male (RS232)**, wired like a PC's serial port (pin 2 receive, 3
+  transmit, 7 RTS, held on, 5 ground). For radios with an RS232 CAT port:
+  Kenwood TS-480 / 590 / 890 / 2000, Yaesu FT-991A and FTDX10 with a straight
+  cable, and the Kenwood TM-V71 / TM-D710 with a PG-5G cable.
+- **3.5 mm jack (logic level)**: tip = data to the radio, ring = data from
+  the radio, sleeve = ground (the Digirig and Xiegu G90 pinout). An Icom's
+  REMOTE (CI-V) jack takes a plain mono 3.5 mm cord; a Xiegu G90 a stereo
+  cord; the FT-817 / 818 / 857 / 897 a mini-DIN-8 to 3.5 mm cable (TXD, RXD,
+  ground). No CT-17 or CT-62 converter is needed.
+
+The FT-891, FT-710 and IC-705 do CAT over USB only, which the node can't use.
+
+The node can pass a TCP connection straight through to the port, so CAT
+software on another computer can tune and read the radio at the site.
+
+1. Settings > CAT port: turn on *TCP to serial pass-through*, set the
+   baud rate, radio connection and data format the radio expects (or use
+   *Detect radio*), and save. The default TCP port is 4001.
 2. On the computer, make a network serial port that connects to the node's
    address and that port: for example a virtual COM port in "TCP client" or
    "raw" mode on Windows, or `socat pty,link=/tmp/rig tcp:allstar-node.local:4001`
-   on Linux. Point the CAT program at that port.
-3. *RTS line* sets RTS for radios that need it on, or makes it follow a
-   port's PTT for radios keyed through RTS.
+   on Linux. Point the CAT program at that port. On the Icom CI-V connection
+   the program hears its own bytes back, as on any CI-V bus.
 
 One computer can use the port at a time; a new connection replaces the old
 one. The socket has no password, so by default only addresses on the local
@@ -745,7 +756,7 @@ on your router.
 
 ### Radio control (CAT)
 
-The node can also control a radio on the DB9 itself: read its frequency and
+The node can also control a radio on the CAT port itself: read its frequency and
 mode, and change frequency, mode, repeater shift, CTCSS tone, power and
 memory channel from the dashboard or by DTMF, the way an AllStarLink remote
 base does. Supported radios:
@@ -756,16 +767,20 @@ base does. Supported radios:
 | Kenwood TM-D710 / TM-V71 | TM-D710, TM-D710G, TM-V71 | Band A, in VFO mode. Frequency, FM/AM, shift, tone, power |
 | Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | Everything, memory channels too |
 | Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | No power or memory command on these radios |
-| Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address | Everything |
+| Icom | IC-7300, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address (IC-705 only over USB) | Everything |
+| Xiegu | G90, X6100, X108G (CI-V on separate TX and RX) | Frequency, SSB/CW/AM modes, memory |
 
-1. Settings > RS232 CAT port: pick the radio under *Radio to control*, and
-   set *Baud rate* to the radio's CAT (or CI-V) baud rate. For an Icom, set
-   the CI-V address if you changed it from the radio's default, and turn
-   *CI-V transceive* off in the radio's menu.
-2. Cable: a radio with an RS232 CAT jack uses a straight serial cable. A
-   radio whose CAT jack is a logic-level one needs the maker's RS232
-   interface cable or an equivalent level converter: Icom CI-V (CT-17
-   style), the FT-817 family (CT-62, RS232 version), TM-V71 (PG-5G).
+1. Plug the radio in (above), turn it on and set its CAT or CI-V port and
+   speed in its menu. For an Icom, turn *CI-V transceive* off.
+2. Settings > CAT port > *Detect radio*. The node tries both jacks at the
+   usual speeds for up to 15 seconds, then saves the radio, speed and
+   connection it found. Have the radio on a dummy load or a quiet
+   frequency: an FT-817-family radio reads any 5 bytes as a command, so the
+   node pads its probes for the other makes and ends with "PTT off", but a
+   probe at the wrong speed can still reach it as noise. If it finds
+   nothing, pick the radio under *Radio to control* and set *Baud rate* and
+   *Radio connection* yourself (and the CI-V address, if you changed it from
+   the radio's default).
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
    change the radio. Buttons the radio has no CAT command for are hidden.

@@ -1568,7 +1568,7 @@
 			(color 0 0 0 0)
 		)
 		(uuid "992068e6-c43f-4bbd-8a70-0c19494183e6")
-		(property "Sheetname" "RS232 CAT port"
+		(property "Sheetname" "CAT port (RS232 + 3.5 mm)"
 			(at 350 111.3 0)
 			(show_name no)
 			(do_not_autoplace no)

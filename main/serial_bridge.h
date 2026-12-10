@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TCP to RS232 pass-through for remote CAT control (rear DB9, UART1).
+// The CAT port (UART1: rear DB9 and 3.5 mm jack) and its TCP pass-through.
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
@@ -15,3 +15,18 @@ bool serial_port_busy(void);
 // or -1 when the port is off or a TCP client has it.
 int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
                      bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx);
+
+// ser_line setting: where the radio is and which way round the data is
+enum { SER_LINE_RING, SER_LINE_TIP, SER_LINE_RING_INV };
+
+// Radio detection takes the port for a few seconds: false while a TCP
+// client has it. Between begin and end, set the line and speed freely; end
+// puts back the settings' line and speed (or closes the UART if it was off).
+bool serial_detect_begin(void);
+void serial_detect_line(int line, int bps);
+// Idle levels over 100 ms: how many of 100 samples read high on the tip
+// read-back and on the inverted DB9/ring input (high there = space).
+void serial_detect_levels(int *tip_high, int *rxd_n_high);
+int  serial_detect_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
+                        bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx);
+void serial_detect_end(void);

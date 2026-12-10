@@ -17,7 +17,7 @@ export const SETTINGS_SECTIONS = [
   ["dtmf", "DTMF commands"],
   ["sched", "Scheduler"],
   ["access", "Peers and access"],
-  ["serial", "RS232 CAT port"],
+  ["serial", "CAT port"],
 ];
 
 /** Most settings follow their schema group; these groups move together. */
@@ -61,10 +61,10 @@ export const ADVANCED_KEYS = [
 
 /** Short explanations shown under a setting's name. */
 export const HINTS = {
-  ser_enable: "Passes a TCP connection straight through to the rear DB9, so CAT software on another computer can control a radio here. Point a network serial port (for example ser2net raw mode, or a virtual COM port in TCP client mode) at this node and port.",
-  ser_rts: "For radios keyed or switched through RTS. \"While port N transmits\" follows that port's PTT.",
-  cat_model: "The node reads the radio's frequency and mode through the rear DB9 and can change them from the dashboard's Radio control tile and DTMF commands (*61 frequency, *66 mode, *65 status, ...). Set the baud rate below to match the radio's CAT setting. Polling pauses while a TCP pass-through client is connected.",
-  cat_civ_addr: "Icom only. The radio's CI-V address in hex, as set in its menu (IC-7300 94, IC-705 A4, IC-7100 88, IC-9700 A2, IC-706MKIIG 58). Turn CI-V transceive off for the quickest replies.",
+  ser_enable: "Passes a TCP connection straight through to the CAT port, so CAT software on another computer can control a radio here. Point a network serial port (for example ser2net raw mode, or a virtual COM port in TCP client mode) at this node and port.",
+  ser_line: "Where the radio is plugged in. DB9: RS232 radios (Kenwood, FT-991A, FTDX10; TM-V71 / TM-D710 with a PG-5G). 3.5 mm (TX and RX): logic-level radios such as the FT-817 family (mini-DIN-8 to 3.5 mm cable) and the Xiegu G90 (stereo cord). 3.5 mm, Icom CI-V: a mono cord to the radio's REMOTE jack. Detect radio sets this.",
+  cat_model: "The node reads the radio's frequency and mode through the CAT port (DB9 or 3.5 mm jack) and can change them from the dashboard's Radio control tile and DTMF commands (*61 frequency, *66 mode, *65 status, ...). Detect radio finds the model, speed and connection, or set them below to match the radio's CAT setting. Polling pauses while a TCP pass-through client is connected.",
+  cat_civ_addr: "Icom only. The radio's CI-V address in hex, as set in its menu (IC-7300 94, IC-705 A4, IC-7100 88, IC-9700 A2, IC-706MKIIG 58, Xiegu G90 88). Turn CI-V transceive off for the quickest replies.",
   ser_allow: "The socket has no password. Keep it on the local network (home, AREDN 10.x) unless the node sits behind a VPN or a firewall rule.",
   telem_voice: "Spoken the way AllStarLink does it: \"node 2345 connected to node 1999\". Needs the word pack, below; until it is loaded, announcements are in CW.",
   voice_db: "Level of the voice words and recordings on the air and on the panel speaker.",
@@ -187,10 +187,10 @@ export const VISIBILITY = {
 for (const key of ["ser_tcp_port", "ser_allow"]) {
   VISIBILITY[key] = config => !!config.ser_enable;
 }
-for (const key of ["ser_baud", "ser_format", "ser_rts"]) {
+for (const key of ["ser_baud", "ser_line", "ser_format"]) {
   VISIBILITY[key] = config => !!config.ser_enable || config.cat_model > 0;
 }
-VISIBILITY.cat_civ_addr = config => config.cat_model >= 5;
+VISIBILITY.cat_civ_addr = config => config.cat_model >= 5;   // Icom and Xiegu
 VISIBILITY.cat_poll_ms = config => config.cat_model > 0;
 
 // Port 2's other settings show only while port 2 is on.

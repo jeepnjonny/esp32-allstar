@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CAT (computer aided transceiver) protocols for the radios the node can
-// control through the rear RS232 port. Four protocol families cover the
+// control through the rear CAT port (DB9 RS232 or the 3.5 mm logic-level jack). Four protocol families cover the
 // supported models:
 //   Kenwood ASCII  "FA00014074000;"           TS-480, TS-590, TS-890, TS-2000
 //   Kenwood FM     "FO 0,0146520000,...\r"    TM-D710, TM-V71
 //   Yaesu ASCII    "FA146520000;"             FT-991A, FT-891, FT-710, FTDX10
 //   Yaesu 5-byte   01 46 52 00 01 (binary)    FT-817, FT-818, FT-857, FT-897
-//   Icom CI-V      FE FE 94 E0 05 ... FD      IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG
+//   Icom CI-V      FE FE 94 E0 05 ... FD      IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG, Xiegu
 // Written from the makers' published CAT references; CHIRP's kenwood_live
 // (GPLv3) was the reference for the TM-D710 FO field layout.
 //
@@ -46,7 +46,7 @@ typedef struct {
 } cat_model_t;
 
 // Index 0 is "Off". The Settings list (config.h cat_model) is in this order.
-#define CAT_MODEL_COUNT 11
+#define CAT_MODEL_COUNT 12
 extern const cat_model_t CAT_MODELS[CAT_MODEL_COUNT];
 
 typedef enum { CATOP_FREQ, CATOP_MODE, CATOP_SHIFT, CATOP_TONE_MODE, CATOP_TONE_HZ, CATOP_POWER, CATOP_MEM, CATOP_COUNT } cat_op_t;
@@ -102,3 +102,17 @@ bool cat_parse_dtmf_freq(const char *s, uint32_t *hz, int *shift);
 bool cat_parse_dtmf_tone(const char *s, uint32_t *tenths);
 // app_rpt remote mode digits: 1 FM, 2 USB, 3 LSB, 4 AM (5 CW and 6 data: this node's extras)
 int  cat_dtmf_mode(const char *s);   // CAT_MODE_NONE if not one of them
+
+// Radio detection (Settings > Detect radio). Probes are sent one at a time
+// at each speed; a reply that matches names the model.
+typedef enum { CATPR_Y5, CATPR_ID, CATPR_ID_CR, CATPR_CIV, CATPR_Y5_PTT_OFF } cat_probe_t;
+// The bytes of one probe (civ: the CI-V address to ask). All but the two
+// FT-817 family probes are 5-byte frames that radio ignores
+// (cat_probe_yaesu_safe), so they can't key it or write its memory.
+int  cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
+// The model (index into CAT_MODELS) that a reply to probe shows, 0 if none.
+// tip: heard on the one-wire CI-V tip (else the DB9 or 3.5 mm ring).
+// For CI-V, *civ gets the radio's address.
+int  cat_probe_match(int probe, const uint8_t *buf, int n, bool tip, uint8_t *civ);
+// n is whole 5-byte frames, none of them ending in an FT-817 family command.
+bool cat_probe_yaesu_safe(const uint8_t *b, int n);

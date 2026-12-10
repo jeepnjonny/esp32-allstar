@@ -42,7 +42,6 @@ Bridged,"JP5,JP8",2,SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,,,JLC asse
 AO3401A,Q1,1,SOT-23,C15127,Basic,JLC assembly,Ideal-diode style USB path: on when no DC input; body diode blocks back-feed into USB
 MMBT3904,"Q3,Q9",2,SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
 AO3400A,"Q5,Q7,Q8",3,SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
-2N7002,Q10,1,SOT-23,C8545,Basic,JLC assembly,RTS inverter: RTS off while GPIO45 is low at reset
 5.1k,"R1,R2",2,R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
 100k,"R3,R7,R30,R32,R33,R55,R57,R58,R71,R76,R78,R82",12,R_0603_1608Metric,C25803,Basic,JLC assembly,
 10k,"R4,R10,R11,R15,R22,R25,R45,R46,R48,R53,R60,R61,R63,R72,R73,R74,R77,R83,R90,R92,R95,R98,R103,R104,R105",25,R_0603_1608Metric,C25804,Basic,JLC assembly,DC present -> USB FET off
@@ -75,3 +74,13 @@ LMV358IDR,"U10,U13",2,SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Uni
 LM386MX-1,U11,1,SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
 MAX3232ESE+T,U16,1,SOIC-16_3.9x9.9mm_P1.27mm,C15846,Extended (check),JLC assembly,"RS-232 transceiver for the CAT port, 3.3 V, +/-15 kV ESD. 0.1 uF pump caps"
 LIGHT PIPE 3 mm 90deg,(on D4 D5 footprints),2,SLP3.0-L L=3.81 mm,,AliExpress,Press-fit after assembly,"Right-angle 3 mm light pipe, 2 pegs into 1.15 mm NPTH. Tip flush with outside of 2 mm front panel; panel hole 3.2 mm at 3.9 mm above PCB top."
+74LVC1G00,U17,1,SOT-23-5,,check,JLC assembly,"CAT RX: NAND of 3.5 mm ring and DB9 receiver, idles low into GPIO46"
+74LVC1G07,U18,1,SOT-23-5,,check,JLC assembly,"CAT tip open-drain driver (CI-V bus / TTL out), 5.5 V tolerant"
+74LVC1G17,U19,1,SOT-23-5,,check,JLC assembly,"CAT tip read-back Schmitt buffer, 5 V tolerant input, to GPIO41"
+PESD5V0S1BL,"D15,D16",2,D_SOD-323,,check,JLC assembly,ESD clamps on the 3.5 mm CAT jack tip and ring
+CAT 3.5 mm,J17,1,Jack_3.5mm_CUI_SJ1-3523N_Horizontal,C20182914,Extended,Hand-solder (through-hole),"Rear panel logic-level CAT jack: tip = data to radio / CI-V bus, ring = data from radio, sleeve = ground"
+100,R106,1,R_0603_1608Metric,C22775,Basic,JLC assembly,CAT tip driver series resistor
+4.7k,"R107,R109",2,R_0603_1608Metric,C23162,Basic,JLC assembly,"CAT tip pull-up (R107), ring series resistor (R109)"
+1k,R108,1,R_0603_1608Metric,C21190,Basic,JLC assembly,CAT tip read-back series resistor
+100k,R110,1,R_0603_1608Metric,C25803,Basic,JLC assembly,CAT ring pull-up (empty jack reads idle)
+100n,"C126,C127,C128",3,C_0603_1608Metric,C14663,Basic,JLC assembly,decoupling for U17-U19
