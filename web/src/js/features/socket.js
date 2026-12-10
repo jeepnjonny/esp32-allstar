@@ -2,7 +2,8 @@ import { api } from "../core/api.js";
 import { state } from "../core/state.js";
 import { showLoginPage } from "../core/commands.js";
 import { renderDashboardLive } from "../pages/dashboard/live.js";
-import { listenRefused, playListenAudio, resumeListening } from "./listen.js";
+import { listenRefused } from "./listen.js";
+import { dispatchListenAudio, resendListenRequest } from "./listen-stream.js";
 
 /** Indicator lights carried as bits in the compact meter message. */
 const INDICATOR_FLAGS = [
@@ -30,7 +31,7 @@ export function connectSocket() {
 
   socket.onopen = async () => {
     const wasOffline = state.offline;
-    resumeListening(socket);
+    resendListenRequest(socket);
     retryDelay = 1000;
     setOffline(false);
     if (!wasOffline) return;
@@ -50,7 +51,7 @@ export function connectSocket() {
   };
 
   socket.onmessage = event => {
-    if (typeof event.data !== "string") return playListenAudio(event.data);   // Listen audio
+    if (typeof event.data !== "string") return dispatchListenAudio(event.data);   // Listen audio
 
     let message;
     try {

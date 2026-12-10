@@ -17,6 +17,7 @@
 #include "voice_phrase.h"
 #include "cat_proto.h"
 #include "sched_core.h"
+#include "dash_core.h"
 #include <time.h>
 
 static int fails;
@@ -861,12 +862,151 @@ static void test_sched_say(void)
     CHECK(!sched_say_expand("T T T", &lt, out, 8));
 }
 
+static void test_jb_arrival(void)
+{
+    jbuf_t j; jb_init(&j);
+    CHECK(!j.arr_have && j.jitter_ms == 0);
+    jb_arrival(&j, 0, 5000);
+    CHECK(j.arr_have && j.jitter_ms == 0);          // the first packet only sets the reference
+    for (int k = 1; k <= 50; k++) jb_arrival(&j, k * 20, 5000 + k * 20);
+    CHECK(j.jitter_ms == 0);                         // perfectly even arrival: no jitter
+    // every other packet 10 ms late: D alternates +10 / -10, so J settles near 10
+    for (int k = 51; k <= 400; k++) jb_arrival(&j, k * 20, 5000 + k * 20 + (k % 2 ? 10 : 0));
+    CHECK(j.jitter_ms > 9.0f && j.jitter_ms < 11.0f);
+    // one RFC 3550 step: J += (|D| - J) / 16
+    jbuf_t k1; jb_init(&k1);
+    jb_arrival(&k1, 100, 1000);
+    jb_arrival(&k1, 120, 1032);                      // D = 32 - 20 = 12
+    CHECK(fabsf(k1.jitter_ms - 12.0f / 16) < 1e-4f);
+    // the 32-bit millisecond clock wrapping is not a jump
+    jbuf_t w; jb_init(&w);
+    jb_arrival(&w, 0xFFFFFFF0u, 0xFFFFFFF0u);
+    jb_arrival(&w, 0x00000004u, 0x00000004u);
+    CHECK(w.jitter_ms == 0);
+    jb_init(&w);
+    CHECK(!w.arr_have && w.jitter_ms == 0);          // init clears it
+}
+
+static void test_dash_act(void)
+{
+    act_log_t a; act_init(&a);
+    act_entry_t o[ACT_N];
+    CHECK(act_get(&a, o, ACT_N) == 0 && a.seq == 0);
+    // a key-up opens when first seen
+    act_seen(&a, "Port 1", 1000);
+    CHECK(act_get(&a, o, ACT_N) == 1 && o[0].end_ms == 0 && o[0].start_ms == 1000 && strcmp(o[0].who, "Port 1") == 0);
+    uint32_t s1 = a.seq;
+    CHECK(s1 == 1);
+    // seen again: no change to the list
+    for (uint32_t t = 1100; t <= 2000; t += 100) { act_seen(&a, "Port 1", t); act_poll_end(&a, t); }
+    CHECK(a.seq == s1 && act_get(&a, o, ACT_N) == 1 && o[0].end_ms == 0);
+    // a gap shorter than 500 ms is bridged
+    act_poll_end(&a, 2300); act_poll_end(&a, 2450);
+    CHECK(act_get(&a, o, ACT_N) == 1 && o[0].end_ms == 0);
+    act_seen(&a, "Port 1", 2500); act_poll_end(&a, 2500);
+    CHECK(act_get(&a, o, ACT_N) == 1 && o[0].end_ms == 0 && a.seq == s1);
+    // 500 ms without being seen closes it at the last time it was seen
+    act_poll_end(&a, 2900);
+    CHECK(o[0].end_ms == 0 && act_get(&a, o, ACT_N) == 1 && o[0].end_ms == 0);
+    act_poll_end(&a, 3000);
+    CHECK(act_get(&a, o, ACT_N) == 1 && o[0].start_ms == 1000 && o[0].end_ms == 2500 && a.seq == s1 + 1);
+    // the same source keys again: a second entry, newest first
+    act_seen(&a, "Port 1", 4000); act_poll_end(&a, 4000);
+    CHECK(act_get(&a, o, ACT_N) == 2 && o[0].start_ms == 4000 && o[0].end_ms == 0 && o[1].start_ms == 1000);
+    // a short blip (< 300 ms) is dropped when it closes, and counts as a change
+    uint32_t s2 = a.seq;
+    act_seen(&a, "Port 1", 4100); act_seen(&a, "Port 1", 4200);   // 200 ms
+    act_poll_end(&a, 4800);
+    CHECK(act_get(&a, o, ACT_N) == 1 && o[0].start_ms == 1000 && a.seq > s2);
+    // exactly 300 ms is kept
+    act_seen(&a, "Mic", 6000); act_seen(&a, "Mic", 6300); act_poll_end(&a, 6900);
+    CHECK(act_get(&a, o, ACT_N) == 2 && strcmp(o[0].who, "Mic") == 0 && o[0].end_ms == 6300);
+    // two sources at once close independently; a drop in the middle leaves the others
+    act_init(&a);
+    act_seen(&a, "A", 100); act_seen(&a, "B", 100); act_seen(&a, "C", 100);
+    act_seen(&a, "A", 1000); act_seen(&a, "C", 1000); act_poll_end(&a, 1000);
+    act_poll_end(&a, 1600);                          // B (zero length) dropped, A and C closed
+    CHECK(act_get(&a, o, ACT_N) == 2 && o[0].end_ms == 1000 && o[1].end_ms == 1000);
+    // ring wrap: the oldest entries fall off, order stays newest first
+    act_init(&a);
+    for (int k = 0; k < ACT_N + 5; k++) {
+        uint32_t t = 1000 + (uint32_t)k * 2000;
+        act_seen(&a, "Port 1", t); act_seen(&a, "Port 1", t + 400); act_poll_end(&a, t + 400 + 600);
+    }
+    int n = act_get(&a, o, ACT_N);
+    CHECK(n == ACT_N);
+    CHECK(o[0].start_ms == 1000 + (ACT_N + 4) * 2000 && o[ACT_N - 1].start_ms == 1000 + 5 * 2000);
+    CHECK(act_get(&a, o, 3) == 3);
+    // more sources than slots: extra ones are ignored, nothing breaks
+    act_init(&a);
+    char nm[12];
+    for (int k = 0; k < ACT_SRC + 3; k++) { snprintf(nm, sizeof(nm), "L%d", k); act_seen(&a, nm, 100); }
+    CHECK(act_get(&a, o, ACT_N) == ACT_SRC);
+}
+
+static void test_dash_dlog(void)
+{
+    dlog_t d; dlog_init(&d);
+    dlog_entry_t o[DLOG_N];
+    CHECK(dlog_get(&d, o, DLOG_N) == 0);
+    int s = dlog_add(&d, 1000, 2, "*32000");
+    dlog_result(&d, s, true, "connect 2000");
+    int s2 = dlog_add(&d, 2000, 0, "*A1234567");
+    dlog_mask(&d, s2, 3);
+    dlog_result(&d, s2, false, "login");
+    CHECK(dlog_get(&d, o, DLOG_N) == 2);
+    CHECK(o[0].ms == 2000 && strcmp(o[0].digits, "*A1xxxxxx") == 0 && !o[0].ok && strcmp(o[0].result, "login") == 0);
+    CHECK(o[1].ms == 1000 && o[1].src == 2 && o[1].ok && strcmp(o[1].digits, "*32000") == 0 && strcmp(o[1].result, "connect 2000") == 0);
+    // keep longer than the digits: unchanged
+    int s3 = dlog_add(&d, 3000, 1, "*A1");
+    dlog_mask(&d, s3, 8);
+    dlog_get(&d, o, 1);
+    CHECK(strcmp(o[0].digits, "*A1") == 0);
+    // seq moves on every add, result and mask
+    uint32_t q = d.seq;
+    dlog_result(&d, s3, true, "ok");
+    CHECK(d.seq == q + 1);
+    // long text is cut, never overruns
+    int s4 = dlog_add(&d, 4000, 3, "123456789012345678901234567890");
+    dlog_result(&d, s4, true, "a very long result text that does not fit in the field");
+    dlog_get(&d, o, 1);
+    CHECK(strlen(o[0].digits) == 23 && strlen(o[0].result) == 31);
+    // ring: only the newest DLOG_N remain
+    for (int k = 0; k < 20; k++) { char dg[8]; snprintf(dg, sizeof(dg), "*%d", k); dlog_add(&d, 5000 + (uint32_t)k, 0, dg); }
+    CHECK(dlog_get(&d, o, DLOG_N) == DLOG_N);
+    CHECK(o[0].ms == 5019 && o[DLOG_N - 1].ms == 5004);
+    // a bad slot is ignored
+    dlog_result(&d, -1, true, "x"); dlog_mask(&d, 99, 1);
+}
+
+static void test_dash_health(void)
+{
+    hl_t h; hl_init(&h);
+    hl_sample_t o[HL_N];
+    CHECK(hl_get(&h, o, HL_N) == 0);
+    hl_add(&h, 13800, -55, 120, 30);
+    hl_add(&h, 13700, -128, 118, 99);
+    CHECK(h.seq == 2 && hl_get(&h, o, HL_N) == 2);
+    CHECK(o[0].supply_mv == 13800 && o[0].rssi == -55 && o[0].heap_kb == 120 && o[0].cpu == 30);
+    CHECK(o[1].rssi == -128 && o[1].cpu == 99);
+    // values are clamped to the field sizes
+    hl_add(&h, 1, -300, 100000, 250);
+    hl_get(&h, o, HL_N);
+    CHECK(o[2].rssi == -128 && o[2].heap_kb == 65535 && o[2].cpu == 100);
+    // wrap: HL_N samples, oldest first
+    for (int k = 0; k < HL_N + 10; k++) hl_add(&h, (uint16_t)k, -60, 100, 1);
+    CHECK(hl_get(&h, o, HL_N) == HL_N);
+    CHECK(o[0].supply_mv == 10 && o[HL_N - 1].supply_mv == HL_N + 9);
+    CHECK(hl_get(&h, o, 5) == 5 && o[0].supply_mv == 10);
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
     test_voice_phrase(); test_cat(); test_cat_dtmf(); test_sched(); test_sched_say();
+    test_jb_arrival(); test_dash_act(); test_dash_dlog(); test_dash_health();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

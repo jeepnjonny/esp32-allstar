@@ -22,6 +22,7 @@
 #include "logbuf.h"
 #include "asl_http.h"
 #include "repeater.h"
+#include "dash_stats.h"
 #include "iax2_proto.h"
 #include "iax2.h"
 #include "authlimit.h"
@@ -269,6 +270,9 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddBoolToObject(p, "ctcss", use_ctcss && ps->ctcss);
         cJSON_AddBoolToObject(p, "vox", pc.cos_src == COS_VOX && ps->vox);
         cJSON_AddBoolToObject(p, "rx", ps->rx_active);
+        // seconds left before the RX / TX time-out cuts in; -1 when that is not running
+        cJSON_AddNumberToObject(p, "tot_left", repeater_tot_left_s(i));
+        cJSON_AddNumberToObject(p, "tx_left", safety_tx_left_s(i));
         cJSON_AddBoolToObject(p, "timeout", ps->rx_timed_out);
         cJSON_AddBoolToObject(p, "cos_locked", ps->cos_locked);
         cJSON_AddBoolToObject(p, "ptt", ps->ptt_out);
@@ -294,6 +298,14 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddStringToObject(j, "callsign", g_cfg.callsign);
     cJSON_AddStringToObject(j, "version", esp_app_get_description()->version);
     cJSON_AddNumberToObject(j, "uptime", uptime_s());
+    {   // change counters: the optional tiles refetch their log only when one moves
+        uint32_t act, dtmf, hl;
+        dash_seqs(&act, &dtmf, &hl);
+        cJSON *d = cJSON_AddObjectToObject(j, "dash");
+        cJSON_AddNumberToObject(d, "act", act);
+        cJSON_AddNumberToObject(d, "dtmf", dtmf);
+        cJSON_AddNumberToObject(d, "hl", hl);
+    }
     cJSON *n = cJSON_AddObjectToObject(j, "net");
     cJSON_AddBoolToObject(n, "up", g_state.net_up);
     cJSON_AddBoolToObject(n, "ap", g_state.ap_mode);
@@ -316,6 +328,9 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(s, "heap_int_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(s, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     cJSON_AddNumberToObject(s, "audio_overruns", g_state.audio_overruns);
+    cJSON *cpu = cJSON_AddArrayToObject(s, "cpu");      // percent busy, core 0 and core 1
+    cJSON_AddItemToArray(cpu, cJSON_CreateNumber(dash_cpu(0)));
+    cJSON_AddItemToArray(cpu, cJSON_CreateNumber(dash_cpu(1)));
     cJSON_AddNumberToObject(s, "vin_mv", g_state.vin_mv);
     cJSON_AddNumberToObject(s, "mic_sense_mv", g_state.mic_sense_mv);
     cJSON_AddNumberToObject(s, "ptt_sense_mv", g_state.ptt_sense_mv);
@@ -413,6 +428,8 @@ static cJSON *status_json(bool meters_only)
         cJSON_AddNumberToObject(o, "rtt", l->rtt_ms);
         cJSON_AddNumberToObject(o, "jb_ms", l->jb->target_ms);
         cJSON_AddNumberToObject(o, "lost", l->jb->lost);
+        cJSON_AddNumberToObject(o, "played", l->jb->played);
+        cJSON_AddNumberToObject(o, "jit", (int)(l->jb->jitter_ms + 0.5f));
         cJSON_AddNumberToObject(o, "late", l->jb->late);
         cJSON_AddStringToObject(o, "ip", IP_STR(l->addr.sin_addr));
         cJSON_AddStringToObject(o, "linked", l->linklist);
@@ -489,6 +506,19 @@ static esp_err_t h_status(httpd_req_t *r)
 {
     if (!g_cfg.public_dash) REQUIRE_AUTH(r);
     return send_json(r, status_json(false));
+}
+
+// Logs for the optional dashboard tiles: ?k=act, dtmf or health. The DTMF log
+// shows what was keyed on the air, so it always needs a login.
+static esp_err_t h_dash(httpd_req_t *r)
+{
+    char q[24], k[8];
+    if (httpd_req_get_url_query_str(r, q, sizeof(q)) != ESP_OK || httpd_query_key_value(q, "k", k, sizeof(k)) != ESP_OK)
+        return send_err(r, "400 Bad Request", "k=act|dtmf|health");
+    if (strcmp(k, "dtmf") == 0 || !g_cfg.public_dash) REQUIRE_AUTH(r);
+    cJSON *j = dash_json(k);
+    if (!j) return send_err(r, "400 Bad Request", "k=act|dtmf|health");
+    return send_json(r, j);
 }
 
 static esp_err_t h_login(httpd_req_t *r)
@@ -1184,19 +1214,23 @@ static esp_err_t h_ws(httpd_req_t *r)
     esp_err_t e = httpd_ws_recv_frame(r, &f, sizeof(b) - 1);
     // Text "L1" / "L0": start or stop Listen audio on this socket. Signed-in
     // sockets only (not the public dashboard), at most LISTEN_MAX at once.
+    // "L2" / "L3" listen too, to port 1 / port 2 RX before the filters (spectrum
+    // tile). The source is shared by all listeners: the last request wins.
     if (e == ESP_OK && f.type == HTTPD_WS_TYPE_TEXT && f.len == 2 && b[0] == 'L') {
-        int fd = httpd_req_to_sockfd(r), on = 0;
+        int fd = httpd_req_to_sockfd(r), on = 0, src = -1;
         bool refused = false;
         portENTER_CRITICAL(&s_ws_mux);
         for (int i = 0; i < s_ws_n; i++) on += s_ws_listen[i];
         for (int i = 0; i < s_ws_n; i++) {
             if (s_ws_fd[i] != fd) continue;
-            bool want = b[1] == '1' && s_ws_tok[i][0];
+            bool want = b[1] >= '1' && b[1] <= '3' && s_ws_tok[i][0];
             if (want && !s_ws_listen[i] && on >= LISTEN_MAX) { want = false; refused = true; }
             on += (int)want - (int)s_ws_listen[i];
             s_ws_listen[i] = want;
+            if (want) src = b[1] - '1';               // L1 speaker, L2 port 1, L3 port 2
         }
         portEXIT_CRITICAL(&s_ws_mux);
+        if (src >= 0) audio_listen_source(src);
         audio_listen(on > 0);
         if (refused) {
             static const char busy[] = "{\"t\":\"listen\",\"busy\":true}";
@@ -1305,6 +1339,7 @@ static void ws_task(void *arg)
     uint8_t *pcm = NULL;                         // Listen audio, up to 200 ms per send (PSRAM)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(100));
+        dash_poll();                              // activity log and health samples run with nobody watching
         int n = ws_clients(fds, lis);
         // Listen: every 100 ms, the queued audio (normally 5 frames) as one binary message
         int nl = 0;
@@ -1500,6 +1535,7 @@ void web_start(void)
         { "/",                   HTTP_GET,  h_index },
         { "/api/session",        HTTP_GET,  h_session },
         { "/api/status",         HTTP_GET,  h_status },
+        { "/api/dash",           HTTP_GET,  h_dash },
         { "/api/login",          HTTP_POST, h_login },
         { "/api/logout",         HTTP_POST, h_logout },
         { "/api/setup",          HTTP_POST, h_setup },
@@ -1553,6 +1589,7 @@ void web_start(void)
 #endif
     httpd_register_uri_handler(s_srv, &ws);
     httpd_register_err_handler(s_srv, HTTPD_404_NOT_FOUND, h_captive);
+    dash_stats_init();
     xTaskCreatePinnedToCore(ws_task, "ws_push", 4096, NULL, 5, NULL, 0);
     ESP_LOGI(TAG, "web UI on port 80");
 }

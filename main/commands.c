@@ -11,6 +11,7 @@
 #include "cat.h"
 #include "cat_proto.h"
 #include "dtmf_cmd.h"
+#include "dash_stats.h"
 #include "esp_app_desc.h"
 #include <string.h>
 #include <stdio.h>
@@ -67,8 +68,19 @@ bool commands_known(const char *c)
 // Telemetry replies, in CW. app_rpt's words become short CW: COMPLETE is R,
 // an error is ?, and the control operator replies are app_rpt's own
 // ARB_ALPHA strings (TOTENA, LNKDIS, ...).
+// What the DTMF log (dashboard tile) records for the command being run. Only
+// the top-level command writes it: a macro's own steps leave it alone.
+static bool s_log_on, s_log_ok;
+static char s_log_what[32];
+static void log_what(bool ok, const char *what)
+{
+    if (!s_log_on) return;
+    s_log_ok = ok;
+    snprintf(s_log_what, sizeof(s_log_what), "%s", what);
+}
+
 static void ack(void) { telem_complete(); }
-static void nak(void) { telem_say("?", ""); }     // CW in either mode: app_rpt has no voice for it
+static void nak(void) { if (s_log_on) s_log_ok = false; telem_say("?", ""); }     // CW in either mode: app_rpt has no voice for it
 
 // app_rpt's STATUS words for a link's mode
 static const char *mode_voice(char m)
@@ -207,15 +219,20 @@ static void execute(const char *c, cmd_src_t src, int depth)
     telem_command_ran();
     for (int i = 0; i < CFG_MAX_MACROS && depth == 0; i++) {
         if (g_cfg.macros[i].code[0] && strcmp(g_cfg.macros[i].code, c) == 0) {
+            char what[16];
+            snprintf(what, sizeof(what), "macro %d", i + 1);
+            log_what(true, what);
+            s_log_on = false;                 // the steps are not logged on their own
             execute(g_cfg.macros[i].cmd, src, 1);
             return;
         }
     }
     const char *arg = "";
     int idx = cmd_find(g_cfg.cmds, c, &arg);
-    if (idx < 0) { ESP_LOGW(TAG, "unknown command %s", c); nak(); return; }
+    if (idx < 0) { ESP_LOGW(TAG, "unknown command %s", c); log_what(false, "unknown command"); nak(); return; }
     const cfg_cmd_t *e = &g_cfg.cmds[idx];
     int act = e->action;
+    if (act == ACT_LOGIN && s_log_on) dash_dtmf_mask(strlen(e->code));   // the code stays; the secret digits do not
     if (act == ACT_LOGIN) ESP_LOGI(TAG, "command %s (login)", e->code);   // keep the code out of the log
     else ESP_LOGI(TAG, "command %s", c);
     int kind = CMD_ACTIONS[act].kind;
@@ -226,25 +243,35 @@ static void execute(const char *c, cmd_src_t src, int depth)
     bool trusted = src == CMD_SRC_WEB || src == CMD_SRC_INTERNAL || src == CMD_SRC_SCHED;
     if (e->login && !trusted && dtmf_auth_enabled() && !dtmf_auth_active()) {
         ESP_LOGW(TAG, "%s needs a DTMF login", c);
+        log_what(false, "needs login");
         nak();
         return;
     }
     // app_rpt refuses linking while the transmitter or linking is disabled,
     // and user functions while those are disabled
-    if (kind == CMDK_LINK && (g_ctl.tx_disabled || g_ctl.link_disabled)) { ESP_LOGW(TAG, "%s: linking is disabled", c); nak(); return; }
-    if (kind == CMDK_USER && (g_ctl.tx_disabled || g_ctl.user_disabled)) { ESP_LOGW(TAG, "%s: user commands are disabled", c); nak(); return; }
+    if (kind == CMDK_LINK && (g_ctl.tx_disabled || g_ctl.link_disabled)) { ESP_LOGW(TAG, "%s: linking is disabled", c); log_what(false, "linking is disabled"); nak(); return; }
+    if (kind == CMDK_USER && (g_ctl.tx_disabled || g_ctl.user_disabled)) { ESP_LOGW(TAG, "%s: user commands are disabled", c); log_what(false, "user commands disabled"); nak(); return; }
 
     // Port 2's commands can be limited to linking and status (Settings > Port 2)
     if (src == CMD_SRC_RF2 && g_cfg.p2_dtmf == P2_DTMF_LINK && kind != CMDK_LINK && kind != CMDK_USER &&
         act != ACT_LOGIN && act != ACT_LOGOUT && act != ACT_LOGIN_STATUS) {
         ESP_LOGW(TAG, "%s: not allowed from port 2", c);
+        log_what(false, "not allowed from port 2");
         nak();
         return;
     }
 
+    // from here the command runs: log its action (and the digits it was given, except a login's)
+    if (s_log_on) {
+        char what[32];
+        if (act != ACT_LOGIN && arg[0]) snprintf(what, sizeof(what), "%.20s %.10s", CMD_ACTIONS[act].name, arg);
+        else snprintf(what, sizeof(what), "%.31s", CMD_ACTIONS[act].name);
+        log_what(true, what);
+    }
+
     char node[12];
     if (strcmp(cmd_action_arg(act), "<node>") == 0) {
-        if (!node_arg(arg, node, sizeof(node))) { nak(); return; }
+        if (!node_arg(arg, node, sizeof(node))) { log_what(false, "bad node number"); nak(); return; }
         control_set_last_link(node);
         // port 2's private node number links port 2, not a network node
         if (portlink_is_node(node)) {
@@ -375,7 +402,13 @@ static void cmd_task(void *arg)
     cmdmsg_t m;
     for (;;) {
         if (xQueueReceive(s_q, &m, portMAX_DELAY) == pdTRUE) {
+            dash_dtmf_begin(m.src, m.cmd);
+            s_log_on = true;
+            s_log_ok = true;
+            s_log_what[0] = 0;
             execute(m.cmd, m.src, 0);
+            s_log_on = false;
+            dash_dtmf_result(s_log_ok, s_log_what);
             dtmf_auth_touch();
         }
     }

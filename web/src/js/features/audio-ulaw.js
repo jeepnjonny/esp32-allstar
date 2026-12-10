@@ -4,6 +4,14 @@
  * can play.
  */
 
+/** mu-law byte -> sample in -1..1 (G.711, same table as the node's ulaw_decode). */
+export const ULAW_TO_FLOAT = new Float32Array(256).map((_, code) => {
+  const u = ~code & 0xff;
+  const exponent = (u >> 4) & 7;
+  const value = ((((u & 0x0f) << 3) + 132) << exponent) - 132;
+  return (u & 0x80 ? -value : value) / 32768;
+});
+
 /** Encode one 16-bit sample as a mu-law byte. */
 function linearToMuLaw(sample) {
   let value = Math.max(-32635, Math.min(32635, Math.round(sample)));

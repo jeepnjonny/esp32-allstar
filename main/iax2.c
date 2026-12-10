@@ -606,6 +606,7 @@ static void rx_voice(link_t *l, uint32_t ts, const uint8_t *p, size_t n)
     l->rx_voice_ms = now_ms();           // last_keyed_ms is set by the gate in links.c
     l->rx_frames++;
     taskENTER_CRITICAL(LINK_MUX(l));
+    jb_arrival(l->jb, ts, now_ms());     // per packet, for the Link quality tile
     for (size_t off = 0; off + JB_FRAME <= n; off += JB_FRAME, ts += 20) jb_put(l->jb, ts, p + off);
     taskEXIT_CRITICAL(LINK_MUX(l));
 }

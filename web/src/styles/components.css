@@ -337,3 +337,118 @@ details.adv summary {
 #cat-controls .row { align-items: center; margin-top: 8px; }
 #cat-controls select { width: auto; }
 button.b.sec.on { background: var(--acc); color: #04111f; }
+
+/* Optional dashboard tiles. */
+.warnt { color: var(--warn); }
+
+.banner {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #3d2e0b;
+  color: #f2cc60;
+  font-weight: 600;
+}
+
+/* Audio spectrum: spectrum line over a waterfall. */
+.spec-read { margin: 8px 0; min-height: 26px; font-variant-numeric: tabular-nums; }
+.spec-line,
+.spec-fall { display: block; width: 100%; }
+.spec-line { height: 140px; }
+.spec-fall { height: 120px; background: var(--bg); border-radius: 0 0 6px 6px; }
+
+/* Audio levels: label, bar with a peak tick, value. */
+.lv {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 92px;
+  gap: 10px;
+  align-items: center;
+}
+
+.lv[hidden] { display: none; }
+.lv .meter { position: relative; margin: 8px 0; }
+.lv .meter.clip i { background: var(--bad); }
+
+.lv .peak {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.lv-val { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lv-clip { display: block; }
+
+/* Link quality row: figures on the left, RTT trend on the right. */
+.lq2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.lq-stats { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+
+/* Inline trend line (ui/sparkline.js). */
+.spark { display: inline-flex; align-items: center; gap: 6px; color: var(--acc); }
+.spark svg { width: 100px; height: 26px; }
+.spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.spark small { color: var(--dim); font-size: 11px; white-space: nowrap; }
+
+/* Activity: a 10-minute strip, then the list. */
+.strip {
+  position: relative;
+  height: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.strip i { position: absolute; top: 0; bottom: 0; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 4px 0 10px;
+  font-size: 11px;
+}
+
+.legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+
+.legend span:first-child { margin-right: auto; }
+.legend span:last-child { order: 99; }
+
+.al,
+.dl {
+  display: grid;
+  gap: 3px 12px;
+  align-items: baseline;
+}
+
+.al { grid-template-columns: minmax(0, 1fr) auto auto; }
+.al .now { background: #1f3a2433; }
+.dl { grid-template-columns: auto auto auto minmax(0, 1fr); }
+.dl code { font-size: 13px; }
+
+/* Node health: label, value, trend. */
+.hl {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.hl > span:nth-child(3n) { justify-self: end; }

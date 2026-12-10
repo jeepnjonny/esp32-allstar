@@ -9,6 +9,12 @@ import { showToast } from "../../ui/toast.js";
 import { nodeLabel, peerName } from "../../features/peer-names.js";
 import { renderRadioControl } from "./radio-control.js";
 import { renderScheduler } from "./sched-tile.js";
+import { renderActivity } from "./activity-tile.js";
+import { renderDtmfLog } from "./dtmf-log-tile.js";
+import { renderHealth } from "./health-tile.js";
+import { renderLevels } from "./levels-tile.js";
+import { renderLinkQuality } from "./link-quality-tile.js";
+import { renderSpectrum } from "./spectrum-tile.js";
 
 const MODE_NAMES = { T: "Transceive", M: "Monitor" };
 const DIRECTION_NAMES = { IN: "inbound", OUT: "outbound" };
@@ -34,6 +40,8 @@ export function renderDashboardLive(isFullStatus = true) {
   renderPanelIndicators(byId("panel-indicators"), status.mic_ptt, status.sys);
 
   for (const key of ["rx", "tx", "mic", "spk", "rx2", "tx2"]) setMeter(key, meters[key]);
+  renderLevels(byId("levels"), status);
+  renderSpectrum();
 
   if (!isFullStatus || !status.net) return;
 
@@ -43,6 +51,10 @@ export function renderDashboardLive(isFullStatus = true) {
   renderEventLog(byId("event-log"), status.events || []);
   renderRadioControl(status.cat);
   renderScheduler(byId("sched-facts"), status.sched);
+  renderLinkQuality(byId("linkq"), status.links || []);
+  renderActivity(byId("activity"), status);
+  renderHealth(byId("health"), status);
+  renderDtmfLog(byId("dtmf-log"));
   syncDtmfTargets(status.links || []);
 }
 
