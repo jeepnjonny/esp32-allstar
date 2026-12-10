@@ -223,7 +223,7 @@ static void execute(const char *c, cmd_src_t src, int depth)
     // Commands marked "needs login" work for anyone once a DTMF login is
     // active (app_rpt's authed command set is per node). The web page and the
     // node's own timers are already trusted.
-    bool trusted = src == CMD_SRC_WEB || src == CMD_SRC_INTERNAL;
+    bool trusted = src == CMD_SRC_WEB || src == CMD_SRC_INTERNAL || src == CMD_SRC_SCHED;
     if (e->login && !trusted && dtmf_auth_enabled() && !dtmf_auth_active()) {
         ESP_LOGW(TAG, "%s needs a DTMF login", c);
         nak();
@@ -331,6 +331,8 @@ static void execute(const char *c, cmd_src_t src, int depth)
         g_ctl.lat_enabled = true;
         telem_say("LATENA", NULL);
         return;
+    case ACT_SCHED_ENABLE:  set_flag(&g_ctl.sched_off, false, "SKENA"); return;
+    case ACT_SCHED_DISABLE: set_flag(&g_ctl.sched_off, true, "SKDIS"); return;
     case ACT_LAT_DISABLE:  set_flag(&g_ctl.lat_enabled, false, "LATDIS"); return;
     case ACT_TELEM_ON:      g_ctl.telem = TELEM_ON; ack(); return;
     case ACT_TELEM_OFF:     g_ctl.telem = TELEM_OFF; return;   // nothing to hear it with

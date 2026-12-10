@@ -14,6 +14,7 @@ import { pagePeers } from "./sections/peers.js";
 import { pageTones } from "./sections/tones.js";
 import { pageVoice } from "./sections/voice.js";
 import { pageDtmf } from "./sections/commands.js";
+import { pageScheduler } from "./sections/scheduler.js";
 
 const isNarrow = () => matchMedia("(max-width:600px)").matches;
 
@@ -173,6 +174,7 @@ function showSection(body, sections, show) {
   if (id === "tones") pageTones(body);
   if (id === "voice") pageVoice(body);
   if (id === "dtmf") pageDtmf(body);
+  if (id === "sched") pageScheduler(body);
   if (id === "access") pagePeers(body);
 }
 
@@ -219,6 +221,17 @@ function fieldCard(title, fields) {
 }
 
 /**
+ * Lists that are not part of the config (the scheduler) save themselves
+ * through their own API. True when all saved.
+ */
+async function saveLists(body) {
+  for (const editor of body.querySelectorAll("[data-saver]")) {
+    if (!await editor.save()) return false;
+  }
+  return true;
+}
+
+/**
  * Save the open section: its settings, any list it holds, and any password
  * typed in it.
  */
@@ -237,7 +250,7 @@ async function saveSection(body) {
     patch[editor.dataset.list] = editor.read();
   });
 
-  if (await saveConfig(patch, body)) {
+  if (await saveConfig(patch, body) && await saveLists(body)) {
     clearDirty();
     renderApp();
   }

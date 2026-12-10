@@ -43,6 +43,7 @@
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "sched.h"
 #include "mbedtls/pkcs5.h"
 #include "mbedtls/md.h"
 #include "cJSON.h"
@@ -304,6 +305,7 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddBoolToObject(n, "eth_link", g_state.eth_link);
     cJSON_AddBoolToObject(n, "wifi_up", g_state.sta_up);
     if (g_state.eth_up && g_state.sta_up) cJSON_AddStringToObject(n, "wifi_ip", net_iface_get_ip(NET_IF_WIFI));
+    cJSON_AddItemToObject(j, "sched", sched_status_json());
     cJSON *rg = cJSON_AddObjectToObject(j, "reg");
     cJSON_AddBoolToObject(rg, "enabled", g_cfg.reg_enable && g_cfg.net_mode == NET_INTERNET);
     cJSON_AddBoolToObject(rg, "ok", g_state.reg_ok);
@@ -557,6 +559,7 @@ static esp_err_t h_config_get(httpd_req_t *r)
         cJSON_AddBoolToObject(ot, g_cfg.dtmf_users[i].id, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
     }
     memset(tmp, 0, sizeof(tmp));
+    cJSON_AddItemToObject(j, "sched", sched_entries_json());   // in the backup, not in the main settings blob
     // the ASL-layout default command table, for "Restore defaults"
     EXT_RAM_BSS_ATTR static cfg_cmd_t def[CFG_MAX_CMDS];   // httpd task only; PSRAM
     cmd_table_defaults(def);
@@ -578,8 +581,13 @@ static esp_err_t h_config_post(httpd_req_t *r)
     if (!j) return send_err(r, "400 Bad Request", "bad JSON");
     char err[96];
     if (!config_check_keys(j, err, sizeof(err))) { cJSON_Delete(j); return send_err(r, "400 Bad Request", err); }
+    // schedule entries come with a restore: check them first so a bad one changes nothing
+    cJSON *sched = cJSON_DetachItemFromObject(j, "sched");
+    if (sched && !sched_check_json(sched, err, sizeof(err))) { cJSON_Delete(sched); cJSON_Delete(j); return send_err(r, "400 Bad Request", err); }
     char old_node[64];
     strcpy(old_node, g_cfg.node);
+    char old_tz[64];
+    strcpy(old_tz, g_cfg.tz);
     int old_port = g_cfg.iax_port, old_mode = g_cfg.net_mode;
     // network interface settings are applied at boot
     char old_net[512];
@@ -587,7 +595,13 @@ static esp_err_t h_config_post(httpd_req_t *r)
              g_cfg.netmask, g_cfg.gateway, g_cfg.dns, g_cfg.hostname);
     bool ok = config_apply_json(j, err, sizeof(err));
     cJSON_Delete(j);
-    if (!ok) return send_err(r, "400 Bad Request", err);
+    if (!ok) { cJSON_Delete(sched); return send_err(r, "400 Bad Request", err); }
+    if (sched) { sched_set_json(sched, err, sizeof(err)); cJSON_Delete(sched); }
+    if (strcmp(old_tz, g_cfg.tz) != 0) {      // takes effect now, not at the next boot
+        setenv("TZ", g_cfg.tz, 1);
+        tzset();
+        sched_clock_restart();
+    }
     config_save();
     audio_reload();
     board_set_panel_spk(g_cfg.panel_spk);
@@ -1328,7 +1342,7 @@ static esp_err_t h_voice_get(httpd_req_t *r)
     return send_json(r, j);
 }
 
-// POST /api/voice/upload?what=pack | id | node/2345, the body the file:
+// POST /api/voice/upload?what=pack | id | node/2345 | msg/1..8, the body the file:
 // a word pack, or raw 8 kHz mu-law (the page converts recordings).
 static esp_err_t h_voice_upload(httpd_req_t *r)
 {
@@ -1379,6 +1393,8 @@ static esp_err_t h_voice_test(httpd_req_t *r)
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     char say[112] = "";
     if (what && strcmp(what, "id") == 0) snprintf(say, sizeof(say), "custom/id");
+    else if (what && strcmp(what, "msg") == 0 && node && node[0] >= '1' && node[0] <= '8' && !node[1])
+        snprintf(say, sizeof(say), "custom/msg%s", node);      // "node" holds the message number
     else if (what && strcmp(what, "node") == 0 && node && node[0] && strlen(node) < 8 && strspn(node, "0123456789") == strlen(node))
         snprintf(say, sizeof(say), "N%s rpt/connected-to N%s", node, g_cfg.node[0] ? g_cfg.node : "0");
     else if (what && strcmp(what, "time") == 0) {
@@ -1391,6 +1407,69 @@ static esp_err_t h_voice_test(httpd_req_t *r)
     if (!say[0]) return send_err(r, "400 Bad Request", "nothing to play");
     if (!voice_say(say, false)) return send_err(r, "409 Conflict", "storage is not ready");
     return send_ok(r);
+}
+
+// ---- scheduler ----------------------------------------------------------------
+
+static esp_err_t h_sched_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return send_json(r, sched_api_json());
+}
+
+// {"enable": bool?, "entries": [...]?}: everything is checked before anything changes
+static esp_err_t h_sched_post(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    char err[96] = "";
+    const cJSON *en = cJSON_GetObjectItem(j, "enable"), *list = cJSON_GetObjectItem(j, "entries");
+    bool ok = !(en && !cJSON_IsBool(en));
+    if (!ok) snprintf(err, sizeof(err), "enable must be true or false");
+    if (ok && list) ok = sched_set_json(list, err, sizeof(err));
+    if (ok && en) ok = sched_set_enable(cJSON_IsTrue(en), err, sizeof(err));
+    cJSON_Delete(j);
+    if (!ok) return send_err(r, "400 Bad Request", err);
+    return send_json(r, sched_api_json());
+}
+
+static esp_err_t h_sched_run(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const cJSON *i = j ? cJSON_GetObjectItem(j, "i") : NULL;
+    char err[48];
+    bool ok = cJSON_IsNumber(i) && sched_run_now((int)i->valuedouble, err, sizeof(err));
+    if (!cJSON_IsNumber(i)) snprintf(err, sizeof(err), "expected {\"i\": n}");
+    cJSON_Delete(j);
+    return ok ? send_ok(r) : send_err(r, "400 Bad Request", err);
+}
+
+static esp_err_t h_sched_preview(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j) return send_err(r, "400 Bad Request", "bad JSON");
+    cJSON *o = sched_preview_json(j);
+    cJSON_Delete(j);
+    return send_json(r, o);
+}
+
+// {"t": seconds since 1970}: the page's clock, for a node that has no NTP.
+// Never over an NTP time.
+static esp_err_t h_time(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const cJSON *t = j ? cJSON_GetObjectItem(j, "t") : NULL;
+    if (!cJSON_IsNumber(t)) { cJSON_Delete(j); return send_err(r, "400 Bad Request", "expected {\"t\": seconds}"); }
+    bool ok = sched_clock_set_browser((time_t)t->valuedouble);
+    cJSON_Delete(j);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddBoolToObject(o, "ok", ok);
+    cJSON_AddStringToObject(o, "src", sched_clock_name());
+    return send_json(r, o);
 }
 
 // ---- start ------------------------------------------------------------------------
@@ -1409,7 +1488,7 @@ void web_start(void)
     c.core_id = 0;
     c.task_priority = 5;
     c.stack_size = 8192;
-    c.max_uri_handlers = 40;
+    c.max_uri_handlers = 48;
     // keep this below CONFIG_LWIP_MAX_SOCKETS minus the other sockets (see
     // sdkconfig.defaults) so httpd hits its own limit first and LRU purge works
     c.max_open_sockets = 7;
@@ -1447,6 +1526,11 @@ void web_start(void)
         { "/api/ota/check",      HTTP_POST, h_ota_check },
         { "/api/ota/install",    HTTP_POST, h_ota_install },
         { "/api/ota/switch",     HTTP_POST, h_ota_switch },
+        { "/api/sched",          HTTP_GET,  h_sched_get },
+        { "/api/sched",          HTTP_POST, h_sched_post },
+        { "/api/sched/run",      HTTP_POST, h_sched_run },
+        { "/api/sched/preview",  HTTP_POST, h_sched_preview },
+        { "/api/time",           HTTP_POST, h_time },
         { "/api/voice",          HTTP_GET,  h_voice_get },
         { "/api/voice/upload",   HTTP_POST, h_voice_upload },
         { "/api/voice/delete",   HTTP_POST, h_voice_delete },

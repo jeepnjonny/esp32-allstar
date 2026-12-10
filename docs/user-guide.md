@@ -424,6 +424,70 @@ seconds each.
   has been quiet for 1 second. Then the node sends **TOT** in CW and works
   normally again. The dashboard shows *TX TIME-OUT* while it's holding.
 
+### Scheduler
+
+The scheduler runs things at set times: a DTMF command or macro, a voice
+message, or a CW message. Open *Settings > Scheduler* to add entries (up to
+20). Each entry has a name, a rule, and an action.
+
+**Rules**
+
+- *Daily*: at a time of day, on the days you pick (tap the S M T W T F S
+  chips, or use Weekdays, Weekends, Every day).
+- *Every N minutes*: from 5 minutes to 24 hours, counted from midnight, so
+  "every 30 minutes" runs at :00 and :30. Optionally only inside a window
+  (07:00 to 22:00, or across midnight such as 22:00 to 06:00) and on chosen days.
+- *At start-up*: a set number of seconds after the node boots.
+- *Monthly*: on a day of the month, or on the 1st to 4th (or last) Sunday,
+  Monday and so on.
+- *Once*: on one date and time. The entry switches itself off afterwards.
+
+Times are local time, using the time zone in *Settings > Network*.
+The *Next runs* line shows when an entry will run, so you can check a rule.
+
+**Actions**
+
+- *Command*: up to 3 DTMF commands or macro codes, separated by spaces, for
+  example `*81 *3123456`. They run as if keyed from the web page, so no DTMF login
+  is needed, but the control operator switches still apply (a command to link is
+  refused while linking is off).
+- *Say*: a voice phrase, for example the time, a node name, or one of your
+  custom messages 1 to 8 (uploaded under *Settings > Announcements > Voice*).
+  It needs the word pack.
+- *CW*: text sent in CW.
+
+Say and CW wait for a clear channel: nobody receiving on either port, no
+audio from links, and the node not already sending. If the channel stays busy
+for 2 minutes the message is dropped and the entry's result reads *busy*. They
+are sent even when *Announcements* is off, but never while the transmitter is
+disabled (DTMF \*903). Each entry shows its last run and result: *ok*,
+*refused* (with the reason), *skipped*, *busy* or *waiting*. Use *Run now* to
+try an entry at once.
+
+**Missed runs.** If the node was off or had no clock at the time, the run is
+skipped, not made up later. Tick *Re-apply after restart* on an entry that sets a
+state, such as "linking off at 22:00 and on at 06:00", and after a restart or
+when the clock is first set the node runs the latest time it should have run in
+the past 7 days.
+
+**The clock.** The node gets the time from the network (NTP) when it is online.
+With no internet it keeps the time across a restart, but not across a power
+loss. Then the Scheduler page shows *Clock not set*; log in and the page sets
+the node's clock from your browser (or press *Set from this browser*). A time
+from NTP always replaces a browser time. Until the clock is known, *At start-up*
+entries still run, *Every N minutes* entries count from boot (ignoring their
+window and days), and daily, monthly and once entries wait.
+
+**Switching it off.** The *Scheduler on at start-up* setting and the switch on
+the page turn it on or off for good. By DTMF, `sched_disable` (reply SKDIS)
+stops it until the node restarts or `sched_enable` (reply SKENA) turns it on
+again. These two commands have no default codes: add them under
+*Settings > DTMF commands*. The dashboard's *Scheduler* tile (add it under
+*Settings > Dashboard*) shows the next three runs and a note when it is off by DTMF.
+
+Entries are included in *Download backup* and in a restore, and removed by a
+factory reset.
+
 ## 9. Linking to other nodes
 
 **From the web.** On **Connect**, enter a node number, or pick one from the

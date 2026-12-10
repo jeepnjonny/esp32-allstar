@@ -4,6 +4,7 @@ import { registerHandlers, renderApp } from "../core/commands.js";
 import { state } from "../core/state.js";
 import { withShowToggle } from "../ui/password-field.js";
 import { wifiPicker } from "./wifi-picker.js";
+import { autoSetClock } from "./clock-sync.js";
 import { connectSocket } from "./socket.js";
 
 /** Start the page: session, settings, status, then the live socket. */
@@ -22,6 +23,7 @@ export async function boot() {
   }
 
   state.status = await api("/api/status");
+  await autoSetClock();
   connectSocket();
   renderApp();
 }

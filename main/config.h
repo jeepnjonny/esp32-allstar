@@ -148,6 +148,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ser_format,      E, ser_format,      0,        0, 2,    "Serial",  "Data format", "8N1|8N2|8E1") \
     X(ser_rts,         E, ser_rts,         0,        0, 3,    "Serial",  "RTS line", "Off|On|On while port 1 transmits|On while port 2 transmits") \
     X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
+    X(sched_enable,    B, sched_enable,    1,        0, 1,    "Scheduler", "Scheduler on at start-up", "") \
     X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
 
 typedef struct {

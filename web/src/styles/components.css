@@ -160,6 +160,7 @@ th {
 }
 
 .chip:hover { border-color: var(--acc); }
+.chip.on { background: var(--acc); border-color: var(--acc); color: #04111f; }
 
 /* Password input with a Show/Hide button. */
 .pw { position: relative; width: 100%; }

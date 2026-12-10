@@ -30,11 +30,11 @@ bool voice_say(const char *phrase, bool air);
 bool voice_id_get(const uint8_t **p, int *len);
 void voice_id_put(void);
 
-// Web: state, and recordings in and out. Names: "id", or "node/<number>".
+// Web: state, and recordings in and out. Names: "id", "node/<number>" or "msg/1".."msg/8" (custom messages for the scheduler).
 cJSON *voice_info_json(void);
 typedef struct voice_up voice_up_t;
 voice_up_t *voice_up_begin(const char *what, int size, char *err, int cap);  // what: "pack" or a name
 bool voice_up_write(voice_up_t *u, const uint8_t *d, int n, char *err, int cap);
 bool voice_up_finish(voice_up_t *u, char *err, int cap);                     // frees u
 void voice_up_abort(voice_up_t *u);
-bool voice_delete(const char *what, char *err, int cap);                     // "pack", "id", "node/<n>"
+bool voice_delete(const char *what, char *err, int cap);                     // "pack", "id", "node/<n>", "msg/<1-8>"

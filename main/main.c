@@ -14,6 +14,7 @@
 #include "safety.h"
 #include "commands.h"
 #include "control.h"
+#include "sched.h"
 #include "wifi.h"
 #include "eth.h"
 #include "ota.h"
@@ -103,6 +104,7 @@ void app_main(void)
     links_init();
     repeater_init();
     commands_start();
+    sched_init();                   // entries and the run task; its clock starts "kept" if the time survived a restart
     portlink_start();               // port 2 linked at start-up, if set
     voice_start();                  // word pack and recordings, mounted in the background
 

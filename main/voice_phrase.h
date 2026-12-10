@@ -9,6 +9,7 @@
 //   T2114              the time: "good evening, the time is nine fourteen p m"
 //   ~1000,100          a tone (Hz, ms); ~0,100 is silence
 //   custom/id          the uploaded voice ID recording
+//   custom/msg1 ... custom/msg8   the uploaded custom messages (scheduler)
 // vp_expand() turns a phrase into the sound files and tones to play, in
 // order. No I/O: the host tests run it.
 #pragma once

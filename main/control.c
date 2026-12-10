@@ -44,6 +44,11 @@ void telem_command_ran(void) { s_telem_until = now_ms() + TELEM_HANG_MS; }
 void telem_send(const char *text)
 {
     if (!telem_allowed()) { ESP_LOGI(TAG, "telemetry off: %s", text); return; }
+    telem_send_always(text);
+}
+
+void telem_send_always(const char *text)
+{
     // the CW queue holds short messages: split at spaces
     char part[REPEATER_CW_MAX];
     const char *p = text;

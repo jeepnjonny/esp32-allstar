@@ -9,6 +9,7 @@ import { meter } from "../../ui/meter.js";
 import { showToast } from "../../ui/toast.js";
 import { openSettings } from "../settings/index.js";
 import { buildRadioControl } from "./radio-control.js";
+import { buildScheduler } from "./sched-tile.js";
 
 /* ---------- Connect ---------- */
 
@@ -242,6 +243,7 @@ export const TILES = [
   { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
   { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
   { id: "cat", title: "Radio control", build: buildRadioControl, width: 3 },
+  { id: "sched", title: "Scheduler", build: buildScheduler, requiresLogin: true, width: 2 },
 ];
 
 /** Default layout, used until the node has a saved one. */

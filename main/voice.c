@@ -28,6 +28,8 @@ static const char *TAG = "voice";
 #define PACK_MAX   (4 * 1024 * 1024)
 #define CLIP_MAX   (VOICE_MAX_S * 8000)
 #define NAME_CLIP_MAX (10 * 8000)
+#define MSG_COUNT  8                    // custom messages for the scheduler: /v/msg1.ul ... /v/msg8.ul
+#define MSG_PATH   BASE "/msg%d.ul"
 
 typedef struct { char name[NAME_LEN]; uint32_t off, len; } entry_t;
 
@@ -219,6 +221,12 @@ static void emit(void *ctx, const char *w)
         return;
     }
     if (strcmp(w, "custom/id") == 0) { put_file(r, ID_PATH); return; }
+    if (strncmp(w, "custom/msg", 10) == 0 && w[10] >= '1' && w[10] < '1' + MSG_COUNT && !w[11]) {
+        char path[24];
+        snprintf(path, sizeof(path), MSG_PATH, w[10] - '0');
+        put_file(r, path);
+        return;
+    }
     if (strncmp(w, "nodenames/", 10) == 0) {
         char path[48];
         snprintf(path, sizeof(path), BASE "/" NAME_DIR "%s.ul", w + 10);
@@ -363,11 +371,22 @@ cJSON *voice_info_json(void)
     float id_s = s_id_len / 8000.0f;
     taskEXIT_CRITICAL(&s_id_mux);
     if (id_s > 0) cJSON_AddNumberToObject(j, "id_seconds", roundf(id_s * 10) / 10);
+    // custom messages 1-8: which ones exist, with their length in seconds
+    cJSON *m = cJSON_AddArrayToObject(j, "msgs");
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    for (int i = 1; i <= MSG_COUNT; i++) {
+        char path[24];
+        struct stat st;
+        snprintf(path, sizeof(path), MSG_PATH, i);
+        float s = stat(path, &st) == 0 ? st.st_size / 8000.0f : 0;
+        cJSON_AddItemToArray(m, cJSON_CreateNumber(roundf(s * 10) / 10));
+    }
+    xSemaphoreGive(s_lock);
     return j;
 }
 
-struct voice_up { FILE *f; char path[40]; int kind, size, got; };   // kind 0 pack, 1 id, 2 node name
-enum { UP_PACK, UP_ID, UP_NAME };
+struct voice_up { FILE *f; char path[40]; int kind, size, got; };   // kind 0 pack, 1 id, 2 node name, 3 custom message
+enum { UP_PACK, UP_ID, UP_NAME, UP_MSG };
 
 // "node/2345" -> "2345", or NULL if it isn't a node number
 static const char *name_node(const char *what)
@@ -379,12 +398,20 @@ static const char *name_node(const char *what)
     return n;
 }
 
+// "msg/3" -> 3, or 0 if it isn't a custom message
+static int name_msg(const char *what)
+{
+    if (strncmp(what, "msg/", 4) != 0 || what[4] < '1' || what[4] >= '1' + MSG_COUNT || what[5]) return 0;
+    return what[4] - '0';
+}
+
 static bool what_path(const char *what, int *kind, char *path, int cap, char *err, int ecap)
 {
     const char *n;
     if (strcmp(what, "pack") == 0) { *kind = UP_PACK; snprintf(path, cap, "%s", PACK_PATH); }
     else if (strcmp(what, "id") == 0) { *kind = UP_ID; snprintf(path, cap, "%s", ID_PATH); }
     else if ((n = name_node(what))) { *kind = UP_NAME; snprintf(path, cap, BASE "/" NAME_DIR "%s.ul", n); }
+    else if (name_msg(what)) { *kind = UP_MSG; snprintf(path, cap, MSG_PATH, name_msg(what)); }
     else { snprintf(err, ecap, "unknown recording \"%s\"", what); return false; }
     return true;
 }
@@ -395,7 +422,7 @@ voice_up_t *voice_up_begin(const char *what, int size, char *err, int cap)
     int kind;
     char path[40];
     if (!what_path(what, &kind, path, sizeof(path), err, cap)) return NULL;
-    int max = kind == UP_PACK ? PACK_MAX : kind == UP_ID ? CLIP_MAX : NAME_CLIP_MAX;
+    int max = kind == UP_PACK ? PACK_MAX : (kind == UP_ID || kind == UP_MSG) ? CLIP_MAX : NAME_CLIP_MAX;
     if (size <= 0 || size > max) { snprintf(err, cap, "too big: at most %d KB (%d s)", max / 1024, max / 8000); return NULL; }
     if (kind == UP_NAME && !has_name(name_node(what)) && s_nnames >= VOICE_MAX_NAMES) {
         snprintf(err, cap, "already %d node names: delete one first", VOICE_MAX_NAMES);
