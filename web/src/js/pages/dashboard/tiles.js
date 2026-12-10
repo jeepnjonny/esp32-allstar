@@ -10,6 +10,12 @@ import { showToast } from "../../ui/toast.js";
 import { openSettings } from "../settings/index.js";
 import { buildRadioControl } from "./radio-control.js";
 import { buildScheduler } from "./sched-tile.js";
+import { buildActivity } from "./activity-tile.js";
+import { buildDtmfLog } from "./dtmf-log-tile.js";
+import { buildHealth } from "./health-tile.js";
+import { buildLevels } from "./levels-tile.js";
+import { buildLinkQuality } from "./link-quality-tile.js";
+import { buildSpectrum } from "./spectrum-tile.js";
 
 /* ---------- Connect ---------- */
 
@@ -244,6 +250,13 @@ export const TILES = [
   { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
   { id: "cat", title: "Radio control", build: buildRadioControl, width: 3 },
   { id: "sched", title: "Scheduler", build: buildScheduler, requiresLogin: true, width: 2 },
+  // Optional diagnostics, off by default. Hidden, they fetch and compute nothing.
+  { id: "spectrum", title: "Audio spectrum", build: buildSpectrum, requiresLogin: true, width: 6 },
+  { id: "levels", title: "Audio levels", build: buildLevels, width: 3 },
+  { id: "linkq", title: "Link quality", build: buildLinkQuality, width: 3 },
+  { id: "activity", title: "Activity", build: buildActivity, width: 3 },
+  { id: "health", title: "Node health", build: buildHealth, width: 3 },
+  { id: "dtmflog", title: "DTMF log", build: buildDtmfLog, requiresLogin: true, width: 3 },
 ];
 
 /** Default layout, used until the node has a saved one. */

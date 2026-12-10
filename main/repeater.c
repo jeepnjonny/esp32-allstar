@@ -133,6 +133,17 @@ static void vp_mix(vplay_t *v, float *out, float g)
 void repeater_send_cw(const char *text)    { queue_cw(text, false); }
 void repeater_send_telem(const char *text) { queue_cw(text, true); }
 
+int repeater_tot_left_s(int port)
+{
+    if (port < 0 || port >= NPORTS) return -1;
+    const rpt_t *R = &s_rpt[port];
+    if (!R->rx_prev || R->timed_out || g_ctl.tot_disabled) return -1;
+    port_cfg_t pc;
+    port_cfg_get(port, &pc);
+    int32_t left = (int32_t)((uint32_t)pc.tot_s * 1000 - (now_ms() - R->rx_start_ms));
+    return left > 0 ? (left + 999) / 1000 : 0;
+}
+
 void repeater_force_id(void) { for (int p = 0; p < NPORTS; p++) s_rpt[p].force_id = true; }
 
 static void ct_start_p(ct_player_t *p, const cfg_ct_seg_t *segs)

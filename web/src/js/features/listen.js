@@ -1,31 +1,26 @@
 import { h } from "../core/dom.js";
-import { state } from "../core/state.js";
 import { showToast } from "../ui/toast.js";
+import { ULAW_TO_FLOAT } from "./audio-ulaw.js";
+import { onListenAudio, wantListening, wantSpectrum } from "./listen-stream.js";
 
 /**
  * Listen: hear what the node's speaker plays, in this browser.
  * The node sends 8 kHz mu-law over the WebSocket as binary messages of about
- * 100 ms; "L1" / "L0" text messages start and stop it. Each piece is
+ * 100 ms; listen-stream.js asks for it ("L1" / "L0") and hands the pieces to
+ * playListenAudio. While the spectrum tile runs, the stream carries the
+ * spectrum's source instead, and that is what plays. Each piece is
  * scheduled right after the previous one, 150 ms ahead of now, to ride out
  * network jitter. Web Audio playback works on plain HTTP (only the
  * microphone needs HTTPS), so this is listen-only.
  */
 const listen = { on: false, context: null, nextTime: 0 };
 
-/** mu-law byte -> sample in -1..1 (G.711, same table as the node's ulaw_decode). */
-const ULAW = new Float32Array(256).map((_, code) => {
-  const u = ~code & 0xff;
-  const exponent = (u >> 4) & 7;
-  const value = ((((u & 0x0f) << 3) + 132) << exponent) - 132;
-  return (u & 0x80 ? -value : value) / 32768;
-});
-
 /** The header button; render() redraws it, so it reads the current state. */
 export function listenButton() {
   return h("button", {
     id: "listen",
     "aria-pressed": String(listen.on),
-    title: "Hear the node's speaker audio in this browser",
+    title: "Hear the node's speaker audio in this browser (plays the spectrum's source while the spectrum runs)",
     onclick: () => setListening(!listen.on),
   }, "Listen");
 }
@@ -43,17 +38,13 @@ export function setListening(on) {
     listen.context.suspend();
   }
 
-  if (state.socket?.readyState === WebSocket.OPEN) state.socket.send(on ? "L1" : "L0");
-}
-
-/** After a reconnect, ask again. */
-export function resumeListening(socket) {
-  if (listen.on) socket.send("L1");
+  wantListening(on);
 }
 
 /** The node refused: three browsers are already listening. */
 export function listenRefused() {
   setListening(false);
+  wantSpectrum(0);
   showToast("Three browsers are already listening. Try again later.", true);
 }
 
@@ -65,7 +56,7 @@ export function playListenAudio(data) {
   const bytes = new Uint8Array(data);
   const buffer = context.createBuffer(1, bytes.length, 8000);
   const samples = buffer.getChannelData(0);
-  for (let i = 0; i < bytes.length; i++) samples[i] = ULAW[bytes[i]];
+  for (let i = 0; i < bytes.length; i++) samples[i] = ULAW_TO_FLOAT[bytes[i]];
 
   // Restart the schedule if it fell behind (a gap) or ran too far ahead.
   const now = context.currentTime;
@@ -77,3 +68,5 @@ export function playListenAudio(data) {
   source.start(listen.nextTime);
   listen.nextTime += buffer.duration;
 }
+
+onListenAudio(playListenAudio);

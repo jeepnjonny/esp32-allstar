@@ -13,6 +13,10 @@ bool audio_pair2_ok(void);          // codec pair 2 delivered its last frame
 // 8 kHz mu-law, up to 400 ms. The web server drains it with audio_listen_read.
 void   audio_listen(bool on);
 size_t audio_listen_read(uint8_t *buf, size_t cap);
+// What Listen plays: 0 the speaker mix, 1 or 2 that port's RX after gain and
+// de-emphasis but before the 300 Hz high-pass (CTCSS and hum stay visible).
+// One source for all listeners; the last request wins.
+void   audio_listen_source(int src);
 
 #include "sdkconfig.h"
 #if CONFIG_ALLSTAR_AUDIO_DIAG

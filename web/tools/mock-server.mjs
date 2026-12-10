@@ -126,6 +126,7 @@ const status = {
     },
   ],
   mic_ptt: false,
+  dash: { act: 0, dtmf: 0, hl: 0 },
   cat: {
     radio: "Icom IC-7300", ok: true, paused: false, freq: 146520000, mode: "FM",
     caps: 31, tone: 100, tone_mode: 1, err: "",
@@ -141,7 +142,7 @@ const status = {
     panel_spk: true, supply_low: false, supply_mv: 12000,
     usb_only: false, mic_sense_mv: 1200, ptt_sense_mv: 3300,
     audio_overruns: 0, reset_reason: "power on", ptt_faults: 0,
-    keyups: 14, tx_s: 320, timeouts: 0,
+    keyups: 14, tx_s: 320, timeouts: 0, cpu: [18, 6],
     stack_free: { audio: 2400, net: 3100, ui: 5200 },
   },
   links: [
@@ -152,12 +153,12 @@ const status = {
     {
       node: "2000", name: "W0ABC hub", kind: "node", state: "up", mode: "T",
       dir: "OUT", permanent: false, up_s: 600, last_keyed_s: 12, rtt: 42,
-      jb_ms: 60, lost: 0, rx: true, tx: false, linked: "3000",
+      jb_ms: 60, lost: 0, played: 0, jit: 6, rx: true, tx: false, linked: "3000",
     },
     {
       node: "2345", name: "", kind: "phone", state: "up", mode: "T",
       dir: "IN", permanent: false, up_s: 95, last_keyed_s: 4, rtt: 51,
-      jb_ms: 60, lost: 2, rx: false, tx: true,
+      jb_ms: 60, lost: 2, played: 0, jit: 14, rx: false, tx: true,
     },
   ],
   events: [
@@ -270,6 +271,7 @@ async function handleApi(req, res, url) {
     await readBody(req);
     return json(res, { ok: true });
   }
+  if (route === "/api/dash") return json(res, dashJson(url.searchParams.get("k")));
   if (route === "/api/wifi/scan") return json(res, wifiNetworks);
   if (route === "/api/help") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
@@ -299,7 +301,10 @@ async function handleApi(req, res, url) {
     return json(res, { reachable: true, rtt_ms: 42, ip: "10.0.0.20" });
   }
   if (route === "/api/ct_test" || route === "/api/ptt_test") return json(res, { ok: true });
-  if (route === "/api/dtmf" || route === "/api/link_dtmf") return json(res, { ok: true });
+  if (route === "/api/dtmf" || route === "/api/link_dtmf") {
+    logDtmf(route === "/api/dtmf" ? "web" : "link", body.cmd || body.digits || "");
+    return json(res, { ok: true });
+  }
   if (route === "/api/cat") {
     if (body.freq) status.cat.freq = body.freq;
     if (body.mode) status.cat.mode = body.mode;
@@ -474,6 +479,122 @@ function setClock(res, body) {
   json(res, { ok: true, src: clock.src });
 }
 
+/* ---------- Optional dashboard tiles ---------- */
+
+/*
+ * Plausible, changing data for the Activity, DTMF log, Node health, Audio
+ * levels and Link quality tiles. Port 1 keys for 6 s of every 8 s (the same
+ * rhythm as the meters), link 2000 now and then, and a health sample is
+ * added every 30 s (seeded with an hour so the trends have a shape).
+ */
+const startedAt = Date.now();
+const activity = [];   // { who, start (ms), end (ms, 0 = open) }, oldest first
+const dtmfLog = [];    // { at (ms), src, digits, ok, result }, oldest first
+const health = [];     // { mv, rssi (null = no WiFi), heap, cpu }, oldest first
+const HEALTH_EVERY_MS = 30000;
+
+const wobble = (time, period, size) => Math.sin(time / 1000 / period * 2 * Math.PI) * size;
+
+activity.push({ who: "2000", start: startedAt - 420000, end: startedAt - 400000 });
+activity.push({ who: "Port 1", start: startedAt - 300000, end: startedAt - 291000 });
+activity.push({ who: "2345", start: startedAt - 200000, end: startedAt - 188000 });
+dtmfLog.push({ at: startedAt - 580000, src: "link", digits: "*3 2000", ok: true, result: "connect 2000" });
+dtmfLog.push({ at: startedAt - 90000, src: "radio", digits: "*A1xxxxxx", ok: false, result: "needs login" });
+dtmfLog.push({ at: startedAt - 40000, src: "radio", digits: "*70", ok: true, result: "status" });
+
+function logDtmf(src, digits) {
+  const known = status.dash.dtmf % 2 === 0;
+  dtmfLog.push({ at: Date.now(), src, digits, ok: known, result: known ? "status" : "unknown command" });
+  if (dtmfLog.length > 16) dtmfLog.shift();
+  status.dash.dtmf++;
+}
+
+function healthSample(time) {
+  return {
+    mv: Math.round(12000 + wobble(time, 900, 150)),
+    rssi: Math.round(-58 + wobble(time, 600, 5)),
+    heap: Math.round(139 + wobble(time, 1200, 6)),
+    cpu: Math.round(18 + wobble(time, 300, 8) + (time / 7000 % 5)),
+  };
+}
+
+for (let i = 120; i > 0; i--) {
+  const at = startedAt - i * HEALTH_EVERY_MS;
+  health.push({ ...healthSample(at), at });
+}
+status.dash.hl = 1;
+
+/** Open and close activity entries and move the per-port, per-link figures. Once a second. */
+function tickDashboard() {
+  const now = Date.now();
+  const phase = Math.floor(now / 1000) % 8;
+  const portKeyed = phase <= 5;
+
+  setKeyed("Port 1", portKeyed, now);
+  setKeyed("2000", phase === 2 || phase === 3, now);
+
+  // Port 1 receives (RX time-out counts down from 3 minutes); port 2 sends it on (TX limit 2 minutes).
+  status.ports[0].tot_left = portKeyed ? 180 - phase : -1;
+  status.ports[0].tx_left = portKeyed ? -1 : 120 - (phase - 5) * 5;
+  status.ports[1].tot_left = -1;
+  status.ports[1].tx_left = portKeyed ? 120 - phase * 5 : -1;
+
+  status.sys.cpu = [Math.round(18 + wobble(now, 7, 9)), Math.round(6 + wobble(now, 11, 3))];
+  status.sys.heap_int = Math.round((139 + wobble(now, 1200, 6)) * 1024);
+
+  const seconds = (now - startedAt) / 1000;
+  status.links.filter(link => link.kind !== "port").forEach((link, index) => {
+    link.jit = Math.max(1, Math.round(8 + index * 10 + wobble(now, 20 + index * 7, 5)));
+    link.rtt = Math.round(42 + index * 10 + wobble(now, 15, 8));
+    link.played = Math.round(seconds * 50);
+    if (index === 1 && phase === 4) link.lost += 1;   // the phone link drops a frame now and then
+  });
+
+  if (now - (health.at(-1)?.at || 0) >= HEALTH_EVERY_MS) {
+    health.push({ ...healthSample(now), at: now });
+    if (health.length > 120) health.shift();
+    status.dash.hl++;
+  }
+}
+
+function setKeyed(who, keyed, now) {
+  const open = activity.findLast(entry => entry.who === who && !entry.end);
+  if (keyed && !open) {
+    activity.push({ who, start: now, end: 0 });
+    if (activity.length > 24) activity.shift();
+    status.dash.act++;
+  } else if (!keyed && open) {
+    open.end = now;
+    status.dash.act++;
+  }
+}
+
+function dashJson(kind) {
+  const now = Date.now();
+  const seconds = ms => Math.round(ms / 100) / 10;
+
+  if (kind === "act") {
+    return { seq: status.dash.act, items: [...activity].reverse().map(entry =>
+      [entry.who, Math.round((now - entry.start) / 1000), seconds((entry.end || now) - entry.start), entry.end ? 0 : 1]) };
+  }
+  if (kind === "dtmf") {
+    return { seq: status.dash.dtmf, items: [...dtmfLog].reverse().map(entry =>
+      [Math.round((now - entry.at) / 1000), entry.src, entry.digits, entry.ok, entry.result]) };
+  }
+  if (kind === "health") {
+    return {
+      seq: status.dash.hl, every_s: 30,
+      age_s: Math.round((now - (health.at(-1)?.at || startedAt)) / 1000),
+      v: health.map(sample => sample.mv), rssi: health.map(sample => sample.rssi),
+      heap: health.map(sample => sample.heap), cpu: health.map(sample => sample.cpu),
+    };
+  }
+  return { error: "unknown kind" };
+}
+
+setInterval(tickDashboard, 1000);
+tickDashboard();
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
@@ -545,8 +666,9 @@ sockets.on("connection", socket => {
   const fullTimer = setInterval(sendStatus, 1000);
   const meterTimer = setInterval(sendMeters, 200);
 
-  // Listen: "L1" starts a soft 440 Hz tone as 8 kHz mu-law, 100 ms per message.
-  let listenTimer = null, phase = 0;
+  // Listen: "L1" is a soft 440 Hz tone, "L2" / "L3" mimic a port's raw receive audio
+  // (a CTCSS tone, 60 Hz hum and voice-like partials). 8 kHz mu-law, 100 ms per message.
+  let listenTimer = null, listenSource = 1, phase = 0;
   const muLaw = sample => {
     let value = Math.max(-32635, Math.min(32635, Math.round(sample)));
     const sign = value < 0 ? 0x80 : 0;
@@ -555,13 +677,24 @@ sockets.on("connection", socket => {
     for (let mask = 0x4000; !(value & mask) && exponent > 0; mask >>= 1) exponent--;
     return ~(sign | (exponent << 4) | ((value >> (exponent + 3)) & 0x0f)) & 0xff;
   };
+  const tone = (hz, amplitude) => amplitude * Math.sin(2 * Math.PI * hz * phase / 8000);
+  const listenSample = () => {
+    if (listenSource === 1) return tone(440, 0.12);
+    const ctcss = listenSource === 2 ? 100 : 141.3;                     // -20 dBFS
+    const syllable = 0.5 + 0.5 * Math.sin(2 * Math.PI * 3 * phase / 8000);
+    const voice = [400, 760, 1250, 1830, 2400].reduce((sum, hz, i) => sum + tone(hz + i * 3, 0.03 / (i + 1)), 0);
+    return tone(ctcss, 0.1) + tone(60, 0.0056) + voice * syllable;      // hum at -45 dBFS
+  };
   socket.on("message", (data, isBinary) => {
     if (isBinary) return;
     const text = data.toString();
-    if (text === "L1" && !listenTimer) {
+    const wanted = /^L([123])$/.exec(text);
+    if (wanted) {
+      listenSource = Number(wanted[1]);
+      if (listenTimer) return;
       listenTimer = setInterval(() => {
         const bytes = Buffer.alloc(800);
-        for (let i = 0; i < bytes.length; i++, phase++) bytes[i] = muLaw(4000 * Math.sin(2 * Math.PI * 440 * phase / 8000));
+        for (let i = 0; i < bytes.length; i++, phase++) bytes[i] = muLaw(32767 * listenSample());
         socket.send(bytes, { binary: true });
       }, 100);
     } else if (text === "L0") {

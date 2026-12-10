@@ -43,6 +43,17 @@ typedef struct {
     bool prev_out;
 } ptt_ctl_t;
 
+static ptt_ctl_t s_ptt[NPORTS];
+
+int safety_tx_left_s(int port)
+{
+    if (port < 0 || port >= NPORTS || !g_state.port[port].ptt_out) return -1;
+    const ptt_ctl_t *c = &s_ptt[port];
+    int max_s = port ? g_cfg.p2_tx_max_s : g_cfg.tx_max_s;
+    int32_t left = (int32_t)((uint32_t)max_s * 1000 - (now_ms() - c->tx_start));
+    return left > 0 ? (left + 999) / 1000 : 0;
+}
+
 static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
 {
     port_state_t *ps = &g_state.port[p];
@@ -107,7 +118,6 @@ static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
 static void safety_task(void *arg)
 {
     esp_task_wdt_add(NULL);
-    static ptt_ctl_t ctl[NPORTS];
     int ptt_db = 0, btn_ms = 0;
     int adc_ms = 0;
     for (;;) {
@@ -119,7 +129,7 @@ static void safety_task(void *arg)
         // audio watchdog: no frame for 200 ms means the audio task is stuck
         bool audio_ok = g_state.audio_frames > 0 && (int32_t)(t - g_state.audio_last_ms) < 200;   // signed: the stamp may be newer than t
 
-        for (int p = 0; p < NPORTS; p++) ptt_tick(p, &ctl[p], t, audio_ok);
+        for (int p = 0; p < NPORTS; p++) ptt_tick(p, &s_ptt[p], t, audio_ok);
         g_state.ptt_out = g_state.port[0].ptt_out || g_state.port[1].ptt_out;
 
         // red TX LED: on while either port is keyed, fast blink (4 Hz) on a PTT fault

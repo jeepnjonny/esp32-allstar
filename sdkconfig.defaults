@@ -73,3 +73,6 @@ CONFIG_ETH_SPI_ETHERNET_W5500=y
 
 # Online updates: follow GitHub's redirect to the release asset
 CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=n
+
+# Per-core CPU load for the dashboard's Node health tile (idle task run time)
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y

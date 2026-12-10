@@ -32,6 +32,19 @@ int jb_depth_ms(const jbuf_t *j)
     return d < 0 ? 0 : d;
 }
 
+void jb_arrival(jbuf_t *j, uint32_t ts_ms, uint32_t arrival_ms)
+{
+    if (j->arr_have) {
+        // D = how much later (or earlier) this packet came than its timestamp says
+        int32_t d = (int32_t)(arrival_ms - j->arr_last_ms) - (int32_t)(ts_ms - j->arr_last_ts);
+        float ad = d < 0 ? (float)-d : (float)d;
+        j->jitter_ms += (ad - j->jitter_ms) / 16.0f;
+    }
+    j->arr_last_ms = arrival_ms;
+    j->arr_last_ts = ts_ms;
+    j->arr_have = true;
+}
+
 void jb_put(jbuf_t *j, uint32_t ts, const uint8_t *frame)
 {
     ts -= ts % 20;

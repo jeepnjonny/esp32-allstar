@@ -84,6 +84,12 @@ static volatile bool s_reload;
 static uint8_t *s_listen;
 static volatile uint32_t s_lw, s_lr;
 static volatile bool s_listen_on;
+static volatile int s_listen_src;         // 0 speaker, 1 port 1 RX, 2 port 2 RX
+
+void audio_listen_source(int src)
+{
+    s_listen_src = src >= 0 && src <= NPORTS ? src : 0;
+}
 
 void audio_listen(bool on)
 {
@@ -543,8 +549,9 @@ static void audio_task(void *arg)
         repeater_preview_mix(spk);                      // courtesy tone test, speaker only
         if (s_listen_on && s_lw - s_lr < LISTEN_FRAMES) {   // web Listen (full: frame dropped)
             uint8_t *u = s_listen + (s_lw % LISTEN_FRAMES) * FRAME_N;
+            int src = s_listen_src;                     // read once: the web task may change it
             for (int i = 0; i < FRAME_N; i++) {
-                float v = spk[i] + (mic_ptt ? mic[i] : 0.0f);
+                float v = src ? rx_raw[src - 1][i] : spk[i] + (mic_ptt ? mic[i] : 0.0f);
                 if (v > 0.999f) v = 0.999f;
                 if (v < -0.999f) v = -0.999f;
                 u[i] = ulaw_encode((int16_t)(v * 32767.0f));

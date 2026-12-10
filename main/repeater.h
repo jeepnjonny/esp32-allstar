@@ -37,6 +37,9 @@ void repeater_send_telem(const char *text);
 // frees it when played. telem: held and ducked like telemetry.
 void repeater_send_voice(uint8_t *ulaw, int len, bool telem);
 void repeater_force_id(void);                      // both ports
+// Seconds until the RX time-out cuts off what port receives, -1 when it is
+// not receiving, the time-out is off, or it has already tripped.
+int  repeater_tot_left_s(int port);
 // courtesy tone test: plays segs (CFG_CT_SEGS) on the front-panel speaker only
 void repeater_preview_ct(const cfg_ct_seg_t *segs);   // any task
 void repeater_preview_mix(float *spk);                // audio task, adds into spk

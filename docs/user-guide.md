@@ -172,6 +172,17 @@ node, so every browser sees the same dashboard.
 | Control operator | The \*9xx switches, DTMF login and link activity timer; red when not at the usual setting |
 | Recent link activity | The last link connects, drops and refusals |
 
+These tiles are off until you add them:
+
+| Tile | What it does |
+|---|---|
+| Audio spectrum | (login) A live spectrum and waterfall of the node's audio, worked out in your browser from the Listen stream, so the node does no extra work. Pick the speaker mix, or port 1 or port 2 RX *before filters* (after RX level and de-emphasis, before the 300 Hz high-pass), so CTCSS tones and hum show. Views: 0 to 4 kHz (voice), 0 to 1 kHz (hum), 0 to 300 Hz (CTCSS, with the nearest standard tone). The audio is 8 kHz, so 4 kHz is the top. While the spectrum shows a port, *Listen* plays that port too, in every browser listening. |
+| Audio levels | Port, mic and speaker levels in dBFS with a peak hold; red from -3 dBFS, with a count of clips since the tile opened |
+| Link quality | For each connected node: round trip, jitter, packet loss (last minute and total), buffer, and a round-trip graph |
+| Activity | Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out |
+| Node health | Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour |
+| DTMF log | (login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x. |
+
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
 **Settings** are in ten sections: *AllStar node*, *Network*, *Port 1*,
