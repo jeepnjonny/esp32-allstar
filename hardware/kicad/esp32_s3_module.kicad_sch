@@ -5549,8 +5549,8 @@
 			)
 		)
 	)
-	(global_label "SER_TX"
-		(shape output)
+	(global_label "CAT_RXD_N"
+		(shape input)
 		(at 80.01 100.33 0)
 		(fields_autoplaced yes)
 		(effects
@@ -5582,7 +5582,7 @@
 		)
 		(uuid "9aa32672-ccad-42c7-819c-059243c5f992")
 	)
-	(global_label "SER_RTS"
+	(global_label "CAT_TXD"
 		(shape output)
 		(at 80.01 97.79 0)
 		(fields_autoplaced yes)
@@ -5615,7 +5615,7 @@
 		)
 		(uuid "16dac11b-87de-4ddb-8cb3-023315d513f1")
 	)
-	(global_label "SER_RX"
+	(global_label "CAT_TIP"
 		(shape input)
 		(at 80.01 92.71 0)
 		(fields_autoplaced yes)
