@@ -5,12 +5,13 @@ import { setClockFromBrowser } from "../../../features/clock-sync.js";
 import { showToast } from "../../../ui/toast.js";
 import { stackCell } from "../../../ui/table.js";
 import { markDirty } from "../dirty.js";
+import { formatAsl, parseAsl } from "./scheduler-asl.js";
 import { entryEditor } from "./scheduler-editor.js";
 import {
   MAX_ENTRIES, TEMPLATES, blankEntry, describeAction, describeWhen, entryForSave,
 } from "./scheduler-words.js";
 
-const CLOCK_SOURCES = { kept: "kept from before the restart", browser: "set from a browser", ntp: "from the internet" };
+const CLOCK_SOURCES = { kept: "kept from before the restart", browser: "set from a browser", http: "from the AllStarLink server", ntp: "from the internet" };
 
 /**
  * Scheduler: the clock, and the list of timed actions (up to 20).
@@ -22,7 +23,8 @@ export function pageScheduler(app) {
   const clockCard = h("div", { class: "card" }, h("h2", {}, "Clock"));
   const listCard = h("div", { class: "card", "data-saver": "sched" }, h("h2", {}, "Entries"));
   const editorBox = h("div");
-  app.append(clockCard, listCard, editorBox);
+  const aslBox = h("div");
+  app.append(clockCard, listCard, editorBox, aslBox);
 
   let info = null;
   let entries = [];
@@ -81,6 +83,44 @@ export function pageScheduler(app) {
       onCancel: () => editorBox.replaceChildren(),
     }));
     editorBox.firstChild.scrollIntoView({ block: "nearest" });
+  };
+
+  /* ----- rpt.conf import and export ----- */
+
+  const aslCard = (title, ...children) => {
+    aslBox.replaceChildren(h("div", { class: "card", "data-non-field": true },
+      h("h2", {}, title), ...children,
+      h("div", { class: "row", style: "margin-top:10px" },
+        h("button", { class: "b sec", onclick: () => aslBox.replaceChildren() }, "Close"))));
+    aslBox.firstChild.scrollIntoView({ block: "nearest" });
+  };
+
+  const importAsl = text => {
+    const { entries: added, skipped } = parseAsl(text, MAX_ENTRIES - entries.length);
+    entries.push(...added);
+    if (added.length) { markDirty(); drawList(); }
+    aslCard("Import from rpt.conf",
+      h("p", {}, `${added.length} added, ${skipped.length} skipped.${added.length ? " Check the times, then Save." : ""}`),
+      skipped.length ? h("ul", {}, ...skipped.map(item =>
+        h("li", {}, h("code", {}, item.line), ": " + item.reason))) : "");
+  };
+
+  const showImport = () => {
+    const text = h("textarea", { rows: 10, spellcheck: false, "aria-label": "rpt.conf text", placeholder: "[macro]\n1 = *81\n[schedule]\n1 = 00 07 * * *" });
+    aslCard("Import from rpt.conf",
+      h("p", { class: "muted" }, "Paste the [schedule] and [macro] stanzas. Macro text becomes the entry's commands."),
+      text,
+      h("div", { class: "row", style: "margin-top:10px" },
+        h("button", { class: "b", onclick: () => importAsl(text.value) }, "Import")));
+  };
+
+  const showExport = () => {
+    const text = h("textarea", { rows: 10, readonly: true, spellcheck: false, "aria-label": "rpt.conf text" });
+    text.value = formatAsl(entries);
+    aslCard("Export as rpt.conf",
+      h("p", { class: "muted" }, "Copy this into the node's rpt.conf. Entries that ASL cannot express are listed as comments."),
+      text);
+    text.select();
   };
 
   const statusLine = entry => {
@@ -143,6 +183,8 @@ export function pageScheduler(app) {
       h("div", { class: "row", style: "margin-top:10px", "data-non-field": true },
         h("button", { class: "b sec", disabled: full, onclick: () => edit(entries.length) }, "Add entry"),
         templates,
+        h("button", { class: "b sec", disabled: full, onclick: showImport }, "Import from rpt.conf"),
+        h("button", { class: "b sec", disabled: !entries.length, onclick: showExport }, "Export as rpt.conf"),
         h("span", { class: "muted" }, `${entries.length} of ${MAX_ENTRIES}`)));
   };
 

@@ -17,6 +17,7 @@
 #include "voice_phrase.h"
 #include "cat_proto.h"
 #include "sched_core.h"
+#include "http_date.h"
 #include <time.h>
 
 static int fails;
@@ -861,12 +862,42 @@ static void test_sched_say(void)
     CHECK(!sched_say_expand("T T T", &lt, out, 8));
 }
 
+static void test_macro_split(void)
+{
+    cfg_cmd_t t[CFG_MAX_CMDS];
+    char o[8][32];
+    cmd_table_defaults(t);
+    CHECK(cmd_split_macro(t, "*32000*81", o, 8) == 2 && strcmp(o[0], "*32000") == 0 && strcmp(o[1], "*81") == 0);
+    CHECK(cmd_split_macro(t, "*32000 *81", o, 8) == 2 && strcmp(o[1], "*81") == 0);
+    CHECK(cmd_split_macro(t, "  *81  ", o, 8) == 1 && strcmp(o[0], "*81") == 0);
+    CHECK(cmd_split_macro(t, "", o, 8) == 0);
+    // a frequency keeps its own stars: *6 1146*520*0 is one command, then another follows
+    CHECK(cmd_split_macro(t, "*61146*520*0*81", o, 8) == 2 && strcmp(o[0], "*61146*520*0") == 0 && strcmp(o[1], "*81") == 0);
+    CHECK(cmd_split_macro(t, "*61146*520*0 *81", o, 8) == 2);
+    CHECK(cmd_split_macro(t, "*1*2*3*4", o, 3) == -1);                      // too many
+    CHECK(cmd_split_macro(t, "*1*2*3", o, 3) == 3);
+    CHECK(cmd_split_macro(t, "*12345678901234567890123456789012", o, 8) == -1);   // piece too long
+}
+
+static void test_http_date(void)
+{
+    time_t t = 0;
+    CHECK(http_date_parse("Tue, 09 Dec 2026 23:41:56 GMT", &t) && t == 1796859716);
+    CHECK(http_date_parse("Thu, 01 Jan 1970 00:00:00 GMT", &t) && t == 0);
+    CHECK(http_date_parse("Sat, 29 Feb 2028 12:00:00 GMT", &t) && t == 1835438400);
+    CHECK(!http_date_parse("Tue, 09 Dec 2026 23:41:56 UTC", &t));
+    CHECK(!http_date_parse("Tue, 09 Xyz 2026 23:41:56 GMT", &t));
+    CHECK(!http_date_parse("Tue, 09 Dec 2026 24:41:56 GMT", &t));
+    CHECK(!http_date_parse("Tuesday, 09-Dec-26 23:41:56 GMT", &t));
+    CHECK(!http_date_parse("", &t) && !http_date_parse(NULL, &t));
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
-    test_voice_phrase(); test_cat(); test_cat_dtmf(); test_sched(); test_sched_say();
+    test_voice_phrase(); test_cat(); test_cat_dtmf(); test_sched(); test_sched_say(); test_macro_split(); test_http_date();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
 }

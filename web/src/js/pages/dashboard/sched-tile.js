@@ -7,6 +7,7 @@ import { showToast } from "../../ui/toast.js";
 const CLOCK_NOTES = {
   none: "Clock not set: timed entries wait. Set it in Settings, Scheduler.",
   browser: "Clock set from a browser until the internet time arrives.",
+  http: "Clock set from the AllStarLink server's time until the internet time arrives.",
 };
 
 /**

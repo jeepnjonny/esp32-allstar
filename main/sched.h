@@ -11,15 +11,19 @@
 #include "sched_core.h"
 
 // ---- the clock -------------------------------------------------------------
-// Where the time of day came from. NTP always wins over the browser.
-typedef enum { SCHED_CLK_NONE, SCHED_CLK_KEPT, SCHED_CLK_BROWSER, SCHED_CLK_NTP } sched_clk_t;
+// Where the time of day came from, least to most trusted. NTP always wins;
+// the AllStarLink server's Date header beats a browser; neither replaces NTP.
+typedef enum { SCHED_CLK_NONE, SCHED_CLK_KEPT, SCHED_CLK_BROWSER, SCHED_CLK_HTTP, SCHED_CLK_NTP } sched_clk_t;
 
 sched_clk_t sched_clock_src(void);
-const char *sched_clock_name(void);          // "none" | "kept" | "browser" | "ntp"
+const char *sched_clock_name(void);          // "none" | "kept" | "browser" | "http" | "ntp"
 bool        sched_clock_valid(void);         // the time of day is known
 void        sched_clock_ntp(void);           // SNTP has set the clock (wifi.c)
 // The web page's time. False (clock untouched) when NTP already set it or t is not a sane date.
 bool        sched_clock_set_browser(time_t t);
+// The time from a server's HTTP Date header (asl_http.c). Replaces none, kept,
+// browser and older http times, never NTP; a clock already within 2 s is not stepped.
+bool        sched_clock_set_http(time_t t);
 void        sched_clock_restart(void);       // the time zone changed: forget what ran, recompute next runs
 
 // ---- control ---------------------------------------------------------------
