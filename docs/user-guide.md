@@ -485,7 +485,11 @@ the past 7 days.
 With no internet it keeps the time across a restart, but not across a power
 loss. Then the Scheduler page shows *Clock not set*; log in and the page sets
 the node's clock from your browser (or press *Set from this browser*). A time
-from NTP always replaces a browser time. Until the clock is known, *At start-up*
+from NTP always replaces a browser time. If the node is registered with
+AllStarLink (internet mode) and has no internet time, it takes the time from
+the AllStarLink server's reply and shows the clock as *from the AllStarLink
+server*. That is more trusted than the browser time and less than NTP, and a
+clock that is already within 2 seconds is left alone. Until the clock is known, *At start-up*
 entries still run, *Every N minutes* entries count from boot (ignoring their
 window and days), and daily, monthly and once entries wait.
 
@@ -625,8 +629,14 @@ longer one wins, so \*3 and \*31 can both exist. *Restore defaults* brings
 back the table above.
 
 **Macros** are shortcuts: a macro code runs another command. For example,
-\*51 can run \*355553 to link the parrot. A macro runs with the same
-login rules as the command it runs.
+\*51 can run \*355553 to link the parrot. A macro can run
+several commands one after another. Write them together, the way you would
+key them (\*32000\*81 connects node 2000 and then says the time), or with
+spaces (\*32000 \*81). Up to 8 commands and 47 characters. A \* starts the next
+command, except inside a frequency or tone (\*61146\*520\*0 is one command).
+Every command must be one from the table above; a macro cannot run another
+macro. A macro runs with the same login rules as the commands in it, and
+there is a short pause between commands so their replies do not overlap.
 
 DTMF tones are muted from the repeater audio and the links unless you turn
 off *Mute DTMF tones*. You can turn off commands from the radio or from the

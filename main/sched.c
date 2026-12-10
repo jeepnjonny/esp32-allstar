@@ -3,6 +3,7 @@
 // The rules (which entry is due when) are in sched_core.c.
 #include "sched.h"
 #include "sched_core.h"
+#include "cmd_table.h"
 #include "commands.h"
 #include "config.h"
 #include "control.h"
@@ -42,7 +43,7 @@ bool sched_clock_valid(void) { return s_src != SCHED_CLK_NONE; }
 
 const char *sched_clock_name(void)
 {
-    static const char *const n[] = { "none", "kept", "browser", "ntp" };
+    static const char *const n[] = { "none", "kept", "browser", "http", "ntp" };
     return n[s_src];
 }
 
@@ -54,7 +55,7 @@ void sched_clock_ntp(void)
 
 bool sched_clock_set_browser(time_t t)
 {
-    if (s_src == SCHED_CLK_NTP) return false;
+    if (s_src >= SCHED_CLK_HTTP) return false;     // a server's or NTP's time is better
     if (t < CLOCK_MIN_EPOCH || t > 4102444800) return false;     // 2025..2100
     struct timeval tv = { .tv_sec = t };
     if (settimeofday(&tv, NULL) != 0) return false;
@@ -62,6 +63,23 @@ bool sched_clock_set_browser(time_t t)
     s_set_up_s = uptime_s();
     logbuf_clock_ok();
     ESP_LOGI(TAG, "clock set from the browser");
+    return true;
+}
+
+bool sched_clock_set_http(time_t t)
+{
+    if (s_src == SCHED_CLK_NTP) return false;
+    if (t < CLOCK_MIN_EPOCH || t > 4102444800) return false;
+    time_t now = time(NULL);
+    // the Date header has 1 s resolution plus network delay: leave a close clock alone
+    if (now < CLOCK_MIN_EPOCH || now - t > 2 || t - now > 2) {
+        struct timeval tv = { .tv_sec = t };
+        if (settimeofday(&tv, NULL) != 0) return false;
+        logbuf_clock_ok();
+        ESP_LOGI(TAG, "clock set from the AllStarLink server");
+    }
+    s_src = SCHED_CLK_HTTP;
+    s_set_up_s = uptime_s();
     return true;
 }
 
@@ -256,13 +274,21 @@ static bool entry_parse(const cJSON *j, sched_entry_t *e, char *err, int el)
     return sched_entry_valid(e, err, el);
 }
 
-// Every command word of a "cmd" entry must be a macro or a known command.
+// The commands of a "cmd" entry. Words are split the way a macro is, so an
+// ASL-style run like "*32000*81" (from an imported rpt.conf) is two
+// commands, as it is in app_rpt. Returns the count, or -1 if too many.
+static int entry_cmds(const char *action, char w[CFG_MACRO_CMDS][32])
+{
+    return cmd_split_macro(g_cfg.cmds, action, w, CFG_MACRO_CMDS);
+}
+
+// Every command of a "cmd" entry must be a macro or a known command.
 static bool check_commands(const sched_entry_t *e, char *err, int el)
 {
     if (e->act != SCHED_ACT_CMD) return true;
-    char w[SCHED_MAX_CMDS][32];
-    int n = sched_split_cmds(e->action, w, SCHED_MAX_CMDS);
-    if (n <= 0) { snprintf(err, el, "give 1 to %d commands", SCHED_MAX_CMDS); return false; }
+    char w[CFG_MACRO_CMDS][32];
+    int n = entry_cmds(e->action, w);
+    if (n <= 0) { snprintf(err, el, "give 1 to %d commands", CFG_MACRO_CMDS); return false; }
     for (int i = 0; i < n; i++)
         if (!commands_known(w[i])) { snprintf(err, el, "%.31s is not a command or macro", w[i]); return false; }
     return true;
@@ -443,8 +469,8 @@ static void start_run(int i)
     UNLOCK();
     ESP_LOGI(TAG, "run \"%s\" (%s: %s)", e.name, sched_act_name(e.act), e.action);
     if (e.act == SCHED_ACT_CMD) {
-        char w[SCHED_MAX_CMDS][32], why[48];
-        int n = sched_split_cmds(e.action, w, SCHED_MAX_CMDS);
+        char w[CFG_MACRO_CMDS][32], why[48];
+        int n = entry_cmds(e.action, w);
         for (int k = 0; k < n; k++) {
             if (!commands_known(w[k])) {
                 snprintf(why, sizeof(why), "%.30s is not a command", w[k]);

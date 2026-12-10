@@ -211,6 +211,8 @@ static void set_flag(volatile bool *f, bool v, const char *reply)
     if (reply) telem_say(reply, NULL);      // app_rpt ARB_ALPHA: spelled out
 }
 
+#define MACRO_GAP_MS 300   // between the commands of one macro
+
 static void execute(const char *c, cmd_src_t src, int depth)
 {
     g_state.cmds++;
@@ -223,7 +225,15 @@ static void execute(const char *c, cmd_src_t src, int depth)
             snprintf(what, sizeof(what), "macro %d", i + 1);
             log_what(true, what);
             s_log_on = false;                 // the steps are not logged on their own
-            execute(g_cfg.macros[i].cmd, src, 1);
+            // Like app_rpt, the macro text is run as if keyed in: each command
+            // in turn, with the caller's trust. The gap lets one reply finish
+            // before the next command starts.
+            char pieces[CFG_MACRO_CMDS][32];
+            int n = cmd_split_macro(g_cfg.cmds, g_cfg.macros[i].cmd, pieces, CFG_MACRO_CMDS);
+            for (int k = 0; k < n; k++) {
+                if (k) vTaskDelay(pdMS_TO_TICKS(MACRO_GAP_MS));
+                execute(pieces[k], src, 1);
+            }
             return;
         }
     }

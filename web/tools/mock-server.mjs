@@ -320,7 +320,7 @@ async function handleApi(req, res, url) {
 
 /* ---------- Scheduler ---------- */
 
-// MOCK_CLOCK=none starts with no clock, to try "Set from this browser".
+// MOCK_CLOCK=none starts with no clock, to try "Set from this browser"; kept, browser, http or ntp start with that source.
 const clock = { src: process.env.MOCK_CLOCK || "ntp", setAt: Date.now() / 1000, offset: 0 };
 const sched = { enable: config.sched_enable, dtmf_off: false, last: null, entries: [
   { on: true, name: "Net reminder", type: "daily", act: "say", action: "custom/msg1", at: "18:55", days: 1 << 3 },
@@ -471,7 +471,7 @@ function previewSched(res, entry) {
 }
 
 function setClock(res, body) {
-  if (clock.src === "ntp") return json(res, { ok: false, src: clock.src });
+  if (clock.src === "ntp" || clock.src === "http") return json(res, { ok: false, src: clock.src });
   clock.src = "browser";
   clock.setAt = Date.now() / 1000;
   clock.offset = body.t - Math.floor(Date.now() / 1000);

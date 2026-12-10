@@ -11,13 +11,14 @@
 #define CFG_MAX_PEERS   16
 #define CFG_MAX_PHONES  8
 #define CFG_MAX_MACROS  10
+#define CFG_MACRO_CMDS  8     // commands one macro may run
 #define CFG_CT_SEGS     4
 #define CFG_MAX_DTMF_USERS 8
 #define CFG_MAX_QUICK   6
 
 typedef struct { char node[12]; char name[24]; char host[64]; uint16_t port; } cfg_peer_t;   // name: optional label
 typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
-typedef struct { char code[8]; char cmd[32]; } cfg_macro_t;
+typedef struct { char code[8]; char cmd[48]; } cfg_macro_t;   // cmd: up to CFG_MACRO_CMDS commands, like "*32000*81"
 typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
 typedef struct { char id[5]; char name[16]; } cfg_dtmf_user_t;   // DTMF login: 4-digit ID, its key is a secret
 typedef struct { char label[16]; char cmd[32]; } cfg_quick_t;    // dashboard Quick commands button

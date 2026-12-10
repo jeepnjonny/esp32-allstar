@@ -264,10 +264,18 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             if (i >= CFG_MAX_MACROS) break;
             const char *k = cJSON_GetStringValue(cJSON_GetObjectItem(o, "code"));
             const char *m = cJSON_GetStringValue(cJSON_GetObjectItem(o, "cmd"));
-            if (!k || !m || k[0] != '*' || strlen(k) >= 8 || strlen(m) >= 32) {
+            if (!k || !m || k[0] != '*' || strlen(k) >= 8 || strlen(m) >= sizeof(c->macros[i].cmd)) {
                 snprintf(err, el, "macro %d is invalid (code must start with *)", i + 1); ok = false; break;
             }
             strcpy(c->macros[i].code, k); strcpy(c->macros[i].cmd, m);
+            // At most CFG_MACRO_CMDS commands. A piece the command table does
+            // not know is not refused here: this also runs on the stored
+            // settings at boot, where one stale macro must not throw every
+            // setting away. It is refused (NAK) when the macro runs, as before.
+            char pieces[CFG_MACRO_CMDS][32];
+            if (cmd_split_macro(c->cmds, m, pieces, CFG_MACRO_CMDS) < 0) {
+                snprintf(err, el, "macro %s: at most %d commands", k, CFG_MACRO_CMDS); ok = false; break;
+            }
             i++;
         }
     }
@@ -278,7 +286,7 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             if (i >= CFG_MAX_QUICK) { snprintf(err, el, "at most %d dashboard buttons", CFG_MAX_QUICK); ok = false; break; }
             const char *lb = cJSON_GetStringValue(cJSON_GetObjectItem(o, "label"));
             const char *m = cJSON_GetStringValue(cJSON_GetObjectItem(o, "cmd"));
-            if (!lb || !m || !lb[0] || !m[0] || strlen(lb) >= 16 || strlen(m) >= 32) {
+            if (!lb || !m || !lb[0] || !m[0] || strlen(lb) >= 16 || strlen(m) >= sizeof(c->quick[i].cmd)) {
                 snprintf(err, el, "dashboard button %d is invalid (name up to 15 characters, command up to 31)", i + 1); ok = false; break;
             }
             strcpy(c->quick[i].label, lb); strcpy(c->quick[i].cmd, m);
