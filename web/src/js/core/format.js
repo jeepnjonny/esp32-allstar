@@ -15,6 +15,17 @@ export function formatDuration(seconds) {
   return `${seconds}s`;
 }
 
+/**
+ * Free memory against the total: "142 / 320 KB, 44 % free".
+ * A node too old to send the total gives just "142 KB free".
+ */
+export function formatMemory(freeBytes, totalBytes) {
+  const free = freeBytes / 1024 | 0;
+  if (!totalBytes) return `${free} KB free`;
+  const total = totalBytes / 1024 | 0;
+  return `${free} / ${total} KB, ${Math.round(freeBytes * 100 / totalBytes)} % free`;
+}
+
 /** Meter scale: -60 dBFS to 0 dBFS maps to 0..100 percent. */
 export function dbToPercent(db) {
   return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));

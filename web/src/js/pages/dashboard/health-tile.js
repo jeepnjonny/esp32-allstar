@@ -1,11 +1,11 @@
 import { h } from "../../core/dom.js";
-import { formatDuration } from "../../core/format.js";
+import { formatDuration, formatMemory } from "../../core/format.js";
 import { state } from "../../core/state.js";
 import { dashData } from "../../features/dash-data.js";
 import { sparkline } from "../../ui/sparkline.js";
 
 /**
- * Node health tile: supply, WiFi, free heap, CPU and uptime, each with the
+ * Node health tile: supply, WiFi, free memory (internal and PSRAM), CPU and uptime, each with the
  * value now (from the status) and a one-hour trend (from /api/dash?k=health,
  * one sample every 30 s).
  */
@@ -30,7 +30,8 @@ export function renderHealth(element, status) {
     ["Supply", system.supply_mv > 0 ? (system.supply_mv / 1000).toFixed(1) + " V" : "n/a",
       history && sparkline(history.v.map(mv => mv / 1000), { unit: " V", digits: 1 })],
     ["WiFi", wifiNow, history && sparkline(history.rssi, { unit: " dBm" })],
-    ["Free heap", (system.heap_int / 1024 | 0) + " KB", history && sparkline(history.heap, { unit: " KB" })],
+    ["Internal RAM", formatMemory(system.heap_int, system.heap_int_total), history && sparkline(history.heap, { unit: " KB free" })],
+    ["PSRAM", formatMemory(system.heap_psram, system.heap_psram_total), ""],
     ["CPU", cores.length ? cores.map(percent => percent + " %").join(" / ") : "n/a",
       history && sparkline(history.cpu, { unit: " %" })],
     ["Uptime", formatDuration(status.uptime), ""],

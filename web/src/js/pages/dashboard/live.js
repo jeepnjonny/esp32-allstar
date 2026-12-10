@@ -1,5 +1,5 @@
 import { h } from "../../core/dom.js";
-import { formatDuration } from "../../core/format.js";
+import { formatDuration, formatMemory } from "../../core/format.js";
 import { state } from "../../core/state.js";
 import { controlOperatorFacts, controlOperatorRows } from "./control-operator.js";
 import { indicator } from "../../ui/indicator.js";
@@ -116,7 +116,8 @@ function renderNodeFacts(element, status) {
       : h("span", { class: registration.ok ? "okt" : "err" }, registration.msg || "pending")],
     // The full control list has its own tile; without it, show only changes.
     ...(document.getElementById("ctl-facts") ? [] : controlOperatorRows(status.ctl)),
-    ["Free RAM", `${system.heap_int / 1024 | 0} KB internal, ${system.heap_psram / 1024 | 0} KB PSRAM`],
+    ["Internal RAM", formatMemory(system.heap_int, system.heap_int_total)],
+    ["PSRAM", formatMemory(system.heap_psram, system.heap_psram_total)],
     ...(system.supply_low
       ? [["Supply", h("span", { class: "err" }, `${(system.supply_mv / 1000).toFixed(1)} V, too low`)]]
       : []),

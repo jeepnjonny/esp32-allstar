@@ -139,6 +139,7 @@ const status = {
   reg: { enabled: true, ok: true, msg: "registered" },
   sys: {
     heap_int: 142000, heap_int_min: 120000, heap_psram: 3200000,
+    heap_int_total: 327680, heap_psram_total: 8388608,
     panel_spk: true, supply_low: false, supply_mv: 12000,
     usb_only: false, mic_sense_mv: 1200, ptt_sense_mv: 3300,
     audio_overruns: 0, reset_reason: "power on", ptt_faults: 0,
