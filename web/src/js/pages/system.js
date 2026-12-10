@@ -1,6 +1,6 @@
 import { api } from "../core/api.js";
 import { h, labelFor } from "../core/dom.js";
-import { formatDuration } from "../core/format.js";
+import { formatDuration, formatMemory } from "../core/format.js";
 import { state } from "../core/state.js";
 import { wifiPicker } from "../features/wifi-picker.js";
 import { withShowToggle } from "../ui/password-field.js";
@@ -108,9 +108,9 @@ export function pageSystem(app) {
     h("div", { class: "card" },
       h("h2", {}, "Diagnostics"),
       h("div", { class: "kv" },
-        h("span", {}, "Internal RAM free (min)"),
-        h("span", {}, `${system.heap_int / 1024 | 0} KB (${system.heap_int_min / 1024 | 0} KB)`),
-        h("span", {}, "PSRAM free"), h("span", {}, `${system.heap_psram / 1024 | 0} KB`),
+        h("span", {}, "Internal RAM"),
+        h("span", {}, `${formatMemory(system.heap_int, system.heap_int_total)} (lowest ${system.heap_int_min / 1024 | 0} KB)`),
+        h("span", {}, "PSRAM"), h("span", {}, formatMemory(system.heap_psram, system.heap_psram_total)),
         h("span", {}, "Audio overruns"), h("span", {}, String(system.audio_overruns)),
         h("span", {}, "Last restart"), h("span", {}, system.reset_reason || "unknown"),
         h("span", {}, "PTT faults since restart"), h("span", {}, String(system.ptt_faults || 0)),

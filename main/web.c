@@ -327,6 +327,9 @@ static cJSON *status_json(bool meters_only)
     cJSON_AddNumberToObject(s, "heap_int", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(s, "heap_int_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(s, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    // totals, so the page can show free memory as "142 / 320 KB, 44 % free"
+    cJSON_AddNumberToObject(s, "heap_int_total", heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_psram_total", heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
     cJSON_AddNumberToObject(s, "audio_overruns", g_state.audio_overruns);
     cJSON *cpu = cJSON_AddArrayToObject(s, "cpu");      // percent busy, core 0 and core 1
     cJSON_AddItemToArray(cpu, cJSON_CreateNumber(dash_cpu(0)));
