@@ -51,22 +51,35 @@ function sourceLabel(who) {
   return /^\d+$/.test(who) ? nodeLabel(who) : who;
 }
 
+/**
+ * Each source keeps its colour while the page is open, so colours and the
+ * legend don't swap places as stations key up.
+ */
+const sourceColors = new Map();
+
+function colorFor(who) {
+  if (!sourceColors.has(who)) {
+    sourceColors.set(who, `var(${SOURCE_COLORS[sourceColors.size % SOURCE_COLORS.length]})`);
+  }
+  return sourceColors.get(who);
+}
+
 /** One row of coloured segments, left = 10 minutes ago, right = now. */
 function strip(items, sinceFetch) {
-  const colors = new Map();
+  const shown = new Set();
   const segments = [];
 
   for (const [who, age, duration, open] of items) {
     const start = age + sinceFetch;                                  // seconds ago
     const end = open ? 0 : Math.max(0, start - duration);
     if (end > STRIP_S) continue;
-    if (!colors.has(who)) colors.set(who, `var(${SOURCE_COLORS[colors.size % SOURCE_COLORS.length]})`);
+    shown.add(who);
 
     const from = Math.max(0, STRIP_S - start) / STRIP_S * 100;
     const to = (STRIP_S - end) / STRIP_S * 100;
     segments.push(h("i", {
       title: sourceLabel(who),
-      style: `left:${from}%;width:${Math.max(0.4, to - from)}%;background:${colors.get(who)}`,
+      style: `left:${from}%;width:${Math.max(0.4, to - from)}%;background:${colorFor(who)}`,
     }));
   }
 
@@ -74,7 +87,8 @@ function strip(items, sinceFetch) {
     h("div", { class: "strip", role: "img", "aria-label": "Activity in the last 10 minutes" }, segments),
     h("div", { class: "legend muted" },
       h("span", {}, "10 min ago"),
-      ...[...colors].map(([who, color]) => h("span", {}, h("i", { style: "background:" + color }), sourceLabel(who))),
+      // sorted by name, so the legend stays put
+      ...[...shown].sort().map(who => h("span", {}, h("i", { style: "background:" + colorFor(who) }), sourceLabel(who))),
       h("span", {}, "now")));
 }
 

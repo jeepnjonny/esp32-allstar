@@ -125,12 +125,13 @@ void hl_init(hl_t *h)
     memset(h, 0, sizeof(*h));
 }
 
-void hl_add(hl_t *h, uint16_t supply_mv, int rssi, uint32_t heap_kb, int cpu)
+void hl_add(hl_t *h, uint16_t supply_mv, int rssi, uint32_t heap_kb, uint32_t psram_kb, int cpu)
 {
     hl_sample_t *s = &h->s[h->head];
     s->supply_mv = supply_mv;
     s->rssi = (int8_t)(rssi < -128 ? -128 : rssi > 127 ? 127 : rssi);
     s->heap_kb = (uint16_t)(heap_kb > 65535 ? 65535 : heap_kb);
+    s->psram_kb = (uint16_t)(psram_kb > 65535 ? 65535 : psram_kb);
     s->cpu = (uint8_t)(cpu < 0 ? 0 : cpu > 100 ? 100 : cpu);
     h->head = (h->head + 1) % HL_N;
     if (h->n < HL_N) h->n++;
