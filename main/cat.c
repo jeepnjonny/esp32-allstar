@@ -3,6 +3,7 @@
 #include "cat_proto.h"
 #include "config.h"
 #include "serial_bridge.h"
+#include "cJSON.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +23,8 @@ static cat_status_t s_st;
 static int s_model = -1, s_civ = -1, s_fails;
 static bool s_tx_pl, s_rx_pl;
 static volatile bool s_poll_now;
+static volatile bool s_detecting;     // detection has the port: no polls, no commands
+static cat_detect_status_t s_det;     // under s_lock
 
 static bool done_cb(const uint8_t *b, int n, void *ctx) { return cat_reply_done((const cat_ctx_t *)ctx, b, n); }
 
@@ -94,7 +97,7 @@ static void cat_task(void *arg)
     for (;;) {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         config_follow();
-        bool on = s_st.on && !(s_ctx.m->proto == CATP_CIV && !s_ctx.civ);
+        bool on = s_st.on && !s_detecting && !(s_ctx.m->proto == CATP_CIV && !s_ctx.civ);
         s_st.paused = on && serial_port_busy();
         int64_t now = esp_timer_get_time() / 1000;
         if (on && !s_st.paused && (s_poll_now || now >= next)) {
@@ -155,6 +158,7 @@ static const char *run(int op, uint32_t val)
 const char *cat_set(int op, uint32_t val)
 {
     if (!s_lock) return "radio control is off";
+    if (s_detecting) return "detecting the radio, try again in a few seconds";
     xSemaphoreTake(s_lock, portMAX_DELAY);
     const char *e = run(op, val);
     if (e) ESP_LOGW(TAG, "op %d (%lu): %s", op, (unsigned long)val, e);
@@ -165,6 +169,7 @@ const char *cat_set(int op, uint32_t val)
 const char *cat_set_pl(bool rx, bool on)
 {
     if (!s_lock) return "radio control is off";
+    if (s_detecting) return "detecting the radio, try again in a few seconds";
     xSemaphoreTake(s_lock, portMAX_DELAY);
     bool tx_pl = rx ? s_tx_pl : on, rx_pl = rx ? on : s_rx_pl;
     int mode = rx_pl ? CAT_TONE_TSQL : tx_pl ? CAT_TONE_ENC : CAT_TONE_OFF;
@@ -188,6 +193,191 @@ bool cat_status_text(char *cw, int cwcap, char *say, int saycap)
     snprintf(cw, cwcap, "%s %s", f, m);
     snprintf(say, saycap, "C%s%s%s", f, m[0] ? " C" : "", m);
     return true;
+}
+
+/* ---------- Detect radio ---------- */
+
+static const int DET_BPS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };   // = ser_baud options
+static const uint8_t DET_CIV_TIP[] = { 0x94, 0x88, 0xA2, 0x58, 0xA4, 0x70 };
+static const uint8_t DET_CIV_RING[] = { 0x88, 0x70, 0xA4, 0x94, 0xA2, 0x58 };
+#define DET_REPLY_MS 120
+
+typedef struct { int probe; bool tip; } det_ctx_t;
+
+static bool det_done(const uint8_t *b, int n, void *ctx)
+{
+    const det_ctx_t *d = ctx;
+    uint8_t civ;
+    return cat_probe_match(d->probe, b, n, d->tip, &civ) > 0;
+}
+
+static void det_msg(const char *fmt, const char *a)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    snprintf(s_det.msg, sizeof(s_det.msg), fmt, a ? a : "");
+    xSemaphoreGive(s_lock);
+}
+
+typedef struct { int model, bps, line; uint8_t civ; } det_found_t;
+
+// One probe: returns the model it found (0 none)
+static int det_probe(int probe, uint8_t civ_ask, int line, det_found_t *f)
+{
+    uint8_t q[16], rx[96];
+    int n = cat_probe_frame(probe, civ_ask, q, sizeof(q));
+    det_ctx_t d = { probe, line == SER_LINE_TIP };
+    int got = serial_detect_xfer(q, n, rx, sizeof(rx), DET_REPLY_MS, det_done, &d);
+    uint8_t civ = 0;
+    int m = got > 0 ? cat_probe_match(probe, rx, got, d.tip, &civ) : 0;
+    if (m) { f->model = m; f->line = line; f->civ = civ; }
+    vTaskDelay(pdMS_TO_TICKS(20));      // a gap between frames, for the 5-byte Yaesus
+    return m;
+}
+
+static bool det_sweep_civ(int line, const int *bps, int nb, const uint8_t *addrs, int na, det_found_t *f)
+{
+    int user = civ_setting();
+    for (int b = 0; b < nb; b++) {
+        serial_detect_line(line, bps[b]);
+        f->bps = bps[b];
+        if (user && det_probe(CATPR_CIV, (uint8_t)user, line, f)) return true;
+        for (int a = 0; a < na; a++) if (det_probe(CATPR_CIV, addrs[a], line, f)) return true;
+    }
+    return false;
+}
+
+static void detect_task(void *arg)
+{
+    det_found_t f = { 0 };
+    char msg[160] = "";
+    if (!serial_detect_begin()) {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
+        strcpy(s_det.msg, "A TCP client is using the serial port. Disconnect it and try again.");
+        s_det.running = false;
+        xSemaphoreGive(s_lock);
+        s_detecting = false;
+        vTaskDelete(NULL);
+        return;
+    }
+    // Idle levels: the ring/DB9 input at space all the time means a mono plug
+    // grounds the ring (an Icom REMOTE cord), or a 3-wire radio that is off.
+    int tip_high, rxn_high;
+    serial_detect_line(SER_LINE_RING, 9600);
+    serial_detect_levels(&tip_high, &rxn_high);
+    bool ring_low = rxn_high > 95, tip_low = tip_high < 5;
+    ESP_LOGI(TAG, "detect: tip high %d%%, ring/DB9 at space %d%%", tip_high, rxn_high);
+
+    bool ok = false;
+    // 1. Icom CI-V on the tip
+    if (!tip_low) {
+        det_msg("Looking for an Icom on the 3.5 mm jack (CI-V)%s", NULL);
+        static const int bps[] = { 19200, 9600, 4800, 1200 };
+        ok = det_sweep_civ(SER_LINE_TIP, bps, 4, DET_CIV_TIP, sizeof(DET_CIV_TIP), &f);
+    }
+    // 2. Separate TX and RX: the DB9 or the 3.5 mm ring
+    if (!ok && !ring_low) {
+        det_msg("Looking for a Yaesu FT-817 / 857 / 897%s", NULL);
+        static const int y5[] = { 4800, 9600, 38400 };
+        for (int b = 0; !ok && b < 3; b++) {
+            serial_detect_line(SER_LINE_RING, y5[b]);
+            f.bps = y5[b];
+            ok = det_probe(CATPR_Y5, 0, SER_LINE_RING, &f) > 0;
+        }
+        static const int ids[] = { 9600, 4800, 19200, 38400, 57600, 115200 };
+        for (int inv = 0; !ok && inv < 2; inv++) {
+            int line = inv ? SER_LINE_RING_INV : SER_LINE_RING;
+            det_msg(inv ? "Trying inverted polarity on the 3.5 mm jack%s" : "Looking for a Kenwood or Yaesu%s", NULL);
+            for (int b = 0; !ok && b < (inv ? 4 : 6); b++) {
+                serial_detect_line(line, ids[b]);
+                f.bps = ids[b];
+                ok = det_probe(CATPR_ID, 0, line, &f) || det_probe(CATPR_ID_CR, 0, line, &f);
+            }
+        }
+        if (!ok) {
+            det_msg("Looking for a Xiegu, or an Icom behind a CT-17%s", NULL);
+            static const int bps[] = { 19200, 9600, 4800 };
+            ok = det_sweep_civ(SER_LINE_RING, bps, 3, DET_CIV_RING, sizeof(DET_CIV_RING), &f);
+        }
+    }
+    // 3. Belt and braces: a 5-byte Yaesu that read part of a probe at the wrong
+    // speed as a command gets "PTT off" at each of its speeds
+    static const int y5off[] = { 4800, 9600, 38400 };
+    uint8_t q[8];
+    int qn = cat_probe_frame(CATPR_Y5_PTT_OFF, 0, q, sizeof(q));
+    for (int b = 0; b < 3; b++) {
+        serial_detect_line(SER_LINE_RING, y5off[b]);
+        serial_detect_xfer(q, qn, NULL, 0, 100, NULL, NULL);
+        vTaskDelay(pdMS_TO_TICKS(30));
+    }
+    serial_detect_end();
+
+    if (ok) {
+        int bi = 3;
+        for (int i = 0; i < (int)(sizeof(DET_BPS) / sizeof(DET_BPS[0])); i++) if (DET_BPS[i] == f.bps) bi = i;
+        cJSON *j = cJSON_CreateObject();
+        cJSON_AddNumberToObject(j, "cat_model", f.model);
+        cJSON_AddNumberToObject(j, "ser_baud", bi);
+        cJSON_AddNumberToObject(j, "ser_line", f.line);
+        char a[4] = "";
+        if (CAT_MODELS[f.model].proto == CATP_CIV && f.civ != CAT_MODELS[f.model].civ) snprintf(a, sizeof(a), "%02X", f.civ);
+        cJSON_AddStringToObject(j, "cat_civ_addr", a);
+        if (CAT_MODELS[f.model].proto == CATP_CIV) cJSON_AddNumberToObject(j, "ser_format", 0);
+        char err[96];
+        bool saved = config_apply_json(j, err, sizeof(err));
+        cJSON_Delete(j);
+        if (saved) config_save();
+        const char *where = f.line == SER_LINE_TIP ? "the 3.5 mm jack (CI-V)" :
+                            f.line == SER_LINE_RING_INV ? "the 3.5 mm jack (inverted)" : "the DB9 or the 3.5 mm jack";
+        if (CAT_MODELS[f.model].proto == CATP_CIV)
+            snprintf(msg, sizeof(msg), "Found %s (CI-V %02X) at %d baud on %s.%s", CAT_MODELS[f.model].label, f.civ, f.bps, where,
+                     saved ? " Saved." : " Not saved: ");
+        else
+            snprintf(msg, sizeof(msg), "Found %s at %d baud on %s.%s", CAT_MODELS[f.model].label, f.bps, where,
+                     saved ? " Saved." : " Not saved: ");
+        if (!saved) strlcat(msg, err, sizeof(msg));
+        ESP_LOGI(TAG, "detect: %s", msg);
+    } else {
+        snprintf(msg, sizeof(msg), "No radio answered. Check the cable, that the radio is on, and its CAT or CI-V settings.%s",
+                 tip_low ? " The 3.5 mm tip is held low." :
+                 ring_low ? " A mono plug is in the 3.5 mm jack, but no Icom answered on CI-V." : "");
+        ESP_LOGW(TAG, "detect: nothing found");
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    strlcpy(s_det.msg, msg, sizeof(s_det.msg));
+    s_det.found = ok;
+    s_det.running = false;
+    s_model = -1;                       // config_follow starts afresh
+    xSemaphoreGive(s_lock);
+    s_detecting = false;
+    s_poll_now = true;
+    vTaskDelete(NULL);
+}
+
+const char *cat_detect_start(void)
+{
+    if (!s_lock) return "radio control is not running";
+    xSemaphoreTake(s_lock, portMAX_DELAY);     // waits out a poll in progress
+    if (s_detecting) { xSemaphoreGive(s_lock); return "already detecting"; }
+    if (serial_port_busy()) { xSemaphoreGive(s_lock); return "a TCP client is using the serial port"; }
+    s_detecting = true;
+    memset(&s_det, 0, sizeof(s_det));
+    s_det.running = true;
+    strcpy(s_det.msg, "Starting");
+    xSemaphoreGive(s_lock);
+    if (xTaskCreate(detect_task, "cat_detect", 4096, NULL, 3, NULL) != pdPASS) {
+        s_detecting = false;
+        s_det.running = false;
+        return "out of memory";
+    }
+    return NULL;
+}
+
+void cat_detect_get(cat_detect_status_t *d)
+{
+    if (!s_lock) { memset(d, 0, sizeof(*d)); return; }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    *d = s_det;
+    xSemaphoreGive(s_lock);
 }
 
 void cat_start(void)

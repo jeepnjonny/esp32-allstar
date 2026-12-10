@@ -5,7 +5,7 @@ import { indicator } from "../../ui/indicator.js";
 import { showToast } from "../../ui/toast.js";
 import { openSettings } from "../settings/index.js";
 
-/* Radio control (CAT through the rear RS232 port). The controls are built
+/* Radio control (CAT through the rear CAT port). The controls are built
  * once; renderRadioControl() fills in what the radio reports and hides the
  * controls this radio model has no CAT command for. */
 
@@ -111,7 +111,7 @@ export function buildRadioControl(card) {
   const off = h("p", { class: "muted", id: "cat-off", hidden: true },
     "No radio chosen. ",
     h("a", { href: "#", onclick: event => { event.preventDefault(); openSettings("serial"); } }, "Pick one"),
-    " in Settings, RS232 CAT port.");
+    " in Settings, CAT port.");
 
   card.append(status, reading, controls, off);
   renderRadioControl(state.status?.cat);

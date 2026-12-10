@@ -10,6 +10,7 @@ import {
   ADVANCED_KEYS, GROUP_TITLES, HINTS, KEY_SECTIONS, SETTINGS_SECTIONS,
   sectionOf, VISIBILITY,
 } from "./schema.js";
+import { addCatDetect } from "./sections/cat-detect.js";
 import { pagePeers } from "./sections/peers.js";
 import { pageTones } from "./sections/tones.js";
 import { pageVoice } from "./sections/voice.js";
@@ -176,6 +177,7 @@ function showSection(body, sections, show) {
   if (id === "dtmf") pageDtmf(body);
   if (id === "sched") pageScheduler(body);
   if (id === "access") pagePeers(body);
+  if (id === "serial") addCatDetect(body);
 }
 
 /**

@@ -273,6 +273,7 @@ async function handleApi(req, res, url) {
     return json(res, { ok: true });
   }
   if (route === "/api/dash") return json(res, dashJson(url.searchParams.get("k")));
+  if (route === "/api/cat/detect" && req.method === "GET") return json(res, catDetectState());
   if (route === "/api/wifi/scan") return json(res, wifiNetworks);
   if (route === "/api/help") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
@@ -306,6 +307,10 @@ async function handleApi(req, res, url) {
     logDtmf(route === "/api/dtmf" ? "web" : "link", body.cmd || body.digits || "");
     return json(res, { ok: true });
   }
+  if (route === "/api/cat/detect") {
+    catDetect.started = Date.now();
+    return json(res, { ok: true });
+  }
   if (route === "/api/cat") {
     if (body.freq) status.cat.freq = body.freq;
     if (body.mode) status.cat.mode = body.mode;
@@ -317,6 +322,19 @@ async function handleApi(req, res, url) {
   if (route === "/api/reboot" || route === "/api/factory_reset") return json(res, { ok: true });
 
   return json(res, { error: "not found" }, 404);
+}
+
+/* ---------- Detect radio ---------- */
+
+// A pretend sweep: about 3 s of progress, then it finds a Xiegu G90.
+const catDetect = { started: 0 };
+function catDetectState() {
+  if (!catDetect.started) return { running: false, found: false, msg: "" };
+  const s = (Date.now() - catDetect.started) / 1000;
+  if (s < 1.5) return { running: true, found: false, msg: "Looking for an Icom on the 3.5 mm jack (CI-V)" };
+  if (s < 3) return { running: true, found: false, msg: "Looking for a Kenwood or Yaesu" };
+  Object.assign(config, { cat_model: 11, ser_baud: 4, ser_line: 0, cat_civ_addr: "" });
+  return { running: false, found: true, msg: "Found Xiegu G90 / X6100 / X108G (CI-V 88) at 19200 baud on the DB9 or the 3.5 mm jack. Saved." };
 }
 
 /* ---------- Scheduler ---------- */

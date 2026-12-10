@@ -31,8 +31,8 @@ the repeater controller and the web UI all run on the chip.
 | Phone apps | IAXRpt, Zoiper, DVSwitch Mobile, straight to the node (IAX2 MD5 login) |
 | DTMF | From both radios and the speaker mic, muted from repeat and link audio. Editable command table and macros; port 2 can be limited to link and status commands |
 | Front panel | Kenwood K1 speaker mic (PTT sense, mic to the chosen ports and links), panel speaker on/off and volume knob, green status and red TX LEDs, CONFIG button |
-| Remote CAT | TCP to RS232 pass-through on a rear DB9 (raw socket, one client, local network only by default), RTS fixed or following a port's PTT |
-| Radio control | Built-in CAT controller on the same DB9: Kenwood TS and TM-D710/V71, Yaesu FT-991A and FT-817 families, Icom CI-V. Dashboard tile, and app_rpt remote base DTMF commands after \*6 (\*61 frequency, \*66 mode, \*65 status) |
+| Remote CAT | TCP to serial pass-through on the rear CAT port (raw socket, one client, local network only by default) |
+| Radio control | Built-in CAT controller on the rear DB9 (RS232) or 3.5 mm logic-level jack (Icom CI-V, 3-wire TTL), with *Detect radio* to find the radio, jack and speed: Kenwood TS and TM-D710/V71, Yaesu FT-991A and FT-817 families, Icom CI-V, Xiegu G90/X6100. Dashboard tile, and app_rpt remote base DTMF commands after \*6 (\*61 frequency, \*66 mode, \*65 status) |
 | Network | WiFi (power save off), or the W5500 Ethernet add-on, alone or with WiFi as backup. mDNS name `allstar-node.local` |
 | Updates | Upload a `.bin` or install the latest GitHub release from the web UI. Image checks, 5-minute startup check with automatic rollback |
 | Safety | PTT needs a firmware heartbeat into a hardware gate (drops within ~470 ms if the CPU hangs). Firmware TX time-out, PTT readback, audio and task watchdogs |
@@ -48,7 +48,7 @@ the repeater controller and the web UI all run on the chip.
 | Radio ports | Two mini-DIN-6 data ports (TX audio, RX audio on pin 4 or 5 by jumper, PTT, COS, GND) |
 | PTT | AO3400A open-drain output per port, each gated by a 74LVC1G123 heartbeat monostable on one shared heartbeat |
 | Power | DC 6 to 15 V (AP63201 buck) or USB-C 5 V. USB-C is also the console and flashing port (USB Serial/JTAG) |
-| Serial | MAX3232 RS232 on a DB9 male (PC-style DTE) for remote CAT control |
+| CAT port | MAX3232 RS232 on a DB9 male (PC-style DTE, RTS held on) plus a 3.5 mm logic-level jack (tip = data to the radio and the CI-V bus, ring = data from the radio) |
 | Options | WIZ850io / USR-ES1 W5500 Ethernet socket |
 | PCB | 4-layer (signal / GND / power / signal), JLC assembly for SMD, through-hole hand-soldered |
 
@@ -82,9 +82,9 @@ From [`main/board_pins.h`](main/board_pins.h), which matches the rev A draft 4 s
 | 38 | PANEL_SPK_EN | MOSFET in the panel speaker return |
 | 39 | TX_LED | Red, active high |
 | 40 | STATUS_LED | Green, active high |
-| 41 | SER_RX | RS232 CAT port RXD (MAX3232 R1OUT) |
-| 45 | SER_RTS | RS232 RTS through a 2N7002 inverter: high = RTS on. Strapping pin, 10k pull-down |
-| 46 | SER_TX | RS232 CAT port TXD (MAX3232 T1IN). Strapping pin, 10k pull-down |
+| 41 | CAT_TIP | 3.5 mm CAT tip read-back (74LVC1G17): CI-V data and our own echo |
+| 45 | CAT_TXD | CAT TX: MAX3232 T1IN (DB9) and the tip's 74LVC1G07 open-drain driver. Strapping pin, 10k pull-down |
+| 46 | CAT_RXD_N | CAT RX from the DB9 or 3.5 mm ring, through a 74LVC1G00 NAND (idles low, UART RX inverted). Strapping pin, 10k pull-down |
 | 42 | ETH_MISO | |
 | 43 | ETH_RST | Active low |
 | 44 | ETH_INT | Active low |

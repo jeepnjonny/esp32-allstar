@@ -497,6 +497,51 @@ static void test_cat(void)
     CHECK(found);
 }
 
+static void test_cat_probe(void)
+{
+    uint8_t o[16], civ = 0;
+    // every probe but the two FT-817 family ones is safe for that radio
+    for (int p = CATPR_ID; p <= CATPR_CIV; p++) {
+        int n = cat_probe_frame(p, 0x94, o, sizeof(o));
+        CHECK(n > 0 && cat_probe_yaesu_safe(o, n));
+    }
+    CHECK(cat_probe_frame(CATPR_Y5, 0, o, sizeof(o)) == 5 && o[4] == 0x03 && !cat_probe_yaesu_safe(o, 5));
+    CHECK(cat_probe_frame(CATPR_Y5_PTT_OFF, 0, o, sizeof(o)) == 5 && o[4] == 0x88);
+    CHECK(!cat_probe_yaesu_safe((const uint8_t *)";;ID", 4));
+    int n = cat_probe_frame(CATPR_CIV, 0xA2, o, sizeof(o));
+    CHECK(n == 10 && o[2] == 0xA2 && o[3] == 0xE0 && o[4] == 0x19 && o[6] == 0xFD);
+
+    // Kenwood HF, Yaesu, TM-D710 (with "?;" from the padding)
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;?;ID020;", 10, false, NULL) == 1);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;ID0670;", 9, false, NULL) == 3);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;", 2, false, NULL) == 0);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"ID02", 4, false, NULL) == 0);
+    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"?\r?\rID TM-D710\r", 16, false, NULL) == 2);
+    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"ID TH-D72\r", 10, false, NULL) == 0);
+
+    // FT-817 family: 146.520 MHz FM
+    const uint8_t y5[] = { 0x14, 0x65, 0x20, 0x00, 0x08 };
+    CHECK(cat_probe_match(CATPR_Y5, y5, 5, false, NULL) == 4);
+    const uint8_t y5bad[] = { 0x14, 0x6A, 0x20, 0x00, 0x08 };
+    CHECK(cat_probe_match(CATPR_Y5, y5bad, 5, false, NULL) == 0);
+    CHECK(cat_probe_match(CATPR_Y5, (const uint8_t *)"?;", 2, false, NULL) == 0);
+
+    // CI-V on the tip: our echo, then the IC-7300's answer
+    const uint8_t ic[] = { 0xFE, 0xFE, 0x94, 0xE0, 0x19, 0x00, 0xFD, 0xFD, 0xFD, 0xFD,
+                           0xFE, 0xFE, 0xE0, 0x94, 0x19, 0x00, 0x94, 0xFD };
+    CHECK(cat_probe_match(CATPR_CIV, ic, sizeof(ic), true, &civ) == 5 && civ == 0x94);
+    CHECK(cat_probe_match(CATPR_CIV, ic, 10, true, &civ) == 0);           // echo only
+    // a G90 on the ring answers as 0x88: Xiegu, not the IC-7100
+    const uint8_t g90[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x19, 0x00, 0x88, 0xFD };
+    CHECK(cat_probe_match(CATPR_CIV, g90, sizeof(g90), false, &civ) == 11 && civ == 0x88);
+    CHECK(cat_probe_match(CATPR_CIV, g90, sizeof(g90), true, &civ) == 7);
+    // an older Icom says "not supported" (FA) from its address
+    const uint8_t old[] = { 0xFE, 0xFE, 0xE0, 0x58, 0xFA, 0xFD };
+    CHECK(cat_probe_match(CATPR_CIV, old, sizeof(old), true, &civ) == 9 && civ == 0x58);
+    const uint8_t other[] = { 0xFE, 0xFE, 0xE0, 0x6E, 0x19, 0x00, 0x6E, 0xFD };
+    CHECK(cat_probe_match(CATPR_CIV, other, sizeof(other), true, &civ) == 10 && civ == 0x6E);
+}
+
 static void test_cat_dtmf(void)
 {
     static cfg_cmd_t t[CFG_MAX_CMDS];
@@ -1036,7 +1081,7 @@ int main(void)
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
-    test_voice_phrase(); test_cat(); test_cat_dtmf(); test_sched(); test_sched_say(); test_macro_split(); test_http_date();
+    test_voice_phrase(); test_cat(); test_cat_probe(); test_cat_dtmf(); test_sched(); test_sched_say(); test_macro_split(); test_http_date();
     test_jb_arrival(); test_dash_act(); test_dash_dlog(); test_dash_health();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;

@@ -353,7 +353,7 @@ static cJSON *status_json(bool meters_only)
         if (ca.s_addr) inet_ntoa_r(ca, cip, sizeof(cip));
         cJSON_AddStringToObject(s, "serial_client", cip);
     }
-    {   // radio control (RS232 CAT), when a radio is chosen
+    {   // radio control (CAT port), when a radio is chosen
         cat_status_t cs;
         cat_get(&cs);
         if (cs.on) {
@@ -861,6 +861,28 @@ static esp_err_t h_cat(httpd_req_t *r)
     const char *e = cat_set(op, val);
     if (e) return send_err(r, "409 Conflict", e);
     return send_ok(r);
+}
+
+// POST: start Detect radio (a few seconds; poll GET for the result)
+static esp_err_t h_cat_detect(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    const char *e = cat_detect_start();
+    if (e) return send_err(r, "409 Conflict", e);
+    return send_ok(r);
+}
+
+// GET: {"running":bool,"found":bool,"msg":"..."}
+static esp_err_t h_cat_detect_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cat_detect_status_t d;
+    cat_detect_get(&d);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddBoolToObject(j, "running", d.running);
+    cJSON_AddBoolToObject(j, "found", d.found);
+    cJSON_AddStringToObject(j, "msg", d.msg);
+    return send_json(r, j);
 }
 
 // POST {"port":1|2} (default 1): key that port for 10 s with a 1 kHz tone
@@ -1553,6 +1575,8 @@ void web_start(void)
         { "/api/link_dtmf",      HTTP_POST, h_link_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
         { "/api/cat",            HTTP_POST, h_cat },
+        { "/api/cat/detect",     HTTP_POST, h_cat_detect },
+        { "/api/cat/detect",     HTTP_GET,  h_cat_detect_get },
         { "/api/ct_test",        HTTP_POST, h_ct_test },
         { "/api/peer_check",     HTTP_POST, h_peer_check },
         { "/api/wifi/scan",      HTTP_GET,  h_scan },

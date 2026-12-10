@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CAT radio control through the rear RS232 port: reads the radio's
+// CAT radio control through the rear CAT port (DB9 RS232 or 3.5 mm jack): reads the radio's
 // frequency and mode about once a second and sends frequency, mode, shift,
 // tone, power and memory changes from the web page and DTMF commands
 // (app_rpt remote base style). Shares the port with the TCP pass-through and
@@ -31,3 +31,14 @@ const char *cat_set(int op, uint32_t val);
 const char *cat_set_pl(bool rx, bool on);
 // What the radio is on, for a status reply: CW text and voice phrase.
 bool cat_status_text(char *cw, int cwcap, char *say, int saycap);
+
+// Settings > Detect radio: probes both jacks at the usual speeds for a few
+// seconds and saves the radio, speed and connection it finds. Polls and
+// commands wait meanwhile. Returns NULL once started, or why it did not.
+typedef struct {
+    bool running;
+    bool found;
+    char msg[160];      // progress while running, then the result
+} cat_detect_status_t;
+const char *cat_detect_start(void);
+void cat_detect_get(cat_detect_status_t *d);

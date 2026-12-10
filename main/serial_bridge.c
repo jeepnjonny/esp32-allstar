@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TCP to RS232 pass-through for remote CAT control.
+// The CAT port (UART1) and its TCP pass-through for remote CAT control.
+//
+// The port has two rear jacks, one radio at a time: a DB9 at RS232 levels
+// and a 3.5 mm logic-level jack (tip = data to the radio and the Icom CI-V
+// bus, ring = data from the radio). TX (GPIO45) always drives both. The
+// receive side is a setting (ser_line): the DB9 and ring share GPIO46
+// through a NAND, so UART RX there is inverted; for CI-V, RX moves to the tip
+// read-back on GPIO41, where every byte we send comes back as echo, as on
+// any CI-V bus. Detection (cat.c) borrows the port with serial_detect_*().
 //
 // A raw TCP socket (like ser2net's "raw" mode): every byte from the client
-// goes out of the rear DB9, and every byte from the radio goes back to the
+// goes out to the radio, and every byte from the radio goes back to the
 // client. One client at a time; a new connection replaces the old one, so a
 // half-open connection from a laptop that went to sleep never locks it out.
 // There is no login on the socket, so by default only private addresses
 // (home network, AREDN 10.x) may connect. Set it to accept any address only
 // behind a VPN or a firewall rule.
 //
-// RTS is a plain level set from the settings, or it follows a port's PTT
-// for radios keyed through RTS. GPIO45 drives the MAX3232 through an
-// inverter (Q10): high = RTS on. GPIO45 is a strapping pin, low at reset,
-// so RTS stays off while the node boots.
+// DB9 RTS is held on in hardware (the TM-D710 uses hardware handshake).
 //
 // The UART driver and its buffers exist only while the bridge or the CAT
 // controller (cat.c) is on. They share the port: CAT polls and commands go
@@ -21,7 +26,6 @@
 #include "serial_bridge.h"
 #include "config.h"
 #include "board_pins.h"
-#include "node_state.h"
 #include <string.h>
 #include "driver/uart.h"
 #include "driver/gpio.h"
@@ -48,12 +52,32 @@ static bool addr_private(uint32_t a)   // host byte order
            (a >> 16) == (169 << 8 | 254) || (a >> 24) == 127;
 }
 
-static bool uart_on(void)
+static void set_line(int line, int bps)
+{
+    uart_set_baudrate(SER_UART, bps);
+    uart_set_pin(SER_UART, PIN_CAT_TX, line == SER_LINE_TIP ? PIN_CAT_TIP : PIN_CAT_RXD_N,
+                 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    uint32_t inv = line == SER_LINE_RING ? UART_SIGNAL_RXD_INV :
+                   line == SER_LINE_RING_INV ? UART_SIGNAL_TXD_INV : 0;
+    uart_set_line_inverse(SER_UART, inv);
+}
+
+static int cfg_bps(void)
 {
     int b = g_cfg.ser_baud;
     if (b < 0 || b >= (int)(sizeof(BAUDS) / sizeof(BAUDS[0]))) b = 3;
+    return BAUDS[b];
+}
+
+static int cfg_line(void)
+{
+    return g_cfg.ser_line >= SER_LINE_RING && g_cfg.ser_line <= SER_LINE_RING_INV ? g_cfg.ser_line : SER_LINE_RING;
+}
+
+static bool uart_on(void)
+{
     uart_config_t c = {
-        .baud_rate = BAUDS[b],
+        .baud_rate = cfg_bps(),
         .data_bits = UART_DATA_8_BITS,
         .parity = g_cfg.ser_format == 2 ? UART_PARITY_EVEN : UART_PARITY_DISABLE,
         .stop_bits = g_cfg.ser_format == 1 ? UART_STOP_BITS_2 : UART_STOP_BITS_1,
@@ -62,33 +86,23 @@ static bool uart_on(void)
     };
     if (uart_driver_install(SER_UART, SER_BUF, SER_BUF, 0, NULL, 0) != ESP_OK) return false;
     uart_param_config(SER_UART, &c);
-    uart_set_pin(SER_UART, PIN_SER_TX, PIN_SER_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    ESP_LOGI(TAG, "UART1 %d baud, format %d", BAUDS[b], g_cfg.ser_format);
+    set_line(cfg_line(), c.baud_rate);
+    ESP_LOGI(TAG, "UART1 %d baud, format %d, line %d", c.baud_rate, g_cfg.ser_format, cfg_line());
     return true;
 }
 
 static void uart_off(void)
 {
     if (uart_is_driver_installed(SER_UART)) uart_driver_delete(SER_UART);
-    // TX back to a plain low output: the MAX3232 input then sits where the
-    // strap pull-down holds it at reset
-    gpio_reset_pin(PIN_SER_TX);
-    gpio_set_direction(PIN_SER_TX, GPIO_MODE_OUTPUT);
-    gpio_set_level(PIN_SER_TX, 0);
-}
-
-static void rts_update(bool enabled)
-{
-    bool on = false;
-    if (enabled) {
-        switch (g_cfg.ser_rts) {
-        case 1: on = true; break;
-        case 2: on = g_state.port[0].ptt_out; break;
-        case 3: on = g_state.port[1].ptt_out; break;
-        default: break;
-        }
-    }
-    gpio_set_level(PIN_SER_RTS, on);
+    // TX back to a plain low output, where the strap pull-down holds it at
+    // reset; the receive pins are inputs only
+    gpio_reset_pin(PIN_CAT_TX);
+    gpio_set_direction(PIN_CAT_TX, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_CAT_TX, 0);
+    gpio_reset_pin(PIN_CAT_RXD_N);
+    gpio_set_direction(PIN_CAT_RXD_N, GPIO_MODE_INPUT);
+    gpio_reset_pin(PIN_CAT_TIP);
+    gpio_set_direction(PIN_CAT_TIP, GPIO_MODE_INPUT);
 }
 
 static int listen_on(int port)
@@ -124,7 +138,7 @@ static void bridge_task(void *arg)
         bool want = g_cfg.ser_enable;
         bool want_uart = want || g_cfg.cat_model > 0;
         // serial settings changed (other settings don't drop the client)
-        uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
+        uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_line << 6 ^ g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
         if (now_sig != sig) {
             sig = now_sig;
             drop_client(&cs);
@@ -135,7 +149,6 @@ static void bridge_task(void *arg)
             xSemaphoreGive(s_mx);
             port = g_cfg.ser_tcp_port;
         }
-        rts_update(want_uart);
         if (!want) {
             drop_client(&cs);
             if (ls >= 0) { close(ls); ls = -1; }
@@ -234,6 +247,64 @@ int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int tim
     }
     xSemaphoreGive(s_mx);
     return n;
+}
+
+/* ---------- detection: cat.c borrows the port ---------- */
+
+static bool s_detect_owned;     // the UART was off: detection opened it
+
+bool serial_detect_begin(void)
+{
+    if (!s_mx || s_client_ip) return false;
+    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(2000)) != pdTRUE) return false;
+    if (s_client_ip) { xSemaphoreGive(s_mx); return false; }
+    s_detect_owned = !s_uart_up;
+    if (s_detect_owned && !uart_on()) { xSemaphoreGive(s_mx); return false; }
+    return true;
+}
+
+void serial_detect_line(int line, int bps)
+{
+    uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(100));
+    set_line(line, bps);
+    vTaskDelay(pdMS_TO_TICKS(5));
+    uart_flush_input(SER_UART);
+}
+
+void serial_detect_levels(int *tip_high, int *rxd_n_high)
+{
+    int t = 0, r = 0;
+    for (int i = 0; i < 100; i++) {
+        t += gpio_get_level(PIN_CAT_TIP);
+        r += gpio_get_level(PIN_CAT_RXD_N);
+        vTaskDelay(1);
+    }
+    *tip_high = t;      // out of 100 samples
+    *rxd_n_high = r;
+}
+
+int serial_detect_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
+                       bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx)
+{
+    uart_flush_input(SER_UART);
+    if (txn > 0) uart_write_bytes(SER_UART, tx, txn);
+    int n = 0;
+    TickType_t end = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
+    while (rx && n < rxcap && (int32_t)(end - xTaskGetTickCount()) > 0) {
+        int r = uart_read_bytes(SER_UART, rx + n, rxcap - n, pdMS_TO_TICKS(10));
+        if (r > 0) { n += r; if (done && done(rx, n, ctx)) break; }
+    }
+    if (!rx) uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(timeout_ms));
+    return n;
+}
+
+void serial_detect_end(void)
+{
+    uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(200));
+    if (s_detect_owned) uart_off();
+    else set_line(cfg_line(), cfg_bps());
+    s_detect_owned = false;
+    xSemaphoreGive(s_mx);
 }
 
 void serial_bridge_start(void)
