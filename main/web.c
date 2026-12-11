@@ -326,6 +326,8 @@ static cJSON *status_json(bool meters_only)
     cJSON *s = cJSON_AddObjectToObject(j, "sys");
     cJSON_AddNumberToObject(s, "heap_int", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(s, "heap_int_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_int_largest", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_dma_largest", heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));   // Ethernet needs ~1.6 KB
     cJSON_AddNumberToObject(s, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     // totals, so the page can show free memory as "142 / 320 KB, 44 % free"
     cJSON_AddNumberToObject(s, "heap_int_total", heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
