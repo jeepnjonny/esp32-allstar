@@ -13,8 +13,13 @@ bool serial_port_busy(void);
 // bytes arrive, or timeout_ms passes. Input waiting before the send is
 // dropped. rx NULL: only wait until tx has gone out. Returns the bytes read,
 // or -1 when the port is off or a TCP client has it.
-int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
-                     bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx);
+int serial_port_xfer(const uint8_t *tx,
+                     int txn,
+                     uint8_t *rx,
+                     int rxcap,
+                     int timeout_ms,
+                     bool (*done)(const uint8_t *buf, int n, void *ctx),
+                     void *ctx);
 
 // ser_line setting: where the radio is and which way round the data is
 enum { SER_LINE_RING, SER_LINE_TIP, SER_LINE_RING_INV };
@@ -27,6 +32,11 @@ void serial_detect_line(int line, int bps);
 // Idle levels over 100 ms: how many of 100 samples read high on the tip
 // read-back and on the inverted DB9/ring input (high there = space).
 void serial_detect_levels(int *tip_high, int *rxd_n_high);
-int  serial_detect_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
-                        bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx);
+int serial_detect_xfer(const uint8_t *tx,
+                       int txn,
+                       uint8_t *rx,
+                       int rxcap,
+                       int timeout_ms,
+                       bool (*done)(const uint8_t *buf, int n, void *ctx),
+                       void *ctx);
 void serial_detect_end(void);

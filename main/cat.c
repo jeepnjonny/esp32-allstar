@@ -14,28 +14,34 @@
 #include "freertos/semphr.h"
 
 static const char *TAG = "cat";
-#define REPLY_MS   400      // a radio answers well inside this, even at 4800 baud
-#define FAILS_DOWN 3        // missed polls before the radio counts as not answering
+#define REPLY_MS   400  // a radio answers well inside this, even at 4800 baud
+#define FAILS_DOWN 3    // missed polls before the radio counts as not answering
 
-static SemaphoreHandle_t s_lock;     // s_ctx and s_st
+static SemaphoreHandle_t s_lock;  // s_ctx and s_st
 static cat_ctx_t s_ctx;
 static cat_status_t s_st;
 static int s_model = -1, s_civ = -1, s_fails;
 static bool s_tx_pl, s_rx_pl;
 static volatile bool s_poll_now;
-static volatile bool s_detecting;     // detection has the port: no polls, no commands
-static cat_detect_status_t s_det;     // under s_lock
+static volatile bool s_detecting;  // detection has the port: no polls, no commands
+static cat_detect_status_t s_det;  // under s_lock
 
-static bool done_cb(const uint8_t *b, int n, void *ctx) { return cat_reply_done((const cat_ctx_t *)ctx, b, n); }
+static bool done_cb(const uint8_t *b, int n, void *ctx)
+{
+    return cat_reply_done((const cat_ctx_t *)ctx, b, n);
+}
 
 static int civ_setting(void)
 {
     const char *s = g_cfg.cat_civ_addr;
-    while (*s == ' ') s++;
-    if (!*s) return 0;
+    while (*s == ' ')
+        s++;
+    if (!*s)
+        return 0;
     char *e;
     long v = strtol(s, &e, 16);
-    if (*e == 'h' || *e == 'H') e++;
+    if (*e == 'h' || *e == 'H')
+        e++;
     return (*e || v <= 0 || v >= 0xE0) ? 0 : (int)v;
 }
 
@@ -49,9 +55,12 @@ static void seterr(const char *e)
 static void config_follow(void)
 {
     int m = g_cfg.cat_model, a = civ_setting();
-    if (m < 0 || m >= CAT_MODEL_COUNT) m = 0;
-    if (m == s_model && a == s_civ) return;
-    s_model = m; s_civ = a;
+    if (m < 0 || m >= CAT_MODEL_COUNT)
+        m = 0;
+    if (m == s_model && a == s_civ)
+        return;
+    s_model = m;
+    s_civ = a;
     cat_ctx_init(&s_ctx, m, a);
     memset(&s_st, 0, sizeof(s_st));
     s_st.on = m > 0;
@@ -59,8 +68,10 @@ static void config_follow(void)
     s_st.caps = s_ctx.m->caps;
     s_fails = 0;
     s_tx_pl = s_rx_pl = false;
-    if (m) ESP_LOGI(TAG, "radio: %s", s_ctx.m->label);
-    if (m && s_ctx.m->proto == CATP_CIV && !s_ctx.civ) seterr("set the radio's CI-V address in Settings");
+    if (m)
+        ESP_LOGI(TAG, "radio: %s", s_ctx.m->label);
+    if (m && s_ctx.m->proto == CATP_CIV && !s_ctx.civ)
+        seterr("set the radio's CI-V address in Settings");
 }
 
 // lock held
@@ -69,22 +80,27 @@ static bool poll_once(void)
     uint8_t q[16], rx[96];
     cat_reading_t r = { s_st.freq_hz, s_st.mode };
     bool any = false;
-    for (int step = 0; ; step++) {
+    for (int step = 0;; step++) {
         int n = cat_poll_query(&s_ctx, step, q, sizeof(q));
-        if (n <= 0) break;
+        if (n <= 0)
+            break;
         int got = serial_port_xfer(q, n, rx, sizeof(rx), REPLY_MS, done_cb, &s_ctx);
-        if (got < 0) return false;
-        if (got > 0 && cat_parse(&s_ctx, rx, got, &r)) any = true;
+        if (got < 0)
+            return false;
+        if (got > 0 && cat_parse(&s_ctx, rx, got, &r))
+            any = true;
     }
     if (any) {
         s_st.freq_hz = r.freq_hz;
         s_st.mode = r.mode;
-        if (!s_st.ok) ESP_LOGI(TAG, "radio answers: %lu Hz %s", (unsigned long)r.freq_hz, CAT_MODE_NAMES[r.mode]);
+        if (!s_st.ok)
+            ESP_LOGI(TAG, "radio answers: %lu Hz %s", (unsigned long)r.freq_hz, CAT_MODE_NAMES[r.mode]);
         s_st.ok = true;
         s_fails = 0;
         seterr(NULL);
     } else if (++s_fails >= FAILS_DOWN) {
-        if (s_st.ok) ESP_LOGW(TAG, "no reply from the radio");
+        if (s_st.ok)
+            ESP_LOGW(TAG, "no reply from the radio");
         s_st.ok = false;
         seterr("no reply from the radio: check the cable, baud rate and the radio's CAT settings");
     }
@@ -113,7 +129,10 @@ static void cat_task(void *arg)
 
 void cat_get(cat_status_t *s)
 {
-    if (!s_lock) { memset(s, 0, sizeof(*s)); return; }
+    if (!s_lock) {
+        memset(s, 0, sizeof(*s));
+        return;
+    }
     xSemaphoreTake(s_lock, portMAX_DELAY);
     *s = s_st;
     xSemaphoreGive(s_lock);
@@ -123,58 +142,82 @@ void cat_get(cat_status_t *s)
 static const char *run(int op, uint32_t val)
 {
     config_follow();
-    if (!s_st.on) return "radio control is off";
-    if (s_ctx.m->proto == CATP_CIV && !s_ctx.civ) return "set the radio's CI-V address in Settings";
-    if (serial_port_busy()) return "a TCP client is using the serial port";
+    if (!s_st.on)
+        return "radio control is off";
+    if (s_ctx.m->proto == CATP_CIV && !s_ctx.civ)
+        return "set the radio's CI-V address in Settings";
+    if (serial_port_busy())
+        return "a TCP client is using the serial port";
     if (s_ctx.m->proto == CATP_KENWOOD_FM && op != CATOP_POWER && !s_ctx.fo_valid && !poll_once())
         return "no reply from the radio";
     uint8_t out[96], rx[96];
-    for (int part = 0; ; part++) {
+    for (int part = 0;; part++) {
         int n = cat_encode(&s_ctx, op, val, part, out, sizeof(out));
-        if (n < 0) return "not supported by this radio";
-        if (n == 0) break;
+        if (n < 0)
+            return "not supported by this radio";
+        if (n == 0)
+            break;
         if (cat_set_replies(&s_ctx)) {
             int got = serial_port_xfer(out, n, rx, sizeof(rx), REPLY_MS, done_cb, &s_ctx);
-            if (got < 0) return "serial port is off";
-            if (got == 0 || !cat_reply_done(&s_ctx, rx, got)) return "no reply from the radio";
-            if (!cat_set_ok(&s_ctx, rx, got)) return "the radio refused it";
+            if (got < 0)
+                return "serial port is off";
+            if (got == 0 || !cat_reply_done(&s_ctx, rx, got))
+                return "no reply from the radio";
+            if (!cat_set_ok(&s_ctx, rx, got))
+                return "the radio refused it";
             if (s_ctx.m->proto == CATP_KENWOOD_FM) {
                 cat_reading_t r = { s_st.freq_hz, s_st.mode };
-                if (cat_parse(&s_ctx, rx, got, &r)) { s_st.freq_hz = r.freq_hz; s_st.mode = r.mode; }
+                if (cat_parse(&s_ctx, rx, got, &r)) {
+                    s_st.freq_hz = r.freq_hz;
+                    s_st.mode = r.mode;
+                }
             }
         } else {
-            if (serial_port_xfer(out, n, NULL, 0, REPLY_MS, NULL, NULL) < 0) return "serial port is off";
-            vTaskDelay(pdMS_TO_TICKS(60));     // the 5-byte Yaesus want a gap between commands
+            if (serial_port_xfer(out, n, NULL, 0, REPLY_MS, NULL, NULL) < 0)
+                return "serial port is off";
+            vTaskDelay(pdMS_TO_TICKS(60));  // the 5-byte Yaesus want a gap between commands
         }
     }
-    if (op == CATOP_TONE_HZ) s_st.tone = (uint16_t)val;
-    if (op == CATOP_TONE_MODE) s_st.tone_mode = (uint8_t)val;
-    if (op == CATOP_FREQ) s_st.freq_hz = val;
-    if (op == CATOP_MODE) s_st.mode = (uint8_t)val;
+    if (op == CATOP_TONE_HZ)
+        s_st.tone = (uint16_t)val;
+    if (op == CATOP_TONE_MODE)
+        s_st.tone_mode = (uint8_t)val;
+    if (op == CATOP_FREQ)
+        s_st.freq_hz = val;
+    if (op == CATOP_MODE)
+        s_st.mode = (uint8_t)val;
     s_poll_now = true;
     return NULL;
 }
 
 const char *cat_set(int op, uint32_t val)
 {
-    if (!s_lock) return "radio control is off";
-    if (s_detecting) return "detecting the radio, try again in a few seconds";
+    if (!s_lock)
+        return "radio control is off";
+    if (s_detecting)
+        return "detecting the radio, try again in a few seconds";
     xSemaphoreTake(s_lock, portMAX_DELAY);
     const char *e = run(op, val);
-    if (e) ESP_LOGW(TAG, "op %d (%lu): %s", op, (unsigned long)val, e);
+    if (e)
+        ESP_LOGW(TAG, "op %d (%lu): %s", op, (unsigned long)val, e);
     xSemaphoreGive(s_lock);
     return e;
 }
 
 const char *cat_set_pl(bool rx, bool on)
 {
-    if (!s_lock) return "radio control is off";
-    if (s_detecting) return "detecting the radio, try again in a few seconds";
+    if (!s_lock)
+        return "radio control is off";
+    if (s_detecting)
+        return "detecting the radio, try again in a few seconds";
     xSemaphoreTake(s_lock, portMAX_DELAY);
     bool tx_pl = rx ? s_tx_pl : on, rx_pl = rx ? on : s_rx_pl;
     int mode = rx_pl ? CAT_TONE_TSQL : tx_pl ? CAT_TONE_ENC : CAT_TONE_OFF;
     const char *e = run(CATOP_TONE_MODE, (uint32_t)mode);
-    if (!e) { s_tx_pl = tx_pl; s_rx_pl = rx_pl; }
+    if (!e) {
+        s_tx_pl = tx_pl;
+        s_rx_pl = rx_pl;
+    }
     xSemaphoreGive(s_lock);
     return e;
 }
@@ -183,12 +226,15 @@ bool cat_status_text(char *cw, int cwcap, char *say, int saycap)
 {
     cat_status_t s;
     cat_get(&s);
-    if (!s.on || !s.ok || !s.freq_hz) return false;
+    if (!s.on || !s.ok || !s.freq_hz)
+        return false;
     // 146.520 (kHz resolution, more only when the radio is off a kHz step)
     unsigned long mhz = s.freq_hz / 1000000, rest = s.freq_hz % 1000000;
     char f[20];
-    if (rest % 1000) snprintf(f, sizeof(f), "%lu.%06lu", mhz, rest);
-    else snprintf(f, sizeof(f), "%lu.%03lu", mhz, rest / 1000);
+    if (rest % 1000)
+        snprintf(f, sizeof(f), "%lu.%06lu", mhz, rest);
+    else
+        snprintf(f, sizeof(f), "%lu.%03lu", mhz, rest / 1000);
     const char *m = CAT_MODE_NAMES[s.mode < CAT_MODE_COUNT ? s.mode : 0];
     snprintf(cw, cwcap, "%s %s", f, m);
     snprintf(say, saycap, "C%s%s%s", f, m[0] ? " C" : "", m);
@@ -197,12 +243,15 @@ bool cat_status_text(char *cw, int cwcap, char *say, int saycap)
 
 /* ---------- Detect radio ---------- */
 
-static const int DET_BPS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };   // = ser_baud options
+static const int DET_BPS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };  // = ser_baud options
 static const uint8_t DET_CIV_TIP[] = { 0x94, 0x88, 0xA2, 0x58, 0xA4, 0x70 };
 static const uint8_t DET_CIV_RING[] = { 0x88, 0x70, 0xA4, 0x94, 0xA2, 0x58 };
 #define DET_REPLY_MS 120
 
-typedef struct { int probe; bool tip; } det_ctx_t;
+typedef struct {
+    int probe;
+    bool tip;
+} det_ctx_t;
 
 static bool det_done(const uint8_t *b, int n, void *ctx)
 {
@@ -218,7 +267,10 @@ static void det_msg(const char *fmt, const char *a)
     xSemaphoreGive(s_lock);
 }
 
-typedef struct { int model, bps, line; uint8_t civ; } det_found_t;
+typedef struct {
+    int model, bps, line;
+    uint8_t civ;
+} det_found_t;
 
 // One probe: returns the model it found (0 none)
 static int det_probe(int probe, uint8_t civ_ask, int line, det_found_t *f)
@@ -229,8 +281,12 @@ static int det_probe(int probe, uint8_t civ_ask, int line, det_found_t *f)
     int got = serial_detect_xfer(q, n, rx, sizeof(rx), DET_REPLY_MS, det_done, &d);
     uint8_t civ = 0;
     int m = got > 0 ? cat_probe_match(probe, rx, got, d.tip, &civ) : 0;
-    if (m) { f->model = m; f->line = line; f->civ = civ; }
-    vTaskDelay(pdMS_TO_TICKS(20));      // a gap between frames, for the 5-byte Yaesus
+    if (m) {
+        f->model = m;
+        f->line = line;
+        f->civ = civ;
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));  // a gap between frames, for the 5-byte Yaesus
     return m;
 }
 
@@ -240,8 +296,11 @@ static bool det_sweep_civ(int line, const int *bps, int nb, const uint8_t *addrs
     for (int b = 0; b < nb; b++) {
         serial_detect_line(line, bps[b]);
         f->bps = bps[b];
-        if (user && det_probe(CATPR_CIV, (uint8_t)user, line, f)) return true;
-        for (int a = 0; a < na; a++) if (det_probe(CATPR_CIV, addrs[a], line, f)) return true;
+        if (user && det_probe(CATPR_CIV, (uint8_t)user, line, f))
+            return true;
+        for (int a = 0; a < na; a++)
+            if (det_probe(CATPR_CIV, addrs[a], line, f))
+                return true;
     }
     return false;
 }
@@ -313,40 +372,61 @@ static void detect_task(void *arg)
 
     if (ok) {
         int bi = 3;
-        for (int i = 0; i < (int)(sizeof(DET_BPS) / sizeof(DET_BPS[0])); i++) if (DET_BPS[i] == f.bps) bi = i;
+        for (int i = 0; i < (int)(sizeof(DET_BPS) / sizeof(DET_BPS[0])); i++)
+            if (DET_BPS[i] == f.bps)
+                bi = i;
         cJSON *j = cJSON_CreateObject();
         cJSON_AddNumberToObject(j, "cat_model", f.model);
         cJSON_AddNumberToObject(j, "ser_baud", bi);
         cJSON_AddNumberToObject(j, "ser_line", f.line);
         char a[4] = "";
-        if (CAT_MODELS[f.model].proto == CATP_CIV && f.civ != CAT_MODELS[f.model].civ) snprintf(a, sizeof(a), "%02X", f.civ);
+        if (CAT_MODELS[f.model].proto == CATP_CIV && f.civ != CAT_MODELS[f.model].civ)
+            snprintf(a, sizeof(a), "%02X", f.civ);
         cJSON_AddStringToObject(j, "cat_civ_addr", a);
-        if (CAT_MODELS[f.model].proto == CATP_CIV) cJSON_AddNumberToObject(j, "ser_format", 0);
+        if (CAT_MODELS[f.model].proto == CATP_CIV)
+            cJSON_AddNumberToObject(j, "ser_format", 0);
         char err[96];
         bool saved = config_apply_json(j, err, sizeof(err));
         cJSON_Delete(j);
-        if (saved) config_save();
-        const char *where = f.line == SER_LINE_TIP ? "the 3.5 mm jack (CI-V)" :
-                            f.line == SER_LINE_RING_INV ? "the 3.5 mm jack (inverted)" : "the DB9 or the 3.5 mm jack";
+        if (saved)
+            config_save();
+        const char *where = f.line == SER_LINE_TIP        ? "the 3.5 mm jack (CI-V)"
+                            : f.line == SER_LINE_RING_INV ? "the 3.5 mm jack (inverted)"
+                                                          : "the DB9 or the 3.5 mm jack";
         if (CAT_MODELS[f.model].proto == CATP_CIV)
-            snprintf(msg, sizeof(msg), "Found %s (CI-V %02X) at %d baud on %s.%s", CAT_MODELS[f.model].label, f.civ, f.bps, where,
+            snprintf(msg,
+                     sizeof(msg),
+                     "Found %s (CI-V %02X) at %d baud on %s.%s",
+                     CAT_MODELS[f.model].label,
+                     f.civ,
+                     f.bps,
+                     where,
                      saved ? " Saved." : " Not saved: ");
         else
-            snprintf(msg, sizeof(msg), "Found %s at %d baud on %s.%s", CAT_MODELS[f.model].label, f.bps, where,
+            snprintf(msg,
+                     sizeof(msg),
+                     "Found %s at %d baud on %s.%s",
+                     CAT_MODELS[f.model].label,
+                     f.bps,
+                     where,
                      saved ? " Saved." : " Not saved: ");
-        if (!saved) strlcat(msg, err, sizeof(msg));
+        if (!saved)
+            strlcat(msg, err, sizeof(msg));
         ESP_LOGI(TAG, "detect: %s", msg);
     } else {
-        snprintf(msg, sizeof(msg), "No radio answered. Check the cable, that the radio is on, and its CAT or CI-V settings.%s",
-                 tip_low ? " The 3.5 mm tip is held low." :
-                 ring_low ? " A mono plug is in the 3.5 mm jack, but no Icom answered on CI-V." : "");
+        snprintf(msg,
+                 sizeof(msg),
+                 "No radio answered. Check the cable, that the radio is on, and its CAT or CI-V settings.%s",
+                 tip_low    ? " The 3.5 mm tip is held low."
+                 : ring_low ? " A mono plug is in the 3.5 mm jack, but no Icom answered on CI-V."
+                            : "");
         ESP_LOGW(TAG, "detect: nothing found");
     }
     xSemaphoreTake(s_lock, portMAX_DELAY);
     strlcpy(s_det.msg, msg, sizeof(s_det.msg));
     s_det.found = ok;
     s_det.running = false;
-    s_model = -1;                       // config_follow starts afresh
+    s_model = -1;  // config_follow starts afresh
     xSemaphoreGive(s_lock);
     s_detecting = false;
     s_poll_now = true;
@@ -355,10 +435,17 @@ static void detect_task(void *arg)
 
 const char *cat_detect_start(void)
 {
-    if (!s_lock) return "radio control is not running";
-    xSemaphoreTake(s_lock, portMAX_DELAY);     // waits out a poll in progress
-    if (s_detecting) { xSemaphoreGive(s_lock); return "already detecting"; }
-    if (serial_port_busy()) { xSemaphoreGive(s_lock); return "a TCP client is using the serial port"; }
+    if (!s_lock)
+        return "radio control is not running";
+    xSemaphoreTake(s_lock, portMAX_DELAY);  // waits out a poll in progress
+    if (s_detecting) {
+        xSemaphoreGive(s_lock);
+        return "already detecting";
+    }
+    if (serial_port_busy()) {
+        xSemaphoreGive(s_lock);
+        return "a TCP client is using the serial port";
+    }
     s_detecting = true;
     memset(&s_det, 0, sizeof(s_det));
     s_det.running = true;
@@ -374,7 +461,10 @@ const char *cat_detect_start(void)
 
 void cat_detect_get(cat_detect_status_t *d)
 {
-    if (!s_lock) { memset(d, 0, sizeof(*d)); return; }
+    if (!s_lock) {
+        memset(d, 0, sizeof(*d));
+        return;
+    }
     xSemaphoreTake(s_lock, portMAX_DELAY);
     *d = s_det;
     xSemaphoreGive(s_lock);

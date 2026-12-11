@@ -21,15 +21,23 @@ bool portlink_is_node(const char *node)
 void portlink_connect(link_mode_t mode, bool quiet)
 {
     char t[24], v[112];
-    if (g_cfg.p2_role == P2_OFF) { if (!quiet) telem_say("?", ""); return; }
+    if (g_cfg.p2_role == P2_OFF) {
+        if (!quiet)
+            telem_say("?", "");
+        return;
+    }
     bool same = g_portlink.up && g_portlink.mode == mode;
     g_portlink.mode = mode;
     g_portlink.up = true;
     link_event(g_cfg.p2_node, true, "port 2 linked (%s)", link_mode_name(mode));
     ESP_LOGI(TAG, "port 2 (%s) linked, %s", g_cfg.p2_node, link_mode_name(mode));
     control_link_changed();
-    if (quiet) return;
-    if (same) { telem_say("ALREADY", "rpt/remote_already"); return; }
+    if (quiet)
+        return;
+    if (same) {
+        telem_say("ALREADY", "rpt/remote_already");
+        return;
+    }
     snprintf(t, sizeof(t), "%.7s CON", g_cfg.p2_node);
     snprintf(v, sizeof(v), "N%.7s rpt/connected-to N%.11s", g_cfg.p2_node, g_cfg.node);
     telem_say(t, v);
@@ -37,12 +45,17 @@ void portlink_connect(link_mode_t mode, bool quiet)
 
 void portlink_disconnect(bool quiet)
 {
-    if (!g_portlink.up) { if (!quiet) telem_say("?", ""); return; }
+    if (!g_portlink.up) {
+        if (!quiet)
+            telem_say("?", "");
+        return;
+    }
     g_portlink.up = false;
     link_event(g_cfg.p2_node, false, "port 2 unlinked");
     ESP_LOGI(TAG, "port 2 (%s) unlinked", g_cfg.p2_node);
     control_link_changed();
-    if (quiet) return;
+    if (quiet)
+        return;
     char t[24], v[40];
     snprintf(t, sizeof(t), "%.7s DIS", g_cfg.p2_node);
     snprintf(v, sizeof(v), "N%.7s rpt/remote_disc", g_cfg.p2_node);
@@ -53,16 +66,19 @@ void portlink_save_and_drop(void)
 {
     s_saved_up = g_portlink.up;
     s_saved_mode = g_portlink.mode;
-    if (g_portlink.up) portlink_disconnect(true);
+    if (g_portlink.up)
+        portlink_disconnect(true);
 }
 
 void portlink_restore(void)
 {
-    if (s_saved_up && !g_portlink.up) portlink_connect(s_saved_mode, true);
+    if (s_saved_up && !g_portlink.up)
+        portlink_connect(s_saved_mode, true);
 }
 
 void portlink_start(void)
 {
-    if (g_cfg.p2_role == P2_OFF || !g_cfg.p2_connect) return;
+    if (g_cfg.p2_role == P2_OFF || !g_cfg.p2_connect)
+        return;
     portlink_connect(g_cfg.p2_connect == 2 ? LM_MONITOR : LM_TRANSCEIVE, true);
 }

@@ -14,9 +14,9 @@ typedef struct {
 } portlink_t;
 extern portlink_t g_portlink;
 
-void portlink_start(void);                       // after config_init: connect if p2_connect says so
-bool portlink_is_node(const char *node);         // node is port 2's private number (and port 2 is on)
+void portlink_start(void);                // after config_init: connect if p2_connect says so
+bool portlink_is_node(const char *node);  // node is port 2's private number (and port 2 is on)
 void portlink_connect(link_mode_t mode, bool quiet);
 void portlink_disconnect(bool quiet);
-void portlink_save_and_drop(void);               // *6: remembered for *16
-void portlink_restore(void);                     // *16
+void portlink_save_and_drop(void);  // *6: remembered for *16
+void portlink_restore(void);        // *16

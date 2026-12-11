@@ -9,37 +9,43 @@ const char *const CAT_MODE_NAMES[CAT_MODE_COUNT] = { "", "LSB", "USB", "CW", "FM
 #define HF  (CATCAP_SSB | CATCAP_POWER)
 #define FMC (CATCAP_SHIFT | CATCAP_TONE)
 const cat_model_t CAT_MODELS[CAT_MODEL_COUNT] = {
-    { "Off",                                    CATP_NONE,       0,    0,                              0 },
-    { "Kenwood TS-480 / TS-590 / TS-890 / TS-2000", CATP_KENWOOD, 0,   HF,                             100 },
-    { "Kenwood TM-D710 / TM-V71 (band A)",      CATP_KENWOOD_FM, 0,    FMC | CATCAP_POWER,             50 },
-    { "Yaesu FT-991A / FT-891 / FT-710 / FTDX10", CATP_YAESU,    0,    HF | FMC | CATCAP_MEM | CATCAP_DIG, 100 },
-    { "Yaesu FT-817 / FT-818 / FT-857 / FT-897", CATP_YAESU5,    0,    CATCAP_SSB | FMC | CATCAP_DIG,  0 },
-    { "Icom IC-7300",                           CATP_CIV,        0x94, HF | FMC | CATCAP_MEM,          100 },
-    { "Icom IC-705",                            CATP_CIV,        0xA4, HF | FMC | CATCAP_MEM,          10 },
-    { "Icom IC-7100",                           CATP_CIV,        0x88, HF | FMC | CATCAP_MEM,          100 },
-    { "Icom IC-9700",                           CATP_CIV,        0xA2, HF | FMC | CATCAP_MEM,          100 },
-    { "Icom IC-706MKIIG",                       CATP_CIV,        0x58, HF | FMC | CATCAP_MEM,          100 },
-    { "Icom, other (set the CI-V address)",     CATP_CIV,        0x00, HF | FMC | CATCAP_MEM,          100 },
-    { "Xiegu G90 / X6100 / X108G",              CATP_CIV,        0x88, CATCAP_SSB | CATCAP_MEM,        20 },
+    { "Off", CATP_NONE, 0, 0, 0 },
+    { "Kenwood TS-480 / TS-590 / TS-890 / TS-2000", CATP_KENWOOD, 0, HF, 100 },
+    { "Kenwood TM-D710 / TM-V71 (band A)", CATP_KENWOOD_FM, 0, FMC | CATCAP_POWER, 50 },
+    { "Yaesu FT-991A / FT-891 / FT-710 / FTDX10", CATP_YAESU, 0, HF | FMC | CATCAP_MEM | CATCAP_DIG, 100 },
+    { "Yaesu FT-817 / FT-818 / FT-857 / FT-897", CATP_YAESU5, 0, CATCAP_SSB | FMC | CATCAP_DIG, 0 },
+    { "Icom IC-7300", CATP_CIV, 0x94, HF | FMC | CATCAP_MEM, 100 },
+    { "Icom IC-705", CATP_CIV, 0xA4, HF | FMC | CATCAP_MEM, 10 },
+    { "Icom IC-7100", CATP_CIV, 0x88, HF | FMC | CATCAP_MEM, 100 },
+    { "Icom IC-9700", CATP_CIV, 0xA2, HF | FMC | CATCAP_MEM, 100 },
+    { "Icom IC-706MKIIG", CATP_CIV, 0x58, HF | FMC | CATCAP_MEM, 100 },
+    { "Icom, other (set the CI-V address)", CATP_CIV, 0x00, HF | FMC | CATCAP_MEM, 100 },
+    { "Xiegu G90 / X6100 / X108G", CATP_CIV, 0x88, CATCAP_SSB | CATCAP_MEM, 20 },
 };
 #undef HF
 #undef FMC
 
 const uint8_t CATOP_CAP[CATOP_COUNT] = {
-    [CATOP_FREQ] = 0, [CATOP_MODE] = 0, [CATOP_SHIFT] = CATCAP_SHIFT, [CATOP_TONE_MODE] = CATCAP_TONE,
-    [CATOP_TONE_HZ] = CATCAP_TONE, [CATOP_POWER] = CATCAP_POWER, [CATOP_MEM] = CATCAP_MEM,
+    [CATOP_FREQ] = 0,
+    [CATOP_MODE] = 0,
+    [CATOP_SHIFT] = CATCAP_SHIFT,
+    [CATOP_TONE_MODE] = CATCAP_TONE,
+    [CATOP_TONE_HZ] = CATCAP_TONE,
+    [CATOP_POWER] = CATCAP_POWER,
+    [CATOP_MEM] = CATCAP_MEM,
 };
 
 const uint16_t CAT_CTCSS[50] = {
-    670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148,
-    1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679, 1713, 1738,
-    1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336,
-    2418, 2503, 2541,
+    670,  693,  719,  744,  770,  797,  825,  854,  885,  915,  948,  974,  1000, 1035, 1072, 1109, 1148,
+    1188, 1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679, 1713, 1738, 1773, 1799,
+    1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541,
 };
 
 int cat_ctcss_index(uint32_t t)
 {
-    for (int i = 0; i < 50; i++) if (CAT_CTCSS[i] == t) return i;
+    for (int i = 0; i < 50; i++)
+        if (CAT_CTCSS[i] == t)
+            return i;
     return -1;
 }
 
@@ -50,9 +56,16 @@ static int kenwood_tone_index(uint32_t t)
     int k = 0;
     for (int i = 0; i < 50; i++) {
         bool skipped = false;
-        for (size_t s = 0; s < sizeof(skip) / sizeof(skip[0]); s++) if (CAT_CTCSS[i] == skip[s]) skipped = true;
-        if (skipped) { if (CAT_CTCSS[i] == t) return -1; continue; }
-        if (CAT_CTCSS[i] == t) return k;
+        for (size_t s = 0; s < sizeof(skip) / sizeof(skip[0]); s++)
+            if (CAT_CTCSS[i] == skip[s])
+                skipped = true;
+        if (skipped) {
+            if (CAT_CTCSS[i] == t)
+                return -1;
+            continue;
+        }
+        if (CAT_CTCSS[i] == t)
+            return k;
         k++;
     }
     return -1;
@@ -60,15 +73,19 @@ static int kenwood_tone_index(uint32_t t)
 
 int cat_mode_by_name(const char *s)
 {
-    if (!s) return CAT_MODE_NONE;
-    for (int i = 1; i < CAT_MODE_COUNT; i++) if (strcmp(CAT_MODE_NAMES[i], s) == 0) return i;
+    if (!s)
+        return CAT_MODE_NONE;
+    for (int i = 1; i < CAT_MODE_COUNT; i++)
+        if (strcmp(CAT_MODE_NAMES[i], s) == 0)
+            return i;
     return CAT_MODE_NONE;
 }
 
 void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr)
 {
     memset(c, 0, sizeof(*c));
-    if (model < 0 || model >= CAT_MODEL_COUNT) model = 0;
+    if (model < 0 || model >= CAT_MODEL_COUNT)
+        model = 0;
     c->m = &CAT_MODELS[model];
     c->civ = civ_addr > 0 && civ_addr < 0xE0 ? (uint8_t)civ_addr : c->m->civ;
 }
@@ -78,7 +95,8 @@ void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr)
 static int put_str(uint8_t *out, int cap, const char *s)
 {
     int n = (int)strlen(s);
-    if (n > cap) return 0;
+    if (n > cap)
+        return 0;
     memcpy(out, s, n);
     return n;
 }
@@ -87,8 +105,10 @@ static int put_str(uint8_t *out, int cap, const char *s)
 static void bcd_be(uint32_t v, uint8_t *out, int nbytes)
 {
     for (int i = nbytes - 1; i >= 0; i--) {
-        uint8_t lo = v % 10; v /= 10;
-        uint8_t hi = v % 10; v /= 10;
+        uint8_t lo = v % 10;
+        v /= 10;
+        uint8_t hi = v % 10;
+        v /= 10;
         out[i] = (uint8_t)(hi << 4 | lo);
     }
 }
@@ -97,18 +117,27 @@ static void bcd_be(uint32_t v, uint8_t *out, int nbytes)
 static void bcd_le(uint32_t v, uint8_t *out, int nbytes)
 {
     for (int i = 0; i < nbytes; i++) {
-        uint8_t lo = v % 10; v /= 10;
-        uint8_t hi = v % 10; v /= 10;
+        uint8_t lo = v % 10;
+        v /= 10;
+        uint8_t hi = v % 10;
+        v /= 10;
         out[i] = (uint8_t)(hi << 4 | lo);
     }
 }
 
-static bool bcd_ok(uint8_t b) { return (b >> 4) < 10 && (b & 15) < 10; }
+static bool bcd_ok(uint8_t b)
+{
+    return (b >> 4) < 10 && (b & 15) < 10;
+}
 
 static bool from_bcd_be(const uint8_t *b, int n, uint32_t *v)
 {
     uint32_t r = 0;
-    for (int i = 0; i < n; i++) { if (!bcd_ok(b[i])) return false; r = r * 100 + (b[i] >> 4) * 10 + (b[i] & 15); }
+    for (int i = 0; i < n; i++) {
+        if (!bcd_ok(b[i]))
+            return false;
+        r = r * 100 + (b[i] >> 4) * 10 + (b[i] & 15);
+    }
     *v = r;
     return true;
 }
@@ -116,19 +145,29 @@ static bool from_bcd_be(const uint8_t *b, int n, uint32_t *v)
 static bool from_bcd_le(const uint8_t *b, int n, uint32_t *v)
 {
     uint64_t r = 0;
-    for (int i = n - 1; i >= 0; i--) { if (!bcd_ok(b[i])) return false; r = r * 100 + (b[i] >> 4) * 10 + (b[i] & 15); }
-    if (r > 0xFFFFFFFFu) return false;
+    for (int i = n - 1; i >= 0; i--) {
+        if (!bcd_ok(b[i]))
+            return false;
+        r = r * 100 + (b[i] >> 4) * 10 + (b[i] & 15);
+    }
+    if (r > 0xFFFFFFFFu)
+        return false;
     *v = (uint32_t)r;
     return true;
 }
 
 static bool all_digits_n(const char *s, int n)
 {
-    for (int i = 0; i < n; i++) if (s[i] < '0' || s[i] > '9') return false;
+    for (int i = 0; i < n; i++)
+        if (s[i] < '0' || s[i] > '9')
+            return false;
     return true;
 }
 
-static int power_pct(int p) { return p == CAT_PWR_LOW ? 10 : p == CAT_PWR_MED ? 50 : 100; }
+static int power_pct(int p)
+{
+    return p == CAT_PWR_LOW ? 10 : p == CAT_PWR_MED ? 50 : 100;
+}
 
 static int power_watts(const cat_ctx_t *c, int p)
 {
@@ -138,12 +177,16 @@ static int power_watts(const cat_ctx_t *c, int p)
 
 /* ---------- Icom CI-V ---------- */
 
-#define CIV_CTRL 0xE0      // this controller's address
+#define CIV_CTRL 0xE0  // this controller's address
 
 static int civ_frame(const cat_ctx_t *c, uint8_t *out, int cap, const uint8_t *body, int n)
 {
-    if (n + 5 > cap) return 0;
-    out[0] = 0xFE; out[1] = 0xFE; out[2] = c->civ; out[3] = CIV_CTRL;
+    if (n + 5 > cap)
+        return 0;
+    out[0] = 0xFE;
+    out[1] = 0xFE;
+    out[2] = c->civ;
+    out[3] = CIV_CTRL;
     memcpy(out + 4, body, n);
     out[4 + n] = 0xFD;
     return n + 5;
@@ -155,12 +198,20 @@ static int civ_frame(const cat_ctx_t *c, uint8_t *out, int cap, const uint8_t *b
 static bool civ_next(const uint8_t *b, int n, int *pos, int *start, int *len)
 {
     for (int i = *pos; i + 4 < n; i++) {
-        if (b[i] != 0xFE || b[i + 1] != 0xFE) continue;
+        if (b[i] != 0xFE || b[i + 1] != 0xFE)
+            continue;
         int s = i;
-        while (s + 1 < n && b[s + 1] == 0xFE && s + 2 < n && b[s + 2] == 0xFE) s++;   // extra preamble
+        while (s + 1 < n && b[s + 1] == 0xFE && s + 2 < n && b[s + 2] == 0xFE)
+            s++;  // extra preamble
         for (int j = s + 2; j < n; j++) {
-            if (b[j] == 0xFD) { *start = s; *len = j - s + 1; *pos = j + 1; return true; }
-            if (b[j] == 0xFE) break;      // a collision: start over at the next preamble
+            if (b[j] == 0xFD) {
+                *start = s;
+                *len = j - s + 1;
+                *pos = j + 1;
+                return true;
+            }
+            if (b[j] == 0xFE)
+                break;  // a collision: start over at the next preamble
         }
     }
     return false;
@@ -175,17 +226,41 @@ static bool civ_from_radio(const cat_ctx_t *c, const uint8_t *f, int len)
 static int civ_mode_code(int m)
 {
     switch (m) {
-    case CAT_LSB: return 0x00; case CAT_USB: return 0x01; case CAT_AM: return 0x02;
-    case CAT_CW: return 0x03; case CAT_FM: return 0x05; default: return -1;
+    case CAT_LSB:
+        return 0x00;
+    case CAT_USB:
+        return 0x01;
+    case CAT_AM:
+        return 0x02;
+    case CAT_CW:
+        return 0x03;
+    case CAT_FM:
+        return 0x05;
+    default:
+        return -1;
     }
 }
 
 static int civ_mode_from(uint8_t b)
 {
     switch (b) {
-    case 0x00: return CAT_LSB; case 0x01: return CAT_USB; case 0x02: return CAT_AM;
-    case 0x03: case 0x07: return CAT_CW; case 0x04: case 0x08: return CAT_DIG;
-    case 0x05: case 0x06: return CAT_FM; default: return CAT_MODE_NONE;
+    case 0x00:
+        return CAT_LSB;
+    case 0x01:
+        return CAT_USB;
+    case 0x02:
+        return CAT_AM;
+    case 0x03:
+    case 0x07:
+        return CAT_CW;
+    case 0x04:
+    case 0x08:
+        return CAT_DIG;
+    case 0x05:
+    case 0x06:
+        return CAT_FM;
+    default:
+        return CAT_MODE_NONE;
     }
 }
 
@@ -194,39 +269,58 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
     uint8_t b[8];
     switch (op) {
     case CATOP_FREQ:
-        if (part) return 0;
-        b[0] = 0x05; bcd_le(v, b + 1, 5);
+        if (part)
+            return 0;
+        b[0] = 0x05;
+        bcd_le(v, b + 1, 5);
         return civ_frame(c, out, cap, b, 6);
     case CATOP_MODE: {
         int m = civ_mode_code((int)v);
-        if (m < 0) return -1;
-        if (part) return 0;
-        b[0] = 0x06; b[1] = (uint8_t)m;
+        if (m < 0)
+            return -1;
+        if (part)
+            return 0;
+        b[0] = 0x06;
+        b[1] = (uint8_t)m;
         return civ_frame(c, out, cap, b, 2);
     }
     case CATOP_SHIFT:
-        if (part) return 0;
-        b[0] = 0x0F; b[1] = v == CAT_SHIFT_MINUS ? 0x11 : v == CAT_SHIFT_PLUS ? 0x12 : 0x10;
+        if (part)
+            return 0;
+        b[0] = 0x0F;
+        b[1] = v == CAT_SHIFT_MINUS ? 0x11 : v == CAT_SHIFT_PLUS ? 0x12 : 0x10;
         return civ_frame(c, out, cap, b, 2);
-    case CATOP_TONE_MODE:    // 16 42 repeater tone, 16 43 tone squelch
-        if (part > 1) return 0;
-        b[0] = 0x16; b[1] = part ? 0x43 : 0x42;
+    case CATOP_TONE_MODE:  // 16 42 repeater tone, 16 43 tone squelch
+        if (part > 1)
+            return 0;
+        b[0] = 0x16;
+        b[1] = part ? 0x43 : 0x42;
         b[2] = part ? v == CAT_TONE_TSQL : v == CAT_TONE_ENC;
         return civ_frame(c, out, cap, b, 3);
-    case CATOP_TONE_HZ:      // 1B 00 repeater tone, 1B 01 tone squelch frequency
-        if (cat_ctcss_index(v) < 0) return -1;
-        if (part > 1) return 0;
-        b[0] = 0x1B; b[1] = (uint8_t)part; bcd_be(v, b + 2, 3);
+    case CATOP_TONE_HZ:  // 1B 00 repeater tone, 1B 01 tone squelch frequency
+        if (cat_ctcss_index(v) < 0)
+            return -1;
+        if (part > 1)
+            return 0;
+        b[0] = 0x1B;
+        b[1] = (uint8_t)part;
+        bcd_be(v, b + 2, 3);
         return civ_frame(c, out, cap, b, 5);
-    case CATOP_POWER:        // 14 0A: 0000 to 0255
-        if (part) return 0;
-        b[0] = 0x14; b[1] = 0x0A; bcd_be(v == CAT_PWR_LOW ? 25 : v == CAT_PWR_MED ? 128 : 255, b + 2, 2);
+    case CATOP_POWER:  // 14 0A: 0000 to 0255
+        if (part)
+            return 0;
+        b[0] = 0x14;
+        b[1] = 0x0A;
+        bcd_be(v == CAT_PWR_LOW ? 25 : v == CAT_PWR_MED ? 128 : 255, b + 2, 2);
         return civ_frame(c, out, cap, b, 4);
-    case CATOP_MEM:          // 08 memory mode, then 08 nnnn the channel
-        if (v > 9999) return -1;
-        if (part > 1) return 0;
+    case CATOP_MEM:  // 08 memory mode, then 08 nnnn the channel
+        if (v > 9999)
+            return -1;
+        if (part > 1)
+            return 0;
         b[0] = 0x08;
-        if (!part) return civ_frame(c, out, cap, b, 1);
+        if (!part)
+            return civ_frame(c, out, cap, b, 1);
         bcd_be(v, b + 1, 2);
         return civ_frame(c, out, cap, b, 3);
     }
@@ -238,17 +332,40 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
 static int kw_mode_code(int m)
 {
     switch (m) {
-    case CAT_LSB: return 1; case CAT_USB: return 2; case CAT_CW: return 3;
-    case CAT_FM: return 4; case CAT_AM: return 5; default: return -1;
+    case CAT_LSB:
+        return 1;
+    case CAT_USB:
+        return 2;
+    case CAT_CW:
+        return 3;
+    case CAT_FM:
+        return 4;
+    case CAT_AM:
+        return 5;
+    default:
+        return -1;
     }
 }
 
 static int kw_mode_from(char d)
 {
     switch (d) {
-    case '1': return CAT_LSB; case '2': return CAT_USB; case '3': case '7': return CAT_CW;
-    case '4': return CAT_FM; case '5': return CAT_AM; case '6': case '9': return CAT_DIG;
-    default: return CAT_MODE_NONE;
+    case '1':
+        return CAT_LSB;
+    case '2':
+        return CAT_USB;
+    case '3':
+    case '7':
+        return CAT_CW;
+    case '4':
+        return CAT_FM;
+    case '5':
+        return CAT_AM;
+    case '6':
+    case '9':
+        return CAT_DIG;
+    default:
+        return CAT_MODE_NONE;
     }
 }
 
@@ -256,15 +373,21 @@ static int kw_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
 {
     char s[24];
     switch (op) {
-    case CATOP_FREQ:  snprintf(s, sizeof(s), "FA%011lu;", (unsigned long)v); break;
+    case CATOP_FREQ:
+        snprintf(s, sizeof(s), "FA%011lu;", (unsigned long)v);
+        break;
     case CATOP_MODE: {
         int m = kw_mode_code((int)v);
-        if (m < 0) return -1;
+        if (m < 0)
+            return -1;
         snprintf(s, sizeof(s), "MD%d;", m);
         break;
     }
-    case CATOP_POWER: snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v)); break;
-    default: return -1;
+    case CATOP_POWER:
+        snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v));
+        break;
+    default:
+        return -1;
     }
     return part ? 0 : put_str(out, cap, s);
 }
@@ -274,19 +397,48 @@ static int kw_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
 static char ya_mode_code(int m)
 {
     switch (m) {
-    case CAT_LSB: return '1'; case CAT_USB: return '2'; case CAT_CW: return '3';
-    case CAT_FM: return '4'; case CAT_AM: return '5'; case CAT_DIG: return 'C';
-    default: return 0;
+    case CAT_LSB:
+        return '1';
+    case CAT_USB:
+        return '2';
+    case CAT_CW:
+        return '3';
+    case CAT_FM:
+        return '4';
+    case CAT_AM:
+        return '5';
+    case CAT_DIG:
+        return 'C';
+    default:
+        return 0;
     }
 }
 
 static int ya_mode_from(char d)
 {
     switch (d) {
-    case '1': return CAT_LSB; case '2': return CAT_USB; case '3': case '7': return CAT_CW;
-    case '4': case 'B': case 'E': return CAT_FM; case '5': case 'D': return CAT_AM;
-    case '6': case '8': case '9': case 'A': case 'C': return CAT_DIG;
-    default: return CAT_MODE_NONE;
+    case '1':
+        return CAT_LSB;
+    case '2':
+        return CAT_USB;
+    case '3':
+    case '7':
+        return CAT_CW;
+    case '4':
+    case 'B':
+    case 'E':
+        return CAT_FM;
+    case '5':
+    case 'D':
+        return CAT_AM;
+    case '6':
+    case '8':
+    case '9':
+    case 'A':
+    case 'C':
+        return CAT_DIG;
+    default:
+        return CAT_MODE_NONE;
     }
 }
 
@@ -295,29 +447,40 @@ static int ya_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
     char s[24];
     switch (op) {
     case CATOP_FREQ:
-        if (v > 999999999u) return -1;
+        if (v > 999999999u)
+            return -1;
         snprintf(s, sizeof(s), "FA%09lu;", (unsigned long)v);
         break;
     case CATOP_MODE: {
         char m = ya_mode_code((int)v);
-        if (!m) return -1;
+        if (!m)
+            return -1;
         snprintf(s, sizeof(s), "MD0%c;", m);
         break;
     }
-    case CATOP_SHIFT:     snprintf(s, sizeof(s), "OS0%d;", v == CAT_SHIFT_PLUS ? 1 : v == CAT_SHIFT_MINUS ? 2 : 0); break;
-    case CATOP_TONE_MODE: snprintf(s, sizeof(s), "CT0%d;", v == CAT_TONE_TSQL ? 1 : v == CAT_TONE_ENC ? 2 : 0); break;
+    case CATOP_SHIFT:
+        snprintf(s, sizeof(s), "OS0%d;", v == CAT_SHIFT_PLUS ? 1 : v == CAT_SHIFT_MINUS ? 2 : 0);
+        break;
+    case CATOP_TONE_MODE:
+        snprintf(s, sizeof(s), "CT0%d;", v == CAT_TONE_TSQL ? 1 : v == CAT_TONE_ENC ? 2 : 0);
+        break;
     case CATOP_TONE_HZ: {
         int i = cat_ctcss_index(v);
-        if (i < 0) return -1;
+        if (i < 0)
+            return -1;
         snprintf(s, sizeof(s), "CN0%03d;", i);
         break;
     }
-    case CATOP_POWER: snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v)); break;
+    case CATOP_POWER:
+        snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v));
+        break;
     case CATOP_MEM:
-        if (v < 1 || v > 999) return -1;
+        if (v < 1 || v > 999)
+            return -1;
         snprintf(s, sizeof(s), "MC%03lu;", (unsigned long)v);
         break;
-    default: return -1;
+    default:
+        return -1;
     }
     return part ? 0 : put_str(out, cap, s);
 }
@@ -327,19 +490,44 @@ static int ya_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
 static int y5_mode_code(int m)
 {
     switch (m) {
-    case CAT_LSB: return 0x00; case CAT_USB: return 0x01; case CAT_CW: return 0x02;
-    case CAT_AM: return 0x04; case CAT_FM: return 0x08; case CAT_DIG: return 0x0A;
-    default: return -1;
+    case CAT_LSB:
+        return 0x00;
+    case CAT_USB:
+        return 0x01;
+    case CAT_CW:
+        return 0x02;
+    case CAT_AM:
+        return 0x04;
+    case CAT_FM:
+        return 0x08;
+    case CAT_DIG:
+        return 0x0A;
+    default:
+        return -1;
     }
 }
 
 static int y5_mode_from(uint8_t b)
 {
     switch (b) {
-    case 0x00: return CAT_LSB; case 0x01: return CAT_USB; case 0x02: case 0x03: return CAT_CW;
-    case 0x04: return CAT_AM; case 0x06: case 0x08: case 0x88: return CAT_FM;
-    case 0x0A: case 0x0C: return CAT_DIG;
-    default: return CAT_MODE_NONE;
+    case 0x00:
+        return CAT_LSB;
+    case 0x01:
+        return CAT_USB;
+    case 0x02:
+    case 0x03:
+        return CAT_CW;
+    case 0x04:
+        return CAT_AM;
+    case 0x06:
+    case 0x08:
+    case 0x88:
+        return CAT_FM;
+    case 0x0A:
+    case 0x0C:
+        return CAT_DIG;
+    default:
+        return CAT_MODE_NONE;
     }
 }
 
@@ -349,42 +537,69 @@ static int y5_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
     uint8_t b[5] = { 0 };
     switch (op) {
     case CATOP_FREQ:
-        if (v / 10 > 99999999u) return -1;
-        bcd_be(v / 10, b, 4); b[4] = 0x01;          // 10 Hz steps
+        if (v / 10 > 99999999u)
+            return -1;
+        bcd_be(v / 10, b, 4);
+        b[4] = 0x01;  // 10 Hz steps
         break;
     case CATOP_MODE: {
         int m = y5_mode_code((int)v);
-        if (m < 0) return -1;
-        b[0] = (uint8_t)m; b[4] = 0x07;
+        if (m < 0)
+            return -1;
+        b[0] = (uint8_t)m;
+        b[4] = 0x07;
         break;
     }
     case CATOP_SHIFT:
-        b[0] = v == CAT_SHIFT_MINUS ? 0x09 : v == CAT_SHIFT_PLUS ? 0x49 : 0x89; b[4] = 0x09;
+        b[0] = v == CAT_SHIFT_MINUS ? 0x09 : v == CAT_SHIFT_PLUS ? 0x49 : 0x89;
+        b[4] = 0x09;
         break;
     case CATOP_TONE_MODE:
-        b[0] = v == CAT_TONE_TSQL ? 0x2A : v == CAT_TONE_ENC ? 0x4A : 0x8A; b[4] = 0x0A;
+        b[0] = v == CAT_TONE_TSQL ? 0x2A : v == CAT_TONE_ENC ? 0x4A : 0x8A;
+        b[4] = 0x0A;
         break;
-    case CATOP_TONE_HZ:    // TX tone, then the same for RX, each 4 BCD digits in 0.1 Hz
-        if (cat_ctcss_index(v) < 0) return -1;
-        bcd_be(v, b, 2); bcd_be(v, b + 2, 2); b[4] = 0x0B;
+    case CATOP_TONE_HZ:  // TX tone, then the same for RX, each 4 BCD digits in 0.1 Hz
+        if (cat_ctcss_index(v) < 0)
+            return -1;
+        bcd_be(v, b, 2);
+        bcd_be(v, b + 2, 2);
+        b[4] = 0x0B;
         break;
-    default: return -1;
+    default:
+        return -1;
     }
-    if (part) return 0;
-    if (cap < 5) return 0;
+    if (part)
+        return 0;
+    if (cap < 5)
+        return 0;
     memcpy(out, b, 5);
     return 5;
 }
 
 /* ---------- Kenwood FM (TM-D710 / TM-V71) ---------- */
 // FO band,freq(10),step,shift,reverse,tone,ctcss,dcs,tone#,ctcss#,dcs#,offset(8),mode
-enum { FO_BAND, FO_FREQ, FO_STEP, FO_SHIFT, FO_REV, FO_TONE, FO_CTCSS, FO_DCS, FO_TONE_N, FO_CTCSS_N, FO_DCS_N, FO_OFFSET, FO_MODE };
+enum {
+    FO_BAND,
+    FO_FREQ,
+    FO_STEP,
+    FO_SHIFT,
+    FO_REV,
+    FO_TONE,
+    FO_CTCSS,
+    FO_DCS,
+    FO_TONE_N,
+    FO_CTCSS_N,
+    FO_DCS_N,
+    FO_OFFSET,
+    FO_MODE
+};
 
 static int kfm_line(const cat_ctx_t *c, char fo[CAT_FO_FIELDS][12], uint8_t *out, int cap)
 {
     char s[96];
     int n = snprintf(s, sizeof(s), "FO ");
-    for (int i = 0; i < CAT_FO_FIELDS; i++) n += snprintf(s + n, sizeof(s) - n, "%s%s", i ? "," : "", fo[i]);
+    for (int i = 0; i < CAT_FO_FIELDS; i++)
+        n += snprintf(s + n, sizeof(s) - n, "%s%s", i ? "," : "", fo[i]);
     snprintf(s + n, sizeof(s) - n, "\r");
     (void)c;
     return put_str(out, cap, s);
@@ -393,12 +608,20 @@ static int kfm_line(const cat_ctx_t *c, char fo[CAT_FO_FIELDS][12], uint8_t *out
 static int kfm_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *out, int cap)
 {
     char s[24];
-    if (op == CATOP_POWER) {     // PC band,0 high / 1 medium / 2 low
-        if (part) return 0;
-        snprintf(s, sizeof(s), "PC %s,%d\r", c->fo_valid ? c->fo[FO_BAND] : "0", v == CAT_PWR_HIGH ? 0 : v == CAT_PWR_MED ? 1 : 2);
+    if (op == CATOP_POWER) {  // PC band,0 high / 1 medium / 2 low
+        if (part)
+            return 0;
+        snprintf(s,
+                 sizeof(s),
+                 "PC %s,%d\r",
+                 c->fo_valid ? c->fo[FO_BAND] : "0",
+                 v == CAT_PWR_HIGH  ? 0
+                 : v == CAT_PWR_MED ? 1
+                                    : 2);
         return put_str(out, cap, s);
     }
-    if (!c->fo_valid) return -1;     // cat.c polls first
+    if (!c->fo_valid)
+        return -1;  // cat.c polls first
     char fo[CAT_FO_FIELDS][12];
     memcpy(fo, c->fo, sizeof(fo));
     switch (op) {
@@ -406,7 +629,8 @@ static int kfm_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
         snprintf(fo[FO_FREQ], 12, "%010lu", (unsigned long)v);
         break;
     case CATOP_MODE:
-        if (v != CAT_FM && v != CAT_AM) return -1;
+        if (v != CAT_FM && v != CAT_AM)
+            return -1;
         snprintf(fo[FO_MODE], 12, "%d", v == CAT_AM ? 2 : 0);
         break;
     case CATOP_SHIFT:
@@ -419,12 +643,14 @@ static int kfm_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
         break;
     case CATOP_TONE_HZ: {
         int i = kenwood_tone_index(v);
-        if (i < 0) return -1;
+        if (i < 0)
+            return -1;
         snprintf(fo[FO_TONE_N], 12, "%02d", i);
         snprintf(fo[FO_CTCSS_N], 12, "%02d", i);
         break;
     }
-    default: return -1;
+    default:
+        return -1;
     }
     return part ? 0 : kfm_line(c, fo, out, cap);
 }
@@ -433,57 +659,80 @@ static int kfm_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
 
 int cat_encode(const cat_ctx_t *c, int op, uint32_t val, int part, uint8_t *out, int cap)
 {
-    if (op < 0 || op >= CATOP_COUNT) return -1;
-    if (CATOP_CAP[op] && !(c->m->caps & CATOP_CAP[op])) return -1;
-    if (op == CATOP_MODE && !(c->m->caps & CATCAP_SSB) && (val == CAT_LSB || val == CAT_USB || val == CAT_CW)) return -1;
-    if (op == CATOP_MODE && !(c->m->caps & CATCAP_DIG) && val == CAT_DIG) return -1;
-    if (op == CATOP_FREQ && (val < 100000 || val > 2000000000u)) return -1;
+    if (op < 0 || op >= CATOP_COUNT)
+        return -1;
+    if (CATOP_CAP[op] && !(c->m->caps & CATOP_CAP[op]))
+        return -1;
+    if (op == CATOP_MODE && !(c->m->caps & CATCAP_SSB) && (val == CAT_LSB || val == CAT_USB || val == CAT_CW))
+        return -1;
+    if (op == CATOP_MODE && !(c->m->caps & CATCAP_DIG) && val == CAT_DIG)
+        return -1;
+    if (op == CATOP_FREQ && (val < 100000 || val > 2000000000u))
+        return -1;
     switch (c->m->proto) {
-    case CATP_KENWOOD:    return kw_encode(c, op, val, part, out, cap);
-    case CATP_KENWOOD_FM: return kfm_encode(c, op, val, part, out, cap);
-    case CATP_YAESU:      return ya_encode(c, op, val, part, out, cap);
-    case CATP_YAESU5:     return y5_encode(c, op, val, part, out, cap);
-    case CATP_CIV:        return c->civ ? civ_encode(c, op, val, part, out, cap) : -1;
-    default:              return -1;
+    case CATP_KENWOOD:
+        return kw_encode(c, op, val, part, out, cap);
+    case CATP_KENWOOD_FM:
+        return kfm_encode(c, op, val, part, out, cap);
+    case CATP_YAESU:
+        return ya_encode(c, op, val, part, out, cap);
+    case CATP_YAESU5:
+        return y5_encode(c, op, val, part, out, cap);
+    case CATP_CIV:
+        return c->civ ? civ_encode(c, op, val, part, out, cap) : -1;
+    default:
+        return -1;
     }
 }
 
 int cat_poll_query(const cat_ctx_t *c, int step, uint8_t *out, int cap)
 {
     switch (c->m->proto) {
-    case CATP_KENWOOD:    return step == 0 ? put_str(out, cap, "FA;") : step == 1 ? put_str(out, cap, "MD;") : 0;
-    case CATP_YAESU:      return step == 0 ? put_str(out, cap, "FA;") : step == 1 ? put_str(out, cap, "MD0;") : 0;
-    case CATP_KENWOOD_FM: return step == 0 ? put_str(out, cap, "FO 0\r") : 0;
+    case CATP_KENWOOD:
+        return step == 0 ? put_str(out, cap, "FA;") : step == 1 ? put_str(out, cap, "MD;") : 0;
+    case CATP_YAESU:
+        return step == 0 ? put_str(out, cap, "FA;") : step == 1 ? put_str(out, cap, "MD0;") : 0;
+    case CATP_KENWOOD_FM:
+        return step == 0 ? put_str(out, cap, "FO 0\r") : 0;
     case CATP_YAESU5: {
         static const uint8_t q[5] = { 0, 0, 0, 0, 0x03 };
-        if (step || cap < 5) return 0;
+        if (step || cap < 5)
+            return 0;
         memcpy(out, q, 5);
         return 5;
     }
     case CATP_CIV: {
-        if (!c->civ || step > 1) return 0;
+        if (!c->civ || step > 1)
+            return 0;
         uint8_t b = step ? 0x04 : 0x03;
         return civ_frame(c, out, cap, &b, 1);
     }
-    default: return 0;
+    default:
+        return 0;
     }
 }
 
 bool cat_reply_done(const cat_ctx_t *c, const uint8_t *b, int n)
 {
-    if (n <= 0) return false;
+    if (n <= 0)
+        return false;
     switch (c->m->proto) {
     case CATP_KENWOOD:
-    case CATP_YAESU:      return b[n - 1] == ';';
-    case CATP_KENWOOD_FM: return b[n - 1] == '\r';
-    case CATP_YAESU5:     return n >= 5;
+    case CATP_YAESU:
+        return b[n - 1] == ';';
+    case CATP_KENWOOD_FM:
+        return b[n - 1] == '\r';
+    case CATP_YAESU5:
+        return n >= 5;
     case CATP_CIV: {
         int pos = 0, s, l;
         while (civ_next(b, n, &pos, &s, &l))
-            if (civ_from_radio(c, b + s, l) && b[s + 2] == CIV_CTRL) return true;
+            if (civ_from_radio(c, b + s, l) && b[s + 2] == CIV_CTRL)
+                return true;
         return false;
     }
-    default: return true;
+    default:
+        return true;
     }
 }
 
@@ -498,31 +747,38 @@ bool cat_set_ok(const cat_ctx_t *c, const uint8_t *b, int n)
     case CATP_CIV: {
         int pos = 0, s, l;
         while (civ_next(b, n, &pos, &s, &l))
-            if (civ_from_radio(c, b + s, l) && b[s + 2] == CIV_CTRL) return l == 6 && b[s + 4] == 0xFB;
+            if (civ_from_radio(c, b + s, l) && b[s + 2] == CIV_CTRL)
+                return l == 6 && b[s + 4] == 0xFB;
         return false;
     }
-    case CATP_KENWOOD_FM: return n >= 2 && b[0] != '?' && b[0] != 'N';
-    default: return true;
+    case CATP_KENWOOD_FM:
+        return n >= 2 && b[0] != '?' && b[0] != 'N';
+    default:
+        return true;
     }
 }
 
 static bool kfm_parse(cat_ctx_t *c, const char *s, int n, cat_reading_t *r)
 {
-    if (n < 4 || memcmp(s, "FO ", 3) != 0) return false;
+    if (n < 4 || memcmp(s, "FO ", 3) != 0)
+        return false;
     char fo[CAT_FO_FIELDS][12];
     int f = 0, k = 0;
     for (int i = 3; i < n && s[i] != '\r'; i++) {
         if (s[i] == ',') {
             fo[f][k] = 0;
-            if (++f >= CAT_FO_FIELDS) return false;
+            if (++f >= CAT_FO_FIELDS)
+                return false;
             k = 0;
         } else {
-            if (k >= 11) return false;
+            if (k >= 11)
+                return false;
             fo[f][k++] = s[i];
         }
     }
     fo[f][k] = 0;
-    if (f != CAT_FO_FIELDS - 1 || strlen(fo[FO_FREQ]) != 10 || !all_digits_n(fo[FO_FREQ], 10)) return false;
+    if (f != CAT_FO_FIELDS - 1 || strlen(fo[FO_FREQ]) != 10 || !all_digits_n(fo[FO_FREQ], 10))
+        return false;
     memcpy(c->fo, fo, sizeof(fo));
     c->fo_valid = true;
     r->freq_hz = (uint32_t)strtoul(fo[FO_FREQ], NULL, 10);
@@ -538,20 +794,25 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
     case CATP_YAESU: {
         int fdig = c->m->proto == CATP_KENWOOD ? 11 : 9;
         const char *s = (const char *)b;
-        for (int i = 0; i < n; ) {
+        for (int i = 0; i < n;) {
             int e = i;
-            while (e < n && s[e] != ';') e++;
-            if (e >= n) break;
+            while (e < n && s[e] != ';')
+                e++;
+            if (e >= n)
+                break;
             int len = e - i;
             if (len == 2 + fdig && s[i] == 'F' && s[i + 1] == 'A' && all_digits_n(s + i + 2, fdig)) {
                 char t[12];
-                memcpy(t, s + i + 2, fdig); t[fdig] = 0;
+                memcpy(t, s + i + 2, fdig);
+                t[fdig] = 0;
                 r->freq_hz = (uint32_t)strtoul(t, NULL, 10);
                 got = true;
             } else if (c->m->proto == CATP_KENWOOD && len == 3 && s[i] == 'M' && s[i + 1] == 'D') {
-                r->mode = kw_mode_from(s[i + 2]); got = true;
+                r->mode = kw_mode_from(s[i + 2]);
+                got = true;
             } else if (c->m->proto == CATP_YAESU && len == 4 && s[i] == 'M' && s[i + 1] == 'D' && s[i + 2] == '0') {
-                r->mode = ya_mode_from(s[i + 3]); got = true;
+                r->mode = ya_mode_from(s[i + 3]);
+                got = true;
             }
             i = e + 1;
         }
@@ -561,7 +822,8 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
         return kfm_parse(c, (const char *)b, n, r);
     case CATP_YAESU5: {
         uint32_t v;
-        if (n < 5 || !from_bcd_be(b, 4, &v)) return false;
+        if (n < 5 || !from_bcd_be(b, 4, &v))
+            return false;
         r->freq_hz = v * 10;
         r->mode = y5_mode_from(b[4]);
         return true;
@@ -570,19 +832,23 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
         int pos = 0, s, l;
         while (civ_next(b, n, &pos, &s, &l)) {
             const uint8_t *f = b + s;
-            if (!civ_from_radio(c, f, l)) continue;
+            if (!civ_from_radio(c, f, l))
+                continue;
             uint8_t cmd = f[4];
-            int dn = l - 6;          // data bytes after the command
+            int dn = l - 6;  // data bytes after the command
             uint32_t v;
             if ((cmd == 0x03 || cmd == 0x00) && (dn == 4 || dn == 5) && from_bcd_le(f + 5, dn, &v)) {
-                r->freq_hz = v; got = true;
+                r->freq_hz = v;
+                got = true;
             } else if ((cmd == 0x04 || cmd == 0x01) && dn >= 1) {
-                r->mode = civ_mode_from(f[5]); got = true;
+                r->mode = civ_mode_from(f[5]);
+                got = true;
             }
         }
         return got;
     }
-    default: return false;
+    default:
+        return false;
     }
 }
 
@@ -593,23 +859,36 @@ bool cat_parse_dtmf_freq(const char *s, uint32_t *hz, int *shift)
     char mhz[6], frac[8];
     int a = 0, b = 0;
     *shift = -1;
-    while (*s >= '0' && *s <= '9') { if (a >= 4) return false; mhz[a++] = *s++; }
+    while (*s >= '0' && *s <= '9') {
+        if (a >= 4)
+            return false;
+        mhz[a++] = *s++;
+    }
     mhz[a] = 0;
-    if (!a || *s != '*') return false;
+    if (!a || *s != '*')
+        return false;
     s++;
-    while (*s >= '0' && *s <= '9') { if (b >= 6) return false; frac[b++] = *s++; }
-    if (!b) return false;
-    while (b < 6) frac[b++] = '0';
+    while (*s >= '0' && *s <= '9') {
+        if (b >= 6)
+            return false;
+        frac[b++] = *s++;
+    }
+    if (!b)
+        return false;
+    while (b < 6)
+        frac[b++] = '0';
     frac[6] = 0;
     if (*s == '*') {
         s++;
-        if (*s < '1' || *s > '3' || s[1]) return false;
+        if (*s < '1' || *s > '3' || s[1])
+            return false;
         *shift = *s == '1' ? CAT_SHIFT_MINUS : *s == '2' ? CAT_SHIFT_SIMPLEX : CAT_SHIFT_PLUS;
     } else if (*s) {
         return false;
     }
     uint32_t v = (uint32_t)atoi(mhz) * 1000000u + (uint32_t)atoi(frac);
-    if (v < 100000) return false;
+    if (v < 100000)
+        return false;
     *hz = v;
     return true;
 }
@@ -617,28 +896,45 @@ bool cat_parse_dtmf_freq(const char *s, uint32_t *hz, int *shift)
 bool cat_parse_dtmf_tone(const char *s, uint32_t *tenths)
 {
     const char *star = strchr(s, '*');
-    for (const char *p = s; *p; p++) if ((*p < '0' || *p > '9') && p != star) return false;
-    if (!*s) return false;
+    for (const char *p = s; *p; p++)
+        if ((*p < '0' || *p > '9') && p != star)
+            return false;
+    if (!*s)
+        return false;
     uint32_t t;
     if (star) {
-        if (star == s || !star[1] || star[2] || strchr(star + 1, '*')) return false;
+        if (star == s || !star[1] || star[2] || strchr(star + 1, '*'))
+            return false;
         t = (uint32_t)atoi(s) * 10 + (uint32_t)(star[1] - '0');
     } else {
         uint32_t v = (uint32_t)atoi(s);
         t = cat_ctcss_index(v * 10) >= 0 ? v * 10 : v;
     }
-    if (cat_ctcss_index(t) < 0) return false;
+    if (cat_ctcss_index(t) < 0)
+        return false;
     *tenths = t;
     return true;
 }
 
 int cat_dtmf_mode(const char *s)
 {
-    if (!s[0] || s[1]) return CAT_MODE_NONE;
+    if (!s[0] || s[1])
+        return CAT_MODE_NONE;
     switch (s[0]) {
-    case '1': return CAT_FM; case '2': return CAT_USB; case '3': return CAT_LSB;
-    case '4': return CAT_AM; case '5': return CAT_CW; case '6': return CAT_DIG;
-    default: return CAT_MODE_NONE;
+    case '1':
+        return CAT_FM;
+    case '2':
+        return CAT_USB;
+    case '3':
+        return CAT_LSB;
+    case '4':
+        return CAT_AM;
+    case '5':
+        return CAT_CW;
+    case '6':
+        return CAT_DIG;
+    default:
+        return CAT_MODE_NONE;
     }
 }
 
@@ -647,22 +943,25 @@ int cat_dtmf_mode(const char *s)
 // The FT-817 family reads any 5 bytes as a command, so every probe is sent
 // as 5-byte frames whose last byte is none of these.
 static const uint8_t Y5_OPS[] = {
-    0x00, 0x01, 0x02, 0x03, 0x05, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0F, 0x10,
-    0x80, 0x81, 0x82, 0x85, 0x88, 0x8F, 0xA7, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xE7,
-    0xF5, 0xF7, 0xF9,
+    0x00, 0x01, 0x02, 0x03, 0x05, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0F, 0x10, 0x80, 0x81,
+    0x82, 0x85, 0x88, 0x8F, 0xA7, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xE7, 0xF5, 0xF7, 0xF9,
 };
 
 bool cat_probe_yaesu_safe(const uint8_t *b, int n)
 {
-    if (n <= 0 || n % 5) return false;
+    if (n <= 0 || n % 5)
+        return false;
     for (int i = 4; i < n; i += 5)
-        for (size_t k = 0; k < sizeof(Y5_OPS); k++) if (b[i] == Y5_OPS[k]) return false;
+        for (size_t k = 0; k < sizeof(Y5_OPS); k++)
+            if (b[i] == Y5_OPS[k])
+                return false;
     return true;
 }
 
 static int put_bytes(uint8_t *out, int cap, const uint8_t *b, int n)
 {
-    if (n > cap) return 0;
+    if (n > cap)
+        return 0;
     memcpy(out, b, n);
     return n;
 }
@@ -670,7 +969,7 @@ static int put_bytes(uint8_t *out, int cap, const uint8_t *b, int n)
 int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
 {
     switch (probe) {
-    case CATPR_Y5: {                    // read frequency and mode
+    case CATPR_Y5: {  // read frequency and mode
         static const uint8_t q[5] = { 0, 0, 0, 0, 0x03 };
         return put_bytes(out, cap, q, 5);
     }
@@ -678,11 +977,11 @@ int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
         static const uint8_t q[5] = { 0, 0, 0, 0, 0x88 };
         return put_bytes(out, cap, q, 5);
     }
-    case CATPR_ID:                      // Kenwood HF and newer Yaesu; the empty ";" commands pad it
+    case CATPR_ID:  // Kenwood HF and newer Yaesu; the empty ";" commands pad it
         return put_str(out, cap, ";;ID;");
-    case CATPR_ID_CR:                   // Kenwood TM-D710 / TM-V71
+    case CATPR_ID_CR:  // Kenwood TM-D710 / TM-V71
         return put_str(out, cap, "\r\rID\r");
-    case CATPR_CIV: {                   // read transceiver ID, padded with spare end-of-message bytes
+    case CATPR_CIV: {  // read transceiver ID, padded with spare end-of-message bytes
         const uint8_t q[10] = { 0xFE, 0xFE, civ, CIV_CTRL, 0x19, 0x00, 0xFD, 0xFD, 0xFD, 0xFD };
         return put_bytes(out, cap, q, 10);
     }
@@ -695,20 +994,31 @@ int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
 // an Icom on the one-wire tip (or behind a CT-17 on the DB9).
 static int civ_model(uint8_t a, bool tip)
 {
-    if (!tip && (a == 0x88 || a == 0x70 || a == 0xA4)) return 11;
+    if (!tip && (a == 0x88 || a == 0x70 || a == 0xA4))
+        return 11;
     for (int i = 1; i < CAT_MODEL_COUNT; i++)
-        if (CAT_MODELS[i].proto == CATP_CIV && CAT_MODELS[i].civ == a && i != 11) return i;
-    return 10;                          // Icom, other
+        if (CAT_MODELS[i].proto == CATP_CIV && CAT_MODELS[i].civ == a && i != 11)
+            return i;
+    return 10;  // Icom, other
 }
 
 // "ID" followed by digits up to ';': the number of digits, or 0
 static int id_digits(const uint8_t *b, int n, char *num, int numcap)
 {
     for (int i = 0; i + 2 < n; i++) {
-        if (b[i] != 'I' || b[i + 1] != 'D') continue;
+        if (b[i] != 'I' || b[i + 1] != 'D')
+            continue;
         int j = i + 2, d = 0;
-        while (j < n && b[j] >= '0' && b[j] <= '9') { if (d + 1 < numcap) num[d] = (char)b[j]; d++; j++; }
-        if (d >= 3 && j < n && b[j] == ';') { num[d < numcap ? d : numcap - 1] = 0; return d; }
+        while (j < n && b[j] >= '0' && b[j] <= '9') {
+            if (d + 1 < numcap)
+                num[d] = (char)b[j];
+            d++;
+            j++;
+        }
+        if (d >= 3 && j < n && b[j] == ';') {
+            num[d < numcap ? d : numcap - 1] = 0;
+            return d;
+        }
     }
     return 0;
 }
@@ -716,7 +1026,9 @@ static int id_digits(const uint8_t *b, int n, char *num, int numcap)
 static bool has_text(const uint8_t *b, int n, const char *t)
 {
     int k = (int)strlen(t);
-    for (int i = 0; i + k <= n; i++) if (memcmp(b + i, t, k) == 0) return true;
+    for (int i = 0; i + k <= n; i++)
+        if (memcmp(b + i, t, k) == 0)
+            return true;
     return false;
 }
 
@@ -725,18 +1037,24 @@ int cat_probe_match(int probe, const uint8_t *b, int n, bool tip, uint8_t *civ)
     char num[8];
     switch (probe) {
     case CATPR_Y5: {
-        if (n < 5) return 0;
+        if (n < 5)
+            return 0;
         // a 5-byte FT-817 family answer: 8 BCD digits of 10 Hz, then the mode
         static const uint8_t modes[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x82, 0x88, 0x8A };
         uint32_t f;
-        if (!from_bcd_be(b, 4, &f) || f < 10000 || f > 50000000) return 0;   // 100 kHz to 500 MHz
-        for (size_t i = 0; i < sizeof(modes); i++) if (b[4] == modes[i]) return 4;
+        if (!from_bcd_be(b, 4, &f) || f < 10000 || f > 50000000)
+            return 0;  // 100 kHz to 500 MHz
+        for (size_t i = 0; i < sizeof(modes); i++)
+            if (b[4] == modes[i])
+                return 4;
         return 0;
     }
     case CATPR_ID: {
         int d = id_digits(b, n, num, sizeof(num));
-        if (d == 3) return 1;           // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
-        if (d == 4) return 3;           // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
+        if (d == 3)
+            return 1;  // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
+        if (d == 4)
+            return 3;  // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
         return 0;
     }
     case CATPR_ID_CR:
@@ -745,10 +1063,12 @@ int cat_probe_match(int probe, const uint8_t *b, int n, bool tip, uint8_t *civ)
         int pos = 0, st, len;
         while (civ_next(b, n, &pos, &st, &len)) {
             const uint8_t *f = b + st;
-            if (len < 6 || f[2] != CIV_CTRL) continue;          // our own echo, or to someone else
-            if (f[4] == 0x19 || f[4] == 0xFA) {                 // its ID, or "not supported" from an older radio
+            if (len < 6 || f[2] != CIV_CTRL)
+                continue;                        // our own echo, or to someone else
+            if (f[4] == 0x19 || f[4] == 0xFA) {  // its ID, or "not supported" from an older radio
                 uint8_t a = (f[4] == 0x19 && len >= 8) ? f[6] : f[3];
-                if (civ) *civ = f[3];
+                if (civ)
+                    *civ = f[3];
                 return civ_model(a, tip);
             }
         }

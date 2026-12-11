@@ -11,18 +11,22 @@
 
 #define LOG_CAP 16384
 static char *s_buf;
-static size_t s_head;      // total bytes ever written
+static size_t s_head;  // total bytes ever written
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static vprintf_like_t s_orig;
 static bool s_bol = true;  // the next byte starts a line
 // The RTC keeps (drifting) time across a reset, so lines are only date-stamped
 // after SNTP has set the clock in this boot.
 static volatile bool s_clock_ok;
-void logbuf_clock_ok(void) { s_clock_ok = true; }
+void logbuf_clock_ok(void)
+{
+    s_clock_ok = true;
+}
 
 static void put(const char *p, int n)
 {
-    for (int i = 0; i < n; i++) s_buf[(s_head + i) % LOG_CAP] = p[i];
+    for (int i = 0; i < n; i++)
+        s_buf[(s_head + i) % LOG_CAP] = p[i];
     s_head += n;
 }
 
@@ -34,7 +38,8 @@ static int tee(const char *fmt, va_list ap)
     int n = vsnprintf(line, sizeof(line), fmt, ap2);
     va_end(ap2);
     if (n > 0 && s_buf) {
-        if (n > (int)sizeof(line) - 1) n = sizeof(line) - 1;
+        if (n > (int)sizeof(line) - 1)
+            n = sizeof(line) - 1;
         // Lines get the local date and time once SNTP has set the clock (the
         // serial console keeps the time since boot in the line itself).
         char ts[24] = "";
@@ -46,7 +51,11 @@ static int tee(const char *fmt, va_list ap)
         taskENTER_CRITICAL(&s_mux);
         int start = 0;
         for (int i = 0; i < n; i++) {
-            if (s_bol && ts[0] && line[i] != '\n') { put(line + start, i - start); put(ts, strlen(ts)); start = i; }
+            if (s_bol && ts[0] && line[i] != '\n') {
+                put(line + start, i - start);
+                put(ts, strlen(ts));
+                start = i;
+            }
             s_bol = line[i] == '\n';
         }
         put(line + start, n - start);
@@ -58,16 +67,19 @@ static int tee(const char *fmt, va_list ap)
 void logbuf_init(void)
 {
     s_buf = heap_caps_malloc(LOG_CAP, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_buf) return;
+    if (!s_buf)
+        return;
     s_orig = esp_log_set_vprintf(tee);
 }
 
 size_t logbuf_read(char *out, size_t cap)
 {
-    if (!s_buf || !cap) return 0;
+    if (!s_buf || !cap)
+        return 0;
     taskENTER_CRITICAL(&s_mux);
     size_t avail = s_head < LOG_CAP ? s_head : LOG_CAP;
-    if (avail > cap - 1) avail = cap - 1;
+    if (avail > cap - 1)
+        avail = cap - 1;
     // the ring holds the newest LOG_CAP bytes: copy in at most two pieces
     size_t start = (s_head - avail) % LOG_CAP;
     size_t first = LOG_CAP - start < avail ? LOG_CAP - start : avail;

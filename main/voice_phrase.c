@@ -15,8 +15,14 @@ static void emitf(vp_emit_fn emit, void *ctx, const char *fmt, int v)
 // Asterisk's ast_say_number_full_en
 void vp_number(int n, vp_emit_fn emit, void *ctx)
 {
-    if (n < 0) { emit(ctx, "digits/minus"); n = -n; }
-    if (n == 0) { emit(ctx, "digits/0"); return; }
+    if (n < 0) {
+        emit(ctx, "digits/minus");
+        n = -n;
+    }
+    if (n == 0) {
+        emit(ctx, "digits/0");
+        return;
+    }
     if (n >= 1000000) {
         vp_number(n / 1000000, emit, ctx);
         emit(ctx, "digits/million");
@@ -36,7 +42,8 @@ void vp_number(int n, vp_emit_fn emit, void *ctx)
         emitf(emit, ctx, "digits/%d", n / 10 * 10);
         n %= 10;
     }
-    if (n > 0) emitf(emit, ctx, "digits/%d", n);
+    if (n > 0)
+        emitf(emit, ctx, "digits/%d", n);
 }
 
 // Asterisk's ast_say_character_str (English)
@@ -45,14 +52,24 @@ void vp_chars(const char *s, vp_emit_fn emit, void *ctx)
     for (; *s; s++) {
         char c = (char)tolower((unsigned char)*s);
         char w[24];
-        if (c >= '0' && c <= '9') { snprintf(w, sizeof(w), "digits/%c", c); emit(ctx, w); }
-        else if (c >= 'a' && c <= 'z') { snprintf(w, sizeof(w), "letters/%c", c); emit(ctx, w); }
-        else if (c == '.') emit(ctx, "letters/dot");
-        else if (c == '-') emit(ctx, "letters/dash");
-        else if (c == '/') emit(ctx, "letters/slash");
-        else if (c == '*') emit(ctx, "digits/star");
-        else if (c == '#') emit(ctx, "digits/pound");
-        else if (c == '_') emit(ctx, "~0,250");        // a space, inside a C token
+        if (c >= '0' && c <= '9') {
+            snprintf(w, sizeof(w), "digits/%c", c);
+            emit(ctx, w);
+        } else if (c >= 'a' && c <= 'z') {
+            snprintf(w, sizeof(w), "letters/%c", c);
+            emit(ctx, w);
+        } else if (c == '.')
+            emit(ctx, "letters/dot");
+        else if (c == '-')
+            emit(ctx, "letters/dash");
+        else if (c == '/')
+            emit(ctx, "letters/slash");
+        else if (c == '*')
+            emit(ctx, "digits/star");
+        else if (c == '#')
+            emit(ctx, "digits/pound");
+        else if (c == '_')
+            emit(ctx, "~0,250");  // a space, inside a C token
     }
 }
 
@@ -79,10 +96,15 @@ void vp_time(int hour, int min, vp_emit_fn emit, void *ctx)
     emit(ctx, "rpt/thetimeis");
     bool pm = hour >= 12;
     int h = hour % 12;
-    if (h == 0) h = 12;
+    if (h == 0)
+        h = 12;
     vp_number(h, emit, ctx);
-    if (min > 9) vp_number(min, emit, ctx);
-    else if (min > 0) { emit(ctx, "digits/oh"); vp_number(min, emit, ctx); }
+    if (min > 9)
+        vp_number(min, emit, ctx);
+    else if (min > 0) {
+        emit(ctx, "digits/oh");
+        vp_number(min, emit, ctx);
+    }
     emit(ctx, pm ? "digits/p-m" : "digits/a-m");
 }
 
@@ -91,18 +113,25 @@ void vp_expand(const char *phrase, bool (*has_name)(const char *node), vp_emit_f
     const char *p = phrase;
     char tok[48];
     while (*p) {
-        while (*p == ' ') p++;
+        while (*p == ' ')
+            p++;
         size_t n = strcspn(p, " ");
-        if (!n) break;
-        if (n >= sizeof(tok)) n = sizeof(tok) - 1;
+        if (!n)
+            break;
+        if (n >= sizeof(tok))
+            n = sizeof(tok) - 1;
         memcpy(tok, p, n);
         tok[n] = 0;
         p += strcspn(p, " ");
         const char *a = tok + 1;
-        if (strchr(tok, '/') && tok[0] != 'C' && tok[0] != 'P') { emit(ctx, tok); continue; }
+        if (strchr(tok, '/') && tok[0] != 'C' && tok[0] != 'P') {
+            emit(ctx, tok);
+            continue;
+        }
         switch (tok[0]) {
         case 'N':
-            if (!*a) break;
+            if (!*a)
+                break;
             if (has_name && has_name(a)) {
                 char w[40];
                 snprintf(w, sizeof(w), "nodenames/%s", a);
@@ -112,14 +141,24 @@ void vp_expand(const char *phrase, bool (*has_name)(const char *node), vp_emit_f
                 vp_chars(a, emit, ctx);
             }
             break;
-        case 'C': vp_chars(a, emit, ctx); break;
-        case 'P': vp_phonetic(a, emit, ctx); break;
-        case '#': vp_number(atoi(a), emit, ctx); break;
-        case 'T':
-            if (strlen(a) == 4) vp_time((a[0] - '0') * 10 + a[1] - '0', (a[2] - '0') * 10 + a[3] - '0', emit, ctx);
+        case 'C':
+            vp_chars(a, emit, ctx);
             break;
-        case '~': emit(ctx, tok); break;
-        default: break;
+        case 'P':
+            vp_phonetic(a, emit, ctx);
+            break;
+        case '#':
+            vp_number(atoi(a), emit, ctx);
+            break;
+        case 'T':
+            if (strlen(a) == 4)
+                vp_time((a[0] - '0') * 10 + a[1] - '0', (a[2] - '0') * 10 + a[3] - '0', emit, ctx);
+            break;
+        case '~':
+            emit(ctx, tok);
+            break;
+        default:
+            break;
         }
     }
 }

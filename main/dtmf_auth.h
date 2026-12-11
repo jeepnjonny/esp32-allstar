@@ -9,10 +9,10 @@
 
 enum { AUTH_OK = 0, AUTH_BAD = -1, AUTH_LOCKED = -2, AUTH_DISABLED = -3, AUTH_NO_CLOCK = -4 };
 
-bool dtmf_auth_enabled(void);              // at least one DTMF login is set up
-bool dtmf_auth_active(void);               // someone is logged in now
-void dtmf_auth_touch(void);                // a command ran: restart the 5 minutes
-int  dtmf_auth_login(const char *digits);  // 10 digits: ID then code. AUTH_*
+bool dtmf_auth_enabled(void);             // at least one DTMF login is set up
+bool dtmf_auth_active(void);              // someone is logged in now
+void dtmf_auth_touch(void);               // a command ran: restart the 5 minutes
+int dtmf_auth_login(const char *digits);  // 10 digits: ID then code. AUTH_*
 void dtmf_auth_logout(void);
-bool dtmf_auth_user(char *id, int cap);    // the logged-in user's ID
-int  dtmf_auth_left_s(void);               // seconds left in the login, 0 if none
+bool dtmf_auth_user(char *id, int cap);  // the logged-in user's ID
+int dtmf_auth_left_s(void);              // seconds left in the login, 0 if none

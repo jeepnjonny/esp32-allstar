@@ -13,11 +13,11 @@
 #include <stddef.h>
 #include "cJSON.h"
 
-#define VOICE_MAX_S   30            // longest announcement or recording
-#define VOICE_MAX_NAMES 32          // node name recordings
+#define VOICE_MAX_S     30  // longest announcement or recording
+#define VOICE_MAX_NAMES 32  // node name recordings
 
-void voice_start(void);             // mounts the storage partition in the background
-bool voice_ready(void);             // a word pack is loaded
+void voice_start(void);  // mounts the storage partition in the background
+bool voice_ready(void);  // a word pack is loaded
 
 // Queue a phrase. air: transmit as telemetry (held/ducked like CW
 // telemetry); else play on the front-panel speaker only. False if there is
@@ -35,6 +35,6 @@ cJSON *voice_info_json(void);
 typedef struct voice_up voice_up_t;
 voice_up_t *voice_up_begin(const char *what, int size, char *err, int cap);  // what: "pack" or a name
 bool voice_up_write(voice_up_t *u, const uint8_t *d, int n, char *err, int cap);
-bool voice_up_finish(voice_up_t *u, char *err, int cap);                     // frees u
+bool voice_up_finish(voice_up_t *u, char *err, int cap);  // frees u
 void voice_up_abort(voice_up_t *u);
-bool voice_delete(const char *what, char *err, int cap);                     // "pack", "id", "node/<n>", "msg/<1-8>"
+bool voice_delete(const char *what, char *err, int cap);  // "pack", "id", "node/<n>", "msg/<1-8>"

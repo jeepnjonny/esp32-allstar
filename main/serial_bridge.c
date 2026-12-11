@@ -37,16 +37,19 @@
 #include "freertos/semphr.h"
 
 static const char *TAG = "serial";
-#define SER_UART   UART_NUM_1
-#define SER_BUF    1024
+#define SER_UART UART_NUM_1
+#define SER_BUF  1024
 static const int BAUDS[] = { 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
 static volatile uint32_t s_client_ip;
 static volatile bool s_uart_up;
-static SemaphoreHandle_t s_mx;      // the UART: bridge traffic, CAT exchanges, setup
+static SemaphoreHandle_t s_mx;  // the UART: bridge traffic, CAT exchanges, setup
 
-uint32_t serial_bridge_client(void) { return s_client_ip; }
+uint32_t serial_bridge_client(void)
+{
+    return s_client_ip;
+}
 
-static bool addr_private(uint32_t a)   // host byte order
+static bool addr_private(uint32_t a)  // host byte order
 {
     return (a >> 24) == 10 || (a >> 20) == (172 << 4 | 1) || (a >> 16) == (192 << 8 | 168) ||
            (a >> 16) == (169 << 8 | 254) || (a >> 24) == 127;
@@ -55,17 +58,20 @@ static bool addr_private(uint32_t a)   // host byte order
 static void set_line(int line, int bps)
 {
     uart_set_baudrate(SER_UART, bps);
-    uart_set_pin(SER_UART, PIN_CAT_TX, line == SER_LINE_TIP ? PIN_CAT_TIP : PIN_CAT_RXD_N,
-                 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    uint32_t inv = line == SER_LINE_RING ? UART_SIGNAL_RXD_INV :
-                   line == SER_LINE_RING_INV ? UART_SIGNAL_TXD_INV : 0;
+    uart_set_pin(SER_UART,
+                 PIN_CAT_TX,
+                 line == SER_LINE_TIP ? PIN_CAT_TIP : PIN_CAT_RXD_N,
+                 UART_PIN_NO_CHANGE,
+                 UART_PIN_NO_CHANGE);
+    uint32_t inv = line == SER_LINE_RING ? UART_SIGNAL_RXD_INV : line == SER_LINE_RING_INV ? UART_SIGNAL_TXD_INV : 0;
     uart_set_line_inverse(SER_UART, inv);
 }
 
 static int cfg_bps(void)
 {
     int b = g_cfg.ser_baud;
-    if (b < 0 || b >= (int)(sizeof(BAUDS) / sizeof(BAUDS[0]))) b = 3;
+    if (b < 0 || b >= (int)(sizeof(BAUDS) / sizeof(BAUDS[0])))
+        b = 3;
     return BAUDS[b];
 }
 
@@ -84,7 +90,8 @@ static bool uart_on(void)
         .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
         .source_clk = UART_SCLK_DEFAULT,
     };
-    if (uart_driver_install(SER_UART, SER_BUF, SER_BUF, 0, NULL, 0) != ESP_OK) return false;
+    if (uart_driver_install(SER_UART, SER_BUF, SER_BUF, 0, NULL, 0) != ESP_OK)
+        return false;
     uart_param_config(SER_UART, &c);
     set_line(cfg_line(), c.baud_rate);
     ESP_LOGI(TAG, "UART1 %d baud, format %d, line %d", c.baud_rate, g_cfg.ser_format, cfg_line());
@@ -93,7 +100,8 @@ static bool uart_on(void)
 
 static void uart_off(void)
 {
-    if (uart_is_driver_installed(SER_UART)) uart_driver_delete(SER_UART);
+    if (uart_is_driver_installed(SER_UART))
+        uart_driver_delete(SER_UART);
     // TX back to a plain low output, where the strap pull-down holds it at
     // reset; the receive pins are inputs only
     gpio_reset_pin(PIN_CAT_TX);
@@ -108,7 +116,8 @@ static void uart_off(void)
 static int listen_on(int port)
 {
     int s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (s < 0) return -1;
+    if (s < 0)
+        return -1;
     int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
     struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_ANY) };
@@ -123,7 +132,8 @@ static int listen_on(int port)
 
 static void drop_client(int *c)
 {
-    if (*c >= 0) close(*c);
+    if (*c >= 0)
+        close(*c);
     *c = -1;
     s_client_ip = 0;
 }
@@ -138,26 +148,37 @@ static void bridge_task(void *arg)
         bool want = g_cfg.ser_enable;
         bool want_uart = want || g_cfg.cat_model > 0;
         // serial settings changed (other settings don't drop the client)
-        uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_line << 6 ^ g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
+        uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_line << 6 ^
+                           g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;
         if (now_sig != sig) {
             sig = now_sig;
             drop_client(&cs);
-            if (ls >= 0) { close(ls); ls = -1; }
+            if (ls >= 0) {
+                close(ls);
+                ls = -1;
+            }
             xSemaphoreTake(s_mx, portMAX_DELAY);
             s_uart_up = false;
-            if (uart) { uart_off(); uart = false; }
+            if (uart) {
+                uart_off();
+                uart = false;
+            }
             xSemaphoreGive(s_mx);
             port = g_cfg.ser_tcp_port;
         }
         if (!want) {
             drop_client(&cs);
-            if (ls >= 0) { close(ls); ls = -1; }
+            if (ls >= 0) {
+                close(ls);
+                ls = -1;
+            }
         }
         if (!want_uart) {
             if (uart) {
                 xSemaphoreTake(s_mx, portMAX_DELAY);
                 s_uart_up = false;
-                uart_off(); uart = false;
+                uart_off();
+                uart = false;
                 xSemaphoreGive(s_mx);
             }
             vTaskDelay(pdMS_TO_TICKS(500));
@@ -168,15 +189,26 @@ static void bridge_task(void *arg)
             uart = s_uart_up = uart_on();
             xSemaphoreGive(s_mx);
         }
-        if (!uart) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
-        if (!want) { vTaskDelay(pdMS_TO_TICKS(200)); continue; }     // CAT only
-        if (ls < 0) ls = listen_on(port);
-        if (ls < 0) { vTaskDelay(pdMS_TO_TICKS(2000)); continue; }
+        if (!uart) {
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            continue;
+        }
+        if (!want) {
+            vTaskDelay(pdMS_TO_TICKS(200));
+            continue;
+        }  // CAT only
+        if (ls < 0)
+            ls = listen_on(port);
+        if (ls < 0) {
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            continue;
+        }
 
         fd_set rd;
         FD_ZERO(&rd);
         FD_SET(ls, &rd);
-        if (cs >= 0) FD_SET(cs, &rd);
+        if (cs >= 0)
+            FD_SET(cs, &rd);
         struct timeval tv = { .tv_sec = 0, .tv_usec = 10000 };
         int n = select((cs > ls ? cs : ls) + 1, &rd, NULL, NULL, &tv);
         if (n > 0 && FD_ISSET(ls, &rd)) {
@@ -191,7 +223,8 @@ static void bridge_task(void *arg)
                     ESP_LOGW(TAG, "refused %s (local network only)", ips);
                     close(ns);
                 } else {
-                    if (cs >= 0) ESP_LOGI(TAG, "new client replaces the old one");
+                    if (cs >= 0)
+                        ESP_LOGI(TAG, "new client replaces the old one");
                     drop_client(&cs);
                     cs = ns;
                     s_client_ip = a.sin_addr.s_addr;
@@ -200,7 +233,7 @@ static void bridge_task(void *arg)
                     setsockopt(cs, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
                     struct timeval st = { .tv_sec = 2 };
                     setsockopt(cs, SOL_SOCKET, SO_SNDTIMEO, &st, sizeof(st));
-                    xSemaphoreTake(s_mx, portMAX_DELAY);    // waits out a CAT exchange
+                    xSemaphoreTake(s_mx, portMAX_DELAY);  // waits out a CAT exchange
                     uart_flush_input(SER_UART);
                     xSemaphoreGive(s_mx);
                     ESP_LOGI(TAG, "client %s", ips);
@@ -209,37 +242,59 @@ static void bridge_task(void *arg)
         }
         if (n > 0 && cs >= 0 && FD_ISSET(cs, &rd)) {
             int r = recv(cs, buf, sizeof(buf), 0);
-            if (r <= 0) { ESP_LOGI(TAG, "client left"); drop_client(&cs); }
-            else uart_write_bytes(SER_UART, buf, r);
+            if (r <= 0) {
+                ESP_LOGI(TAG, "client left");
+                drop_client(&cs);
+            } else
+                uart_write_bytes(SER_UART, buf, r);
         }
         // Only a client reads the port: with none, the CAT controller owns it
         if (cs >= 0) {
             int r = uart_read_bytes(SER_UART, buf, sizeof(buf), 0);
-            if (r > 0 && send(cs, buf, r, 0) < 0) { ESP_LOGI(TAG, "send failed, client dropped"); drop_client(&cs); }
+            if (r > 0 && send(cs, buf, r, 0) < 0) {
+                ESP_LOGI(TAG, "send failed, client dropped");
+                drop_client(&cs);
+            }
         }
     }
 }
 
-bool serial_port_busy(void) { return s_client_ip != 0; }
-
-int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
-                     bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx)
+bool serial_port_busy(void)
 {
-    if (!s_mx || !s_uart_up || s_client_ip) return -1;
-    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(500)) != pdTRUE) return -1;
-    if (!s_uart_up || s_client_ip) { xSemaphoreGive(s_mx); return -1; }
-    uart_flush_input(SER_UART);          // stale replies and unasked reports
-    if (txn > 0) uart_write_bytes(SER_UART, tx, txn);
+    return s_client_ip != 0;
+}
+
+int serial_port_xfer(const uint8_t *tx,
+                     int txn,
+                     uint8_t *rx,
+                     int rxcap,
+                     int timeout_ms,
+                     bool (*done)(const uint8_t *buf, int n, void *ctx),
+                     void *ctx)
+{
+    if (!s_mx || !s_uart_up || s_client_ip)
+        return -1;
+    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(500)) != pdTRUE)
+        return -1;
+    if (!s_uart_up || s_client_ip) {
+        xSemaphoreGive(s_mx);
+        return -1;
+    }
+    uart_flush_input(SER_UART);  // stale replies and unasked reports
+    if (txn > 0)
+        uart_write_bytes(SER_UART, tx, txn);
     int n = 0;
     if (rx && rxcap > 0) {
         TickType_t end = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
         while (n < rxcap) {
             TickType_t now = xTaskGetTickCount();
-            if ((int32_t)(end - now) <= 0) break;
+            if ((int32_t)(end - now) <= 0)
+                break;
             int r = uart_read_bytes(SER_UART, rx + n, rxcap - n, pdMS_TO_TICKS(10));
             if (r > 0) {
                 n += r;
-                if (done && done(rx, n, ctx)) break;
+                if (done && done(rx, n, ctx))
+                    break;
             }
         }
     } else {
@@ -251,15 +306,23 @@ int serial_port_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int tim
 
 /* ---------- detection: cat.c borrows the port ---------- */
 
-static bool s_detect_owned;     // the UART was off: detection opened it
+static bool s_detect_owned;  // the UART was off: detection opened it
 
 bool serial_detect_begin(void)
 {
-    if (!s_mx || s_client_ip) return false;
-    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(2000)) != pdTRUE) return false;
-    if (s_client_ip) { xSemaphoreGive(s_mx); return false; }
+    if (!s_mx || s_client_ip)
+        return false;
+    if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(2000)) != pdTRUE)
+        return false;
+    if (s_client_ip) {
+        xSemaphoreGive(s_mx);
+        return false;
+    }
     s_detect_owned = !s_uart_up;
-    if (s_detect_owned && !uart_on()) { xSemaphoreGive(s_mx); return false; }
+    if (s_detect_owned && !uart_on()) {
+        xSemaphoreGive(s_mx);
+        return false;
+    }
     return true;
 }
 
@@ -279,30 +342,43 @@ void serial_detect_levels(int *tip_high, int *rxd_n_high)
         r += gpio_get_level(PIN_CAT_RXD_N);
         vTaskDelay(1);
     }
-    *tip_high = t;      // out of 100 samples
+    *tip_high = t;  // out of 100 samples
     *rxd_n_high = r;
 }
 
-int serial_detect_xfer(const uint8_t *tx, int txn, uint8_t *rx, int rxcap, int timeout_ms,
-                       bool (*done)(const uint8_t *buf, int n, void *ctx), void *ctx)
+int serial_detect_xfer(const uint8_t *tx,
+                       int txn,
+                       uint8_t *rx,
+                       int rxcap,
+                       int timeout_ms,
+                       bool (*done)(const uint8_t *buf, int n, void *ctx),
+                       void *ctx)
 {
     uart_flush_input(SER_UART);
-    if (txn > 0) uart_write_bytes(SER_UART, tx, txn);
+    if (txn > 0)
+        uart_write_bytes(SER_UART, tx, txn);
     int n = 0;
     TickType_t end = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
     while (rx && n < rxcap && (int32_t)(end - xTaskGetTickCount()) > 0) {
         int r = uart_read_bytes(SER_UART, rx + n, rxcap - n, pdMS_TO_TICKS(10));
-        if (r > 0) { n += r; if (done && done(rx, n, ctx)) break; }
+        if (r > 0) {
+            n += r;
+            if (done && done(rx, n, ctx))
+                break;
+        }
     }
-    if (!rx) uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(timeout_ms));
+    if (!rx)
+        uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(timeout_ms));
     return n;
 }
 
 void serial_detect_end(void)
 {
     uart_wait_tx_done(SER_UART, pdMS_TO_TICKS(200));
-    if (s_detect_owned) uart_off();
-    else set_line(cfg_line(), cfg_bps());
+    if (s_detect_owned)
+        uart_off();
+    else
+        set_line(cfg_line(), cfg_bps());
     s_detect_owned = false;
     xSemaphoreGive(s_mx);
 }

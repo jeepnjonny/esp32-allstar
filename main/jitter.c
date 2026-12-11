@@ -9,7 +9,7 @@ void jb_init(jbuf_t *j)
 {
     memset(j, 0, sizeof(*j));
     j->target_ms = JB_MIN_MS;
-    memset(j->last, 0xFF, JB_FRAME);   // mu-law silence
+    memset(j->last, 0xFF, JB_FRAME);  // mu-law silence
 }
 
 static int newest_ts(const jbuf_t *j, uint32_t *out)
@@ -17,7 +17,8 @@ static int newest_ts(const jbuf_t *j, uint32_t *out)
     int n = 0;
     for (int i = 0; i < JB_SLOTS; i++) {
         if (j->full[i]) {
-            if (!n || (int32_t)(j->ts[i] - *out) > 0) *out = j->ts[i];
+            if (!n || (int32_t)(j->ts[i] - *out) > 0)
+                *out = j->ts[i];
             n++;
         }
     }
@@ -27,7 +28,8 @@ static int newest_ts(const jbuf_t *j, uint32_t *out)
 int jb_depth_ms(const jbuf_t *j)
 {
     uint32_t nt;
-    if (!j->playing || !newest_ts(j, &nt)) return 0;
+    if (!j->playing || !newest_ts(j, &nt))
+        return 0;
     int d = (int32_t)(nt - j->play_ts) + 20;
     return d < 0 ? 0 : d;
 }
@@ -50,7 +52,13 @@ void jb_put(jbuf_t *j, uint32_t ts, const uint8_t *frame)
     ts -= ts % 20;
     if (j->playing) {
         int32_t ahead = (int32_t)(ts - j->play_ts);
-        if (ahead < 0) { j->late++; j->quiet_frames = 0; if (j->target_ms < JB_MAX_MS) j->target_ms += 20; return; }
+        if (ahead < 0) {
+            j->late++;
+            j->quiet_frames = 0;
+            if (j->target_ms < JB_MAX_MS)
+                j->target_ms += 20;
+            return;
+        }
         if (ahead >= JB_SLOTS * 20) {
             // far ahead: the sender restarted or we drifted badly; resync
             j->overflows++;
@@ -67,7 +75,8 @@ void jb_put(jbuf_t *j, uint32_t ts, const uint8_t *frame)
         // start once we hold target_ms of audio from the oldest frame
         uint32_t oldest = ts;
         for (int i = 0; i < JB_SLOTS; i++)
-            if (j->full[i] && (int32_t)(j->ts[i] - oldest) < 0) oldest = j->ts[i];
+            if (j->full[i] && (int32_t)(j->ts[i] - oldest) < 0)
+                oldest = j->ts[i];
         if ((int32_t)(ts - oldest) + 20 >= j->target_ms) {
             j->playing = true;
             j->play_ts = oldest;
@@ -78,7 +87,8 @@ void jb_put(jbuf_t *j, uint32_t ts, const uint8_t *frame)
 
 bool jb_get(jbuf_t *j, uint8_t *out)
 {
-    if (!j->playing) return false;
+    if (!j->playing)
+        return false;
     int s = SLOT(j->play_ts);
     if (j->full[s] && j->ts[s] == j->play_ts) {
         memcpy(out, j->data[s], JB_FRAME);
@@ -93,12 +103,14 @@ bool jb_get(jbuf_t *j, uint8_t *out)
         if (++j->plc_run > 3) {
             j->playing = false;
             j->underruns++;
-            if (j->target_ms < JB_MAX_MS) j->target_ms += 20;
+            if (j->target_ms < JB_MAX_MS)
+                j->target_ms += 20;
             memset(j->full, 0, sizeof(j->full));
             return false;
         }
         // repeat the previous frame 6 dB quieter each time
-        for (int i = 0; i < JB_FRAME; i++) out[i] = ulaw_encode(ulaw_decode(j->last[i]) / 2);
+        for (int i = 0; i < JB_FRAME; i++)
+            out[i] = ulaw_encode(ulaw_decode(j->last[i]) / 2);
         j->quiet_frames = 0;
         memcpy(j->last, out, JB_FRAME);
     }
@@ -112,9 +124,10 @@ bool jb_get(jbuf_t *j, uint8_t *out)
         j->full[s2] = false;
         j->play_ts += 20;
     }
-    if (++j->quiet_frames >= 500) {             // 10 s without trouble
+    if (++j->quiet_frames >= 500) {  // 10 s without trouble
         j->quiet_frames = 0;
-        if (j->target_ms > JB_MIN_MS) j->target_ms -= 20;
+        if (j->target_ms > JB_MIN_MS)
+            j->target_ms -= 20;
     }
     return true;
 }
