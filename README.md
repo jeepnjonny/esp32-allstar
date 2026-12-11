@@ -10,7 +10,7 @@ the repeater controller and the web UI all run on the chip.
 |---|---|
 | **Using the node** | [User guide](docs/user-guide.md) |
 | **Hardware** | [`hardware/`](hardware/): rev A schematic (KiCad 10 + PDF), BOM, simulations |
-| **Breadboard** | [Wiring the codec modules to a dev board](docs/breadboard-codecs.md), [the W5500 Ethernet module](docs/breadboard-ethernet.md) |
+| **Breadboard** | [Everything wired at once](docs/breadboard-full.md), [Wiring the codec modules to a dev board](docs/breadboard-codecs.md), [the W5500 Ethernet module](docs/breadboard-ethernet.md) |
 | **Firmware** | ESP-IDF 5.5, C. Version in [`version.txt`](version.txt) |
 | **Licences** | Firmware and web UI: GPLv3 ([`LICENSE`](LICENSE)). Hardware: CERN-OHL-S-2.0 ([`hardware/LICENSE`](hardware/LICENSE)). Both are reciprocal: changed versions you share stay open. |
 
