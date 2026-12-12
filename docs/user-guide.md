@@ -121,7 +121,8 @@ connector to a mini-DIN plug.
    *Hostname* under Settings > Network). Some Android phones and older
    Windows PCs don't support `.local` names; then find the node's address
    in your router's list of connected devices, or key **\*05** on the
-   radio and the node sends its IP address in CW.
+   radio and the node says its IP address (in CW if the voice word pack isn't loaded or
+   *Announce in* is set to CW).
 6. Log in.
 7. On **Settings**, fill in at least:
    - *Node number* and *Node password* (from the AllStarLink portal),
@@ -581,7 +582,7 @@ node a command named, so **\*10** disconnects it again.
 | \*A2 / \*A3 | Login check / log out |
 | \*01 / \*02 | Panel speaker off / on |
 | \*03 / \*04 | Front-panel mic off / on |
-| \*05 | Send the node's IP address in CW |
+| \*05 | Say the node's IP address (CW without the word pack) |
 | \*61 *MMM\*kkk\*o* | Radio control: set frequency, for example \*61146\*52\*3 (see [Radio control](#radio-control-cat)) |
 | \*62 / \*63 *ttt\*t* | Radio control: CTCSS tone, for example \*62100\*0 |
 | \*640 / \*641 | Radio control: tone squelch off / on |
