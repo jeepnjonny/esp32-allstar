@@ -691,11 +691,10 @@ int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
     }
 }
 
-// Model index for a CI-V address. A Xiegu sits on the separate TX/RX lines;
-// an Icom on the one-wire tip (or behind a CT-17 on the DB9).
-static int civ_model(uint8_t a, bool tip)
+// Model index for a CI-V address: the Icom with that default address. A
+// Xiegu answers as the Icom it imitates (G90 = IC-7100); it is never guessed.
+static int civ_model(uint8_t a)
 {
-    if (!tip && (a == 0x88 || a == 0x70 || a == 0xA4)) return 11;
     for (int i = 1; i < CAT_MODEL_COUNT; i++)
         if (CAT_MODELS[i].proto == CATP_CIV && CAT_MODELS[i].civ == a && i != 11) return i;
     return 10;                          // Icom, other
@@ -720,7 +719,7 @@ static bool has_text(const uint8_t *b, int n, const char *t)
     return false;
 }
 
-int cat_probe_match(int probe, const uint8_t *b, int n, bool tip, uint8_t *civ)
+int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ)
 {
     char num[8];
     switch (probe) {
@@ -749,7 +748,7 @@ int cat_probe_match(int probe, const uint8_t *b, int n, bool tip, uint8_t *civ)
             if (f[4] == 0x19 || f[4] == 0xFA) {                 // its ID, or "not supported" from an older radio
                 uint8_t a = (f[4] == 0x19 && len >= 8) ? f[6] : f[3];
                 if (civ) *civ = f[3];
-                return civ_model(a, tip);
+                return civ_model(a);
             }
         }
         return 0;

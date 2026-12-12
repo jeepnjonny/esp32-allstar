@@ -780,7 +780,9 @@ base does. Supported radios:
    probe at the wrong speed can still reach it as noise. If it finds
    nothing, pick the radio under *Radio to control* and set *Baud rate* and
    *Radio connection* yourself (and the CI-V address, if you changed it from
-   the radio's default).
+   the radio's default). A Xiegu answers CI-V as the Icom it imitates, so
+   Detect radio names that Icom (a G90 shows as an IC-7100): pick *Xiegu*
+   under *Radio to control* yourself.
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
    change the radio. Buttons the radio has no CAT command for are hidden.

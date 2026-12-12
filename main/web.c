@@ -326,6 +326,8 @@ static cJSON *status_json(bool meters_only)
     cJSON *s = cJSON_AddObjectToObject(j, "sys");
     cJSON_AddNumberToObject(s, "heap_int", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(s, "heap_int_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_int_largest", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(s, "heap_dma_largest", heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));   // Ethernet needs ~1.6 KB
     cJSON_AddNumberToObject(s, "heap_psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     // totals, so the page can show free memory as "142 / 320 KB, 44 % free"
     cJSON_AddNumberToObject(s, "heap_int_total", heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
@@ -883,6 +885,19 @@ static esp_err_t h_cat_detect_get(httpd_req_t *r)
     cJSON_AddBoolToObject(j, "found", d.found);
     cJSON_AddStringToObject(j, "msg", d.msg);
     return send_json(r, j);
+}
+
+// POST {"seconds":1..10} (default 2): send a 1 kHz tone to every transceive link, to test links with no radio
+static esp_err_t h_link_test(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    const cJSON *v = j ? cJSON_GetObjectItem(j, "seconds") : NULL;
+    int sec = cJSON_IsNumber(v) ? (int)v->valuedouble : 2;
+    cJSON_Delete(j);
+    if (sec < 1 || sec > 10) return send_err(r, "400 Bad Request", "seconds must be 1 to 10");
+    audio_link_tone(sec);
+    return send_ok(r);
 }
 
 // POST {"port":1|2} (default 1): key that port for 10 s with a 1 kHz tone
@@ -1545,7 +1560,7 @@ static esp_err_t h_guard(httpd_req_t *r)
 void web_start(void)
 {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
-    c.core_id = 0;
+    c.core_id = 1;          // core 0 carries Wi-Fi/lwIP; six clients on core 0 starved IDLE0 and tripped the watchdog
     c.task_priority = 5;
     c.stack_size = 8192;
     c.max_uri_handlers = 48;
@@ -1574,6 +1589,7 @@ void web_start(void)
         { "/api/dtmf",           HTTP_POST, h_dtmf },
         { "/api/link_dtmf",      HTTP_POST, h_link_dtmf },
         { "/api/ptt_test",       HTTP_POST, h_ptt_test },
+        { "/api/link_test",      HTTP_POST, h_link_test },
         { "/api/cat",            HTTP_POST, h_cat },
         { "/api/cat/detect",     HTTP_POST, h_cat_detect },
         { "/api/cat/detect",     HTTP_GET,  h_cat_detect_get },

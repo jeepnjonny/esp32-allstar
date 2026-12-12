@@ -202,13 +202,11 @@ static const uint8_t DET_CIV_TIP[] = { 0x94, 0x88, 0xA2, 0x58, 0xA4, 0x70 };
 static const uint8_t DET_CIV_RING[] = { 0x88, 0x70, 0xA4, 0x94, 0xA2, 0x58 };
 #define DET_REPLY_MS 120
 
-typedef struct { int probe; bool tip; } det_ctx_t;
 
 static bool det_done(const uint8_t *b, int n, void *ctx)
 {
-    const det_ctx_t *d = ctx;
     uint8_t civ;
-    return cat_probe_match(d->probe, b, n, d->tip, &civ) > 0;
+    return cat_probe_match(*(const int *)ctx, b, n, &civ) > 0;
 }
 
 static void det_msg(const char *fmt, const char *a)
@@ -225,10 +223,9 @@ static int det_probe(int probe, uint8_t civ_ask, int line, det_found_t *f)
 {
     uint8_t q[16], rx[96];
     int n = cat_probe_frame(probe, civ_ask, q, sizeof(q));
-    det_ctx_t d = { probe, line == SER_LINE_TIP };
-    int got = serial_detect_xfer(q, n, rx, sizeof(rx), DET_REPLY_MS, det_done, &d);
+    int got = serial_detect_xfer(q, n, rx, sizeof(rx), DET_REPLY_MS, det_done, &probe);
     uint8_t civ = 0;
-    int m = got > 0 ? cat_probe_match(probe, rx, got, d.tip, &civ) : 0;
+    int m = got > 0 ? cat_probe_match(probe, rx, got, &civ) : 0;
     if (m) { f->model = m; f->line = line; f->civ = civ; }
     vTaskDelay(pdMS_TO_TICKS(20));      // a gap between frames, for the 5-byte Yaesus
     return m;
@@ -250,9 +247,10 @@ static void detect_task(void *arg)
 {
     det_found_t f = { 0 };
     char msg[160] = "";
-    if (!serial_detect_begin()) {
+    const char *busy = serial_detect_begin();
+    if (busy) {
         xSemaphoreTake(s_lock, portMAX_DELAY);
-        strcpy(s_det.msg, "A TCP client is using the serial port. Disconnect it and try again.");
+        strlcpy(s_det.msg, busy, sizeof(s_det.msg));
         s_det.running = false;
         xSemaphoreGive(s_lock);
         s_detecting = false;
@@ -294,7 +292,7 @@ static void detect_task(void *arg)
             }
         }
         if (!ok) {
-            det_msg("Looking for a Xiegu, or an Icom behind a CT-17%s", NULL);
+            det_msg("Looking for CI-V on the DB9 or the 3.5 mm ring (Xiegu, or an Icom behind a CT-17)%s", NULL);
             static const int bps[] = { 19200, 9600, 4800 };
             ok = det_sweep_civ(SER_LINE_RING, bps, 3, DET_CIV_RING, sizeof(DET_CIV_RING), &f);
         }
