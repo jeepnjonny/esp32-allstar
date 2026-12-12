@@ -150,6 +150,7 @@ void app_main(void)
         led_status();
         ota_health_tick();
         config_tick();
+        repeater_timeout_poll();
         // events raised in the audio task, logged here so the real-time path never logs
         static uint32_t seen_timeouts;
         if (g_state.timeouts != seen_timeouts) {
