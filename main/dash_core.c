@@ -27,7 +27,8 @@ static void act_push(act_log_t *a, const char *who, uint32_t start_ms)
 static int act_find_open(const act_log_t *a, const char *who, uint32_t start_ms)
 {
     for (int i = a->n - 1; i >= 0; i--)
-        if (a->e[i].end_ms == 0 && a->e[i].start_ms == start_ms && strncmp(a->e[i].who, who, sizeof(a->e[i].who) - 1) == 0)
+        if (a->e[i].end_ms == 0 && a->e[i].start_ms == start_ms &&
+            strncmp(a->e[i].who, who, sizeof(a->e[i].who) - 1) == 0)
             return i;
     return -1;
 }
@@ -36,10 +37,18 @@ void act_seen(act_log_t *a, const char *who, uint32_t now_ms)
 {
     int free_slot = -1;
     for (int i = 0; i < ACT_SRC; i++) {
-        if (!a->src[i].used) { if (free_slot < 0) free_slot = i; continue; }
-        if (strncmp(a->src[i].who, who, sizeof(a->src[i].who) - 1) == 0) { a->src[i].last_ms = now_ms; return; }
+        if (!a->src[i].used) {
+            if (free_slot < 0)
+                free_slot = i;
+            continue;
+        }
+        if (strncmp(a->src[i].who, who, sizeof(a->src[i].who) - 1) == 0) {
+            a->src[i].last_ms = now_ms;
+            return;
+        }
     }
-    if (free_slot < 0) return;                 // more sources than we follow: ignore the extra
+    if (free_slot < 0)
+        return;  // more sources than we follow: ignore the extra
     a->src[free_slot].used = true;
     snprintf(a->src[free_slot].who, sizeof(a->src[free_slot].who), "%s", who);
     a->src[free_slot].start_ms = a->src[free_slot].last_ms = now_ms;
@@ -50,7 +59,8 @@ void act_seen(act_log_t *a, const char *who, uint32_t now_ms)
 void act_poll_end(act_log_t *a, uint32_t now_ms)
 {
     for (int i = 0; i < ACT_SRC; i++) {
-        if (!a->src[i].used || now_ms - a->src[i].last_ms < ACT_GAP_MS) continue;
+        if (!a->src[i].used || now_ms - a->src[i].last_ms < ACT_GAP_MS)
+            continue;
         uint32_t start = a->src[i].start_ms, end = a->src[i].last_ms;
         int k = act_find_open(a, a->src[i].who, start);
         if (k >= 0) {
@@ -58,7 +68,7 @@ void act_poll_end(act_log_t *a, uint32_t now_ms)
                 memmove(&a->e[k], &a->e[k + 1], (a->n - k - 1) * sizeof(a->e[0]));
                 a->n--;
             } else {
-                a->e[k].end_ms = end ? end : 1;    // 0 would read as "still keyed"
+                a->e[k].end_ms = end ? end : 1;  // 0 would read as "still keyed"
             }
             a->seq++;
         }
@@ -69,7 +79,8 @@ void act_poll_end(act_log_t *a, uint32_t now_ms)
 int act_get(const act_log_t *a, act_entry_t *out, int max)
 {
     int n = 0;
-    for (int i = a->n - 1; i >= 0 && n < max; i--) out[n++] = a->e[i];
+    for (int i = a->n - 1; i >= 0 && n < max; i--)
+        out[n++] = a->e[i];
     return n;
 }
 
@@ -89,14 +100,16 @@ int dlog_add(dlog_t *d, uint32_t ms, int src, const char *digits)
     e->src = (uint8_t)src;
     snprintf(e->digits, sizeof(e->digits), "%s", digits);
     d->head = (d->head + 1) % DLOG_N;
-    if (d->n < DLOG_N) d->n++;
+    if (d->n < DLOG_N)
+        d->n++;
     d->seq++;
     return slot;
 }
 
 void dlog_result(dlog_t *d, int slot, bool ok, const char *result)
 {
-    if (slot < 0 || slot >= DLOG_N) return;
+    if (slot < 0 || slot >= DLOG_N)
+        return;
     d->e[slot].ok = ok;
     snprintf(d->e[slot].result, sizeof(d->e[slot].result), "%s", result);
     d->seq++;
@@ -104,9 +117,11 @@ void dlog_result(dlog_t *d, int slot, bool ok, const char *result)
 
 void dlog_mask(dlog_t *d, int slot, int keep)
 {
-    if (slot < 0 || slot >= DLOG_N) return;
+    if (slot < 0 || slot >= DLOG_N)
+        return;
     char *p = d->e[slot].digits;
-    for (int i = keep < 0 ? 0 : keep; p[i]; i++) p[i] = 'x';
+    for (int i = keep < 0 ? 0 : keep; p[i]; i++)
+        p[i] = 'x';
     d->seq++;
 }
 
@@ -134,7 +149,8 @@ void hl_add(hl_t *h, uint16_t supply_mv, int rssi, uint32_t heap_kb, uint32_t ps
     s->psram_kb = (uint16_t)(psram_kb > 65535 ? 65535 : psram_kb);
     s->cpu = (uint8_t)(cpu < 0 ? 0 : cpu > 100 ? 100 : cpu);
     h->head = (h->head + 1) % HL_N;
-    if (h->n < HL_N) h->n++;
+    if (h->n < HL_N)
+        h->n++;
     h->seq++;
 }
 

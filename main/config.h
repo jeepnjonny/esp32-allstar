@@ -8,20 +8,40 @@
 #include "cJSON.h"
 #include "cmd_table.h"
 
-#define CFG_MAX_PEERS   16
-#define CFG_MAX_PHONES  8
-#define CFG_MAX_MACROS  10
-#define CFG_MACRO_CMDS  8     // commands one macro may run
-#define CFG_CT_SEGS     4
+#define CFG_MAX_PEERS      16
+#define CFG_MAX_PHONES     8
+#define CFG_MAX_MACROS     10
+#define CFG_MACRO_CMDS     8  // commands one macro may run
+#define CFG_CT_SEGS        4
 #define CFG_MAX_DTMF_USERS 8
-#define CFG_MAX_QUICK   6
+#define CFG_MAX_QUICK      6
 
-typedef struct { char node[12]; char name[24]; char host[64]; uint16_t port; } cfg_peer_t;   // name: optional label
-typedef struct { char user[24]; char callsign[16]; bool enabled; } cfg_phone_t;
-typedef struct { char code[8]; char cmd[48]; } cfg_macro_t;   // cmd: up to CFG_MACRO_CMDS commands, like "*32000*81"
-typedef struct { uint16_t f1, f2, ms; } cfg_ct_seg_t;
-typedef struct { char id[5]; char name[16]; } cfg_dtmf_user_t;   // DTMF login: 4-digit ID, its key is a secret
-typedef struct { char label[16]; char cmd[32]; } cfg_quick_t;    // dashboard Quick commands button
+typedef struct {
+    char node[12];
+    char name[24];
+    char host[64];
+    uint16_t port;
+} cfg_peer_t;  // name: optional label
+typedef struct {
+    char user[24];
+    char callsign[16];
+    bool enabled;
+} cfg_phone_t;
+typedef struct {
+    char code[8];
+    char cmd[48];
+} cfg_macro_t;  // cmd: up to CFG_MACRO_CMDS commands, like "*32000*81"
+typedef struct {
+    uint16_t f1, f2, ms;
+} cfg_ct_seg_t;
+typedef struct {
+    char id[5];
+    char name[16];
+} cfg_dtmf_user_t;  // DTMF login: 4-digit ID, its key is a secret
+typedef struct {
+    char label[16];
+    char cmd[32];
+} cfg_quick_t;  // dashboard Quick commands button
 
 enum { COS_NONE, COS_PIN, COS_VOX, COS_CTCSS };
 enum { ID_CONTROLLER, ID_RADIO, ID_OFF };
@@ -33,6 +53,7 @@ enum { NET_INTERNET, NET_AREDN };
 enum { IFACE_WIFI, IFACE_ETH, IFACE_ETH_WIFI };
 enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
 
+// clang-format off
 // X(key, type, member, default, min, max, group, label, options)
 //   type: S string, B bool, I int, F float, E enum (int with options "a|b|c")
 #define CONFIG_FIELDS(X) \
@@ -151,26 +172,27 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
     X(sched_enable,    B, sched_enable,    1,        0, 1,    "Scheduler", "Scheduler on at start-up", "") \
     X(dash_tiles,      L, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
+// clang-format on
 
 typedef struct {
-#define X_S(m) char m[64];
-#define X_L(m) char m[128];   // a long string: the dashboard tile list needs ~115 characters
-#define X_B(m) bool m;
-#define X_I(m) int m;
-#define X_F(m) float m;
-#define X_E(m) int m;
+#define X_S(m)                           char m[64];
+#define X_L(m)                           char m[128];  // long: the tile list can pass 64
+#define X_B(m)                           bool m;
+#define X_I(m)                           int m;
+#define X_F(m)                           float m;
+#define X_E(m)                           int m;
 #define X(key, t, m, d, mn, mx, g, l, o) X_##t(m)
     CONFIG_FIELDS(X)
 #undef X
-    cfg_peer_t   peers[CFG_MAX_PEERS];
-    cfg_phone_t  phones[CFG_MAX_PHONES];
-    cfg_macro_t  macros[CFG_MAX_MACROS];
-    cfg_cmd_t    cmds[CFG_MAX_CMDS];
+    cfg_peer_t peers[CFG_MAX_PEERS];
+    cfg_phone_t phones[CFG_MAX_PHONES];
+    cfg_macro_t macros[CFG_MAX_MACROS];
+    cfg_cmd_t cmds[CFG_MAX_CMDS];
     cfg_dtmf_user_t dtmf_users[CFG_MAX_DTMF_USERS];
-    cfg_quick_t  quick[CFG_MAX_QUICK];
+    cfg_quick_t quick[CFG_MAX_QUICK];
     cfg_ct_seg_t ct_local[CFG_CT_SEGS];
     cfg_ct_seg_t ct_link[CFG_CT_SEGS];
-    cfg_ct_seg_t ct_port[CFG_CT_SEGS];    // audio from the other port (ct_port on)
+    cfg_ct_seg_t ct_port[CFG_CT_SEGS];  // audio from the other port (ct_port on)
 } node_config_t;
 
 // Settings are double-buffered: tasks read the live copy through g_cfg
@@ -180,33 +202,33 @@ typedef struct {
 extern node_config_t *volatile g_cfg_p;
 #define g_cfg (*g_cfg_p)
 
-void   config_init(void);                 // load or defaults
-bool   config_save(void);                 // write current g_cfg (deferred while transmitting)
-void   config_tick(void);                 // main loop: finish a deferred save
-void   config_save_soon(void);            // save once g_cfg has been still for 2 s
-void   config_defaults(node_config_t *c);
+void config_init(void);       // load or defaults
+bool config_save(void);       // write current g_cfg (deferred while transmitting)
+void config_tick(void);       // main loop: finish a deferred save
+void config_save_soon(void);  // save once g_cfg has been still for 2 s
+void config_defaults(node_config_t *c);
 cJSON *config_to_json(const node_config_t *c);
 // Apply fields present in j onto c (partial updates allowed). Returns false
 // and fills err on validation failure; c is untouched in that case.
-bool   config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
+bool config_from_json(node_config_t *c, const cJSON *j, char *err, int errlen);
 // Apply a partial update to the live settings (through the spare buffer).
-bool   config_apply_json(const cJSON *j, char *err, int errlen);
-bool   config_check_keys(const cJSON *j, char *err, int errlen);   // API edits only
-bool   config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int errlen);  // CFG_CT_SEGS
+bool config_apply_json(const cJSON *j, char *err, int errlen);
+bool config_check_keys(const cJSON *j, char *err, int errlen);                        // API edits only
+bool config_ct_from_json(const cJSON *a, cfg_ct_seg_t *segs, char *err, int errlen);  // CFG_CT_SEGS
 cJSON *config_schema_json(void);
-cJSON *config_actions_json(void);       // command actions for the UI
-uint32_t config_generation(void);         // bumps on every change
-void   config_mark_changed(void);
+cJSON *config_actions_json(void);  // command actions for the UI
+uint32_t config_generation(void);  // bumps on every change
+void config_mark_changed(void);
 
 // One radio port's settings, gathered from the flat setting list (port 1
 // keeps the original setting names, port 2's start with p2_).
 typedef struct {
-    bool  on;
-    int   cos_src;
-    bool  cos_active_high, ctcss_and_cos, rx_deemph, tx_preemph;
+    bool on;
+    int cos_src;
+    bool cos_active_high, ctcss_and_cos, rx_deemph, tx_preemph;
     float ctcss_rx_hz, ctcss_tx_hz, ctcss_tx_db, vox_db, rx_gain_db, tx_gain_db;
-    int   vox_hang_ms, duplex, hang_ms, alt_hang_ms, tot_s, tx_max_s, id_mode, stuck_cos_min;
-    int   clear_wait_s;     // 0 unless port 2 is a link radio
+    int vox_hang_ms, duplex, hang_ms, alt_hang_ms, tot_s, tx_max_s, id_mode, stuck_cos_min;
+    int clear_wait_s;  // 0 unless port 2 is a link radio
 } port_cfg_t;
 void port_cfg_get(int port, port_cfg_t *pc);
 

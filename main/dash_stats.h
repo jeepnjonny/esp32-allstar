@@ -11,11 +11,11 @@ void dash_stats_init(void);
 // Every 100 ms from the web push task: follows who is keyed, measures CPU
 // once a second and records a health sample every 30 s.
 void dash_poll(void);
-int  dash_cpu(int core);                 // percent busy over the last second
+int dash_cpu(int core);  // percent busy over the last second
 
 // DTMF log. begin/result bracket one top-level command on the command task.
 void dash_dtmf_begin(cmd_src_t src, const char *digits);
-void dash_dtmf_mask(int keep);           // hide the digits after the first keep (login codes)
+void dash_dtmf_mask(int keep);  // hide the digits after the first keep (login codes)
 void dash_dtmf_result(bool ok, const char *what);
 
 // Change counters, so the page only refetches a log when it changed.

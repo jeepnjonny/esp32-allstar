@@ -20,42 +20,51 @@ typedef enum { CATP_NONE, CATP_KENWOOD, CATP_KENWOOD_FM, CATP_YAESU, CATP_YAESU5
 
 // Modes, as the web page and DTMF commands name them
 typedef enum { CAT_MODE_NONE, CAT_LSB, CAT_USB, CAT_CW, CAT_FM, CAT_AM, CAT_DIG, CAT_MODE_COUNT } cat_mode_t;
-extern const char *const CAT_MODE_NAMES[CAT_MODE_COUNT];   // "", "LSB", "USB", ...
-int cat_mode_by_name(const char *s);                        // CAT_MODE_NONE if unknown
+extern const char *const CAT_MODE_NAMES[CAT_MODE_COUNT];  // "", "LSB", "USB", ...
+int cat_mode_by_name(const char *s);                      // CAT_MODE_NONE if unknown
 
 typedef enum { CAT_SHIFT_SIMPLEX, CAT_SHIFT_MINUS, CAT_SHIFT_PLUS } cat_shift_t;
-typedef enum { CAT_TONE_OFF, CAT_TONE_ENC, CAT_TONE_TSQL } cat_tone_t;   // TSQL: encode and decode
+typedef enum { CAT_TONE_OFF, CAT_TONE_ENC, CAT_TONE_TSQL } cat_tone_t;  // TSQL: encode and decode
 typedef enum { CAT_PWR_LOW, CAT_PWR_MED, CAT_PWR_HIGH } cat_power_t;
 
 // What a model can do through CAT, beyond frequency and FM/AM mode
 enum {
-    CATCAP_SSB   = 1 << 0,    // LSB, USB, CW modes
-    CATCAP_SHIFT = 1 << 1,    // repeater shift direction
-    CATCAP_TONE  = 1 << 2,    // CTCSS tone and tone mode
-    CATCAP_POWER = 1 << 3,    // low / medium / high power
-    CATCAP_MEM   = 1 << 4,    // recall a memory channel
-    CATCAP_DIG   = 1 << 5,    // a data mode
+    CATCAP_SSB = 1 << 0,    // LSB, USB, CW modes
+    CATCAP_SHIFT = 1 << 1,  // repeater shift direction
+    CATCAP_TONE = 1 << 2,   // CTCSS tone and tone mode
+    CATCAP_POWER = 1 << 3,  // low / medium / high power
+    CATCAP_MEM = 1 << 4,    // recall a memory channel
+    CATCAP_DIG = 1 << 5,    // a data mode
 };
 
 typedef struct {
-    const char *label;        // shown in Settings
-    uint8_t proto;            // cat_proto_t
-    uint8_t civ;              // Icom default CI-V address (0: set one in Settings)
-    uint8_t caps;             // CATCAP_*
-    uint16_t max_w;           // full power, for low/medium/high in watts
+    const char *label;  // shown in Settings
+    uint8_t proto;      // cat_proto_t
+    uint8_t civ;        // Icom default CI-V address (0: set one in Settings)
+    uint8_t caps;       // CATCAP_*
+    uint16_t max_w;     // full power, for low/medium/high in watts
 } cat_model_t;
 
 // Index 0 is "Off". The Settings list (config.h cat_model) is in this order.
 #define CAT_MODEL_COUNT 12
 extern const cat_model_t CAT_MODELS[CAT_MODEL_COUNT];
 
-typedef enum { CATOP_FREQ, CATOP_MODE, CATOP_SHIFT, CATOP_TONE_MODE, CATOP_TONE_HZ, CATOP_POWER, CATOP_MEM, CATOP_COUNT } cat_op_t;
-extern const uint8_t CATOP_CAP[CATOP_COUNT];   // the capability an operation needs (0: all models)
+typedef enum {
+    CATOP_FREQ,
+    CATOP_MODE,
+    CATOP_SHIFT,
+    CATOP_TONE_MODE,
+    CATOP_TONE_HZ,
+    CATOP_POWER,
+    CATOP_MEM,
+    CATOP_COUNT
+} cat_op_t;
+extern const uint8_t CATOP_CAP[CATOP_COUNT];  // the capability an operation needs (0: all models)
 
 // What the radio reported. freq_hz 0 = not known yet.
 typedef struct {
     uint32_t freq_hz;
-    uint8_t mode;             // cat_mode_t
+    uint8_t mode;  // cat_mode_t
 } cat_reading_t;
 
 // Per-connection state. The TM-D710 sets its VFO by sending back the whole
@@ -63,16 +72,16 @@ typedef struct {
 #define CAT_FO_FIELDS 13
 typedef struct {
     const cat_model_t *m;
-    uint8_t civ;              // CI-V address in use
+    uint8_t civ;  // CI-V address in use
     bool fo_valid;
     char fo[CAT_FO_FIELDS][12];
 } cat_ctx_t;
 
-void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr);   // civ_addr 0: model default
+void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr);  // civ_addr 0: model default
 
 // Poll queries, sent one after the other: fills out, returns its length,
 // or 0 once step is past the last one.
-int  cat_poll_query(const cat_ctx_t *c, int step, uint8_t *out, int cap);
+int cat_poll_query(const cat_ctx_t *c, int step, uint8_t *out, int cap);
 // Whether buf holds a whole reply yet (to a query or to a set that answers).
 bool cat_reply_done(const cat_ctx_t *c, const uint8_t *buf, int n);
 // Read a reply into r (only the fields it carries). False if it is not one.
@@ -83,7 +92,7 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *buf, int n, cat_reading_t *r);
 // operation is not supported by this model (only on part 0).
 // Values: FREQ Hz; MODE cat_mode_t; SHIFT cat_shift_t; TONE_MODE cat_tone_t;
 // TONE_HZ tenths of a hertz (885 = 88.5 Hz); POWER cat_power_t; MEM channel.
-int  cat_encode(const cat_ctx_t *c, int op, uint32_t val, int part, uint8_t *out, int cap);
+int cat_encode(const cat_ctx_t *c, int op, uint32_t val, int part, uint8_t *out, int cap);
 // Whether a set answers (CI-V acks with FB / FA, the TM-D710 echoes its line).
 bool cat_set_replies(const cat_ctx_t *c);
 // For a reply to a set: true for an ack, false for a refusal (CI-V FA, Kenwood "?").
@@ -101,7 +110,7 @@ int cat_ctcss_index(uint32_t tenths);
 bool cat_parse_dtmf_freq(const char *s, uint32_t *hz, int *shift);
 bool cat_parse_dtmf_tone(const char *s, uint32_t *tenths);
 // app_rpt remote mode digits: 1 FM, 2 USB, 3 LSB, 4 AM (5 CW and 6 data: this node's extras)
-int  cat_dtmf_mode(const char *s);   // CAT_MODE_NONE if not one of them
+int cat_dtmf_mode(const char *s);  // CAT_MODE_NONE if not one of them
 
 // Radio detection (Settings > Detect radio). Probes are sent one at a time
 // at each speed; a reply that matches names the model.
@@ -109,9 +118,9 @@ typedef enum { CATPR_Y5, CATPR_ID, CATPR_ID_CR, CATPR_CIV, CATPR_Y5_PTT_OFF } ca
 // The bytes of one probe (civ: the CI-V address to ask). All but the two
 // FT-817 family probes are 5-byte frames that radio ignores
 // (cat_probe_yaesu_safe), so they can't key it or write its memory.
-int  cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
+int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
 // The model (index into CAT_MODELS) that a reply to probe shows, 0 if none.
 // For CI-V, *civ gets the radio's address.
-int  cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ);
+int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ);
 // n is whole 5-byte frames, none of them ending in an FT-817 family command.
 bool cat_probe_yaesu_safe(const uint8_t *b, int n);

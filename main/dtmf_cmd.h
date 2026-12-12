@@ -9,7 +9,7 @@
 typedef void (*dtmf_cmd_cb)(const char *cmd, void *ctx);
 typedef struct {
     char buf[32];
-    int  len;
+    int len;
     uint32_t last_ms;
     dtmf_cmd_cb cb;
     void *ctx;
@@ -27,4 +27,4 @@ void dtmf_cmd_set_star_hook(bool (*hook)(const char *partial));
 // per frame: "D <dest> <src> <seq> <digit>" (app_rpt send_link_dtmf). dest "0"
 // means any node. Returns false for anything else.
 bool dtmf_link_parse(const char *text, char *dest, size_t dl, char *src, size_t sl, char *digit);
-bool dtmf_link_digit_ok(char d);   // 0-9, A-D, * and #
+bool dtmf_link_digit_ok(char d);  // 0-9, A-D, * and #

@@ -29,8 +29,10 @@ static const char *TAG = "safety";
 
 void safety_ptt_test(int port, int seconds)
 {
-    if (port < 0 || port >= NPORTS) return;
-    if (seconds > 10) seconds = 10;
+    if (port < 0 || port >= NPORTS)
+        return;
+    if (seconds > 10)
+        seconds = 10;
     g_state.port[port].ptt_test_ms = seconds * 1000;
     audio_test_tone(port, seconds);
 }
@@ -38,8 +40,8 @@ void safety_ptt_test(int port, int seconds)
 // One port's PTT: request, TX time-out, readback.
 typedef struct {
     uint32_t tx_start, drop_until, mismatch_ms, fault_until;
-    bool tot;                       // TX time-out tripped: held off until the input goes quiet
-    int quiet_ms;                   // how long nothing has asked for TX while timed out
+    bool tot;      // TX time-out tripped: held off until the input goes quiet
+    int quiet_ms;  // how long nothing has asked for TX while timed out
     bool prev_out;
 } ptt_ctl_t;
 
@@ -47,7 +49,8 @@ static ptt_ctl_t s_ptt[NPORTS];
 
 int safety_tx_left_s(int port)
 {
-    if (port < 0 || port >= NPORTS || !g_state.port[port].ptt_out) return -1;
+    if (port < 0 || port >= NPORTS || !g_state.port[port].ptt_out)
+        return -1;
     const ptt_ctl_t *c = &s_ptt[port];
     int max_s = port ? g_cfg.p2_tx_max_s : g_cfg.tx_max_s;
     int32_t left = (int32_t)((uint32_t)max_s * 1000 - (now_ms() - c->tx_start));
@@ -60,8 +63,12 @@ static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
     int tx_max_s = p ? g_cfg.p2_tx_max_s : g_cfg.tx_max_s;
     bool on = p ? g_cfg.p2_role != P2_OFF : g_cfg.p1_role != 0;
     bool want = ps->ptt_want && audio_ok && on;
-    if (ps->ptt_test_ms > 0) { ps->ptt_test_ms -= TICK_MS; want = audio_ok; }
-    if (g_state.ota_busy) want = false;     // flash writes stall audio: never TX during an update
+    if (ps->ptt_test_ms > 0) {
+        ps->ptt_test_ms -= TICK_MS;
+        want = audio_ok;
+    }
+    if (g_state.ota_busy)
+        want = false;  // flash writes stall audio: never TX during an update
 
     // TX time-out (the only one: the board has no hardware timer). After
     // tx_max_s of continuous TX the transmitter stays off until whatever
@@ -83,26 +90,31 @@ static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
             want = false;
         }
     }
-    ps->ptt_forced_drop = c->tot;         // shown as "TX TIME-OUT" on the dashboard
-    if ((int32_t)(c->drop_until - t) > 0) want = false;   // short drop to reset the heartbeat gate
+    ps->ptt_forced_drop = c->tot;  // shown as "TX TIME-OUT" on the dashboard
+    if ((int32_t)(c->drop_until - t) > 0)
+        want = false;  // short drop to reset the heartbeat gate
 
-    if (want && !c->prev_out) c->tx_start = t;
+    if (want && !c->prev_out)
+        c->tx_start = t;
     board_set_ptt(p, want);
-    ps->ptt_out = want;                   // the audio task toggles the heartbeat while this is set
+    ps->ptt_out = want;  // the audio task toggles the heartbeat while this is set
     c->prev_out = want;
 
     // Readback: the gate output should follow the request within 60 ms
     // (the first heartbeat edge comes with the next 20 ms audio frame).
     bool sense = board_ptt_sense(p);
     ps->ptt_sense = sense;
-    if (sense != want) c->mismatch_ms += TICK_MS; else c->mismatch_ms = 0;
+    if (sense != want)
+        c->mismatch_ms += TICK_MS;
+    else
+        c->mismatch_ms = 0;
     if (c->mismatch_ms > 60) {
         if (!ps->ptt_fault) {
             ps->ptt_faults++;
             ESP_LOGE(TAG, "port %d PTT readback mismatch: request %d, sense %d", p + 1, want, sense);
         }
         ps->ptt_fault = true;
-        c->fault_until = t + 5000;        // keep the fault visible for 5 s
+        c->fault_until = t + 5000;  // keep the fault visible for 5 s
         // Requested but not keyed: the heartbeat gate (74LVC1G123) timed
         // out, e.g. after an audio stall, and stays latched while the
         // request is high. Drop the request for 150 ms to reset it, then resume.
@@ -124,12 +136,14 @@ static void safety_task(void *arg)
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
         esp_task_wdt_reset();
         uint32_t t = now_ms();
-        g_state.safety_last_ms = t;           // the audio task checks this before each heartbeat edge
+        g_state.safety_last_ms = t;  // the audio task checks this before each heartbeat edge
 
         // audio watchdog: no frame for 200 ms means the audio task is stuck
-        bool audio_ok = g_state.audio_frames > 0 && (int32_t)(t - g_state.audio_last_ms) < 200;   // signed: the stamp may be newer than t
+        bool audio_ok = g_state.audio_frames > 0 &&
+                        (int32_t)(t - g_state.audio_last_ms) < 200;  // signed: the stamp may be newer than t
 
-        for (int p = 0; p < NPORTS; p++) ptt_tick(p, &s_ptt[p], t, audio_ok);
+        for (int p = 0; p < NPORTS; p++)
+            ptt_tick(p, &s_ptt[p], t, audio_ok);
         g_state.ptt_out = g_state.port[0].ptt_out || g_state.port[1].ptt_out;
 
         // red TX LED: on while either port is keyed, fast blink (4 Hz) on a PTT fault
@@ -150,19 +164,27 @@ static void safety_task(void *arg)
             // steps and ADC noise don't make the reading jump around.
             static int vin_avg = -1;
             int vin = board_adc_mv(PIN_VIN_SENSE);
-            if (vin >= 0) vin_avg = vin_avg < 0 ? vin * 16 : vin_avg + vin - vin_avg / 16;
+            if (vin >= 0)
+                vin_avg = vin_avg < 0 ? vin * 16 : vin_avg + vin - vin_avg / 16;
             g_state.vin_mv = vin_avg < 0 ? -1 : vin_avg / 16;
-            int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 122 / 22;   // 100k / 22k divider
+            int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 122 / 22;  // 100k / 22k divider
             // DC input present but below what the 5 V buck needs to regulate
             g_state.supply_low = supply_mv >= 5500 && supply_mv < 6500;
             // Thresholds are first guesses; tune once real mics are measured.
             bool sleeve = ptt_mv >= 0 && ptt_mv < 600;
             bool micline = mic_mv >= 0 && mic_mv < 250;
-            bool p = g_cfg.kmic_ptt_style == KMIC_SLEEVE ? sleeve :
-                     g_cfg.kmic_ptt_style == KMIC_MICLINE ? micline : (sleeve || micline);
-            if (p) { if (ptt_db < 3) ptt_db++; } else if (ptt_db > 0) ptt_db--;
-            if (ptt_db >= 2) g_state.mic_ptt = true;
-            if (ptt_db == 0) g_state.mic_ptt = false;
+            bool p = g_cfg.kmic_ptt_style == KMIC_SLEEVE    ? sleeve
+                     : g_cfg.kmic_ptt_style == KMIC_MICLINE ? micline
+                                                            : (sleeve || micline);
+            if (p) {
+                if (ptt_db < 3)
+                    ptt_db++;
+            } else if (ptt_db > 0)
+                ptt_db--;
+            if (ptt_db >= 2)
+                g_state.mic_ptt = true;
+            if (ptt_db == 0)
+                g_state.mic_ptt = false;
         }
 
         // CONFIG button (GPIO0), held while running: 5 s = setup portal,
@@ -170,9 +192,16 @@ static void safety_task(void *arg)
         // the main loop runs them; this task must keep its 10 ms tick.
         if (board_button()) {
             btn_ms += TICK_MS;
-            if (btn_ms == 5000) { ESP_LOGW(TAG, "button: starting setup portal"); g_state.req_portal = true; }
-            if (btn_ms == 15000) { ESP_LOGW(TAG, "button: factory reset"); g_state.req_factory_reset = true; }
-        } else btn_ms = 0;
+            if (btn_ms == 5000) {
+                ESP_LOGW(TAG, "button: starting setup portal");
+                g_state.req_portal = true;
+            }
+            if (btn_ms == 15000) {
+                ESP_LOGW(TAG, "button: factory reset");
+                g_state.req_factory_reset = true;
+            }
+        } else
+            btn_ms = 0;
     }
 }
 

@@ -19,10 +19,10 @@
 // Every critical section is a short copy; JSON is built outside it.
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static act_log_t s_act;
-static dlog_t    s_dlog;
-static hl_t      s_hl;
-static uint32_t  s_hl_ms;                 // when the newest health sample was taken
-static int       s_dtmf_slot = -1;        // the command being run, for its result
+static dlog_t s_dlog;
+static hl_t s_hl;
+static uint32_t s_hl_ms;      // when the newest health sample was taken
+static int s_dtmf_slot = -1;  // the command being run, for its result
 static volatile int s_cpu[2];
 
 // CPU load per core: the share of the last second the idle task did not run
@@ -34,9 +34,10 @@ void dash_stats_init(void)
     dlog_init(&s_dlog);
     hl_init(&s_hl);
     s_cpu_us = (uint32_t)esp_timer_get_time();
-    for (int c = 0; c < 2; c++) s_cpu_idle[c] = (uint32_t)ulTaskGetIdleRunTimeCounterForCore(c);
+    for (int c = 0; c < 2; c++)
+        s_cpu_idle[c] = (uint32_t)ulTaskGetIdleRunTimeCounterForCore(c);
     s_cpu_ms = now_ms();
-    s_hl_next_ms = s_cpu_ms + CPU_EVERY_MS;      // first sample once there is a CPU reading
+    s_hl_next_ms = s_cpu_ms + CPU_EVERY_MS;  // first sample once there is a CPU reading
 }
 
 int dash_cpu(int core)
@@ -47,7 +48,7 @@ int dash_cpu(int core)
 static void measure_cpu(uint32_t t)
 {
     uint32_t us = (uint32_t)esp_timer_get_time();
-    uint32_t wall = us - s_cpu_us;           // unsigned: survives the 32-bit counters wrapping
+    uint32_t wall = us - s_cpu_us;  // unsigned: survives the 32-bit counters wrapping
     s_cpu_us = us;
     for (int c = 0; c < 2; c++) {
         uint32_t idle = (uint32_t)ulTaskGetIdleRunTimeCounterForCore(c);
@@ -62,7 +63,7 @@ static void measure_cpu(uint32_t t)
 static void sample_health(uint32_t t)
 {
     int rssi = g_state.sta_up ? g_state.rssi : -128;
-    int mv = g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0;   // same divider as status
+    int mv = g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0;  // same divider as status
     int cpu = s_cpu[0] > s_cpu[1] ? s_cpu[0] : s_cpu[1];
     uint32_t heap_kb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
     uint32_t psram_kb = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
@@ -79,23 +80,30 @@ void dash_poll(void)
     // Who is keyed now: the names are copied first so the links lock is held only briefly.
     char who[3 + MAX_LINKS_HARD][12];
     int n = 0;
-    if (g_state.port[0].rx_active) strcpy(who[n++], "Port 1");
-    if (g_cfg.p2_role != P2_OFF && g_state.port[1].rx_active) strcpy(who[n++], "Port 2");
-    if (g_cfg.kmic_enable && g_state.mic_ptt) strcpy(who[n++], "Mic");
+    if (g_state.port[0].rx_active)
+        strcpy(who[n++], "Port 1");
+    if (g_cfg.p2_role != P2_OFF && g_state.port[1].rx_active)
+        strcpy(who[n++], "Port 2");
+    if (g_cfg.kmic_enable && g_state.mic_ptt)
+        strcpy(who[n++], "Mic");
     links_lock();
     for (int i = 0; i < MAX_LINKS_HARD; i++) {
         const link_t *l = &g_links[i];
-        if (l->state != LS_UP) continue;
-        bool recent = l->rx_voice_ms && t - l->rx_voice_ms < 200;     // same test as status_json
-        if (l->uses_key_ctl ? l->rx_key_ctl : recent && l->rx_heard) snprintf(who[n++], sizeof(who[0]), "%s", l->node);
+        if (l->state != LS_UP)
+            continue;
+        bool recent = l->rx_voice_ms && t - l->rx_voice_ms < 200;  // same test as status_json
+        if (l->uses_key_ctl ? l->rx_key_ctl : recent && l->rx_heard)
+            snprintf(who[n++], sizeof(who[0]), "%s", l->node);
     }
     links_unlock();
     portENTER_CRITICAL(&s_mux);
-    for (int i = 0; i < n; i++) act_seen(&s_act, who[i], t);
+    for (int i = 0; i < n; i++)
+        act_seen(&s_act, who[i], t);
     act_poll_end(&s_act, t);
     portEXIT_CRITICAL(&s_mux);
 
-    if (t - s_cpu_ms >= CPU_EVERY_MS) measure_cpu(t);
+    if (t - s_cpu_ms >= CPU_EVERY_MS)
+        measure_cpu(t);
     if ((int32_t)(t - s_hl_next_ms) >= 0) {
         sample_health(t);
         s_hl_next_ms = t + HEALTH_EVERY_MS;
@@ -139,14 +147,22 @@ void dash_seqs(uint32_t *act, uint32_t *dtmf, uint32_t *hl)
 static const char *src_name(int src)
 {
     switch (src) {
-    case CMD_SRC_RF:       return "radio";
-    case CMD_SRC_RF2:      return "radio2";
-    case CMD_SRC_WEB:      return "web";
-    case CMD_SRC_PHONE:    return "phone";
-    case CMD_SRC_LINK:     return "link";
-    case CMD_SRC_INTERNAL: return "internal";
-    case CMD_SRC_SCHED:    return "sched";
-    default:               return "?";
+    case CMD_SRC_RF:
+        return "radio";
+    case CMD_SRC_RF2:
+        return "radio2";
+    case CMD_SRC_WEB:
+        return "web";
+    case CMD_SRC_PHONE:
+        return "phone";
+    case CMD_SRC_LINK:
+        return "link";
+    case CMD_SRC_INTERNAL:
+        return "internal";
+    case CMD_SRC_SCHED:
+        return "sched";
+    default:
+        return "?";
     }
 }
 
@@ -166,7 +182,7 @@ static cJSON *json_act(void)
         uint32_t end = e[i].end_ms ? e[i].end_ms : t;
         cJSON_AddItemToArray(row, cJSON_CreateString(e[i].who));
         cJSON_AddItemToArray(row, cJSON_CreateNumber((t - e[i].start_ms) / 1000));
-        cJSON_AddItemToArray(row, cJSON_CreateNumber((end - e[i].start_ms) / 100 / 10.0));   // seconds, one decimal
+        cJSON_AddItemToArray(row, cJSON_CreateNumber((end - e[i].start_ms) / 100 / 10.0));  // seconds, one decimal
         cJSON_AddItemToArray(row, cJSON_CreateNumber(e[i].end_ms ? 0 : 1));
         cJSON_AddItemToArray(items, row);
     }
@@ -222,8 +238,11 @@ static cJSON *json_health(void)
 
 cJSON *dash_json(const char *kind)
 {
-    if (strcmp(kind, "act") == 0) return json_act();
-    if (strcmp(kind, "dtmf") == 0) return json_dtmf();
-    if (strcmp(kind, "health") == 0) return json_health();
+    if (strcmp(kind, "act") == 0)
+        return json_act();
+    if (strcmp(kind, "dtmf") == 0)
+        return json_dtmf();
+    if (strcmp(kind, "health") == 0)
+        return json_health();
     return NULL;
 }

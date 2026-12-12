@@ -9,11 +9,11 @@
 #include <stdint.h>
 
 typedef struct {
-    bool on;            // a radio model is chosen
-    bool ok;            // the radio answers
-    bool paused;        // a TCP client has the serial port
-    uint8_t mode;       // cat_mode_t
-    uint8_t caps;       // CATCAP_* of the model
+    bool on;       // a radio model is chosen
+    bool ok;       // the radio answers
+    bool paused;   // a TCP client has the serial port
+    uint8_t mode;  // cat_mode_t
+    uint8_t caps;  // CATCAP_* of the model
     uint8_t model;
     uint32_t freq_hz;   // 0 = not read yet
     uint8_t tone_mode;  // cat_tone_t, as last set from here (radios aren't asked)
@@ -38,7 +38,7 @@ bool cat_status_text(char *cw, int cwcap, char *say, int saycap);
 typedef struct {
     bool running;
     bool found;
-    char msg[160];      // progress while running, then the result
+    char msg[160];  // progress while running, then the result
 } cat_detect_status_t;
 const char *cat_detect_start(void);
 void cat_detect_get(cat_detect_status_t *d);

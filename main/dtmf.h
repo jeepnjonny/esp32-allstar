@@ -3,10 +3,10 @@
 #include <stdbool.h>
 
 typedef struct {
-    char cur;       // candidate digit in the last frame (0 = none)
-    int  hits;      // consecutive frames with cur
-    int  misses;    // consecutive frames without a tone
-    char latched;   // digit currently held (reported once)
+    char cur;      // candidate digit in the last frame (0 = none)
+    int hits;      // consecutive frames with cur
+    int misses;    // consecutive frames without a tone
+    char latched;  // digit currently held (reported once)
 } dtmf_det_t;
 
 void dtmf_init(dtmf_det_t *d);

@@ -7,6 +7,6 @@
 // After 5 wrong passwords from one IPv4 address, that address is refused
 // for 5 minutes. Other addresses are not affected, so a guesser can't lock
 // the owner out.
-bool authlimit_blocked(uint32_t ip);    // true: refuse without checking the password
+bool authlimit_blocked(uint32_t ip);  // true: refuse without checking the password
 void authlimit_fail(uint32_t ip);
-void authlimit_ok(uint32_t ip);         // a good password clears the count
+void authlimit_ok(uint32_t ip);  // a good password clears the count
