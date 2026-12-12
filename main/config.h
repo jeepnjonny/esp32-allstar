@@ -150,10 +150,11 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ser_format,      E, ser_format,      0,        0, 2,    "Serial",  "Data format", "8N1|8N2|8E1") \
     X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
     X(sched_enable,    B, sched_enable,    1,        0, 1,    "Scheduler", "Scheduler on at start-up", "") \
-    X(dash_tiles,      S, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
+    X(dash_tiles,      L, dash_tiles,      "connect,dtmf,links,radio,radio2,panel,node", 0, 0, "Dashboard", "Dashboard tiles, in order", "")
 
 typedef struct {
 #define X_S(m) char m[64];
+#define X_L(m) char m[128];   // a long string: the dashboard tile list needs ~115 characters
 #define X_B(m) bool m;
 #define X_I(m) int m;
 #define X_F(m) float m;
