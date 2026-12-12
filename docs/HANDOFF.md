@@ -92,12 +92,16 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 | FW-1 | **Panel speaker switch removed from the hardware** (see log 2026-12-11). Remove the firmware side: **pins** `PIN_PANEL_SPK_EN` from `board_pins.h` (keep `PIN_DEVKIT_LED_V11` 38, so `board_init()` still turns a v1.1 dev board's LED off, and fix its comment); `board_set_panel_spk()` from `board.c`/`board.h`, plus the `out_pin(PIN_PANEL_SPK_EN, 0)` call and the GPIO38 comment in `board.c`. **Config** `panel_spk` from `config.h`. Its calls in `audio.c`, `web.c` (status JSON `sys.panel_spk` and the call after a settings save) and `commands.c`. A stored config that still has `panel_spk` must load cleanly. **DTMF** actions `ACT_PANEL_OFF` / `ACT_PANEL_ON` (`panel_off` / `panel_on`) in `cmd_table.h`/`.c` and `commands.c`, the default codes \*01 / \*02 and \*90 / \*91, and `tests/host/test_main.c`. A saved command table that names them must still load (skip unknown actions). **Web UI** `schema.js` (panel_spk help text; `kmic_enable` text says "The panel speaker still plays", which stays true), the dashboard indicator in `dashboard/live.js`, and the speaker-off toast in `settings/sections/tones.js`; rebuild `web/dist`. **Docs** README (features row "panel speaker on/off", GPIO 38 row), `docs/user-guide.md` (Panel speaker setting, \*01/\*02 rows, lines ~305–315 and 582), and the DevKit v1.1 GPIO38 note in `docs/breadboard-codecs.md`. Previews (tone, voice) still play on the speakers; only the on/off goes away | FW | 2026-12-11 |
 | HW-2 | Tidy pages 11–15 in KiCad, run ERC, re-plot `allstar_node.pdf` and re-export the BOM (drafts 4.1 and 4.2 aren't plotted yet) | HW | 2026-12-09 |
 | FW-2 | Phase 0 bench checks in the [README](../README.md#phase-0-bench-checks-still-to-do), especially codec pair 2 as an I2S1 slave and the mic PTT ADC thresholds | FW | 2026-12-04 |
-| FW-3 | Check on the dev board that the main config fits the 4000-byte NVS blob limit | FW | 2026-12-10 |
+| FW-3 | Settings are an NVS blob (`json2`) since PR 44, so the 4000-byte string limit no longer applies. Check on the dev board that a change survives a reboot | FW | 2026-12-10 |
 
 ## Log
 
 Newest first. One or two lines each.
 
+- 2026-12-12 [FW] Restore accepts the `commands_default` / `secrets_set`
+  keys that backups from *Download backup* carry (they were refused as
+  unknown settings). Preset configs in `configs/presets`, checked by
+  `tests/host` (needs libcjson-dev).
 - 2026-12-12 [HW] Draft 4.2 on `main`: panel speaker switch removal pushed, J8
   back as a SHOU HAN 1.25-2P (C393945) from SPK_OUT to GND, port 1 TX pad
   jumpers now a 2x2 header J3. No pin changes beyond GPIO38 (FW-1).

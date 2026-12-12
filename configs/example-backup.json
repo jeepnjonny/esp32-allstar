@@ -1,0 +1,726 @@
+{
+ "version": 2,
+ "node": "",
+ "callsign": "N0CALL",
+ "iax_port": 4569,
+ "reg_enable": true,
+ "stats_enable": true,
+ "autoconnect": "",
+ "autoconnect_mon": false,
+ "max_links": 6,
+ "allow_list": "",
+ "deny_list": "",
+ "lnkact_enable": false,
+ "lnkact_s": 1800,
+ "lnkact_macro": "*806",
+ "require_token": true,
+ "net_mode": 0,
+ "net_iface": 2,
+ "wifi_tx_dbm": 17,
+ "hostname": "allstar-node",
+ "static_ip": 0,
+ "ip": "",
+ "netmask": "255.255.255.0",
+ "gateway": "",
+ "dns": "",
+ "ntp": "pool.ntp.org",
+ "tz": "MST7MDT,M3.2.0,M11.1.0",
+ "p1_label": "Port 1",
+ "p1_role": 1,
+ "cos_src": 0,
+ "cos_active_high": true,
+ "ctcss_and_cos": false,
+ "ctcss_rx_hz": 100,
+ "ctcss_tx_hz": 0,
+ "ctcss_tx_db": -20,
+ "vox_db": -35,
+ "vox_hang_ms": 800,
+ "rx_gain_db": 0,
+ "tx_gain_db": -10,
+ "rx_deemph": false,
+ "tx_preemph": false,
+ "kmic_enable": 0,
+ "kmic_ptt_style": 0,
+ "mic_gain_db": 0,
+ "panel_spk": true,
+ "con_mic_to": 0,
+ "con_hear_p1": true,
+ "con_hear_p2": true,
+ "con_hear_net": true,
+ "duplex": 2,
+ "hang_ms": 1500,
+ "alt_hang_ms": 4000,
+ "tot_s": 120,
+ "tx_max_s": 165,
+ "id_mode": 0,
+ "stuck_cos_min": 10,
+ "p2_label": "Port 2",
+ "p2_role": 0,
+ "p2_node": "1999",
+ "p2_connect": 1,
+ "p2_net_audio": true,
+ "p2_clear_wait_s": 3,
+ "p2_cos_src": 1,
+ "p2_cos_active_high": true,
+ "p2_ctcss_and_cos": false,
+ "p2_ctcss_rx_hz": 100,
+ "p2_ctcss_tx_hz": 0,
+ "p2_ctcss_tx_db": -20,
+ "p2_vox_db": -35,
+ "p2_vox_hang_ms": 800,
+ "p2_rx_gain_db": 0,
+ "p2_tx_gain_db": -6,
+ "p2_rx_deemph": false,
+ "p2_tx_preemph": false,
+ "p2_duplex": 0,
+ "p2_hang_ms": 500,
+ "p2_tot_s": 120,
+ "p2_tx_max_s": 120,
+ "p2_id_mode": 0,
+ "p2_stuck_cos_min": 10,
+ "p2_dtmf": 2,
+ "id_interval_s": 570,
+ "id_ctcss": true,
+ "id_idle_s": 0,
+ "id_idle_ctcss": false,
+ "id_polite_s": 30,
+ "cw_id": "",
+ "cw_wpm": 20,
+ "cw_pitch": 800,
+ "cw_db": -18,
+ "ct_delay_ms": 300,
+ "ct_port_on": false,
+ "telem_mode": 2,
+ "telem_ports": 1,
+ "telem_holdoff": false,
+ "telem_duck_db": -15,
+ "telem_voice": 1,
+ "voice_db": -6,
+ "id_voice": false,
+ "dtmf_rf": true,
+ "dtmf_mic": true,
+ "dtmf_phone": true,
+ "dtmf_link": true,
+ "dtmf_mute": true,
+ "public_dash": true,
+ "status_led": true,
+ "cat_model": 0,
+ "cat_civ_addr": "",
+ "cat_poll_ms": 1000,
+ "ser_enable": false,
+ "ser_tcp_port": 4001,
+ "ser_baud": 3,
+ "ser_line": 0,
+ "ser_format": 0,
+ "ser_allow": 0,
+ "sched_enable": true,
+ "dash_tiles": "radio,panel,node,connect,links,dtmf,quick,ctl,log,spectrum",
+ "peers": [
+  {
+   "node": "2000",
+   "name": "Example hub",
+   "host": "hub.example.net",
+   "port": 4569
+  },
+  {
+   "node": "2001",
+   "name": "Example mesh node",
+   "host": "node2001.local.mesh",
+   "port": 4569
+  }
+ ],
+ "phones": [
+  {
+   "user": "user1",
+   "callsign": "N0CALL",
+   "enabled": false
+  }
+ ],
+ "macros": [
+  {
+   "code": "*51",
+   "cmd": "*355553"
+  }
+ ],
+ "quick": [
+  {
+   "label": "Parrot test",
+   "cmd": "*355553"
+  },
+  {
+   "label": "Status",
+   "cmd": "*70"
+  },
+  {
+   "label": "Disconnect all",
+   "cmd": "*806"
+  }
+ ],
+ "commands": [
+  {
+   "code": "*1",
+   "action": "disconnect"
+  },
+  {
+   "code": "*2",
+   "action": "monitor"
+  },
+  {
+   "code": "*3",
+   "action": "connect"
+  },
+  {
+   "code": "*70",
+   "action": "status"
+  },
+  {
+   "code": "*711",
+   "action": "id"
+  },
+  {
+   "code": "*712",
+   "action": "time"
+  },
+  {
+   "code": "*713",
+   "action": "status"
+  },
+  {
+   "code": "*714",
+   "action": "full_status"
+  },
+  {
+   "code": "*721",
+   "action": "id"
+  },
+  {
+   "code": "*722",
+   "action": "time"
+  },
+  {
+   "code": "*723",
+   "action": "version"
+  },
+  {
+   "code": "*725",
+   "action": "last_user"
+  },
+  {
+   "code": "*806",
+   "action": "disconnect_all"
+  },
+  {
+   "code": "*807",
+   "action": "last_keyed"
+  },
+  {
+   "code": "*808",
+   "action": "local_monitor"
+  },
+  {
+   "code": "*811",
+   "action": "disconnect_perm"
+  },
+  {
+   "code": "*812",
+   "action": "monitor_perm"
+  },
+  {
+   "code": "*813",
+   "action": "connect_perm"
+  },
+  {
+   "code": "*815",
+   "action": "full_status"
+  },
+  {
+   "code": "*816",
+   "action": "reconnect"
+  },
+  {
+   "code": "*818",
+   "action": "local_monitor_perm"
+  },
+  {
+   "code": "*902",
+   "action": "sys_enable",
+   "login": true
+  },
+  {
+   "code": "*903",
+   "action": "sys_disable",
+   "login": true
+  },
+  {
+   "code": "*907",
+   "action": "tot_enable",
+   "login": true
+  },
+  {
+   "code": "*908",
+   "action": "tot_disable",
+   "login": true
+  },
+  {
+   "code": "*911",
+   "action": "link_enable",
+   "login": true
+  },
+  {
+   "code": "*912",
+   "action": "link_disable",
+   "login": true
+  },
+  {
+   "code": "*917",
+   "action": "user_enable",
+   "login": true
+  },
+  {
+   "code": "*918",
+   "action": "user_disable",
+   "login": true
+  },
+  {
+   "code": "*919",
+   "action": "alt_hang_on",
+   "login": true
+  },
+  {
+   "code": "*920",
+   "action": "alt_hang_off",
+   "login": true
+  },
+  {
+   "code": "*933",
+   "action": "telem_on",
+   "login": true
+  },
+  {
+   "code": "*934",
+   "action": "telem_off",
+   "login": true
+  },
+  {
+   "code": "*935",
+   "action": "telem_timed",
+   "login": true
+  },
+  {
+   "code": "*945",
+   "action": "lat_enable",
+   "login": true
+  },
+  {
+   "code": "*946",
+   "action": "lat_disable",
+   "login": true
+  },
+  {
+   "code": "*949",
+   "action": "incoming_off",
+   "login": true
+  },
+  {
+   "code": "*950",
+   "action": "incoming_on",
+   "login": true
+  },
+  {
+   "code": "*A1",
+   "action": "login"
+  },
+  {
+   "code": "*A2",
+   "action": "login_status"
+  },
+  {
+   "code": "*A3",
+   "action": "logout"
+  },
+  {
+   "code": "*01",
+   "action": "panel_off"
+  },
+  {
+   "code": "*02",
+   "action": "panel_on"
+  },
+  {
+   "code": "*03",
+   "action": "mic_off"
+  },
+  {
+   "code": "*04",
+   "action": "mic_on"
+  },
+  {
+   "code": "*05",
+   "action": "say_ip"
+  },
+  {
+   "code": "*60",
+   "action": "cat_mem",
+   "login": true
+  },
+  {
+   "code": "*61",
+   "action": "cat_freq",
+   "login": true
+  },
+  {
+   "code": "*62",
+   "action": "cat_tx_tone",
+   "login": true
+  },
+  {
+   "code": "*63",
+   "action": "cat_rx_tone",
+   "login": true
+  },
+  {
+   "code": "*65",
+   "action": "cat_status"
+  },
+  {
+   "code": "*66",
+   "action": "cat_mode",
+   "login": true
+  },
+  {
+   "code": "*640",
+   "action": "cat_rx_pl_off",
+   "login": true
+  },
+  {
+   "code": "*641",
+   "action": "cat_rx_pl_on",
+   "login": true
+  },
+  {
+   "code": "*642",
+   "action": "cat_tx_pl_off",
+   "login": true
+  },
+  {
+   "code": "*643",
+   "action": "cat_tx_pl_on",
+   "login": true
+  },
+  {
+   "code": "*644",
+   "action": "cat_pwr_low",
+   "login": true
+  },
+  {
+   "code": "*645",
+   "action": "cat_pwr_med",
+   "login": true
+  },
+  {
+   "code": "*646",
+   "action": "cat_pwr_high",
+   "login": true
+  }
+ ],
+ "dtmf_users": [],
+ "ct_local": [
+  {
+   "f1": 880,
+   "f2": 0,
+   "ms": 60
+  },
+  {
+   "f1": 0,
+   "f2": 0,
+   "ms": 30
+  },
+  {
+   "f1": 660,
+   "f2": 0,
+   "ms": 60
+  }
+ ],
+ "ct_link": [
+  {
+   "f1": 660,
+   "f2": 880,
+   "ms": 120
+  }
+ ],
+ "ct_port": [
+  {
+   "f1": 1200,
+   "f2": 0,
+   "ms": 80
+  }
+ ],
+ "sched": [],
+ "commands_default": [
+  {
+   "code": "*1",
+   "action": "disconnect"
+  },
+  {
+   "code": "*2",
+   "action": "monitor"
+  },
+  {
+   "code": "*3",
+   "action": "connect"
+  },
+  {
+   "code": "*70",
+   "action": "status"
+  },
+  {
+   "code": "*711",
+   "action": "id"
+  },
+  {
+   "code": "*712",
+   "action": "time"
+  },
+  {
+   "code": "*713",
+   "action": "status"
+  },
+  {
+   "code": "*714",
+   "action": "full_status"
+  },
+  {
+   "code": "*721",
+   "action": "id"
+  },
+  {
+   "code": "*722",
+   "action": "time"
+  },
+  {
+   "code": "*723",
+   "action": "version"
+  },
+  {
+   "code": "*725",
+   "action": "last_user"
+  },
+  {
+   "code": "*806",
+   "action": "disconnect_all"
+  },
+  {
+   "code": "*807",
+   "action": "last_keyed"
+  },
+  {
+   "code": "*808",
+   "action": "local_monitor"
+  },
+  {
+   "code": "*811",
+   "action": "disconnect_perm"
+  },
+  {
+   "code": "*812",
+   "action": "monitor_perm"
+  },
+  {
+   "code": "*813",
+   "action": "connect_perm"
+  },
+  {
+   "code": "*815",
+   "action": "full_status"
+  },
+  {
+   "code": "*816",
+   "action": "reconnect"
+  },
+  {
+   "code": "*818",
+   "action": "local_monitor_perm"
+  },
+  {
+   "code": "*902",
+   "action": "sys_enable",
+   "login": true
+  },
+  {
+   "code": "*903",
+   "action": "sys_disable",
+   "login": true
+  },
+  {
+   "code": "*907",
+   "action": "tot_enable",
+   "login": true
+  },
+  {
+   "code": "*908",
+   "action": "tot_disable",
+   "login": true
+  },
+  {
+   "code": "*911",
+   "action": "link_enable",
+   "login": true
+  },
+  {
+   "code": "*912",
+   "action": "link_disable",
+   "login": true
+  },
+  {
+   "code": "*917",
+   "action": "user_enable",
+   "login": true
+  },
+  {
+   "code": "*918",
+   "action": "user_disable",
+   "login": true
+  },
+  {
+   "code": "*919",
+   "action": "alt_hang_on",
+   "login": true
+  },
+  {
+   "code": "*920",
+   "action": "alt_hang_off",
+   "login": true
+  },
+  {
+   "code": "*933",
+   "action": "telem_on",
+   "login": true
+  },
+  {
+   "code": "*934",
+   "action": "telem_off",
+   "login": true
+  },
+  {
+   "code": "*935",
+   "action": "telem_timed",
+   "login": true
+  },
+  {
+   "code": "*945",
+   "action": "lat_enable",
+   "login": true
+  },
+  {
+   "code": "*946",
+   "action": "lat_disable",
+   "login": true
+  },
+  {
+   "code": "*949",
+   "action": "incoming_off",
+   "login": true
+  },
+  {
+   "code": "*950",
+   "action": "incoming_on",
+   "login": true
+  },
+  {
+   "code": "*A1",
+   "action": "login"
+  },
+  {
+   "code": "*A2",
+   "action": "login_status"
+  },
+  {
+   "code": "*A3",
+   "action": "logout"
+  },
+  {
+   "code": "*01",
+   "action": "panel_off"
+  },
+  {
+   "code": "*02",
+   "action": "panel_on"
+  },
+  {
+   "code": "*03",
+   "action": "mic_off"
+  },
+  {
+   "code": "*04",
+   "action": "mic_on"
+  },
+  {
+   "code": "*05",
+   "action": "say_ip"
+  },
+  {
+   "code": "*60",
+   "action": "cat_mem",
+   "login": true
+  },
+  {
+   "code": "*61",
+   "action": "cat_freq",
+   "login": true
+  },
+  {
+   "code": "*62",
+   "action": "cat_tx_tone",
+   "login": true
+  },
+  {
+   "code": "*63",
+   "action": "cat_rx_tone",
+   "login": true
+  },
+  {
+   "code": "*65",
+   "action": "cat_status"
+  },
+  {
+   "code": "*66",
+   "action": "cat_mode",
+   "login": true
+  },
+  {
+   "code": "*640",
+   "action": "cat_rx_pl_off",
+   "login": true
+  },
+  {
+   "code": "*641",
+   "action": "cat_rx_pl_on",
+   "login": true
+  },
+  {
+   "code": "*642",
+   "action": "cat_tx_pl_off",
+   "login": true
+  },
+  {
+   "code": "*643",
+   "action": "cat_tx_pl_on",
+   "login": true
+  },
+  {
+   "code": "*644",
+   "action": "cat_pwr_low",
+   "login": true
+  },
+  {
+   "code": "*645",
+   "action": "cat_pwr_med",
+   "login": true
+  },
+  {
+   "code": "*646",
+   "action": "cat_pwr_high",
+   "login": true
+  }
+ ]
+}

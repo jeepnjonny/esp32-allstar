@@ -861,6 +861,11 @@ On the **System** page:
   included.
 - **Restore** loads a backup file and shows exactly what will change before
   you apply it.
+- **Presets.** [`configs/presets`](../configs/presets) has ready-made files
+  for common setups (radio-less node, simplex hotspot, repeater with a link
+  radio, dual repeater, and more). Load one with *Restore* like a backup: it
+  changes only the port, repeater, ID and announcement settings, and keeps
+  your node number, callsign, network, peers and passwords.
 - **Reboot** restarts the node.
 - **Factory reset** erases all settings and passwords (type RESET to
   confirm). The node then starts in setup mode.

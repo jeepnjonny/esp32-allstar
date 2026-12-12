@@ -389,7 +389,9 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link", "ct_port", "sched" };
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link", "ct_port", "sched",
+                                         // read-only extras of GET /api/config, in backups made before they were left out: ignored
+                                         "commands_default", "secrets_set" };
     if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
     const cJSON *it;
     cJSON_ArrayForEach(it, j) {
