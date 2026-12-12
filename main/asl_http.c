@@ -173,8 +173,24 @@ static void do_stats(uint32_t seq)
     esp_http_client_config_t hc = { .url = url, .timeout_ms = 8000 };
     esp_http_client_handle_t c = esp_http_client_init(&hc);
     esp_err_t err = esp_http_client_perform(c);
-    ESP_LOGD(TAG, "stats post: %s (%d)", esp_err_to_name(err), esp_http_client_get_status_code(c));
+    int status = esp_http_client_get_status_code(c);
     esp_http_client_cleanup(c);
+    // Say so when the post fails: the stats page says "not reporting" and nothing on the node did. One warning
+    // at the first failure, then at most one an hour; one line when it works again.
+    static bool failing;
+    static uint32_t last_warn_s;
+    uint32_t now = uptime_s();
+    if (err != ESP_OK || status != 200) {
+        if (!failing || now - last_warn_s >= 3600) {
+            ESP_LOGW(TAG, "stats post failed: %s, HTTP %d (stats.allstarlink.org will show this node as not reporting)",
+                     esp_err_to_name(err), status);
+            last_warn_s = now;
+        }
+        failing = true;
+    } else if (failing) {
+        ESP_LOGI(TAG, "stats post works again");
+        failing = false;
+    }
 }
 
 static void asl_task(void *arg)
