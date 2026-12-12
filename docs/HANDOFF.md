@@ -93,12 +93,18 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 | HW-1 | Put the panel speaker connector back as J8 on page 9 (it was deleted along with the switch). Jonny wants a 1.25 mm PicoBlade-style 2-pin header to match the Radio Test Box. Candidates: SHOU HAN 1.25-2P C393945 (vertical SMT), HCTL HC-1.25-2PWT C2845379 (right angle), Molex 53398-0271 C122410 (RTB part). Wire it straight to the LM386 output. Then push, re-plot `allstar_node.pdf`, and update the hardware README (page 9 row, J8 row, revision history) | HW | 2026-12-11 |
 | HW-2 | Tidy pages 11–15 in KiCad, run ERC, re-plot the PDF | HW | 2026-12-09 |
 | FW-2 | Phase 0 bench checks in the [README](../README.md#phase-0-bench-checks-still-to-do), especially codec pair 2 as an I2S1 slave and the mic PTT ADC thresholds | FW | 2026-12-04 |
-| FW-3 | Check on the dev board that the main config fits the 4000-byte NVS blob limit | FW | 2026-12-10 |
+| FW-3 | Settings are now an NVS blob (key `cfg`), not a 4000-byte-limited string (see log 2026-12-12). Check on the dev board that a change survives a reboot, and that a node with the old `json` string loads it once and then saves the blob | FW | 2026-12-10 |
 
 ## Log
 
 Newest first. One or two lines each.
 
+- 2026-12-12 [FW] Settings JSON is ~5 KB with the default command table,
+  over NVS's 4000-byte string limit, so saves failed. Now stored as blob
+  `cfg` (old string `json` still read, erased after the first save).
+  Restore accepts the `commands_default` / `secrets_set` keys older
+  backups carry. Preset configs in `configs/presets`, checked by
+  `tests/host` (needs libcjson-dev).
 - 2026-12-11 [HW] Panel speaker switch removed (local schematic, not yet on
   `main`): Q7 (AO3400A), R70, R71 and the PANEL_SPK_EN label are gone, so
   GPIO38 is free. The panel speaker now plays whenever the speaker-mic speaker

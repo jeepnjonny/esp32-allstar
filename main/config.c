@@ -12,6 +12,8 @@
 
 static const char *TAG = "config";
 #define CFG_VERSION 2
+#define CFG_KEY     "cfg"     // NVS blob holding the settings JSON
+#define CFG_KEY_OLD "json"    // the same, as a string (older firmware)
 
 static node_config_t s_cfg_buf[2];
 node_config_t *volatile g_cfg_p = &s_cfg_buf[0];
@@ -389,7 +391,9 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link", "ct_port", "sched" };
+    static const char *const extra[] = { "version", "peers", "phones", "macros", "commands", "dtmf_users", "quick", "ct_local", "ct_link", "ct_port", "sched",
+                                         // read-only extras of GET /api/config, in backups made before they were left out: ignored
+                                         "commands_default", "secrets_set" };
     if (!cJSON_IsObject(j)) { snprintf(err, el, "expected a JSON object"); return false; }
     const cJSON *it;
     cJSON_ArrayForEach(it, j) {
@@ -472,7 +476,10 @@ bool config_save(void)
     bool ok = false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     if (nvs_open("config", NVS_READWRITE, &h) == ESP_OK) {
-        ok = nvs_set_str(h, "json", s) == ESP_OK && nvs_commit(h) == ESP_OK;
+        // A blob, not a string: the settings are over NVS's 4000-byte
+        // string limit (the default command table alone is ~2.5 KB).
+        ok = nvs_set_blob(h, CFG_KEY, s, strlen(s)) == ESP_OK && nvs_commit(h) == ESP_OK;
+        if (ok) { nvs_erase_key(h, CFG_KEY_OLD); nvs_commit(h); }   // the old string copy, if any
         nvs_close(h);
     }
     xSemaphoreGive(s_lock);
@@ -501,18 +508,25 @@ void config_init(void)
     nvs_handle_t h;
     if (nvs_open("config", NVS_READONLY, &h) != ESP_OK) { ESP_LOGW(TAG, "no config, using defaults"); return; }
     size_t len = 0;
-    if (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0) {
-        char *s = malloc(len);
-        if (s && nvs_get_str(h, "json", s, &len) == ESP_OK) {
-            cJSON *j = cJSON_Parse(s);
-            char err[96];
-            if (!j || !config_from_json(&g_cfg, j, err, sizeof(err)))
-                ESP_LOGE(TAG, "stored config rejected (%s), using defaults", j ? err : "parse error");
-            cJSON_Delete(j);
-        }
-        free(s);
+    char *s = NULL;
+    if (nvs_get_blob(h, CFG_KEY, NULL, &len) == ESP_OK && len > 0) {
+        s = malloc(len + 1);
+        if (s && nvs_get_blob(h, CFG_KEY, s, &len) == ESP_OK) s[len] = 0;
+        else { free(s); s = NULL; }
+    } else if (nvs_get_str(h, CFG_KEY_OLD, NULL, &len) == ESP_OK && len > 0) {
+        // firmware before the blob change (a config that fit in 4000 bytes)
+        s = malloc(len);
+        if (s && nvs_get_str(h, CFG_KEY_OLD, s, &len) != ESP_OK) { free(s); s = NULL; }
     }
     nvs_close(h);
+    if (s) {
+        cJSON *j = cJSON_Parse(s);
+        char err[96];
+        if (!j || !config_from_json(&g_cfg, j, err, sizeof(err)))
+            ESP_LOGE(TAG, "stored config rejected (%s), using defaults", j ? err : "parse error");
+        cJSON_Delete(j);
+        free(s);
+    }
     ESP_LOGI(TAG, "loaded: node %s, callsign %s", g_cfg.node, g_cfg.callsign);
 }
 
