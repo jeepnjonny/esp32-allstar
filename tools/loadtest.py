@@ -78,6 +78,9 @@ class Stats:
                 self.errs[err] = self.errs.get(err, 0) + 1
 
 
+SOFT = set()                                        # links that hang up by themselves (a parrot): reconnected, not counted as down
+
+
 def sampler(nodes, samples, stop, want):
     while not stop.is_set():
         for n in nodes:
@@ -89,7 +92,7 @@ def sampler(nodes, samples, stop, want):
                 samples.append(dict(t=t, host=n.host, ok=True, up=j["uptime"], rr=sy.get("reset_reason", ""),
                                     free=sy["heap_int"], low=sy["heap_int_min"], big=sy.get("heap_int_largest", 0),
                                     dma=sy.get("heap_dma_largest", 0), ovr=sy["audio_overruns"], psram=sy["heap_psram"],
-                                    lup=sum(l.get("state") == "up" for l in lk), lrx=any(l.get("rx") for l in lk)))
+                                    lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT), lrx=any(l.get("rx") for l in lk)))
             except Exception as e:
                 samples.append(dict(t=t, host=n.host, ok=False, err=type(e).__name__))
         stop.wait(2)
@@ -167,6 +170,7 @@ def main():
     ap.add_argument("--soak", type=float, default=30, help="minutes of steady load at the end")
     ap.add_argument("--quick", action="store_true", help="short run (~2 min) to check the script itself")
     ap.add_argument("--link", action="append", default=[], help="node number to link to; repeat for several")
+    ap.add_argument("--reconnect", action="append", default=[], help="a --link node that hangs up by itself (a parrot); reconnect it and do not count its gaps")
     ap.add_argument("--link-mode", choices=["M", "T"], default="M", help="M monitor (default), T transceive")
     ap.add_argument("--audio", action="store_true", help="tone round trips through a parrot link, and during the soak")
     ap.add_argument("--audio-dtmf", help="with --audio: send these DTMF digits to the hub (e.g. '*722', the time) and wait for its reply, instead of a tone")
@@ -183,6 +187,8 @@ def main():
         n_, _, m_ = item.partition(":")
         modes[n_] = m_.upper() if m_ else a.link_mode
     a.link = list(modes)
+    SOFT.update(a.reconnect)
+    need = len(a.link) - len(SOFT & set(a.link))      # links that must stay up
     tx_links = [n_ for n_, m_ in modes.items() if m_ == "T"]
     if a.audio and not tx_links:
         sys.exit("--audio needs a transceive link, e.g. --link 634930:T")
@@ -228,10 +234,12 @@ def main():
         for n in a.link:
             main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
         link_t0 = time.time()
+        if SOFT:
+            threading.Thread(target=keep_soft_links, daemon=True).start()
         end = time.time() + 45
         while time.time() < end:
             time.sleep(2)
-            if samples and samples[-1].get("lup") == len(a.link):
+            if samples and samples[-1].get("lup") == need:
                 break
         time.sleep(6)
         b_links = statistics.median(s["free"] for s in samples[-4:] if s["ok"])
@@ -280,6 +288,17 @@ def main():
         t = threading.Thread(target=work)
         t.start()
         return [t]
+
+    def keep_soft_links():
+        while not stop.is_set():
+            stop.wait(15)
+            try:
+                up = {l.get("node") for l in (main_node.status() or {}).get("links", []) if l.get("state") == "up"}
+                for n in SOFT - up:
+                    log("reconnecting", n)
+                    main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
+            except OSError:
+                pass
 
     def drop_links():
         for n in a.link:
@@ -383,9 +402,9 @@ def main():
         check("recovery after load", "PASS" if d <= RECOVER_MAX else "FAIL", f"{d/1024:+.1f} KB vs baseline 15-30 s after")
     if a.link:
         ls = [s for s in ok if s["host"] == main_node.host and link_t0 and link_t0 + 45 < s["t"] <= soak_to]
-        full = sum(s["lup"] == len(a.link) for s in ls) / max(len(ls), 1)
+        full = sum(s["lup"] == need for s in ls) / max(len(ls), 1)
         check("links stayed up", "PASS" if full >= .98 else "FAIL",
-              f"all {len(a.link)} up in {full:.1%} of samples; last {ls[-1]['lup'] if ls else '?'} up")
+              f"all {need} up in {full:.1%} of samples; last {ls[-1]['lup'] if ls else '?'} up")
         heard = sum(s["lrx"] for s in ls)
         log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
             " (no traffic: key a phone on the hub during the run to exercise receive audio)"))

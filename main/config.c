@@ -30,6 +30,7 @@ void config_defaults(node_config_t *c)
 {
     memset(c, 0, sizeof(*c));
 #define D_S(m, d) strncpy(c->m, (const char *)(d), sizeof(c->m) - 1);
+#define D_L D_S
 #define D_B(m, d) c->m = (d);
 #define D_I(m, d) c->m = (d);
 #define D_F(m, d) c->m = (d);
@@ -68,6 +69,7 @@ cJSON *config_to_json(const node_config_t *c)
     cJSON *j = cJSON_CreateObject();
     cJSON_AddNumberToObject(j, "version", CFG_VERSION);
 #define J_S(k, m) cJSON_AddStringToObject(j, #k, c->m);
+#define J_L J_S
 #define J_B(k, m) cJSON_AddBoolToObject(j, #k, c->m);
 #define J_I(k, m) cJSON_AddNumberToObject(j, #k, c->m);
 #define J_F(k, m) cJSON_AddNumberToObject(j, #k, c->m);
@@ -207,6 +209,7 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
     double d;
     bool ok = true;
 #define P_S(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) ok = ok && str_field(v, c->m, sizeof(c->m), #k, err, el);
+#define P_L P_S
 #define P_B(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, 0, 1, &d, #k, err, el)) c->m = d != 0; else ok = false; }
 #define P_I(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, mn, mx, &d, #k, err, el)) c->m = (int)d; else ok = false; }
 #define P_F(k, m, mn, mx) if ((v = cJSON_GetObjectItem(j, #k))) { if (ok && num_field(v, mn, mx, &d, #k, err, el)) c->m = (float)d; else ok = false; }
@@ -410,6 +413,7 @@ cJSON *config_schema_json(void)
 {
     cJSON *a = cJSON_CreateArray();
 #define TYPESTR_S "string"
+#define TYPESTR_L "string"
 #define TYPESTR_B "bool"
 #define TYPESTR_I "int"
 #define TYPESTR_F "float"
