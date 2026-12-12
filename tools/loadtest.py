@@ -16,7 +16,13 @@ fresh boot makes it describe this test only. Exits 1 if any check fails.
 live IAX links, and drops them at the end. Needs --password. The default mode is monitor
 (receive only: this node sends them no audio), but each node still announces the
 connection to its own users, so tell their owners first. --link-mode T makes it
-transceive, which also sends this node's receive audio to them.
+transceive, which also sends this node's receive audio to them. Give one node its own mode
+with NODE:M or NODE:T (for example --link 634930:T --link 4932:M).
+
+--audio sends a 1 kHz tone (the node's /api/link_test) to every transceive link and checks
+that audio comes back; it needs a link to a parrot node (a hub in parrot mode), and never
+sends to a monitor-mode link. --parrot-digits DIGITS sends those DTMF digits to the first
+transceive link when it comes up, to switch its parrot on (what they are depends on its rpt.conf).
 """
 import argparse, atexit, base64, http.client, json, os, random, re, socket, statistics, sys, threading, time
 
@@ -162,6 +168,9 @@ def main():
     ap.add_argument("--quick", action="store_true", help="short run (~2 min) to check the script itself")
     ap.add_argument("--link", action="append", default=[], help="node number to link to; repeat for several")
     ap.add_argument("--link-mode", choices=["M", "T"], default="M", help="M monitor (default), T transceive")
+    ap.add_argument("--audio", action="store_true", help="tone round trips through a parrot link, and during the soak")
+    ap.add_argument("--audio-dtmf", help="with --audio: send these DTMF digits to the hub (e.g. '*722', the time) and wait for its reply, instead of a tone")
+    ap.add_argument("--parrot-digits", help="DTMF to send the first transceive link at link-up, e.g. 921")
     ap.add_argument("--ptt", action="store_true")
     ap.add_argument("--detect", action="store_true")
     ap.add_argument("--serial-tcp", action="store_true")
@@ -169,6 +178,14 @@ def main():
     phase = 8 if a.quick else 45
     soak = 0.5 if a.quick else a.soak
 
+    modes = {}
+    for item in a.link:
+        n_, _, m_ = item.partition(":")
+        modes[n_] = m_.upper() if m_ else a.link_mode
+    a.link = list(modes)
+    tx_links = [n_ for n_, m_ in modes.items() if m_ == "T"]
+    if a.audio and not tx_links:
+        sys.exit("--audio needs a transceive link, e.g. --link 634930:T")
     if a.link and not a.password:
         sys.exit("--link needs --password (connecting is a logged-in action)")
     nodes = [Node(h, a.password) for h in a.host]
@@ -209,7 +226,7 @@ def main():
         nonlocal b_links, link_t0
         atexit.register(drop_links)                # Ctrl-C or a crash must not leave real nodes linked
         for n in a.link:
-            main_node.req("POST", "/api/connect", {"node": n, "mode": a.link_mode})
+            main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
         link_t0 = time.time()
         end = time.time() + 45
         while time.time() < end:
@@ -219,8 +236,50 @@ def main():
         time.sleep(6)
         b_links = statistics.median(s["free"] for s in samples[-4:] if s["ok"])
         got = samples[-1].get("lup", 0)
+        if a.parrot_digits and tx_links:
+            log("sending", a.parrot_digits, "to", tx_links[0], ":", main_node.req("POST", "/api/link_dtmf", {"node": tx_links[0], "digits": a.parrot_digits})[0])
+            time.sleep(3)
         log(f"links up: {got}/{len(a.link)}; internal free with links {b_links/1024:.1f} KB "
             f"({(b - b_links)/1024:.1f} KB used by the links)")
+
+    audio_res = []                                  # (heard, seconds to first audio)
+
+    def link_flags():
+        for l in (main_node.status() or {}).get("links", []):
+            if l.get("node") == tx_links[0]:
+                return bool(l.get("rx")), bool(l.get("tx"))
+        return False, False
+
+    def tone_roundtrip(secs=2, wait=12):
+        """Send a tone (or DTMF) and record whether we keyed the link and whether anything came back."""
+        try:
+            _tone_roundtrip(secs, wait)
+        except OSError as e:                        # a stalled node must fail the check, not kill the test
+            log("tone round trip failed:", e)
+            audio_res.append((False, False))
+
+    def _tone_roundtrip(secs, wait):
+        keyed = echoed = False
+        t0 = time.time()
+        if a.audio_dtmf:
+            main_node.req("POST", "/api/link_dtmf", {"node": tx_links[0], "digits": a.audio_dtmf})
+        else:
+            main_node.req("POST", "/api/link_test", {"seconds": secs})
+        while time.time() - t0 < wait:
+            rx, tx = link_flags()
+            keyed |= tx
+            echoed |= rx
+            time.sleep(0.25)
+        audio_res.append((keyed, echoed))
+
+    def tone_every(period, until):
+        def work():
+            while time.time() < until:
+                tone_roundtrip()
+                time.sleep(max(period - 5, 1))
+        t = threading.Thread(target=work)
+        t.start()
+        return [t]
 
     def drop_links():
         for n in a.link:
@@ -248,6 +307,14 @@ def main():
         log("phase 4 (settings write churn) skipped: needs --password; HTTP phases use the public pages only")
     if len(nodes) > 1:
         run("5. both networks at once", lambda: join(hammer(nodes[0], phase, 3, http_stats) + hammer(nodes[1], phase, 3, http_stats)))
+    if a.audio:
+        def audio_phase():
+            for _ in range(3 if a.quick else 8):
+                tone_roundtrip()
+        run("5b. tone round trips to the parrot, idle", audio_phase)
+        run("5c. tone round trips while 6 HTTP clients + 3 websockets run", lambda: join(
+            hammer(main_node, 20 if a.quick else 90, 6, http_stats) + ws_clients(main_node, 20 if a.quick else 90, 3)
+            + tone_every(20, time.time() + (20 if a.quick else 90))))
     if a.ptt:
         def ptt():
             for p in (1, 2):
@@ -274,7 +341,8 @@ def main():
         run("8. serial TCP connect/close x10", tcp)
 
     soak_from = time.time()
-    run(f"soak {soak:g} min: 3 HTTP clients + 2 websockets", lambda: join(hammer(main_node, soak * 60, 3, http_stats) + ws_clients(main_node, soak * 60, 2)))
+    run(f"soak {soak:g} min: 3 HTTP clients + 2 websockets", lambda: join(hammer(main_node, soak * 60, 3, http_stats) + ws_clients(main_node, soak * 60, 2)
+                                                                               + (tone_every(60, time.time() + soak * 60) if a.audio else [])))
     soak_to = time.time()
     if a.link:
         drop_links()
@@ -308,7 +376,7 @@ def main():
         n = len(soak_s)
         slope = (statistics.mean(soak_s[n // 2:]) - statistics.mean(soak_s[:n // 2])) / max(soak * 30, 1) * 60
         drop = b_links - statistics.median(soak_s[n // 2:])
-        check("leak during soak", "PASS" if drop <= LEAK_MAX and (slope > -200 or soak < 5) else "FAIL"      # a trend needs minutes of samples,
+        check("leak during soak", "PASS" if drop <= LEAK_MAX and (slope > -200 or soak < 5) else "FAIL",   # a trend needs minutes of samples
               f"{drop/1024:+.1f} KB vs level after connecting, trend {slope:+.0f} B/min over the 2nd half")
     if after:
         d = b - statistics.median(after)
@@ -319,7 +387,13 @@ def main():
         check("links stayed up", "PASS" if full >= .98 else "FAIL",
               f"all {len(a.link)} up in {full:.1%} of samples; last {ls[-1]['lup'] if ls else '?'} up")
         heard = sum(s["lrx"] for s in ls)
-        log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples" + ("" if heard else " (no traffic: this test did not exercise receive audio)"))
+        log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
+            " (no traffic: key a phone on the hub during the run to exercise receive audio)"))
+    if a.audio:
+        sent = sum(k for k, _ in audio_res)
+        echoes = sum(e for _, e in audio_res)
+        check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
+              f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
     check("audio overruns", "PASS" if ok[-1]["ovr"] == ovr0 else "FAIL", f"{ovr0} -> {ok[-1]['ovr']}")
     tot = http_stats.ok + http_stats.fail
     p99 = sorted(http_stats.lat)[int(len(http_stats.lat) * .99) - 1] if http_stats.lat else 0

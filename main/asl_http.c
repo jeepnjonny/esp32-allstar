@@ -173,5 +173,6 @@ static void asl_task(void *arg)
 void asl_http_start(void)
 {
     // TLS needs the bigger stack; buffers come from PSRAM (MBEDTLS_EXTERNAL_MEM_ALLOC)
-    xTaskCreatePinnedToCore(asl_task, "reg_stats", 8192, NULL, 3, NULL, 0);
+    // priority 0 = same as IDLE, so the idle task is time-sliced in and the task watchdog stays fed while a CPU-bound TLS handshake runs
+    xTaskCreatePinnedToCore(asl_task, "reg_stats", 8192, NULL, 0, NULL, 1);
 }

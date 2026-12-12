@@ -197,6 +197,9 @@ void audio_diag_tone_get(int *ch, float *hz, float *dbfs) { *ch = s_gen_ch; *hz 
 
 void audio_reload(void) { s_reload = true; }
 
+static volatile int s_link_tone;                       // frames of test tone still to send to links
+void audio_link_tone(int seconds) { s_link_tone = seconds * 50; }
+
 void audio_test_tone(int port, int seconds)
 {
     if (port >= 0 && port < NPORTS) A.p[port].test_frames = seconds * 50;
@@ -258,7 +261,7 @@ static void on_command(const char *cmd, void *ctx)
 static void i2s_setup(void)
 {
     i2s_chan_config_t cc = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
-    cc.dma_desc_num = 6;
+    cc.dma_desc_num = 4;
     cc.dma_frame_num = N16;              // one 20 ms frame per DMA buffer
     cc.auto_clear = true;                // send silence on underrun
     ESP_ERROR_CHECK(i2s_new_channel(&cc, &s_tx, &s_rx));
@@ -282,7 +285,7 @@ static void i2s_setup(void)
 #else
     i2s_chan_config_t cc2 = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_1, I2S_ROLE_SLAVE);
 #endif
-    cc2.dma_desc_num = 6;
+    cc2.dma_desc_num = 4;
     cc2.dma_frame_num = N16;
     cc2.auto_clear = true;
     ESP_ERROR_CHECK(i2s_new_channel(&cc2, &s_tx2, &s_rx2));
@@ -565,6 +568,13 @@ static void audio_task(void *arg)
 
         // --- links: everything except the link's own audio
         bool p2_to_net = net_hears_p2 && ro[1].rx_valid;
+        static float link_tone[FRAME_N], tone_ph;
+        bool tone_on = s_link_tone > 0;
+        if (tone_on) {
+            for (int i = 0; i < FRAME_N; i++) { link_tone[i] = 0.3f * sinf(tone_ph); tone_ph += 6.2831853f * 1000.0f / 8000.0f; }
+            if (tone_ph > 6.2831853f) tone_ph -= 6.2831853f * (int)(tone_ph / 6.2831853f);
+            s_link_tone--;
+        }
         for (int k = 0; k < MAX_LINKS_HARD; k++) {
             link_t *l = &g_links[k];
             bool send = false;
@@ -573,6 +583,7 @@ static void audio_task(void *arg)
                 if (ro[0].rx_valid) { send = true; add(mix, rx[0]); }
                 if (p2_to_net)      { send = true; add(mix, rx[1]); }
                 if (mic_ptt)        { send = true; add(mix, mic); }
+                if (tone_on)        { send = true; add(mix, link_tone); }
                 for (int j = 0; j < MAX_LINKS_HARD; j++) {
                     // a local monitor link is heard here only (app_rpt MODE_LOCAL_MONITOR)
                     if (j == k || !net_ok[j] || g_links[j].mode == LM_LOCAL_MONITOR) continue;
