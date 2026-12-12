@@ -472,7 +472,10 @@ bool config_save(void)
     bool ok = false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     if (nvs_open("config", NVS_READWRITE, &h) == ESP_OK) {
-        ok = nvs_set_str(h, "json", s) == ESP_OK && nvs_commit(h) == ESP_OK;
+        // a blob: NVS strings stop at 4000 bytes and the config is now bigger, so every save failed
+        ok = nvs_set_blob(h, "json2", s, strlen(s) + 1) == ESP_OK;
+        if (ok) nvs_erase_key(h, "json");              // the old string copy is stale from here on
+        ok = ok && nvs_commit(h) == ESP_OK;
         nvs_close(h);
     }
     xSemaphoreGive(s_lock);
@@ -501,9 +504,10 @@ void config_init(void)
     nvs_handle_t h;
     if (nvs_open("config", NVS_READONLY, &h) != ESP_OK) { ESP_LOGW(TAG, "no config, using defaults"); return; }
     size_t len = 0;
-    if (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0) {
+    bool blob = nvs_get_blob(h, "json2", NULL, &len) == ESP_OK && len > 0;
+    if (blob || (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0)) {   // "json" = pre-blob string
         char *s = malloc(len);
-        if (s && nvs_get_str(h, "json", s, &len) == ESP_OK) {
+        if (s && (blob ? nvs_get_blob(h, "json2", s, &len) : nvs_get_str(h, "json", s, &len)) == ESP_OK) {
             cJSON *j = cJSON_Parse(s);
             char err[96];
             if (!j || !config_from_json(&g_cfg, j, err, sizeof(err)))
