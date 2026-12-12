@@ -1532,7 +1532,10 @@ static void ws_send_job(void *arg)
                            .payload = (uint8_t *)j->msg,
                            .len = j->len,
                            .final = true };
-    httpd_ws_send_frame_async(s_srv, j->fd, &f);
+    // This runs on the httpd task. The socket may have closed since the job was queued and its fd been
+    // handed to a new HTTP connection: a frame written then lands in that connection's response.
+    if (httpd_ws_get_fd_info(s_srv, j->fd) == HTTPD_WS_CLIENT_WEBSOCKET)
+        httpd_ws_send_frame_async(s_srv, j->fd, &f);
     free(j->msg);
     free(j);
 }

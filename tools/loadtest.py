@@ -309,7 +309,11 @@ def main():
 
     def run(name, fn):
         log("phase:", name)
+        before = dict(http_stats.errs)
         fn()
+        new = {k: v - before.get(k, 0) for k, v in http_stats.errs.items() if v > before.get(k, 0)}
+        if new:
+            log("  HTTP errors in this phase:", new)
 
     def join(ts):
         [t.join() for t in ts]
@@ -317,7 +321,10 @@ def main():
     if a.link:
         run(f"0. connect {len(a.link)} node(s) in mode {a.link_mode}", connect_links)
     run("1. HTTP, 3 clients", lambda: join(hammer(main_node, phase, 3, http_stats)))
-    run("2. HTTP, 6 clients + 3 websockets", lambda: join(hammer(main_node, phase, 6, http_stats) + ws_clients(main_node, phase, 3)))
+    # The web server holds 7 connections and closes the oldest when an 8th arrives (a reset for whoever was
+    # mid-request). Each request here is a new socket and a closed one lingers briefly, plus the status
+    # sampler: so keep clients + websockets to 5, or the test measures that limit and not a fault.
+    run("2. HTTP, 2 clients + 3 websockets", lambda: join(hammer(main_node, phase, 2, http_stats) + ws_clients(main_node, phase, 3)))
     run("3. idle-connection flood (30 sockets)", lambda: flood_recover.append(socket_flood(main_node, 30, 6)))
     if main_node.cookie:
       run("4. settings write churn", lambda: [main_node.req("POST", "/api/config", json.loads(main_node.req("GET", "/api/config")[1])) or time.sleep(1)
@@ -331,8 +338,8 @@ def main():
             for _ in range(3 if a.quick else 8):
                 tone_roundtrip()
         run("5b. tone round trips to the parrot, idle", audio_phase)
-        run("5c. tone round trips while 6 HTTP clients + 3 websockets run", lambda: join(
-            hammer(main_node, 20 if a.quick else 90, 6, http_stats) + ws_clients(main_node, 20 if a.quick else 90, 3)
+        run("5c. tone round trips while 2 HTTP clients + 3 websockets run", lambda: join(
+            hammer(main_node, 20 if a.quick else 90, 2, http_stats) + ws_clients(main_node, 20 if a.quick else 90, 3)
             + tone_every(20, time.time() + (20 if a.quick else 90))))
     if a.ptt:
         def ptt():
