@@ -7,7 +7,6 @@ import { nodeLabel } from "../../features/peer-names.js";
 import { recentCommands, rememberCommand } from "../../features/dtmf-recent.js";
 import { meter } from "../../ui/meter.js";
 import { showToast } from "../../ui/toast.js";
-import { openSettings } from "../settings/index.js";
 import { buildRadioControl } from "./radio-control.js";
 import { buildScheduler } from "./sched-tile.js";
 import { buildActivity } from "./activity-tile.js";
@@ -185,12 +184,7 @@ function buildQuick(card) {
             .catch(error => showToast(error.message, true)),
         }, button.label)))
       : h("p", { class: "muted" }, "No buttons yet."),
-    h("p", { class: "muted", style: "margin:8px 0 0" },
-      h("a", {
-        href: "#",
-        onclick: event => { event.preventDefault(); openSettings("dtmf"); },
-      }, "Edit buttons"),
-      " in Settings, DTMF commands."));
+    h("p", { class: "muted", style: "margin:8px 0 0" }, "Edit the buttons in Settings, DTMF commands."));
 }
 
 /* ---------- Read-only tiles ---------- */
@@ -247,7 +241,7 @@ export const TILES = [
   { id: "panel", title: "Front panel", build: buildPanel, width: 2 },
   { id: "node", title: "Node", build: buildNode, width: 2 },
   { id: "ctl", title: "Control operator", build: buildControlOperator, width: 3 },
-  { id: "log", title: "Recent link activity", build: buildEventLog, width: 6 },
+  { id: "log", title: "Recent link activity", build: buildEventLog, width: 3 },
   { id: "cat", title: "Radio control", build: buildRadioControl, width: 3 },
   { id: "sched", title: "Scheduler", build: buildScheduler, requiresLogin: true, width: 2 },
   // Optional diagnostics, off by default. Hidden, they fetch and compute nothing.

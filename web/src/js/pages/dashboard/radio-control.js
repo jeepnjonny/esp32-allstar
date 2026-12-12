@@ -3,7 +3,6 @@ import { h } from "../../core/dom.js";
 import { state } from "../../core/state.js";
 import { indicator } from "../../ui/indicator.js";
 import { showToast } from "../../ui/toast.js";
-import { openSettings } from "../settings/index.js";
 
 /* Radio control (CAT through the rear CAT port). The controls are built
  * once; renderRadioControl() fills in what the radio reports and hides the
@@ -109,9 +108,7 @@ export function buildRadioControl(card) {
       h("button", { class: "b sec", onclick: recall }, "Recall")));
 
   const off = h("p", { class: "muted", id: "cat-off", hidden: true },
-    "No radio chosen. ",
-    h("a", { href: "#", onclick: event => { event.preventDefault(); openSettings("serial"); } }, "Pick one"),
-    " in Settings, CAT port.");
+    "No radio chosen. Pick one in Settings, CAT port.");
 
   card.append(status, reading, controls, off);
   renderRadioControl(state.status?.cat);
