@@ -30,6 +30,10 @@ firmware updates.
 17. [Troubleshooting](#17-troubleshooting)
 18. [Safety features](#18-safety-features)
 
+Task-by-task guides for the more involved features are in
+[How-to guides](how-to/). This guide keeps the overview; a how-to keeps the
+steps for one task.
+
 ---
 
 ## 1. What the node does
@@ -142,7 +146,7 @@ The page has three tabs. On a phone they sit in a bar along the bottom.
 | Tab | What's there |
 |---|---|
 | Dashboard | Tiles you choose: connect, send DTMF, quick command buttons, connected links, radio and front-panel lights and meters, node status, control operator switches, recent link activity |
-| Settings | Every setting, in eight sections (below), with a search box |
+| Settings | Every setting, in twelve sections (below), with a search box |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
 ![Dashboard](images/web-dashboard.png)
@@ -159,36 +163,41 @@ node serves plain HTTP. To talk from a phone, use a phone app
 **Dashboard tiles.** Press *Customize dashboard* at the bottom of the
 dashboard to choose the tiles and their order: switch a tile on or off and
 move it with the arrows, then *Save layout*. The layout is stored on the
-node, so every browser sees the same dashboard.
+node, so every browser sees the same dashboard. A new node shows Connect,
+Send DTMF, Connected nodes, Port 1, Port 2, Front panel and Node. The tiles
+that control the node need a login.
 
 | Tile | What it does |
 |---|---|
 | Connect | Link to a node (transceive, monitor or permanent), or drop all links. The list above the field holds your last eight connects (kept in that browser) and your static peers, by name. |
 | Send DTMF | Run a command on this node, or send digits to a connected node. Your last five sends are buttons, to send again with one tap (kept in that browser). |
-| Quick commands | Your own one-tap buttons, such as *Parrot test*. Set them in Settings > DTMF commands > *Dashboard buttons*. |
+| Quick commands | Your own one-tap buttons (up to 6), such as *Parrot test*. Set them in Settings > DTMF commands > *Dashboard buttons*. |
 | Connected nodes | Each link with its mode, direction, time connected, RX/TX lights, network stats and a Disconnect button |
 | Port 1, Port 2 | The port's name (and port 2's link), activity lights (COS, CTCSS or VOX, RX, PTT, faults, stuck COS) and RX/TX meters |
 | Front panel | Mic PTT, panel speaker, mic and speaker meters |
 | Node | Uptime, firmware, network, registration, free RAM |
-| Control operator | The \*9xx switches, DTMF login and link activity timer; red when not at the usual setting |
-| Recent link activity | The last link connects, drops and refusals |
 
 These tiles are off until you add them:
 
 | Tile | What it does |
 |---|---|
+| Control operator | The \*9xx switches, DTMF login and link activity timer; red when not at the usual setting |
+| Recent link activity | The last link connects, drops and refusals |
 | Audio spectrum | (login) A live spectrum and waterfall of the node's audio, worked out in your browser from the Listen stream, so the node does no extra work. Pick the speaker mix, or port 1 or port 2 RX *before filters* (after RX level and de-emphasis, before the 300 Hz high-pass), so CTCSS tones and hum show. Views: 0 to 4 kHz (voice), 0 to 1 kHz (hum), 0 to 300 Hz (CTCSS, with the nearest standard tone). The audio is 8 kHz, so 4 kHz is the top. While the spectrum shows a port, *Listen* plays that port too, in every browser listening. |
 | Audio levels | Port, mic and speaker levels in dBFS with a peak hold; red from -3 dBFS, with a count of clips since the tile opened |
 | Link quality | For each connected node: round trip, jitter, packet loss (last minute and total), buffer, and a round-trip graph |
 | Activity | Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out |
 | Node health | Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour |
 | DTMF log | (login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x. |
+| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. Buttons the radio has no CAT command for are hidden. |
+| Scheduler | (login) The next three scheduled runs, and a note when the scheduler is off until a restart |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
-**Settings** are in ten sections: *AllStar node*, *Network*, *Port 1*,
+**Settings** are in twelve sections: *AllStar node*, *Network*, *Port 1*,
 *Port 2*, *Repeater and ID*, *Announcements and voice*, *Courtesy tones*,
-*Front panel*, *DTMF commands* and *Peers and access*. On a computer they are a list down the left side; on a phone
+*Front panel*, *DTMF commands*, *Scheduler*, *Peers and access* and
+*CAT port*. On a computer they are a list down the left side; on a phone
 the list opens each section on its own. Settings most people never change
 are folded under *Advanced* at the bottom of their section. Type in *Search
 settings* to find a setting by name from any section. Grey hints under
@@ -228,24 +237,33 @@ Port 2**, with the same radio settings. Give each port a *Name* such as
 | None | Receive is ignored (for testing). |
 
 With COS you can also require the CTCSS tone, so carriers without the tone
-don't open the port. With flat audio, turn on *De-emphasize RX audio* so
-voices don't sound thin.
+don't open the port. With flat audio (pin 4), turn on *De-emphasize RX
+audio*. It is a 6 dB per octave low-pass that undoes the transmitter's
+pre-emphasis, so speech sounds natural instead of bright. A radio that
+already de-emphasizes its receive audio (pin 5) needs it off.
+*Pre-emphasize TX audio* does the reverse, for a radio that expects
+pre-emphasized transmit audio.
 
 **Levels.**
 
 1. *RX gain*: talk into the radio while watching the port's RX meter on the
    dashboard. Adjust until normal speech peaks around -12 dBFS.
 2. *TX gain*: on the System page, run that port's **10 s PTT test**. It
-   transmits a 1 kHz tone. Adjust *TX gain* until the deviation is right
-   for your radio (about 3 kHz for a wide channel, 2.5 kHz narrow).
+   transmits a 1 kHz tone at a fixed level. With a deviation meter on the
+   radio, adjust *TX gain* until the deviation matches your channel. The
+   firmware sets no deviation figure.
+
+Step-by-step: [Tune the audio levels](how-to/tune-audio-levels.md).
 
 **CTCSS encode.** To send a tone with your transmissions, set *CTCSS encode
-tone*; it is mixed into the transmit audio. A radio that makes its own tone
-needs nothing here.
+tone*; it is mixed into the transmit audio. *CTCSS encode level* (default
+-20 dBFS) sets its level, and *TX gain* does not change it, because the tone
+is added after the limiter. A radio that makes its own tone needs nothing
+here.
 
 **Stuck COS lockout.** If a port's carrier stays up longer than the set
-time (10 minutes by default), the node ignores that port until the carrier
-drops, so a radio with its squelch left open can't hold the repeater and
+time (10 minutes by default, 0 turns it off), the node ignores that port
+until the carrier drops, so a radio with its squelch left open can't hold the repeater and
 the network. The port's tile shows *STUCK COS* meanwhile.
 
 ### Port 1: repeater or hotspot
@@ -264,9 +282,12 @@ Set *Port 2* to:
 
 - **Link radio** for a simplex radio that links to another site. The node
   waits for the channel to clear before keying it (*Clear-channel wait*,
-  3 s by default), so both ends of the link don't talk over each other, and
-  never repeats its own receive audio back out.
+  3 s by default), so both ends of the link don't talk over each other.
 - **Hotspot or repeater** for a second local radio, set up like port 1.
+
+Only duplex mode 2 repeats a port's own receive audio. A link radio and a
+hotspot both use mode 0 or 1, so the node repeats nothing from that port
+itself.
 
 Port 2 behaves like a second AllStar node linked to this one, the way two
 nodes on one AllStarLink server do. It has a private *node number* (1999 by
@@ -279,14 +300,22 @@ default), and the usual commands work on it:
 | \*808 1999 | Local monitor: only port 1 hears port 2 |
 | \*1 1999 | Drop port 2 |
 
+The permanent-link commands work on this number too: **\*811** drops port 2,
+and **\*812**, **\*813** and **\*818** link it in monitor, transceive and
+local monitor mode. Port 2 keeps no permanent flag, so these make the same
+link as \*2, \*3 and \*808. **\*806** also drops port 2, and **\*816** links it
+again in the mode it had. The private number is digits only, up to 6.
+
 *At start-up* links port 2 when the node starts. While linked, port 2 shows
 in the *Connected nodes* tile with a Disconnect button. *Send network audio
 to this port* off keeps audio from other nodes off port 2, so it carries
 port 1's local traffic only.
 
 *Commands from this port* can ignore DTMF from port 2, accept every
-command, or accept only linking and status commands, so the far site can
-connect nodes but not change control-operator settings.
+command, or accept only linking and status commands (the default), so the
+far site can connect nodes but not change control-operator settings. The
+last choice still lets the far site use the user commands (ID, time,
+version, last login, radio status) and the DTMF login codes \*A1 to \*A3.
 
 Each port is its own transmitter, so each has its own ID timer, TX time-out
 and RX timeout. A link radio IDs on its own schedule, only when it has
@@ -297,6 +326,8 @@ under Settings > Announcements and voice.
 Use different bands on the two ports, or good filtering: a link radio
 transmitting on the same band as the repeater's receiver will desense it.
 
+Step-by-step: [Set up port 2 as a link radio](how-to/port-2-link-radio.md).
+
 ## 7. Front-panel mic and speaker
 
 Under **Settings > Front panel**:
@@ -305,6 +336,8 @@ Under **Settings > Front panel**:
   or **None** to ignore the mic jack. The panel speaker still plays either
   way.
 - *Mic PTT wiring*: leave on *Detect automatically* unless PTT misbehaves.
+- *Mic gain* sets the level of the front-panel mic. The Mic meter on the
+  dashboard shows it.
 - *Panel speaker* turns the built-in speaker on or off. DTMF **\*01** and
   **\*02** do the same. A plugged-in speaker mic's speaker always plays.
 - *Speaker plays port 1 / port 2 / the network* pick what the speakers
@@ -344,8 +377,7 @@ before the tone.
 
 **CW ID.** The node identifies at the *In-Use ID interval* (default 9.5 minutes)
 while it's in use, and waits up to *Wait for a gap before ID* seconds for a
-pause so it doesn't talk over someone. *CW ID text* defaults to the
-callsign. Set the speed, pitch and level to taste. **\*711** sends the ID
+pause so it doesn't talk over someone. *CW ID text* defaults to the callsign. Set the speed, pitch and level to taste; one setting, *CW / tone level*, sets both the CW and the courtesy tones. **\*711** sends the ID
 right away.
 
 The in-use ID never goes more than 10 minutes after the last one: if the
@@ -397,8 +429,8 @@ always go out.
 
 ### Voice
 
-<a id="voice"></a>Voice needs the **word pack**, `words.pak` (about
-1.5 MB): Asterisk's English prompts for digits, letters and numbers
+<a id="voice"></a>Voice needs the **word pack**, `words.pak`: Asterisk's
+English prompts for digits, letters and numbers
 (recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases
 ("connected to", "node", ...; GPL-2.0). These recordings are not part of
 the firmware: download `words.pak` from the
@@ -409,27 +441,35 @@ pack**, choose the file and press *Upload*. *Hear the time* plays an
 announcement on the front-panel speaker. *Credits and licenses* lists the
 recordings' sources.
 
-It is kept in the flash storage area, with room for about 5 MB of
-recordings. The first time the node starts, it prepares that area, which
-takes a minute or two (the node works normally meanwhile).
+It is kept in the flash storage area, which has room for about 7.8 MB of
+recordings. The pack itself can be up to 4 MB. The first time the node
+starts, it prepares that area, which takes a minute or two (the node works
+normally meanwhile).
 
 **Voice ID.** Upload a recording of your ID (any audio file the browser
 can play, up to 30 seconds) under *Voice ID recording*, and turn on *Voice
 ID*. As in AllStarLink, when someone is talking at ID time the CW ID goes
-instead. The page converts the recording to the node's format (8 kHz,
-levelled to the word pack).
+instead. The browser converts the recording to the node's format (8 kHz
+mono, peak at -3 dBFS).
 
 **Node names.** Like AllStarLink's `nodenames` folder: upload a short
 recording for a node number, such as "the Denver hub" for 2345, and
 announcements say it instead of "node 2 3 4 5". Up to 32 names, 10
 seconds each.
 
+**Custom messages.** Upload up to 8 short recordings (30 seconds each)
+under *Custom messages*. The scheduler's *Say* action plays them with the
+phrase tokens `custom/msg1` to `custom/msg8`.
+
+Step-by-step: [Set up voice announcements](how-to/voice-announcements.md).
+
 *Voice level* sets the level of all voice audio.
 
 **Timeouts.**
 
 - *RX timeout timer*: a local user who talks longer than this stops being
-  repeated until they unkey. \*908 turns it off until \*907 or a restart.
+  repeated until they unkey. 120 s by default, 10 to 170 s. \*908 turns it
+  off until \*907 or a restart.
 - *TX time-out* (default 120 s, 30 to 600 s): after this long keyed
   without a break, the transmitter stays off until whatever was keeping it
   up (a stuck carrier detect, a link that never stops talking, a held mic)
@@ -440,7 +480,9 @@ seconds each.
 
 The scheduler runs things at set times: a DTMF command or macro, a voice
 message, or a CW message. Open *Settings > Scheduler* to add entries (up to
-20). Each entry has a name, a rule, and an action.
+20). Each entry has a name, a rule, and an action. *Add from a template*
+starts from a ready-made entry, and *Import from rpt.conf* takes the
+`[schedule]` and `[macro]` stanzas of an AllStarLink node.
 
 **Rules**
 
@@ -464,7 +506,8 @@ The *Next runs* line shows when an entry will run, so you can check a rule.
   is needed, but the control operator switches still apply (a command to link is
   refused while linking is off).
 - *Say*: a voice phrase, for example the time, a node name, or one of your
-  custom messages 1 to 8 (uploaded under *Settings > Announcements > Voice*).
+  custom messages 1 to 8 (uploaded under *Settings > Announcements and
+  voice*).
   It needs the word pack.
 - *CW*: text sent in CW.
 
@@ -473,11 +516,11 @@ audio from links, and the node not already sending. If the channel stays busy
 for 2 minutes the message is dropped and the entry's result reads *busy*. They
 are sent even when *Announcements* is off, but never while the transmitter is
 disabled (DTMF \*903). Each entry shows its last run and result: *ok*,
-*refused* (with the reason), *skipped*, *busy* or *waiting*. Use *Run now* to
-try an entry at once.
+*refused* (with the reason), *busy* or *waiting*. Use *Run now* to try an
+entry at once.
 
 **Missed runs.** If the node was off or had no clock at the time, the run is
-skipped, not made up later. Tick *Re-apply after restart* on an entry that sets a
+skipped, not made up later. Turn on *Run after a restart* on an entry that sets a
 state, such as "linking off at 22:00 and on at 06:00", and after a restart or
 when the clock is first set the node runs the latest time it should have run in
 the past 7 days.
@@ -498,8 +541,11 @@ window and days), and daily, monthly and once entries wait.
 the page turn it on or off for good. By DTMF, `sched_disable` (reply SKDIS)
 stops it until the node restarts or `sched_enable` (reply SKENA) turns it on
 again. These two commands have no default codes: add them under
-*Settings > DTMF commands*. The dashboard's *Scheduler* tile (add it under
-*Settings > Dashboard*) shows the next three runs and a note when it is off by DTMF.
+*Settings > DTMF commands*. The dashboard's *Scheduler* tile (add it with
+*Customize dashboard*; it needs a login) shows the next three runs and a
+note when it is off by DTMF.
+
+Step-by-step: [Schedule commands and messages](how-to/schedule-events.md).
 
 Entries are included in *Download backup* and in a restore, and removed by a
 factory reset.
@@ -524,8 +570,10 @@ node every time the node starts, and relinks it if it drops.
 **Inbound links.** Other nodes can link to yours when UDP port 4569 is
 forwarded to the node (see [section 12](#12-networking-wifi-ethernet-and-port-forwarding)).
 The node checks that each incoming node really comes from the address
-AllStarLink lists for it. You can limit who links with the allow and deny
-lists, and set *Maximum links*.
+AllStarLink lists for it. Inbound calls must also carry an IAX2 call token
+(*Require IAX2 call tokens on inbound calls*, on by default), which blocks
+spoofed calls; turn it off only for very old clients. You can limit who
+links with the allow and deny lists, and set *Maximum links*.
 
 To test your setup, link to the **parrot, node 55553**. It plays back what
 you say.
@@ -578,7 +626,7 @@ node a command named, so **\*10** disconnects it again.
 | \*945 / \*946 | Link activity timer on / off |
 | \*949 / \*950 | Refuse / accept incoming links |
 | \*A1 *id code* | DTMF login (see below) |
-| \*A2 / \*A3 | Login check / log out |
+| \*A2 / \*A3 | Login check (the done tones) / log out |
 | \*01 / \*02 | Panel speaker off / on |
 | \*03 / \*04 | Front-panel mic off / on |
 | \*05 | Send the node's IP address in CW |
@@ -594,6 +642,8 @@ node a command named, so **\*10** disconnects it again.
 \*4 is left free: on AllStarLink it is *command mode* on a link, which this
 node doesn't have. The \*9xx switches last until the node restarts, as on
 AllStarLink. The dashboard shows any that are not at their usual setting.
+The \*9xx switches and the \*6x commands that change the radio are ticked
+*Login* by default; \*65, which only reads the radio, is not.
 
 **Updating from older firmware.** If you never changed the command table,
 it moves to this layout by itself. If you did, your table stays as it is.
@@ -610,15 +660,23 @@ replies are sent.
 **DTMF logins.** Anyone who can key your input can run any command. To
 protect the control commands, add a login in Settings > DTMF commands: a
 4-digit ID and a key for an authenticator app (Google Authenticator,
-Aegis and so on). Press *Make a new key*, then add it to the app. After
-that, commands ticked *Login* (the \*9xx switches, by default) need a
-login first: **\*A1**, the ID, then the app's 6-digit code, for example
-**\*A11234** followed by **482913**. The login lasts until 5 minutes after
-the last command, or until **\*A3**. Five wrong codes lock that ID out for
-a minute, and each code works only once. The node's clock must be set
-(NTP). This is AllStarLink's TOTP login, with the same codes. With no
+Aegis and so on). Press *Make a new key* after you save the ID, then add
+the key to the app; the key is shown once. You can add up to 8 logins.
+After that, commands ticked *Login* (the \*9xx switches and the radio
+commands that change the radio, by default) need a login first: **\*A1**
+and then the ID and the app's 6-digit code with no pause, for example
+**\*A11234** and **482913** keyed as one string of 10 digits
+(**\*A11234482913**), or end with **#**. A 2 second pause in the middle
+ends the command. The login lasts until 5 minutes after the last command,
+or until **\*A3**. Five wrong codes lock that ID out for a minute, and each
+code works only once. The node's clock must be set: by NTP, or from your
+browser when you log in to the web page. **\*A2** only answers with the
+done tones; the *Control operator* tile shows who is logged in and the
+time left. This is AllStarLink's TOTP login, with the same codes. With no
 logins set up, every command works for everyone, as before. The web page
 never needs a DTMF login.
+
+Step-by-step: [Set up DTMF logins](how-to/dtmf-login.md).
 
 ![DTMF commands page](images/web-dtmf.png)
 
@@ -640,8 +698,9 @@ macro. A macro runs with the same login rules as the commands in it, and
 there is a short pause between commands so their replies do not overlap.
 
 DTMF tones are muted from the repeater audio and the links unless you turn
-off *Mute DTMF tones*. You can turn off commands from the radio or from the
-mic separately under Settings > DTMF commands.
+off *Mute DTMF tones*. You can turn off commands from port 1, from the mic,
+from phone apps and from linked nodes separately under Settings > DTMF
+commands.
 
 **From the web page.** The **Send DTMF** tile on the dashboard sends a
 command to this node, or to a node you're connected to. On a phone the
@@ -665,7 +724,7 @@ along the links, as AllStar does.
 IAX2 phone apps such as IAXRpt, Zoiper or DVSwitch Mobile can connect
 straight to the node.
 
-1. In **Settings > Peers and access**, add a user with a username and callsign, save,
+1. In **Settings > Peers and access**, add a user (up to 8) with a username and callsign, save,
    then set its password.
 2. Forward UDP port 4569 to the node if the phone will connect from outside
    your network.
@@ -734,7 +793,11 @@ The CAT port has two jacks on the back. Use one radio at a time.
   cord; the FT-817 / 818 / 857 / 897 a mini-DIN-8 to 3.5 mm cable (TXD, RXD,
   ground). No CT-17 or CT-62 converter is needed.
 
-The FT-891, FT-710 and IC-705 do CAT over USB only, which the node can't use.
+**USB radios are not supported.** The CAT port is a serial port only: DB9
+RS232 or the 3.5 mm logic-level jack. The node has no USB host port, so a
+radio that does CAT only over USB cannot connect. The FT-891, FT-710 and
+IC-705 are in the *Radio to control* list because they speak the same
+protocols as the supported radios, but they have no serial CAT jack to wire.
 
 The node can pass a TCP connection straight through to the port, so CAT
 software on another computer can tune and read the radio at the site.
@@ -767,37 +830,43 @@ base does. Supported radios:
 | Kenwood TM-D710 / TM-V71 | TM-D710, TM-D710G, TM-V71 | Band A, in VFO mode. Frequency, FM/AM, shift, tone, power |
 | Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | Everything, memory channels too |
 | Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | No power or memory command on these radios |
-| Icom | IC-7300, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address (IC-705 only over USB) | Everything |
+| Icom | IC-7300, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address (IC-705 only over USB) | Frequency, mode, shift, tone, power, memory. No data mode |
 | Xiegu | G90, X6100, X108G (CI-V on separate TX and RX) | Frequency, SSB/CW/AM modes, memory |
 
 1. Plug the radio in (above), turn it on and set its CAT or CI-V port and
    speed in its menu. For an Icom, turn *CI-V transceive* off.
 2. Settings > CAT port > *Detect radio*. The node tries both jacks at the
    usual speeds for up to 15 seconds, then saves the radio, speed and
-   connection it found. Have the radio on a dummy load or a quiet
-   frequency: an FT-817-family radio reads any 5 bytes as a command, so the
+   connection it found, the CI-V address it heard, and 8N1 for CI-V. Have
+   the radio on a dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes as a command, so the
    node pads its probes for the other makes and ends with "PTT off", but a
    probe at the wrong speed can still reach it as noise. If it finds
    nothing, pick the radio under *Radio to control* and set *Baud rate* and
    *Radio connection* yourself (and the CI-V address, if you changed it from
-   the radio's default). A Xiegu answers CI-V as the Icom it imitates, so
-   Detect radio names that Icom (a G90 shows as an IC-7100): pick *Xiegu*
-   under *Radio to control* yourself.
+   the radio's default). *Read the radio every (ms)*, under *Advanced*, sets
+   how often the frequency is read: 1000 ms by default, 250 ms at the
+   least. A Xiegu answers CI-V as the Icom it imitates, so Detect radio
+   names that Icom (a G90 shows as an IC-7100): pick *Xiegu* under *Radio
+   to control* yourself.
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
    change the radio. Buttons the radio has no CAT command for are hidden.
 
 DTMF uses app_rpt's remote base codes after **\*6** (ASL's \*6 is the
 autopatch, which this node doesn't have), so **\*61146\*52\*3** is
-146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus, or
-leave it off), **\*62100\*0** sets a 100.0 Hz tone and **\*65** reads
-back the frequency. The commands that change the radio need a DTMF login
+146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus; leave
+it off and the radio keeps the shift it has), **\*62100\*0** sets a 100.0 Hz
+tone and **\*65** reads back the frequency. The commands that change the radio need a DTMF login
 once logins are set up. Each is a row in Settings > DTMF commands, so you
 can move them.
 
 The pass-through and radio control share the port. While a TCP client is
 connected the node stops talking to the radio (the dashboard tile says so),
-so CAT software on a computer always has the radio to itself.
+so CAT software on a computer always has the radio to itself. *Detect radio*
+and the DTMF radio commands are refused meanwhile, and polling starts again
+by itself when the client disconnects.
+
+Step-by-step: [Control a radio on the CAT port](how-to/radio-control-cat.md).
 
 ## 13. AREDN mesh mode
 
