@@ -243,7 +243,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": "A-draft3"
+      "sch_revision": "A-draft4"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -665,7 +665,7 @@
         "uuid": "e8c50edb-9d00-443d-8142-cddd6fb3574d"
       }
     ],
-    "used_designators": "",
+    "used_designators": "J3,J11",
     "variants": []
   },
   "sheets": [
@@ -683,51 +683,51 @@
     ],
     [
       "168d510d-e491-41d5-b31a-e1199a430b00",
-      "Audio converters 1 (PCM1808 ADC, PCM5102A DAC)"
+      "Port 1 Audio converters 1"
     ],
     [
       "d6c1caba-3d07-4283-8608-f3f41e6a5bad",
-      "Radio port 1 (mini-DIN-6)"
-    ],
-    [
-      "aaa14fda-bec6-4bf0-be47-c15a65a1624a",
-      "Port 1 RX audio: pin select + buffer"
-    ],
-    [
-      "052b0578-e7fb-498d-ab1a-f16a84bd62e6",
-      "Speaker mic (Kenwood K1) and preamp"
+      "Port 1 (mini-DIN-6)"
     ],
     [
       "e8f5b36e-931e-4b7d-b613-6aef906d2d7b",
       "Port 1 TX audio"
     ],
     [
-      "1d1e1a98-1f46-432d-9c03-6363eac155f6",
-      "Speaker amplifier (one LM386 for mic speaker + panel speaker)"
+      "aaa14fda-bec6-4bf0-be47-c15a65a1624a",
+      "Port 1 RX audio: pin select + buffer"
     ],
     [
-      "289dfcd2-ea80-4d51-a457-ae50ffad54a5",
-      "Ethernet add-on (WIZ850io socket)"
+      "db58c2fa-8ea5-41fd-a09c-6108728c726e",
+      "Port 2 Audio converters"
     ],
     [
       "135a57eb-aa18-43e7-bc73-beef99f36b7c",
-      "Radio port 2 (mini-DIN-6)"
-    ],
-    [
-      "791856a2-2853-49bc-9d25-a4c8c16cedfc",
-      "Port 2 RX audio: pin select + buffer"
+      "Port 2 (mini-DIN-6)"
     ],
     [
       "c5848cdd-25e3-4707-a39c-25d7657b11c7",
       "Port 2 TX audio"
     ],
     [
-      "db58c2fa-8ea5-41fd-a09c-6108728c726e",
-      "Audio converters 2 (port 2)"
+      "791856a2-2853-49bc-9d25-a4c8c16cedfc",
+      "Port 2 RX audio: pin select + buffer"
     ],
     [
       "992068e6-c43f-4bbd-8a70-0c19494183e6",
-      "RS232 CAT port"
+      "CAT port (RS232 + 3.5 mm)"
+    ],
+    [
+      "052b0578-e7fb-498d-ab1a-f16a84bd62e6",
+      "Speaker mic (Kenwood K1) and preamp"
+    ],
+    [
+      "1d1e1a98-1f46-432d-9c03-6363eac155f6",
+      "Speaker amplifier"
+    ],
+    [
+      "289dfcd2-ea80-4d51-a457-ae50ffad54a5",
+      "Ethernet add-on (WIZ850io socket)"
     ]
   ],
   "text_variables": {},
