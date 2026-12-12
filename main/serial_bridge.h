@@ -24,10 +24,10 @@ int serial_port_xfer(const uint8_t *tx,
 // ser_line setting: where the radio is and which way round the data is
 enum { SER_LINE_RING, SER_LINE_TIP, SER_LINE_RING_INV };
 
-// Radio detection takes the port for a few seconds: false while a TCP
-// client has it. Between begin and end, set the line and speed freely; end
+// Radio detection takes the port for a few seconds. begin returns NULL, or
+// why it can't have the port (a TCP client has it, busy, no memory). Between begin and end, set the line and speed freely; end
 // puts back the settings' line and speed (or closes the UART if it was off).
-bool serial_detect_begin(void);
+const char *serial_detect_begin(void);
 void serial_detect_line(int line, int bps);
 // Idle levels over 100 ms: how many of 100 samples read high on the tip
 // read-back and on the inverted DB9/ring input (high there = space).

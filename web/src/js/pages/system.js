@@ -94,6 +94,7 @@ export function pageSystem(app) {
           onclick: () => {
             const config = { ...state.config };
             delete config.secrets_set;
+            delete config.commands_default;   // the firmware's built-in table, not a setting
             const link = h("a", {
               href: URL.createObjectURL(new Blob([JSON.stringify(config, null, 1)], { type: "application/json" })),
               download: `node-${state.config.node || "config"}.json`,
@@ -174,7 +175,7 @@ export function pageSystem(app) {
       const lines = [];
 
       for (const [key, value] of Object.entries(restore)) {
-        if (key === "version") continue;
+        if (key === "version" || key === "commands_default" || key === "secrets_set") continue;
         if (!(key in state.config)) {
           lines.push(`${key}: not a setting on this firmware, the node will refuse this backup`);
           continue;
@@ -188,6 +189,8 @@ export function pageSystem(app) {
       diff.style.display = "block";
       pendingRestore = restore;
       delete pendingRestore.version;
+      delete pendingRestore.commands_default;   // older backups carry it
+      delete pendingRestore.secrets_set;
       applyRestore.disabled = !lines.length;
     } catch {
       showToast("Not a valid backup file", true);

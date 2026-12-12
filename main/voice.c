@@ -262,6 +262,7 @@ static void emit(void *ctx, const char *w)
     rbuf_t *r = ctx;
     if (r->len >= r->cap)
         return;
+    vTaskDelay(1);                      // each word scans SPIFFS (slow): let the idle task run, or the watchdog trips
     if (w[0] == '~') {                  // tone or silence: ~f,ms[,amplitude out of 32768]
         int f = 0, ms = 0, amp = 2048;  // app_rpt's telemetry tone level
         sscanf(w + 1, "%d,%d,%d", &f, &ms, &amp);

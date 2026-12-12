@@ -120,8 +120,7 @@ typedef enum { CATPR_Y5, CATPR_ID, CATPR_ID_CR, CATPR_CIV, CATPR_Y5_PTT_OFF } ca
 // (cat_probe_yaesu_safe), so they can't key it or write its memory.
 int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
 // The model (index into CAT_MODELS) that a reply to probe shows, 0 if none.
-// tip: heard on the one-wire CI-V tip (else the DB9 or 3.5 mm ring).
 // For CI-V, *civ gets the radio's address.
-int cat_probe_match(int probe, const uint8_t *buf, int n, bool tip, uint8_t *civ);
+int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ);
 // n is whole 5-byte frames, none of them ending in an FT-817 family command.
 bool cat_probe_yaesu_safe(const uint8_t *b, int n);

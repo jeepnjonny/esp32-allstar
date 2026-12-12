@@ -5,6 +5,7 @@
 void audio_start(void);
 void audio_reload(void);                      // re-read config (filters, tones)
 void audio_test_tone(int port, int seconds);  // 1 kHz into a port's TX for the PTT test
+void audio_link_tone(int seconds);            // 1 kHz sent to every transceive link, for testing links with no radio
 bool audio_pair2_ok(void);                    // codec pair 2 delivered its last frame
 #include <stddef.h>
 #include <stdint.h>

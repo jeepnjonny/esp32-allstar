@@ -8,6 +8,7 @@ dependencies.lock
 web/node_modules/
 tests/host/test
 tests/host/test.exe
+tests/host/test_config
 
 # KiCad automatic project backups
 hardware/kicad/*-backups/

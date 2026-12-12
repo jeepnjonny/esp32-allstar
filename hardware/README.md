@@ -35,7 +35,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | 6 | Port 1 RX audio | 3-pin RX pin jumper (mini-DIN pin 4 or 5), LMV358 buffer, x1/x4/x10 gain jumper |
 | 7 | Speaker mic (K1) | K1 jacks, mic bias, PTT sense, 30 dB preamp |
 | 8 | Port 1 TX audio | DAC level, optional 30 dB pad, build-out resistors |
-| 9 | Speaker amplifier | Volume pot, LM386 for the mic speaker and the switched panel speaker |
+| 9 | Speaker amplifier | Volume pot, LM386 for the mic speaker and the panel speaker (both always on) |
 | 10 | Ethernet add-on | WIZ850io / USR-ES1 socket |
 | 11 | Radio port 2 | Same circuit as page 5 (PTT_HB shared) |
 | 12 | Port 2 RX audio | Same circuit as page 6; spare op-amp tied off |
@@ -62,7 +62,7 @@ them. Each dashed box is one function, with a one-line note.
 | J17 | 3.5 mm TRS jack | Back | Logic-level CAT: tip = data to radio and Icom CI-V bus, ring = data from radio, sleeve = ground (Digirig / Xiegu G90 pinout). Mono cord to an Icom REMOTE jack; stereo cord to a G90; mini-DIN-8 to TRS cable for FT-817/857/897 |
 | J6 | 3.5 mm jack (K1) | Front | Tip +V from radio (unused), ring mic+, sleeve mic return / PTT |
 | J7 | 2.5 mm jack (K1) | Front | Tip speaker, ring NC, sleeve ground |
-| J8 | JST PH 2-pin | Top | 40 mm 8 ohm panel speaker |
+| J8 | 1.25 mm PicoBlade-style 2-pin, vertical SMD (SHOU HAN 1.25-2P, LCSC C393945) | Top | 8 ohm panel speaker. Mates with a 1.25 mm 2-pin plug, as on the Radio Test Box |
 | J9, J10 | 2 x 1x6 sockets | Back | WIZ850io / USR-ES1 Ethernet module |
 | | SMA bulkhead | | WiFi antenna, u.FL pigtail from the module |
 | SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
@@ -174,6 +174,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.2 | 2026-12-12 | Panel speaker switch removed (Q7 AO3400A, R70, R71, PANEL_SPK_EN on GPIO38, now free): the panel speaker plays whenever the K1 speaker does. J8 is now a SHOU HAN 1.25-2P (C393945, JLCImport library) from SPK_OUT to GND. Port 1 TX pad: solder jumpers JP5/JP6 replaced by a 2x2 header J3 (1-3 = old JP5, 2-4 = old JP6). C122 (MAX3232 C2) flipped end for end. Net-checked against draft 4.1; ERC and re-plot still to do |
 | 4.1 | 2026-12-10 | CAT port (page 15): 3.5 mm logic-level jack J17 added next to the DB9 for Icom CI-V and 3-wire TTL (FT-817 class, Xiegu). GPIO roles changed: 45 = CAT_TXD (MAX3232 T1IN + U18 74LVC1G07 tip driver), 46 = CAT_RXD_N (U17 74LVC1G00 NAND of ring and MAX3232 R1OUT, idles low), 41 = CAT_TIP (U19 74LVC1G17 tip read-back). Q10 RTS inverter removed; DB9 RTS held on via R104 to GND. New: U17-U19, R106-R110, C126-C128, D15/D16 PESD5V0S1BL, J17. Edited by script, net-checked; ERC and re-plot still to do |
 | 4 | 2026-12-09 | Dual-port repeater controller. DB9, CTCSS detect/encode, 74HC4052 RX mux and the SA818 sheet removed. Port 1 and port 2 are both mini-DIN-6 (TX, RX, PTT, COS, GND) with a 3-pin RX pin jumper each. Second PCM1808 + PCM5102A on I2S1 for port 2 (pages 11 to 14). Each port has its own 74LVC1G123 PTT gate; PTT_HB is shared. ESP32 labels: COS1 18, COS2 17, PTT1_REQ 9, PTT1_SENSE 14, PTT2_REQ 11, PTT2_SENSE 21, I2S1 DIN 12 / DOUT 13; 41/45/46 free. Front-panel volume pot (RV1) before the LM386. RS232 CAT port (page 15): MAX3232 + DB9 male on GPIO41/46/45. Edited by script outside KiCad, net-checked; ERC and re-plot still to do |
 | 3.1 | 2026-12-06 | ESP32 GPIOs moved so the codec pins match the Radio Test Box rev A (same PCM1808 + PCM5102A): BCLK 4, WS 5, DOUT 6, DIN 7, DAC_XSMT 15, MCLK 16. Moved out of the way: VIN_SENSE 8 (ADC1_CH7), PTT_SENSE 14, COS_DB9 17, COS_DIN 18, CTCSS_DET 21, PANEL_SPK_EN 38, red TX LED 39. Labels on the ESP32 sheet only; no part changes. `allstar_node.pdf` not yet re-plotted |

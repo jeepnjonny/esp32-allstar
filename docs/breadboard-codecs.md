@@ -6,7 +6,8 @@ DevKitC-1 (or clone) so the stock firmware runs unchanged. The pins match
 `hardware/kicad/audio_converters_pcm1808_adc_pcm5102a_da.kicad_sch`
 (checked against each other: no mismatches). They are the same GPIOs as
 the Radio Test Box rev A, which uses the same codec pair, so one codec
-breadboard serves both projects.
+breadboard serves both projects. For the codecs, LM386, Ethernet and LEDs
+all wired together, see [breadboard-full.md](breadboard-full.md).
 
 ![Breadboard wiring: PCM1808 and PCM5102A to a DevKitC-1](images/breadboard-codecs.png)
 
@@ -174,7 +175,7 @@ COS, mic PTT or PTT faults. Tie these:
 4. **ADC.** Play phone audio into LIN: the RX meter moves. Into RIN: the
    mic meter moves. Silent input should read near the meter floor, not
    -20 dB of hum (if it does, check the 5V and GND wires).
-5. **Through the firmware.** Audio into LIN, then jumper GPIO17 to GND
+5. **Through the firmware.** Audio into LIN, then jumper GPIO18 to GND
    (fake COS): the audio plays in the right ear. Remove the jumper: the
    courtesy tone plays.
 6. **Loopback.** DAC LROUT (left) through 10k to ADC RIN, with 10k from RIN

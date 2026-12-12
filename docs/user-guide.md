@@ -780,7 +780,9 @@ base does. Supported radios:
    probe at the wrong speed can still reach it as noise. If it finds
    nothing, pick the radio under *Radio to control* and set *Baud rate* and
    *Radio connection* yourself (and the CI-V address, if you changed it from
-   the radio's default).
+   the radio's default). A Xiegu answers CI-V as the Icom it imitates, so
+   Detect radio names that Icom (a G90 shows as an IC-7100): pick *Xiegu*
+   under *Radio to control* yourself.
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
    change the radio. Buttons the radio has no CAT command for are hidden.
@@ -859,6 +861,11 @@ On the **System** page:
   included.
 - **Restore** loads a backup file and shows exactly what will change before
   you apply it.
+- **Presets.** [`configs/presets`](../configs/presets) has ready-made files
+  for common setups (radio-less node, simplex hotspot, repeater with a link
+  radio, dual repeater, and more). Load one with *Restore* like a backup: it
+  changes only the port, repeater, ID and announcement settings, and keeps
+  your node number, callsign, network, peers and passwords.
 - **Reboot** restarts the node.
 - **Factory reset** erases all settings and passwords (type RESET to
   confirm). The node then starts in setup mode.

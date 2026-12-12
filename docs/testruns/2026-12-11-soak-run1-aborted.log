@@ -1,0 +1,47 @@
+19:42:37 baseline: internal free 40.2 KB, largest block 30.0 KB, uptime 7781s, reset 'watchdog'
+19:42:37 phase: 0. connect 3 node(s) in mode M
+19:42:47 links up: 2/3; internal free with links 40.2 KB (0.0 KB used by the links)
+19:42:47 phase: 1. HTTP, 3 clients
+19:43:34 phase: 2. HTTP, 6 clients + 3 websockets
+19:44:20 phase: 3. idle-connection flood (30 sockets)
+19:44:27 phase: 4. settings write churn
+19:44:32 phase: 5b. tone round trips to the parrot, idle
+19:44:48 reconnecting 1997
+19:46:09 phase: 5c. tone round trips while 6 HTTP clients + 3 websockets run
+19:46:50 reconnecting 1997
+19:47:58 phase: soak 240 min: 3 HTTP clients + 2 websockets
+21:06:45 tone round trip failed: timed out
+21:33:40 tone round trip failed: timed out
+21:50:37 tone round trip failed: timed out
+21:51:40 tone round trip failed: timed out
+22:57:55 tone round trip failed: timed out
+22:58:58 tone round trip failed: timed out
+Exception in thread Thread-31 (work):
+Traceback (most recent call last):
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 286, in work
+    tone_roundtrip()
+    ~~~~~~~~~~~~~~^^
+  File "c:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 264, in tone_roundtrip
+    _tone_roundtrip(secs, wait)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "c:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 275, in _tone_roundtrip
+    main_node.req("POST", "/api/link_test", {"seconds": secs})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 58, in req
+    r = c.getresponse()
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1450, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 318, in _read_status
+    raise BadStatusLine(line)
+http.client.BadStatusLine: \x813{"t":"m","m":[-100,-100,-100,-100,-100,-100],"f":0}HTTP/1.1 200 OK
+

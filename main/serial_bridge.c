@@ -308,22 +308,25 @@ int serial_port_xfer(const uint8_t *tx,
 
 static bool s_detect_owned;  // the UART was off: detection opened it
 
-bool serial_detect_begin(void)
+const char *serial_detect_begin(void)
 {
-    if (!s_mx || s_client_ip)
-        return false;
+    static const char CLIENT[] = "A TCP client is using the serial port. Disconnect it and try again.";
+    if (!s_mx)
+        return "The CAT port is not running. Restart the node and try again.";
+    if (s_client_ip)
+        return CLIENT;
     if (xSemaphoreTake(s_mx, pdMS_TO_TICKS(2000)) != pdTRUE)
-        return false;
+        return "The CAT port is busy. Try again in a few seconds.";
     if (s_client_ip) {
         xSemaphoreGive(s_mx);
-        return false;
+        return CLIENT;
     }
     s_detect_owned = !s_uart_up;
     if (s_detect_owned && !uart_on()) {
         xSemaphoreGive(s_mx);
-        return false;
+        return "Could not start the CAT port (out of memory). Restart the node and try again.";
     }
-    return true;
+    return NULL;
 }
 
 void serial_detect_line(int line, int bps)

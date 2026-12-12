@@ -36,6 +36,7 @@ void config_defaults(node_config_t *c)
 {
     memset(c, 0, sizeof(*c));
 #define D_S(m, d)                        strncpy(c->m, (const char *)(d), sizeof(c->m) - 1);
+#define D_L                              D_S
 #define D_B(m, d)                        c->m = (d);
 #define D_I(m, d)                        c->m = (d);
 #define D_F(m, d)                        c->m = (d);
@@ -79,6 +80,7 @@ cJSON *config_to_json(const node_config_t *c)
     cJSON *j = cJSON_CreateObject();
     cJSON_AddNumberToObject(j, "version", CFG_VERSION);
 #define J_S(k, m)                        cJSON_AddStringToObject(j, #k, c->m);
+#define J_L                              J_S
 #define J_B(k, m)                        cJSON_AddBoolToObject(j, #k, c->m);
 #define J_I(k, m)                        cJSON_AddNumberToObject(j, #k, c->m);
 #define J_F(k, m)                        cJSON_AddNumberToObject(j, #k, c->m);
@@ -450,6 +452,7 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
             ok = false;                                                                                                \
     }
 #define P_E(k, m, mn, mx)                   P_I(k, m, mn, mx)
+#define P_L(k, m, mn, mx)                   P_S(k, m, mn, mx)
 #define X(key, t, m, dflt, mn, mx, g, l, o) P_##t(key, m, mn, mx)
     CONFIG_FIELDS(X)
 #undef X
@@ -580,8 +583,20 @@ bool config_apply_json(const cJSON *j, char *err, int el)
 // firmware does not throw the whole stored config away.
 bool config_check_keys(const cJSON *j, char *err, int el)
 {
-    static const char *const extra[] = { "version", "peers",    "phones",  "macros",  "commands", "dtmf_users",
-                                         "quick",   "ct_local", "ct_link", "ct_port", "sched" };
+    static const char *const extra[] = { "version",
+                                         "peers",
+                                         "phones",
+                                         "macros",
+                                         "commands",
+                                         "dtmf_users",
+                                         "quick",
+                                         "ct_local",
+                                         "ct_link",
+                                         "ct_port",
+                                         "sched",
+                                         // read-only extras of GET /api/config: ignored in old backups
+                                         "commands_default",
+                                         "secrets_set" };
     if (!cJSON_IsObject(j)) {
         snprintf(err, el, "expected a JSON object");
         return false;
@@ -613,6 +628,7 @@ cJSON *config_schema_json(void)
 {
     cJSON *a = cJSON_CreateArray();
 #define TYPESTR_S "string"
+#define TYPESTR_L "string"
 #define TYPESTR_B "bool"
 #define TYPESTR_I "int"
 #define TYPESTR_F "float"
@@ -679,7 +695,11 @@ bool config_save(void)
     bool ok = false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     if (nvs_open("config", NVS_READWRITE, &h) == ESP_OK) {
-        ok = nvs_set_str(h, "json", s) == ESP_OK && nvs_commit(h) == ESP_OK;
+        // a blob: NVS strings stop at 4000 bytes and the config is now bigger, so every save failed
+        ok = nvs_set_blob(h, "json2", s, strlen(s) + 1) == ESP_OK;
+        if (ok)
+            nvs_erase_key(h, "json");  // the old string copy is stale from here on
+        ok = ok && nvs_commit(h) == ESP_OK;
         nvs_close(h);
     }
     xSemaphoreGive(s_lock);
@@ -713,9 +733,10 @@ void config_init(void)
         return;
     }
     size_t len = 0;
-    if (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0) {
+    bool blob = nvs_get_blob(h, "json2", NULL, &len) == ESP_OK && len > 0;
+    if (blob || (nvs_get_str(h, "json", NULL, &len) == ESP_OK && len > 0)) {  // "json" = pre-blob string
         char *s = malloc(len);
-        if (s && nvs_get_str(h, "json", s, &len) == ESP_OK) {
+        if (s && (blob ? nvs_get_blob(h, "json2", s, &len) : nvs_get_str(h, "json", s, &len)) == ESP_OK) {
             cJSON *j = cJSON_Parse(s);
             char err[96];
             if (!j || !config_from_json(&g_cfg, j, err, sizeof(err)))
