@@ -1,0 +1,181 @@
+14:53:51 baseline: internal free 40.5 KB, largest block 31.0 KB, uptime 34s, reset 'USB'
+14:53:51 phase: 0. connect 3 node(s) in mode M
+14:54:01 links up: 2/3; internal free with links 40.0 KB (0.5 KB used by the links)
+14:54:01 phase: 1. HTTP, 3 clients
+14:54:47 phase: 2. HTTP, 2 clients + 3 websockets
+14:55:32 phase: 3. idle-connection flood (30 sockets)
+14:55:39 phase: 4. settings write churn
+14:55:51 phase: 5b. tone round trips to the parrot, idle
+14:57:29 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+14:57:31 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+14:59:08   HTTP errors in this phase: {'ConnectionResetError': 1}
+14:59:08 phase: soak 1440 min: 3 HTTP clients + 2 websockets
+18:42:48 tone round trip failed: timed out
+18:44:54 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+18:48:21 tone round trip failed: timed out
+18:49:24 tone round trip failed: timed out
+18:50:34 tone round trip failed: timed out
+18:51:38 tone round trip failed: timed out
+18:52:44 tone round trip failed: timed out
+18:53:49 tone round trip failed: timed out
+18:54:52 tone round trip failed: timed out
+18:55:55 tone round trip failed: timed out
+21:35:17 tone round trip failed: timed out
+22:41:31 tone round trip failed: timed out
+22:42:34 tone round trip failed: timed out
+22:43:37 tone round trip failed: timed out
+22:44:40 tone round trip failed: timed out
+22:45:47 tone round trip failed: timed out
+22:46:50 tone round trip failed: timed out
+22:47:53 tone round trip failed: timed out
+22:48:59 tone round trip failed: timed out
+22:50:02 tone round trip failed: timed out
+22:51:05 tone round trip failed: timed out
+22:52:08 tone round trip failed: timed out
+22:53:11 tone round trip failed: timed out
+22:54:14 tone round trip failed: timed out
+22:55:17 tone round trip failed: timed out
+22:56:23 tone round trip failed: timed out
+22:57:26 tone round trip failed: timed out
+22:58:36 tone round trip failed: timed out
+22:59:39 tone round trip failed: timed out
+23:32:18 tone round trip failed: timed out
+23:33:21 tone round trip failed: timed out
+23:34:28 tone round trip failed: timed out
+23:35:31 tone round trip failed: timed out
+23:36:34 tone round trip failed: timed out
+23:37:38 tone round trip failed: timed out
+23:48:52 tone round trip failed: timed out
+23:49:55 tone round trip failed: timed out
+23:50:58 tone round trip failed: timed out
+23:52:01 tone round trip failed: timed out
+23:53:04 tone round trip failed: timed out
+23:54:07 tone round trip failed: timed out
+23:55:10 tone round trip failed: timed out
+23:56:13 tone round trip failed: timed out
+23:57:16 tone round trip failed: timed out
+23:58:19 tone round trip failed: timed out
+23:59:22 tone round trip failed: timed out
+00:00:25 tone round trip failed: timed out
+00:01:28 tone round trip failed: timed out
+00:02:31 tone round trip failed: timed out
+00:03:37 tone round trip failed: timed out
+00:04:40 tone round trip failed: timed out
+00:05:51 tone round trip failed: timed out
+00:06:58 tone round trip failed: timed out
+00:08:01 tone round trip failed: timed out
+00:09:04 tone round trip failed: timed out
+00:10:15 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:11:18 tone round trip failed: timed out
+00:12:21 tone round trip failed: timed out
+00:13:24 tone round trip failed: timed out
+00:14:27 tone round trip failed: timed out
+00:15:30 tone round trip failed: timed out
+00:16:34 tone round trip failed: timed out
+00:17:37 tone round trip failed: timed out
+00:18:40 tone round trip failed: timed out
+00:19:37 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:20:48 tone round trip failed: timed out
+00:21:51 tone round trip failed: timed out
+00:22:54 tone round trip failed: timed out
+00:23:57 tone round trip failed: timed out
+00:25:00 tone round trip failed: timed out
+00:26:03 tone round trip failed: timed out
+00:27:06 tone round trip failed: timed out
+00:28:09 tone round trip failed: timed out
+00:29:12 tone round trip failed: timed out
+00:30:15 tone round trip failed: timed out
+00:31:18 tone round trip failed: timed out
+00:32:24 tone round trip failed: timed out
+00:33:27 tone round trip failed: timed out
+00:34:30 tone round trip failed: timed out
+00:35:33 tone round trip failed: timed out
+00:36:36 tone round trip failed: timed out
+00:37:39 tone round trip failed: timed out
+00:38:42 tone round trip failed: timed out
+00:39:52 tone round trip failed: timed out
+00:40:58 tone round trip failed: timed out
+00:42:01 tone round trip failed: timed out
+00:43:04 tone round trip failed: timed out
+00:44:07 tone round trip failed: timed out
+00:45:10 tone round trip failed: timed out
+00:46:22 tone round trip failed: timed out
+00:47:32 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:48:28 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:49:31 tone round trip failed: timed out
+00:50:34 tone round trip failed: timed out
+00:51:37 tone round trip failed: timed out
+00:52:48 tone round trip failed: timed out
+00:53:51 tone round trip failed: timed out
+00:54:49 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:55:52 tone round trip failed: timed out
+00:57:00 tone round trip failed: timed out
+00:58:03 tone round trip failed: timed out
+00:59:06 tone round trip failed: timed out
+01:00:09 tone round trip failed: timed out
+01:01:12 tone round trip failed: timed out
+01:02:15 tone round trip failed: timed out
+01:03:18 tone round trip failed: timed out
+01:04:21 tone round trip failed: timed out
+01:05:24 tone round trip failed: timed out
+01:06:27 tone round trip failed: timed out
+01:07:30 tone round trip failed: timed out
+01:08:33 tone round trip failed: timed out
+01:09:36 tone round trip failed: timed out
+01:10:39 tone round trip failed: timed out
+01:11:42 tone round trip failed: timed out
+01:19:31 tone round trip failed: timed out
+01:20:34 tone round trip failed: timed out
+01:21:44 tone round trip failed: timed out
+01:22:47 tone round trip failed: timed out
+01:23:53 tone round trip failed: timed out
+01:24:56 tone round trip failed: timed out
+01:26:00 tone round trip failed: timed out
+01:27:03 tone round trip failed: timed out
+01:28:06 tone round trip failed: timed out
+01:29:09 tone round trip failed: timed out
+01:30:12 tone round trip failed: timed out
+01:31:18 tone round trip failed: timed out
+01:32:21 tone round trip failed: timed out
+01:33:24 tone round trip failed: timed out
+01:34:27 tone round trip failed: timed out
+01:35:30 tone round trip failed: timed out
+01:36:33 tone round trip failed: timed out
+01:37:36 tone round trip failed: timed out
+01:38:39 tone round trip failed: timed out
+01:39:42 tone round trip failed: timed out
+01:40:45 tone round trip failed: timed out
+01:41:48 tone round trip failed: timed out
+01:42:51 tone round trip failed: timed out
+01:43:54 tone round trip failed: timed out
+01:44:58 tone round trip failed: timed out
+01:49:26 tone round trip failed: timed out
+01:50:29 tone round trip failed: timed out
+01:51:32 tone round trip failed: timed out
+01:52:35 tone round trip failed: timed out
+01:53:38 tone round trip failed: timed out
+01:54:34 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+01:55:40 tone round trip failed: timed out
+01:56:43 tone round trip failed: timed out
+01:57:48 tone round trip failed: timed out
+01:58:53 tone round trip failed: timed out
+01:59:59 tone round trip failed: timed out
+02:01:02 tone round trip failed: timed out
+02:02:06 tone round trip failed: timed out
+02:03:12 tone round trip failed: timed out
+02:04:15 tone round trip failed: timed out
+02:05:19 tone round trip failed: timed out
+02:06:28 tone round trip failed: timed out
+02:11:03 tone round trip failed: timed out
+02:12:13 tone round trip failed: timed out
+02:13:16 tone round trip failed: timed out
+02:15:33 tone round trip failed: timed out
+02:16:36 tone round trip failed: timed out
+02:17:39 tone round trip failed: timed out
+02:20:04 tone round trip failed: timed out
+02:29:12 tone round trip failed: timed out
+02:30:15 tone round trip failed: timed out
+02:32:35 tone round trip failed: timed out
+02:36:07 tone round trip failed: timed out
+02:37:10 tone round trip failed: timed out
+04:57:15 tone round trip failed: timed out

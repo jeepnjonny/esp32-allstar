@@ -1534,8 +1534,9 @@ static void ws_send_job(void *arg)
                            .final = true };
     // This runs on the httpd task. The socket may have closed since the job was queued and its fd been
     // handed to a new HTTP connection: a frame written then lands in that connection's response.
-    if (httpd_ws_get_fd_info(s_srv, j->fd) == HTTPD_WS_CLIENT_WEBSOCKET)
-        httpd_ws_send_frame_async(s_srv, j->fd, &f);
+    if (httpd_ws_get_fd_info(s_srv, j->fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
+        httpd_ws_send_frame_async(s_srv, j->fd, &f) != ESP_OK)
+        httpd_sess_trigger_close(s_srv, j->fd);  // a peer that stopped reading: every push after this would block the httpd task for the send timeout
     free(j->msg);
     free(j);
 }
@@ -1892,6 +1893,7 @@ void web_start(void)
     // sdkconfig.defaults) so httpd hits its own limit first and LRU purge works
     c.max_open_sockets = 7;
     c.lru_purge_enable = true;
+    c.send_wait_timeout = 2;  // seconds; the default 5 let one stuck socket stall every request
     c.uri_match_fn = httpd_uri_match_wildcard;
     if (httpd_start(&s_srv, &c) != ESP_OK) {
         ESP_LOGE(TAG, "httpd start failed");
