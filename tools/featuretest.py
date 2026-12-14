@@ -260,24 +260,6 @@ def phase_ota(node):
             "%s; %s; two junk uploads -> %s; version after %s" % (old, check, res, ver2))
 
 
-def wait_reboot(node, old_uptime, secs=240):
-    """Wait until the node answers again with a smaller uptime."""
-    end = time.time() + secs
-    seen_down = False
-    while time.time() < end:
-        st = None
-        try:
-            st = node.status()
-        except OSError:
-            st = None
-        if st is None:
-            seen_down = True
-        elif seen_down or st.get("uptime", 0) < old_uptime:
-            return st
-        time.sleep(5)
-    return None
-
-
 def phase_ota_install(node, switch_back):
     """The real thing: check the release, install it, wait for the boot, then roll back."""
     before = node.status() or {}
@@ -290,42 +272,58 @@ def phase_ota_install(node, switch_back):
     if not ok:
         return ("FAIL", "release check: " + why)
     log("  release check: " + why)
+    # The firmware installs only after its own check: that call stores the
+    # release asset URL. Without it the install answers 409.
+    s, b, _ = node.req("POST", "/api/ota/check", {}, timeout=30)
+    if s != 200:
+        return ("FAIL", "check for updates -> HTTP %d %s" % (s, b[:80].decode(errors="replace")))
+    try:
+        c = json.loads(b)
+    except ValueError:
+        return ("FAIL", "check for updates did not return JSON")
+    if c.get("error"):
+        return ("FAIL", "check for updates: " + str(c["error"]))
+    if not c.get("newer"):
+        return ("FAIL", "check for updates: latest %s is not newer than %s"
+                % (c.get("latest", "?"), ver))
+    log("  node check: latest %s, newer=%s" % (c.get("latest"), c.get("newer")))
     s, b, _ = node.req("POST", "/api/ota/install", {})
     if s != 200:
         return ("FAIL", "install -> HTTP %d %s" % (s, b[:80].decode(errors="replace")))
     log("  install started; this downloads and flashes, so it takes minutes")
-    end, state, msg = time.time() + 600, "", ""
+    end = time.time() + 600
+    new = ver
     while time.time() < end:
         time.sleep(5)
-        _, j, err = ota_version(node)
-        if err:
-            break
+        new, j, err = ota_version(node)
+        if err:                            # the node is rebooting
+            continue
         pr = j.get("progress") or {}
         state, msg = pr.get("state", ""), pr.get("msg", "")
-        if state in ("done", "error"):
+        if state == "error":
+            return ("FAIL", "install failed: " + (msg or state))
+        if new != ver:                     # the new image is running
             break
-    if state != "done":
-        return ("FAIL", "install ended in state '%s' (%s)" % (state, msg))
-    st = wait_reboot(node, before.get("uptime", 0))
-    if st is None:
-        return ("FAIL", "the node did not come back after the install")
-    new, _, err = ota_version(node)
-    if err:
-        return ("FAIL", err)
-    if new == ver:
-        return ("FAIL", "the version did not change (%s)" % ver)
+        st_now = node.status() or {}
+        if before.get("uptime", 0) and st_now.get("uptime", 0) < before["uptime"]:
+            return ("FAIL", "install rebooted back to %s (%s)" % (ver, j.get("last", "")))
+    else:
+        return ("FAIL", "the version did not change from %s within 600 s" % ver)
     detail = "installed %s -> %s" % (ver, new)
     if switch_back:
         s, b, _ = node.req("POST", "/api/ota/switch", {})
         if s != 200:
             return ("FAIL", detail + "; switch -> HTTP %d %s" % (s, b[:60].decode(errors="replace")))
-        st = wait_reboot(node, st.get("uptime", 0))
-        back, _, err = ota_version(node)
-        if st is None or err:
-            return ("FAIL", detail + "; the node did not come back after the switch")
-        detail += "; switched back to %s" % back
+        end = time.time() + 240
+        back = None
+        while time.time() < end:
+            time.sleep(5)
+            back, _, err = ota_version(node)
+            if not err and back == ver:
+                break
         if back != ver:
-            return ("FAIL", detail + " (expected %s)" % ver)
+            return ("FAIL", detail + "; the node did not come back after the switch (version %s)" % back)
+        detail += "; switched back to %s" % back
     return ("PASS", detail)
 
 
