@@ -70,11 +70,12 @@ jobs:
           name: word-pack
           path: words.pak
 
-  # Push a tag like v0.2.0 to publish a release. Nodes find it with
-  # "Check for updates" (they download esp32-allstar.bin).
+  # Push a tag like v0.2.1 to publish a release. Nodes find it with
+  # "Check for updates" (they download esp32-allstar.bin). The release carries
+  # one asset; the full image and the word pack stay as workflow artifacts.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [host-tests, web, firmware, word-pack]
+    needs: [host-tests, web, firmware]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,13 +87,11 @@ jobs:
         with:
           name: firmware
           path: fw
-      - uses: actions/download-artifact@v4
-        with:
-          name: word-pack
-          path: fw
+      - name: Image version matches the tag
+        run: python3 tools/otarelease.py --file fw/esp32-allstar.bin --expect "${GITHUB_REF_NAME#v}"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME" \
-            fw/esp32-allstar.bin fw/esp32-allstar-full.bin fw/words.pak
+            --latest fw/esp32-allstar.bin

@@ -1,0 +1,24 @@
+19:49:51 max_links = 10; 15 nodes given; 0 links already up; internal free 39.7 KB
+19:49:56 up  1/10: +1997 internal free 39.7 KB, largest 30.0 KB, status 69 ms
+19:50:00 up  2/10: +634930 internal free 39.7 KB, largest 30.0 KB, status 126 ms
+19:50:04 up  3/10: +4932 internal free 39.7 KB, largest 30.0 KB, status 40 ms
+19:50:08 up  4/10: +27588 internal free 39.3 KB, largest 30.0 KB, status 132 ms
+19:50:12 up  5/10: +27589 internal free 39.3 KB, largest 30.0 KB, status 112 ms
+19:50:17 up  6/10: +27590 internal free 39.3 KB, largest 30.0 KB, status 167 ms
+19:50:56 up  7/10: +55553 internal free 39.3 KB, largest 30.0 KB, status 550 ms
+19:52:04 holding 7 links for 5 min with 2 HTTP clients
+19:57:40 internal RAM cost per link, first to last: 0.06 KB
+19:57:40 FAIL 42968 came up - not up after 30 s
+19:57:40 FAIL 578492 came up - not up after 30 s
+19:57:40 FAIL 68759 came up - not up after 30 s
+19:57:40 FAIL reached 10 links - 7 up
+19:57:40 PASS link 69686 over the limit is refused - events: []
+19:57:40 FAIL refusal says why - []
+19:57:40 PASS existing links undisturbed - 7 links kept
+19:57:40 PASS HTTP stayed up under max links - 2534 ok, 0 failed, p95 485 ms
+19:57:40 PASS no link lost during the hold - 0 drops (a far node hanging up counts)
+19:57:40 PASS free memory steady during the hold - min 36.5 KB
+19:57:40 PASS node did not reset - uptime 12649 -> 13082
+19:57:40 PASS internal RAM low-water mark - 34.2 KB (limit 8)
+19:57:40 PASS no audio overruns added - 0 -> 0
+19:57:40 PASS memory returns after dropping all - 39.7 -> 39.5 KB

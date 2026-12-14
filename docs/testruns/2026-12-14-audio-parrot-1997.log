@@ -1,0 +1,26 @@
+09:37:02 baseline: internal free 39.8 KB, largest block 30.0 KB, uptime 2221s, reset 'USB'
+09:37:02 phase: 0. connect 1 node(s) in mode M
+09:37:13 links up: 1/1; internal free with links 39.8 KB (0.0 KB used by the links)
+09:37:13 phase: 1. HTTP, 3 clients
+09:37:21 phase: 2. HTTP, 2 clients + 3 websockets
+09:37:29 phase: 3. idle-connection flood (30 sockets)
+09:37:36 phase: 4. settings write churn
+09:37:38 phase: 5b. tone round trips to the parrot, idle
+09:38:14 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+09:38:41 phase: soak 0.5 min: 3 HTTP clients + 2 websockets
+09:39:49 cooldown 30 s
+09:40:19 PASS no reboot: uptime 2221s -> 2419s
+09:40:19 PASS internal RAM low-water mark: 36.0 KB (pass >= 8, fail < 4)
+09:40:19 PASS largest DMA block: never below 28672 B (needs >= 2048)
+09:40:19 PASS leak during soak: -0.0 KB vs level after connecting, trend +5747 B/min over the 2nd half
+09:40:19 PASS recovery after load: -0.0 KB vs baseline 15-30 s after
+09:40:19 PASS links stayed up: all 1 up in 100.0% of 57 samples; last 1 up
+09:40:19 info: audio was arriving from a link in 11 of 57 samples (~22 s)
+09:40:19 PASS tones transmitted: 5/5 keyed the link to 1997; 5 came back (an echo needs a parrot, so not required)
+09:40:19 PASS audio overruns: 0 -> 0
+09:40:19 PASS HTTP success: 1001/1001 ok (100.00%), p99 0.42s, errors none
+09:40:19 PASS flood recovery: status answered 0.2s after the sockets closed
+09:40:19 PASS reachable on 10.80.211.251: 100.0% of samples
+09:40:19 PASS console clean: 0 bad lines
+
+RESULT: PASS

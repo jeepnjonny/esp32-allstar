@@ -1,0 +1,36 @@
+09:03:52 baseline: internal free 40.2 KB, largest block 30.0 KB, uptime 231s, reset 'USB'
+09:03:52 phase: 1. HTTP, 3 clients
+09:04:00 phase: 2. HTTP, 2 clients + 3 websockets
+09:04:08 phase: 3. idle-connection flood (30 sockets)
+09:04:15 phase: 4. settings write churn
+09:04:17 phase: 9. abuse traffic (one phase, opt-in)
+09:04:18 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+09:04:19 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+09:04:21 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+09:04:25 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.8s
+09:04:37 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 1; status 200 in 0.1s
+09:04:42 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 19 accepted, 1 refused, 12 closed by the node, 7 still open (cap 7); status after HTTP 200
+09:04:44 PASS 9g. abuse: links to node 0 and 999999: 0: lookup failed: node unknown or not registered; 999999: lookup failed: node unknown or not registered; status after HTTP 200
+09:04:44 9h. abuse: junk OTA image skipped (--abuse-danger)
+09:04:49 phase: soak 0.5 min: 3 HTTP clients + 2 websockets
+09:05:19 cooldown 30 s
+09:05:49 PASS no reboot: uptime 231s -> 349s
+09:05:49 PASS internal RAM low-water mark: 36.5 KB (pass >= 8, fail < 4)
+09:05:49 PASS largest DMA block: never below 30720 B (needs >= 2048)
+09:05:49 PASS leak during soak: +0.8 KB vs level after connecting, trend -284 B/min over the 2nd half
+09:05:49 PASS recovery after load: +0.0 KB vs baseline 15-30 s after
+09:05:49 PASS audio overruns: 0 -> 0
+09:05:49 PASS HTTP success: 761/761 ok (100.00%), p99 1.23s, errors none
+09:05:49 info: the node dropped this login session 1 time(s); logged in again each time
+09:05:49 PASS flood recovery: status answered 0.1s after the sockets closed
+09:05:49 PASS reachable on 10.80.211.251: 100.0% of samples
+09:05:49 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+09:05:49 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+09:05:49 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+09:05:49 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.8s
+09:05:49 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 1; status 200 in 0.1s
+09:05:49 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 19 accepted, 1 refused, 12 closed by the node, 7 still open (cap 7); status after HTTP 200
+09:05:49 PASS 9g. abuse: links to node 0 and 999999: 0: lookup failed: node unknown or not registered; 999999: lookup failed: node unknown or not registered; status after HTTP 200
+09:05:49 PASS console clean: 0 bad lines
+
+RESULT: PASS

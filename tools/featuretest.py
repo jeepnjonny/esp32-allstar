@@ -16,8 +16,9 @@ No phase runs unless you ask for it. What each one does:
                 release, then send two junk uploads at the same time (they must
                 be refused, not mixed) and confirm the running version is the
                 same. Nothing is flashed with a good image.
---ota-install   install the latest release, wait for the reboot and compare the
-                version. Slow, needs internet on the node, and needs a unit you
+--ota-install   check the release, then install it, wait for the reboot and
+                compare the version. A bad release stops it before anything is
+                flashed. Slow, needs internet on the node, and needs a unit you
                 can reach if it goes away.
 --ota-switch    after --ota-install: boot the other slot and check the version
                 goes back. This is the rollback test.
@@ -36,6 +37,7 @@ import argparse, base64, http.client, json, os, socket, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loadtest import Node, log
+from otarelease import API, check_release
 
 HTTP_PORT = 80                                    # the node's web server; a test can point it elsewhere
 
@@ -53,12 +55,20 @@ def req_raw(node, method, path, body=b"", ctype="application/octet-stream", time
         c.close()
 
 
-def status_line_only(host, path, cookie, length, timeout=8):
-    """Send the headers and no body: the size check must answer before reading it."""
+def early_refusal(host, path, cookie, length, timeout=8, probe=1024):
+    """Headers plus 1 KB of body: the size check must answer before reading it all.
+
+    No body at all does not work: esp_http_server waits 5 s for it and answers 408
+    before the handler runs.
+    """
     s = socket.create_connection((host, HTTP_PORT), timeout=timeout)
     try:
         s.sendall((f"POST {path} HTTP/1.1\r\nHost: {host}\r\nCookie: {cookie}\r\n"
                    f"Content-Type: application/octet-stream\r\nContent-Length: {length}\r\n\r\n").encode())
+        try:
+            s.sendall(b"\xff" * probe)
+        except OSError:
+            pass                                     # refused and closed already: fine
         s.settimeout(timeout)
         data = b""
         while b"\r\n\r\n" not in data:
@@ -66,8 +76,8 @@ def status_line_only(host, path, cookie, length, timeout=8):
             if not d:
                 break
             data += d
-    except socket.timeout:
-        return "no answer in %gs" % timeout
+    except OSError as e:
+        return "no answer: %s" % type(e).__name__
     finally:
         s.close()
     return data.split(b"\r\n")[0].decode(errors="replace") or "empty answer"
@@ -179,11 +189,21 @@ def phase_audio(node):
                 "busy answers for 4 listeners %s; after closing one, accepted=%s" % (busy, freed))
     finally:
         [s.close() for s in socks]
+        time.sleep(2)                     # the node needs a moment to free the four sockets
 
 
 # ---- 2. OTA ------------------------------------------------------------------
 def ota_version(node):
-    s, b, _ = node.req("GET", "/api/ota")
+    err = ""
+    for _ in range(3):
+        try:
+            s, b, _ = node.req("GET", "/api/ota")
+            break
+        except OSError as e:               # right after the audio phase the socket may be reset
+            err = "GET /api/ota: %s" % type(e).__name__
+            time.sleep(2)
+    else:
+        return None, None, err
     if s != 200:
         return None, None, "GET /api/ota -> HTTP %d" % s
     try:
@@ -259,11 +279,17 @@ def wait_reboot(node, old_uptime, secs=240):
 
 
 def phase_ota_install(node, switch_back):
-    """The real thing: install the latest release, wait for the boot, then roll back."""
+    """The real thing: check the release, install it, wait for the boot, then roll back."""
     before = node.status() or {}
-    ver, _, err = ota_version(node)
+    ver, j, err = ota_version(node)
     if err:
         return ("FAIL", err)
+    repo = (j.get("repo") or "jeepnjonny/esp32-allstar")
+    ok, why = check_release(repo, ver, base=os.environ.get("OTA_GITHUB_API", API),
+                            token=os.environ.get("GITHUB_TOKEN", ""))
+    if not ok:
+        return ("FAIL", "release check: " + why)
+    log("  release check: " + why)
     s, b, _ = node.req("POST", "/api/ota/install", {})
     if s != 200:
         return ("FAIL", "install -> HTTP %d %s" % (s, b[:80].decode(errors="replace")))
@@ -305,7 +331,12 @@ def phase_ota_install(node, switch_back):
 
 # ---- 3. scheduler ------------------------------------------------------------
 def phase_sched(node):
-    """Read the list, test the next-run maths, and confirm bad saves change nothing."""
+    """Read the list, preview a time, run one real entry, and confirm bad saves change nothing.
+
+    With an empty schedule the phase saves one entry for 3 minutes ahead, runs the harmless
+    *806 (disconnect all, and there is nothing to disconnect), waits for its result, and
+    deletes it. A schedule that already has entries is left alone: the live run is skipped.
+    """
     s, b, _ = node.req("GET", "/api/sched")
     if s != 200:
         return ("FAIL", "GET /api/sched -> HTTP %d" % s)
@@ -313,10 +344,21 @@ def phase_sched(node):
     entries = j.get("entries") or []
     clock = j.get("clock") or {}
     detail = "%d entries, clock '%s' set=%s" % (len(entries), clock.get("src", "?"), clock.get("set"))
-    if not entries:
-        return ("WARN", detail + "; no entries, so the preview and the 20-entry limit were not tried")
-    first = {k: v for k, v in entries[0].items()
-             if k not in ("next", "next_local", "last", "result", "why")}
+
+    def plus_3_min():
+        try:
+            hh, mm = [int(x) for x in str(clock.get("local", "")).split()[-1].split(":")]
+        except (ValueError, IndexError):
+            return ""
+        t = hh * 60 + mm + 3
+        return "" if t >= 1440 else "%02d:%02d" % (t // 60, t % 60)
+
+    at3 = plus_3_min()
+    if entries:
+        first = {k: v for k, v in entries[0].items()
+                 if k not in ("next", "next_local", "last", "result", "why")}
+    else:
+        first = {"name": "ftest", "type": "daily", "at": at3 or "03:00", "act": "cmd", "action": "*806"}
     preview, pstate = "", "FAIL"
     if first.get("type") == "startup":
         preview, pstate = "the first entry runs after boot, so it has no next time", "WARN"
@@ -336,6 +378,44 @@ def phase_sched(node):
                 future, ordered = not [t for t in nxt if t <= clock.get("now", 0)], nxt == sorted(nxt)
                 preview = "next %s (all future=%s, sorted=%s)" % (nxt, future, ordered)
                 pstate = "PASS" if future and ordered else "FAIL"
+
+    # one real entry: saved, fired by the scheduler, then removed
+    live, lstate = "the live run was not tried (the schedule already has entries)", "WARN"
+    if not entries:
+        try:
+            st = node.status() or {}
+            links = [l for l in (st.get("links") or []) if l.get("kind") == "node"]
+            s, b, _ = node.req("GET", "/api/config")
+            codes = [c.get("code") for c in (json.loads(b).get("commands") or [])] if s == 200 else []
+            if not clock.get("set"):
+                live, lstate = "no clock, so a saved entry has no time to fire", "WARN"
+            elif not at3:
+                live, lstate = "within 3 minutes of midnight, so the run was not tried", "WARN"
+            elif links:
+                live, lstate = "%d link(s) up: *806 would drop them" % len(links), "WARN"
+            elif "*806" not in codes:
+                live, lstate = "*806 is not in this node's command table", "WARN"
+            else:
+                s, b, _ = node.req("POST", "/api/sched", {"entries": [first]})
+                if s != 200:
+                    live, lstate = "save -> HTTP %d %s" % (s, b[:60].decode(errors="replace")), "FAIL"
+                else:
+                    end = time.time() + 240
+                    while time.time() < end:
+                        s, b, _ = node.req("GET", "/api/sched")
+                        e = (json.loads(b).get("entries") or [{}])[0] if s == 200 else {}
+                        if e.get("last"):
+                            ok = e.get("result") == "ok"
+                            live = "saved for %s; it ran (last=%s) with result '%s' %s" % (
+                                at3, int(e.get("last", 0)), e.get("result", ""), e.get("why", ""))
+                            lstate = "PASS" if ok else "FAIL"
+                            break
+                        time.sleep(3)
+                    else:
+                        live, lstate = "the saved entry did not run within 240 s", "FAIL"
+        finally:
+            node.req("POST", "/api/sched", {"entries": []})
+
     # a bad save must be refused and must change nothing
     s_bad, _, _ = node.req("POST", "/api/sched", {"entries": [{}]})
     s_many, b_many, _ = node.req("POST", "/api/sched", {"entries": [first] * 21})
@@ -344,9 +424,9 @@ def phase_sched(node):
     same = len(after) == len(entries) and (not entries or after[0].get("name") == entries[0].get("name"))
     saved = s_bad == 400 and s_many == 400 and same
     why = b_many[:80].decode(errors="replace")
-    return ("FAIL" if not saved else pstate,
-            "%s; %s; bad entry HTTP %d; 21 entries HTTP %d %s; list unchanged=%s"
-            % (detail, preview, s_bad, s_many, why, same))
+    state = "FAIL" if not saved or "FAIL" in (pstate, lstate) else ("PASS" if "PASS" in (pstate, lstate) and "WARN" not in (pstate, lstate) else "WARN")
+    return (state, "%s; %s; %s; bad entry HTTP %d; 21 entries HTTP %d %s; list unchanged=%s"
+            % (detail, preview, live, s_bad, s_many, why, same))
 
 
 # ---- 4. voice storage --------------------------------------------------------
@@ -383,15 +463,16 @@ def phase_voice(node):
     if s_del == 200:
         j3 = json.loads(b_del)
         gone = "gone=%s" % (test_node not in (j3.get("names") or []))
-    clip = status_line_only(node.host, "/api/voice/upload?what=node%2F999998", node.cookie, 80001)
-    pack = status_line_only(node.host, "/api/voice/upload?what=pack", node.cookie, 4 * 1024 * 1024 + 1)
+    clip = early_refusal(node.host, "/api/voice/upload?what=node%2F999998", node.cookie, 80001)
+    pack = early_refusal(node.host, "/api/voice/upload?what=pack", node.cookie, 4 * 1024 * 1024 + 1)
     s_bad, _, _ = node.req("POST", "/api/voice/delete", {"what": "bogus"})
     ok = (s == 200 and "listed=True" in listed and s_del == 200 and "gone=True" in gone
           and code_of(clip) == 400 and code_of(pack) == 400 and s_bad == 400)
     j4, _ = voice_names(node)
     used1 = (j4 or {}).get("used", 0)
     return ("PASS" if ok else "FAIL",
-            "1 s clip upload HTTP %d, %s; delete HTTP %d, %s; 10 s+1 name -> %s; 4 MB+1 pack -> %s; "
+            "1 s clip upload HTTP %d, %s; delete HTTP %d, %s; 10 s+1 name (1 KB sent) -> %s; "
+            "4 MB+1 pack (1 KB sent) -> %s; "
             "bad delete HTTP %d; names %d -> %d, used %s -> %s"
             % (s, listed, s_del, gone, clip, pack, s_bad, before, len((j4 or {}).get("names") or []), used0, used1))
 
@@ -405,7 +486,7 @@ def main():
     ap.add_argument("--ota", action="store_true", help="read both slots, check GitHub, two junk uploads")
     ap.add_argument("--ota-install", action="store_true", help="install the latest release and reboot (slow)")
     ap.add_argument("--ota-switch", action="store_true", help="with --ota-install: boot the other slot again")
-    ap.add_argument("--sched", action="store_true", help="schedule reads and refusals (saves nothing)")
+    ap.add_argument("--sched", action="store_true", help="schedule reads, refusals, and one live run 3 minutes out")
     ap.add_argument("--voice", action="store_true", help="add and remove one test clip, size limits")
     a = ap.parse_args()
     if not (a.audio_listen or a.ota or a.ota_install or a.sched or a.voice):
@@ -446,7 +527,7 @@ def main():
     elif a.ota:
         go("OTA: both slots, update check, two junk uploads", lambda: phase_ota(node))
     if a.sched:
-        go("scheduler: preview and refusals", lambda: phase_sched(node))
+        go("scheduler: preview, live run, refusals", lambda: phase_sched(node))
     if a.voice:
         go("voice: clip round trip and size limits", lambda: phase_voice(node))
 

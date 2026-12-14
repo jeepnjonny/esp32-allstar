@@ -1,0 +1,53 @@
+18:26:48 start: uptime 7665 links already up: []
+18:29:49 flap 634930: hang up and redial
+18:29:52 link 634930 back up after 1 s down
+18:32:50 flap 634930: hang up and redial
+18:32:53 link 634930 back up after 1 s down
+18:35:50 flap 634930: hang up and redial
+18:35:54 link 634930 back up after 1 s down
+18:38:50 flap 634930: hang up and redial
+18:38:54 link 634930 back up after 1 s down
+18:41:50 flap 634930: hang up and redial
+18:41:54 link 634930 back up after 1 s down
+18:44:51 flap 634930: hang up and redial
+18:44:54 link 634930 back up after 1 s down
+18:47:52 flap 634930: hang up and redial
+18:47:55 link 634930 back up after 1 s down
+18:50:52 flap 634930: hang up and redial
+18:50:55 link 634930 back up after 1 s down
+18:53:52 flap 634930: hang up and redial
+18:53:55 link 634930 back up after 1 s down
+18:56:52 flap 634930: hang up and redial
+18:56:55 link 634930 back up after 1 s down
+18:59:52 flap 634930: hang up and redial
+18:59:55 link 634930 back up after 1 s down
+19:02:53 flap 634930: hang up and redial
+19:02:56 link 634930 back up after 1 s down
+19:05:53 flap 634930: hang up and redial
+19:05:56 link 634930 back up after 1 s down
+19:08:54 flap 634930: hang up and redial
+19:09:07 link 634930 back up after 10 s down
+19:11:55 flap 634930: hang up and redial
+19:11:58 link 634930 back up after 1 s down
+19:14:55 flap 634930: hang up and redial
+19:14:58 link 634930 back up after 1 s down
+19:17:55 flap 634930: hang up and redial
+19:17:58 link 634930 back up after 1 s down
+19:20:56 flap 634930: hang up and redial
+19:20:59 link 634930 back up after 1 s down
+19:23:57 flap 634930: hang up and redial
+19:24:01 link 634930 back up after 1 s down
+19:26:49 
+19:26:49     link   up% drops longest redial  rtt p50/p95/max  jit p95/max   jbuf ms   heard  lost%  late%
+19:26:49     1997 100.0     0      0s      0     9/  29/1581     3/   4  60-100     424   1.85   0.00
+19:26:49   634930  99.8    19     10s      0     9/  24/ 563     9/3844  60-300  174137   0.89   0.31
+19:26:49          flap recovery 634930: median 1.0 s, worst 10.1 s
+19:26:49     4932 100.0     0      0s      0    95/ 187/1011    20/4107 120-300  175826   1.33   0.55
+19:27:00 PASS node did not reset - uptime 7665 -> 11266
+19:27:00 PASS internal RAM low-water mark - 34.2 KB (limit 8)
+19:27:00 PASS no audio overruns added - 0 -> 0
+19:27:00 PASS 1997 is up at the end - ends with a live link
+19:27:00 PASS 634930 is up at the end - ends with a live link
+19:27:00 PASS 4932 is up at the end - ends with a live link
+19:27:00 PASS flap 634930 always recovered - 19 recoveries
+19:27:00 PASS memory back after links dropped - 39.7 -> 39.7 KB

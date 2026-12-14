@@ -25,9 +25,10 @@ sends to a monitor-mode link. --parrot-digits DIGITS sends those DTMF digits to 
 transceive link when it comes up, to switch its parrot on (what they are depends on its rpt.conf).
 
 --abuse adds one misuse phase, off by default: bad and oversized JSON, logins that are never
-allowed, 5 more sessions, 3 slow readers, 20 websocket handshakes, links to node 0 and 999999,
-and 3 wrong passwords. --abuse-danger also tries /api/reboot, /api/factory_reset, /api/ota/install
-and /api/ota/switch without a login, and uploads a junk OTA image. Only add that flag when you
+allowed, 5 more sessions, 3 slow readers, 20 websocket handshakes, a link refused by the link
+limit while a name that resolves is proven to work, and 3 wrong passwords. --abuse-danger also
+tries /api/reboot, /api/factory_reset, /api/ota/install and /api/ota/switch without a login,
+and uploads a junk OTA image. Only add that flag when you
 can reach the unit if it goes away: a pass there is not certain.
 """
 import argparse, atexit, base64, http.client, json, os, random, re, select, socket, statistics, sys, threading, time
@@ -123,7 +124,8 @@ def sampler(nodes, samples, stop, want, pause=None):
                 samples.append(dict(t=t, host=n.host, ok=True, up=j["uptime"], rr=sy.get("reset_reason", ""),
                                     free=sy["heap_int"], low=sy["heap_int_min"], big=sy.get("heap_int_largest", 0),
                                     dma=sy.get("heap_dma_largest", 0), ovr=sy["audio_overruns"], psram=sy["heap_psram"],
-                                    lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT), lrx=any(l.get("rx") for l in lk)))
+                                    lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT),
+                                    aup=sum(l.get("state") == "up" for l in lk), lrx=any(l.get("rx") for l in lk)))
             except Exception as e:
                 samples.append(dict(t=t, host=n.host, ok=False, err=type(e).__name__))
         stop.wait(2)
@@ -363,6 +365,8 @@ def abuse_ws(node, count=20, hold=2):
         s, _, _ = node.req("GET", "/api/status", timeout=8)
     except OSError as e:
         s = type(e).__name__
+    [x.close() for x in socks]                  # the next step needs the sockets back
+    time.sleep(1)
     ok = s == 200 and refused + closed > 0 and open_n <= SOCK_CAP
     return ("PASS" if ok else "FAIL",
             f"{count} handshakes: {accepted} accepted, {refused} refused, {closed} closed by the node, "
@@ -370,41 +374,96 @@ def abuse_ws(node, count=20, hold=2):
 
 
 def abuse_links(node):
-    """Node 0 and 999999 cannot exist: each dial must end with a refusal event, and no link may stay."""
+    """With the table full, a name that resolves must be refused by the link code, not by the lookup.
+
+    The links already up fill the table, or one the step makes itself. Then one more slot lets
+    the same name link, which proves that it resolves.
+    """
     bad, notes = [], []
-    for nid in ("0", "999999"):
-        try:
-            first = max([e.get("id", 0) for e in (node.status() or {}).get("events", [])] or [0])
-            node.req("POST", "/api/connect", {"node": nid, "mode": "M"})
-        except OSError as e:
-            bad.append(f"{nid}: {type(e).__name__}")
-            continue
-        reason, listed, end = "", None, time.time() + 8
+
+    def link_state(nid):
+        st = node.status() or {}
+        for l in st.get("links", []):
+            if l.get("node") == nid and l.get("kind") == "node":
+                return l.get("state")
+        return None
+
+    def last_event(nid, after):
+        st = node.status() or {}
+        ev = [e for e in st.get("events", []) if e.get("node") == nid and e.get("id", 0) > after]
+        return ev[-1] if ev else None
+
+    def top_event_id():
+        return max([e.get("id", 0) for e in (node.status() or {}).get("events", [])] or [0])
+
+    def wait(pred, secs=25):
+        end = time.time() + secs
         while time.time() < end:
             try:
-                st = node.status() or {}
+                if pred():
+                    return True
             except OSError:
-                time.sleep(0.5)
-                continue
-            ev = [e for e in st.get("events", []) if e.get("node") == nid and e.get("id", 0) > first]
-            if ev and not ev[-1].get("ok"):
-                reason = ev[-1].get("msg", "refused")
-            listed = [l.get("state") for l in st.get("links", []) if l.get("node") == nid]
-            if "up" in listed:
-                break                            # a live link: a fault, no need to wait
-            if reason and not listed:
-                break                            # refused, and the slot is gone
+                pass
             time.sleep(0.5)
-        if "up" in (listed or []):
-            bad.append(f"{nid} became a live link")
+        return False
+
+    def drop(nid):
+        try:
             node.req("POST", "/api/disconnect", {"node": nid})
-        elif listed:
-            bad.append(f"{nid} still listed as {listed[0]}")
-            node.req("POST", "/api/disconnect", {"node": nid})
-        elif not reason:
-            bad.append(f"{nid}: no refusal event in 8 s")
+        except OSError:
+            pass
+        return wait(lambda: link_state(nid) is None, 10)
+
+    s, body, _ = node.req("GET", "/api/config")
+    cfg = json.loads(body) if s == 200 else {}
+    limit = cfg.get("max_links") or 0
+    peers = [p.get("node") for p in (cfg.get("peers") or []) if p.get("node")]
+    # the links already up fill the table; with none up, one of our own does it
+    held = [l.get("node") for l in (node.status() or {}).get("links", []) if l.get("kind") == "node"]
+    free = [p for p in peers if p not in held]
+    hold = "" if held else ("4932" if "4932" in free else (free[0] if free else ""))
+    refused = "1997" if "1997" in free and "1997" != hold else next((p for p in free if p != hold), "")
+    if not refused or (not held and not hold) or limit < 1:
+        return "FAIL", "needs max_links and a static peer that is not linked yet"
+    try:
+        room = len(held)
+        if room == 0:
+            node.req("POST", "/api/connect", {"node": hold, "mode": "M"})
+            if not wait(lambda: link_state(hold) == "up"):
+                return "FAIL", f"{hold} did not come up to fill the one slot: {last_event(hold, 0)}"
+            room = 1
+        s1, _, _ = node.req("POST", "/api/config", {"max_links": room})
+        if s1 != 200:
+            return "FAIL", f"could not set max_links to {room} (HTTP {s1})"
+        first = top_event_id()
+        node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
+        wait(lambda: (last_event(refused, first) or {}).get("ok") is False)
+        ev = last_event(refused, first) or {}
+        reason = ev.get("msg", "")
+        if reason != f"no free link (limit is {room})":
+            bad.append(f"{refused}: answer was '{reason or 'no event'}', not the link limit")
         else:
-            notes.append(f"{nid}: {reason}")
+            notes.append(f"{refused} refused by the link code: {reason}")
+        # one more slot, so the same name can link: that proves it resolves
+        node.req("POST", "/api/config", {"max_links": room + 1})
+        node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
+        if not wait(lambda: link_state(refused) == "up"):
+            bad.append(f"{refused} did not link with a free slot, so its name is not proven to resolve")
+        else:
+            notes.append(f"{refused} resolves: it came up with a free slot")
+            drop(refused)
+    finally:
+        node.req("POST", "/api/config", {"max_links": limit})
+        if hold:
+            node.req("POST", "/api/disconnect", {"node": hold})
+        node.req("POST", "/api/disconnect", {"node": refused})
+    try:
+        s, body, _ = node.req("GET", "/api/config")
+        now = json.loads(body).get("max_links") if s == 200 else None
+    except (OSError, ValueError):
+        now = None
+    if now != limit:
+        bad.append(f"max_links not restored (now {now}, wanted {limit})")
     try:
         s, _, _ = node.req("GET", "/api/status")
     except OSError as e:
@@ -447,7 +506,7 @@ def abuse_phase(node, danger, out):
     go("9d. abuse: 5 more logins (node keeps 4)", lambda: abuse_sessions(node))
     go("9e. abuse: 3 clients that stop reading", lambda: abuse_slow(node))
     go("9f. abuse: 20 websocket handshakes", lambda: abuse_ws(node))
-    go("9g. abuse: links to node 0 and 999999", lambda: abuse_links(node))
+    go("9g. abuse: link refusal after a name resolves", lambda: abuse_links(node))
     if danger:
         go("9h. abuse: junk OTA image", lambda: abuse_ota_bad(node))
     else:
@@ -738,17 +797,29 @@ def main():
         check("recovery after load", "PASS" if d <= RECOVER_MAX else "FAIL", f"{d/1024:+.1f} KB vs baseline 15-30 s after")
     if a.link:
         ls = [s for s in ok if s["host"] == main_node.host and link_t0 and link_t0 + 45 < s["t"] <= soak_to]
-        full = sum(s["lup"] == need for s in ls) / max(len(ls), 1)
-        check("links stayed up", "PASS" if full >= .98 else "FAIL",
-              f"all {need} up in {full:.1%} of samples; last {ls[-1]['lup'] if ls else '?'} up")
+        if need:
+            full = sum(s["lup"] == need for s in ls) / max(len(ls), 1)
+            want = f"all {need} up"
+        else:
+            # every link is a --reconnect link, so none is required to stay up; one must still be up
+            full = sum(s.get("aup", 0) >= 1 for s in ls) / max(len(ls), 1)
+            want = f"at least 1 of {len(a.link)} up (all are --reconnect links)"
+        check("links stayed up", "PASS" if ls and full >= .98 else "FAIL",
+              f"{want} in {full:.1%} of {len(ls)} samples; last {ls[-1].get('aup', 0) if ls else '?'} up")
         heard = sum(s["lrx"] for s in ls)
         log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
             " (no traffic: key a phone on the hub during the run to exercise receive audio)"))
     if a.audio:
         sent = sum(k for k, _ in audio_res)
         echoes = sum(e for _, e in audio_res)
-        check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
-              f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
+        linked = max([s.get("aup", 0) for s in ok if s["host"] == main_node.host] or [0]) if a.link else 1
+        if a.link and not linked:
+            # no link was up, so keying cannot work: the count would say nothing about the node
+            check("tones transmitted", "WARN",
+                  f"{sent}/{len(audio_res)} keyed, but no link was up in any sample: the keying was not measured")
+        else:
+            check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
+                  f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
     check("audio overruns", "PASS" if ok[-1]["ovr"] == ovr0 else "FAIL", f"{ovr0} -> {ok[-1]['ovr']}")
     tot = http_stats.ok + http_stats.fail
     p99 = sorted(http_stats.lat)[int(len(http_stats.lat) * .99) - 1] if http_stats.lat else 0

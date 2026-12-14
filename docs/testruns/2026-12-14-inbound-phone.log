@@ -1,0 +1,26 @@
+09:43:37 node 634936, uptime 2617s, reset 'USB', 0 link(s) up
+09:43:37 note: the wrong-password phase will block 10.80.211.251 for 5 minutes, web login too
+09:43:37   the node asked for a call token; sending NEW again with it
+09:43:37 PASS unknown caller is refused: REJECT: Address does not match node registration
+09:43:37   the node asked for a call token; sending NEW again with it
+09:43:37 PASS wrong node number is refused: REJECT: No such node
+09:43:37   the node asked for a call token; sending NEW again with it
+09:43:37 PASS call with no caller number is refused: REJECT: Calling node number missing
+09:43:37   the node asked for a call token; sending NEW again with it
+09:43:37 PASS call with an unsupported codec is refused: REJECT: No compatible codec (ulaw required)
+09:43:37   the node asked for a call token; sending NEW again with it
+09:43:37 PASS phone logs in with MD5: challenge 546124137, then ACCEPT; link listed True, cleared after hangup True
+09:43:37 flood: 300 bogus packets at about 200/s
+09:43:42 flood: sent 300, answers {'REJECT': 87}
+09:43:42 PASS node answers after the flood: uptime 2622s, reset 'USB'
+09:43:42 PASS links back to 0 after the flood: 0 link(s) listed
+09:43:42   the node asked for a call token; sending NEW again with it
+09:43:42   the node asked for a call token; sending NEW again with it
+09:43:43   the node asked for a call token; sending NEW again with it
+09:43:43   the node asked for a call token; sending NEW again with it
+09:43:44   the node asked for a call token; sending NEW again with it
+09:43:44   the node asked for a call token; sending NEW again with it
+09:43:44 PASS 5 wrong passwords then the limit: 5 wrong -> ['REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed']; then the right password -> REJECT: Too many attempts, wait 5 minutes
+09:43:44 PASS node stayed up: uptime 2625s, reset 'USB' (was 2617s, 'USB')
+
+RESULT: PASS

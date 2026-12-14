@@ -255,6 +255,35 @@ static esp_err_t send_ok(httpd_req_t *r)
     return send_json(r, j);
 }
 
+// cJSON parses by recursion, so a body nested too deep overflows the web task
+// stack. Reject it before the parse. Braces inside strings do not count.
+#define JSON_MAX_DEPTH 16
+
+static bool json_too_deep(const char *s)
+{
+    int depth = 0;
+    bool in_str = false, esc = false;
+    for (; *s; s++) {
+        char c = *s;
+        if (in_str) {
+            if (esc)
+                esc = false;
+            else if (c == '\\')
+                esc = true;
+            else if (c == '"')
+                in_str = false;
+        } else if (c == '"') {
+            in_str = true;
+        } else if (c == '{' || c == '[') {
+            if (++depth > JSON_MAX_DEPTH)
+                return true;
+        } else if ((c == '}' || c == ']') && depth > 0) {
+            depth--;
+        }
+    }
+    return false;
+}
+
 static cJSON *read_json(httpd_req_t *r)
 {
     if (r->content_len <= 0 || r->content_len > 16384)
@@ -272,6 +301,10 @@ static cJSON *read_json(httpd_req_t *r)
         got += n;
     }
     b[got] = 0;
+    if (json_too_deep(b)) {
+        free(b);
+        return NULL;
+    }
     cJSON *j = cJSON_Parse(b);
     free(b);
     return j;
@@ -1427,7 +1460,10 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 #else
 #define WS_HANDSHAKE_CB 0
 #endif
-#define WS_MAX 8
+// Two of the httpd sockets (max_open_sockets) stay free for normal requests: with a
+// websocket on every socket, a browser with several dashboards open locked the web
+// UI out, and the next request was reset.
+#define WS_MAX 5
 static int s_ws_fd[WS_MAX];
 static char s_ws_tok[WS_MAX][33];  // the session each socket signed in with ("" = public dashboard)
 static bool s_ws_listen[WS_MAX];   // socket asked for Listen audio
@@ -1446,7 +1482,11 @@ static esp_err_t ws_pre_handshake(httpd_req_t *r)
 {
     char tok[33];
     ws_token(r, tok);
-    return host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;  // ESP_FAIL closes the socket
+    portENTER_CRITICAL(&s_ws_mux);
+    bool room = s_ws_n < WS_MAX;
+    portEXIT_CRITICAL(&s_ws_mux);
+    // ESP_FAIL closes the socket before the 101: a full dashboard list must not hold every socket
+    return room && host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;
 }
 
 static esp_err_t ws_post_handshake(httpd_req_t *r)

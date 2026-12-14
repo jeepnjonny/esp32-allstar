@@ -1,0 +1,433 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (39852625) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (39852631) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (39852637) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (39859587) config: saved (ok)
+I (39859960) config: saved (ok)
+I (39859963) sched: saved (ok)
+I (39860376) config: saved (ok)
+I (39860466) sched: saved (ok)
+I (39860737) config: saved (ok)
+I (39861071) config: saved (ok)
+I (39861076) sched: saved (ok)
+
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x40380ed9  PS      : 0x00060233  A0      : 0x80386d6f  A1      : 0x3fcbb370
+A2      : 0x00000079  A3      : 0xffffffff  A4      : 0x0000018f  A5      : 0x00060223
+A6      : 0x0000002c  A7      : 0x0000abab  A8      : 0x00060220  A9      : 0x3fcbb370
+A10     : 0x00060223  A11     : 0x00000000  A12     : 0x00060220  A13     : 0x00000191
+A14     : 0x0000002c  A15     : 0x3c184ba8  SAR     : 0x00000010  EXCCAUSE: 0x0000001c
+EXCVADDR: 0x00000079  LBEG    : 0x400570e8  LEND    : 0x400570f3  LCOUNT  : 0x00000000
+
+
+Backtrace: 0x40380ed6:0x3fcbb370 0x40386d6c:0x3fcbb3a0 0x40376459:0x3fcbb3c0 0x403882b9:0x3fcbb3e0 0x4202745d:0x3fcbb400 0x420293ac:0x3fcbb420 0x42028296:0x3fcbb4a0 0x42070741:0x3fcbb4c0 0x4206f2c7:0x3fcbb500 0x4206fb74:0x3fcbb5b0 0x4206e2ce:0x3fcbb5d0 0x420e85b2:0x3fcbb5f0 0x4206e4de:0x3fcbb610 0x40380d5d:0x3fcbb6b0
+
+
+
+
+ELF file SHA256: 17f09f549
+
+I (7519) esp_core_dump_flash: Save core dump to flash...
+I (7519) esp_core_dump_common: Backing up stack @ 0x3fcbb1b0 and use core dump stack @ 0x3fca1e60
+I (7519) esp_core_dump_flash: Erase flash 36864 bytes @ 0x1c000
+I (7982) esp_core_dump_flash: Write end offset 0x8244, check sum length 4
+I (7982) esp_core_dump_common: Core dump used 1232 bytes on stack. 656 bytes left free.
+I (7983) esp_core_dump_common: Restoring stack @ 0x3fcbb1b0
+I (7983) esp_core_dump_flash: Core dump has been saved to flash.
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037c51a
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x142c
+load:0x403c8700,len:0xc94
+load:0x403cb700,len:0x2f40
+entry 0x403c8914
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 16:17:35
+I (24) boot: chip revision: v0.2
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : DIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00010000
+I (26) boot:  1 otadata          OTA data         01 00 00019000 00002000
+I (27) boot:  2 phy_init         RF data          01 01 0001b000 00001000
+I (27) boot:  3 coredump         Unknown data     01 03 0001c000 00010000
+I (27) boot:  4 ota_0            OTA app          00 10 00030000 00400000
+I (28) boot:  5 ota_1            OTA app          00 11 00430000 00400000
+I (28) boot:  6 storage          Unknown data     01 82 00830000 007d0000
+I (29) esp_image: segment 0: paddr=00030020 vaddr=3c100020 size=4eca4h (322724) map
+I (87) esp_image: segment 1: paddr=0007eccc vaddr=3fc9b300 size=0134ch (  4940) load
+I (89) esp_image: segment 2: paddr=00080020 vaddr=42000020 size=f6714h (1009428) map
+I (271) esp_image: segment 3: paddr=0017673c vaddr=3fc9c64c size=04950h ( 18768) load
+I (275) esp_image: segment 4: paddr=0017b094 vaddr=40374000 size=1720ch ( 94732) load
+I (297) esp_image: segment 5: paddr=001922a8 vaddr=50000000 size=00020h (    32) load
+I (306) boot: Loaded app from partition at offset 0x30000
+I (308) octal_psram: vendor id    : 0x0d (AP)
+I (308) octal_psram: dev id       : 0x02 (generation 3)
+I (308) octal_psram: density      : 0x03 (64 Mbit)
+I (308) octal_psram: good-die     : 0x01 (Pass)
+I (308) octal_psram: Latency      : 0x01 (Fixed)
+I (309) octal_psram: VCC          : 0x01 (3V)
+I (309) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (309) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (309) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (310) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (310) octal_psram: DriveStrength: 0x00 (1/1)
+I (310) MSPI Timing: Enter psram timing tuning
+I (311) esp_psram: Found 8MB PSRAM device
+I (311) esp_psram: Speed: 80MHz
+I (311) cpu_start: Multicore app
+I (724) esp_psram: SPI SRAM memory test OK
+I (735) cpu_start: Pro cpu start user code
+I (735) cpu_start: cpu freq: 240000000 Hz
+I (735) app_init: Application information:
+I (735) app_init: Project name:     esp32-allstar
+I (736) app_init: App version:      0.2.0
+I (736) app_init: Compile time:     Dec 11 2026 13:02:05
+I (736) app_init: ELF file SHA256:  17f09f549...
+I (736) app_init: ESP-IDF:          v5.5.6
+I (736) efuse_init: Min chip rev:     v0.0
+I (736) efuse_init: Max chip rev:     v0.99
+I (736) efuse_init: Chip rev:         v0.2
+I (737) heap_init: Initializing. RAM available for dynamic allocation:
+I (737) heap_init: At 3FCB33C8 len 00036348 (216 KiB): RAM
+I (737) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (737) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (737) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (738) esp_psram: Adding pool of 8126K of PSRAM memory to heap allocator
+I (739) spi_flash: detected chip: gd
+I (739) spi_flash: flash io: dio
+I (739) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (740) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (740) esp_core_dump_flash: Init core dump to flash
+I (740) esp_core_dump_flash: Found partition 'coredump' @ 1c000 65536 bytes
+I (772) esp_core_dump_flash: Core dump data checksum is correct
+I (772) esp_core_dump_flash: Found core dump 33348 bytes in flash @ 0x1c000
+I (772) main_task: Started on CPU0
+I (773) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (773) main_task: Calling app_main()
+I (775) board: board init done
+I (775) main: esp32-allstar 0.2.0 (GPLv3)
+W (776) main: last reset: crash (panic)
+I (819) config: loaded: node 634936, callsign KG7KMV
+I (824) sched: 0 entries
+I (1201) voice: word pack: 161 words, 1482 KB
+W (1512) i2s_common: the rx channel on I2S0 is switched from master to slave for full-duplex mode
+I (1515) audio: audio running: 16000 Hz codecs, 8000 Hz DSP
+I (1519) pp: pp rom version: e7ae62f
+I (1520) net80211: net80211 rom version: e7ae62f
+I (1522) wifi:wifi driver task: 3fcd6e78, prio:23, stack:6656, core=0
+I (1534) wifi:wifi firmware version: c6dceae
+I (1535) wifi:wifi certification version: v7.0
+I (1536) wifi:config NVS flash: enabled
+I (1537) wifi:config nano formatting: disabled
+I (1538) wifi:Init data frame dynamic rx buffer num: 32
+I (1540) wifi:Init static rx mgmt buffer num: 5
+I (1541) wifi:Init management short buffer num: 32
+I (1542) wifi:Init static tx buffer num: 10
+I (1543) wifi:Init tx cache buffer num: 32
+I (1544) wifi:Init static tx FG buffer num: 2
+I (1545) wifi:Init static rx buffer size: 1600
+I (1546) wifi:Init static rx buffer num: 6
+I (1546) wifi:Init dynamic rx buffer num: 32
+I (1548) wifi_init: accept mbox: 6
+I (1549) wifi_init: tcpip mbox: 32
+I (1549) wifi_init: udp mbox: 32
+I (1549) wifi_init: tcp mbox: 6
+I (1550) wifi_init: tcp tx win: 5760
+I (1550) wifi_init: tcp rx win: 5760
+I (1551) wifi_init: tcp mss: 1440
+I (1551) wifi_init: WiFi/LWIP prefer SPIRAM
+W (1553) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (1555) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1587) wifi:mode : sta (84:c7:bb:6c:54:9c)
+I (1589) wifi:enable tsf
+I (1593) wifi:Set ps type: 0, coexist: 0
+
+I (1608) esp_eth.netif.netif_glue: 84:c7:bb:6c:54:9f
+I (1609) esp_eth.netif.netif_glue: ethernet attached to netif
+W (1620) w5500.mac: IPv6 multicast is always filtered in by W5500.
+I (1621) eth: W5500 found, MAC 84:c7:bb:6c:54:9f
+I (1623) iax2: listening on UDP 4569
+I (1627) web: web UI on port 80
+I (1630) serial: UART1 9600 baud, format 0, line 0
+I (1631) cat: radio: Xiegu G90 / X6100 / X108G
+
+
+I (2940) wifi:new:<11,0>, old:<1,0>, ap:<255,255>, sta:<11,0>, prof:1, snd_ch_cfg:0x0
+I (2942) wifi:state: init -> auth (0xb0)
+I (2946) wifi:state: auth -> assoc (0x0)
+I (2955) wifi:state: assoc -> run (0x10)
+I (3063) wifi:connected with KG7KMV-2, aid = 1, channel 11, BW20, bssid = 80:3f:5d:5d:a0:20
+I (3065) wifi:security: WPA2-PSK, phy: bgn, rssi: -67, cipher(pairwise:0x3, group:0x3), pmf:0
+I (3066) wifi:pm start, type: 0
+
+I (3067) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (3068) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (3098) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+
+I (4109) esp_netif_handlers: sta ip: 10.80.211.251, mask: 255.255.255.240, gw: 10.80.211.241
+I (4110) wifi:Set ps type: 0, coexist: 0
+
+I (4111) wifi: WiFi up, IP 10.80.211.251
+
+I (4636) mdns: http://allstar-node.local/ -> 10.80.211.251
+
+
+I (5852) wifi: clock set by NTP
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (13826) esp-x509-crt-bundle: Certificate validated
+
+
+I (15110) asl: registration: 634936 successfully registered @160.2.107.149:4569.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (29290) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29292) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (29301) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29303) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (29307) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29309) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (29315) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29321) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (29326) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29327) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (29339) httpd_txrx: httpd_sock_err: error in recv : 104
+W (29340) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+W (30309) links: lookup failed for 0
+I (30660) voice: say: "N0 rpt/connection_failed" (2.7 s)
+W (30766) links: lookup failed for 999999
+
+
+I (32126) voice: say: "N999999 rpt/connection_failed" (7.0 s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (66347) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+W (67358) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
