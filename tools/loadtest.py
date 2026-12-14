@@ -23,8 +23,14 @@ with NODE:M or NODE:T (for example --link 634930:T --link 4932:M).
 that audio comes back; it needs a link to a parrot node (a hub in parrot mode), and never
 sends to a monitor-mode link. --parrot-digits DIGITS sends those DTMF digits to the first
 transceive link when it comes up, to switch its parrot on (what they are depends on its rpt.conf).
+
+--abuse adds one misuse phase, off by default: bad and oversized JSON, logins that are never
+allowed, 5 more sessions, 3 slow readers, 20 websocket handshakes, links to node 0 and 999999,
+and 3 wrong passwords. --abuse-danger also tries /api/reboot, /api/factory_reset, /api/ota/install
+and /api/ota/switch without a login, and uploads a junk OTA image. Only add that flag when you
+can reach the unit if it goes away: a pass there is not certain.
 """
-import argparse, atexit, base64, http.client, json, os, random, re, socket, statistics, sys, threading, time
+import argparse, atexit, base64, http.client, json, os, random, re, select, socket, statistics, sys, threading, time
 
 BAD_LOG = re.compile(r"Failed to allocate|spi transmit failed|write frame failed|Guru Meditation|abort\(\)|Backtrace:|"
                      r"rst:0x|task_wdt|Task watchdog|out of memory|malloc failed|CORRUPT HEAP", re.I)
@@ -37,17 +43,23 @@ LEAK_MAX = 3072                               # bytes lower than baseline after 
 RECOVER_MAX = 2048                            # bytes below baseline 30 s after the load stops
 
 
+RELOGINS = []                                       # sessions the node dropped mid-run
+
+
 class Node:
     def __init__(self, host, password):
-        self.host, self.cookie = host, ""
+        self.host, self.password, self.cookie = host, password, ""
         if password:
-            _, _, hdr = self.req("POST", "/api/login", {"password": password})
-            m = re.search(r"(\w+=[0-9a-f]+)", hdr.get("set-cookie", ""))
-            if not m:
-                sys.exit(f"{host}: login failed")
-            self.cookie = m.group(1)
+            self.login()
 
-    def req(self, method, path, body=None, timeout=8):
+    def login(self):
+        s, _, hdr = self._send("POST", "/api/login", {"password": self.password})
+        m = re.search(r"(\w+=[0-9a-f]+)", hdr.get("set-cookie", ""))
+        if not m:
+            sys.exit(f"{self.host}: login failed (HTTP {s})")
+        self.cookie = m.group(1)
+
+    def _send(self, method, path, body=None, timeout=8):
         c = http.client.HTTPConnection(self.host, 80, timeout=timeout)    # new socket each time: churns lwIP too
         try:
             h = {"Cookie": self.cookie} if self.cookie else {}
@@ -59,6 +71,21 @@ class Node:
             return r.status, r.read(), {k.lower(): v for k, v in r.getheaders()}
         finally:
             c.close()
+
+    def req(self, method, path, body=None, timeout=8):
+        s, b, hdr = self._send(method, path, body, timeout)
+        # The node keeps only 4 sessions, so another login (a browser, another
+        # script) replaces the oldest and can be this one. Log in again instead
+        # of counting 401s for hours.
+        if s == 401 and self.password:
+            RELOGINS.append(time.time())
+            try:
+                self.login()
+            except OSError:
+                pass
+            else:
+                s, b, hdr = self._send(method, path, body, timeout)
+        return s, b, hdr
 
     def status(self):
         s, b, _ = self.req("GET", "/api/status")
@@ -79,10 +106,14 @@ class Stats:
 
 
 SOFT = set()                                        # links that hang up by themselves (a parrot): reconnected, not counted as down
+SOFT_TRIES = 5                                      # redials before an unattended run gives up on a node
 
 
-def sampler(nodes, samples, stop, want):
+def sampler(nodes, samples, stop, want, pause=None):
     while not stop.is_set():
+        if pause is not None and pause.is_set():      # the abuse phase stalls the node on purpose
+            stop.wait(1)
+            continue
         for n in nodes:
             t = time.time()
             try:
@@ -158,6 +189,271 @@ def socket_flood(node, count, hold):
     return None
 
 
+def raw_http(host, method, path, body=b"", timeout=6, cookie=""):
+    """One request on a fresh socket, with the body as raw bytes: for bad and oversized input."""
+    c = http.client.HTTPConnection(host, 80, timeout=timeout)
+    try:
+        h = {"Content-Type": "application/json"}
+        if cookie:
+            h["Cookie"] = cookie
+        c.request(method, path, body, h)
+        r = c.getresponse()
+        return r.status, r.read(400)
+    finally:
+        c.close()
+
+
+SOCK_CAP = 7                                        # web.c max_open_sockets; the node cannot hold more
+ABUSE_GET_AUTH = ["/api/config", "/api/ota", "/api/logs", "/api/sched", "/api/voice"]
+ABUSE_POST_AUTH = [("/api/config", b"{}"), ("/api/sched", b"{}"), ("/api/voice/delete", b"{}")]
+ABUSE_POST_DANGER = [("/api/reboot", b"{}"), ("/api/factory_reset", b"{}"),
+                     ("/api/ota/install", b"{}"), ("/api/ota/switch", b"{}")]
+
+
+def abuse_badjson(node):
+    """Bad, wrong-typed and oversized bodies must get a 4xx, and the node must keep answering."""
+    cases = [
+        ("not json", "/api/config", b"hello"),
+        ("null", "/api/config", b"null"),
+        ("array", "/api/config", b"[1,2,3]"),
+        ("wrong types", "/api/config", b'{"links":[{"node":[]}],"port":"x"}'),
+        ("duplicate keys", "/api/sched", b'{"name":"a","name":"b"}'),
+        ("deep nesting", "/api/sched", b"[" * 200 + b"]" * 200),
+        ("6 KB string", "/api/sched", b'{"name":"' + b"9" * 6000 + b'"}'),
+        ("16 KB junk", "/api/sched", b"{" + b"a" * 16384 + b"}"),
+        ("over the 16 KB cap", "/api/sched", b"{" + b"a" * 20000 + b"}"),
+        ("empty body", "/api/sched", b""),
+    ]
+    bad, codes = [], []
+    for name, path, body in cases:
+        try:
+            s, _ = raw_http(node.host, "POST", path, body, cookie=node.cookie)
+        except OSError as e:
+            bad.append(f"{name}: {type(e).__name__}")
+            continue
+        codes.append(s)
+        if s >= 500:
+            bad.append(f"{name}: HTTP {s}")
+    try:
+        s, _, _ = node.req("GET", "/api/status")
+    except OSError as e:
+        s = type(e).__name__
+    ok = s == 200
+    return ("PASS" if ok and not bad else "FAIL",
+            f"{len(cases)} bad bodies -> HTTP {sorted(set(codes))}; "
+            + ("node answers after" if ok else "node stopped answering (" + str(s) + ")")
+            + ("" if not bad else f"; faults {bad}"))
+
+
+def abuse_noauth(host, danger):
+    """Calls that need a login must be refused. Without --abuse-danger, nothing is reset or flashed."""
+    probes = [("GET", p, b"") for p in ABUSE_GET_AUTH] + [("POST", p, b) for p, b in ABUSE_POST_AUTH]
+    if danger:
+        probes += [("POST", p, b) for p, b in ABUSE_POST_DANGER]
+    bad, seen = [], []
+    for m, p, b in probes:
+        try:
+            s, _ = raw_http(host, m, p, b)
+        except OSError as e:
+            bad.append(f"{m} {p}: {type(e).__name__}")
+            continue
+        seen.append(s)
+        if s not in (401, 403):
+            bad.append(f"{m} {p} -> HTTP {s}")
+    detail = f"{len(probes)} calls without a login -> HTTP {sorted(set(seen))}"
+    if not danger:
+        detail += "; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)"
+    return ("PASS" if not bad else "FAIL", detail + ("" if not bad else f"; acted or answered: {bad}"))
+
+
+def abuse_logins(host):
+    """3 wrong passwords are below the node's limit of 5 per address, so the test must not lock us out."""
+    codes = []
+    for _ in range(3):
+        try:
+            codes.append(raw_http(host, "POST", "/api/login", b'{"password":"wrong-on-purpose"}')[0])
+        except OSError as e:
+            codes.append(type(e).__name__)
+    refused = not any(c == 200 for c in codes)
+    return ("PASS" if refused else "FAIL", f"3 wrong passwords -> HTTP {codes}")
+
+
+def abuse_sessions(node):
+    """The node keeps 4 sessions. More logins must push one out, and the node must stay up."""
+    t = time.time()
+    for _ in range(5):
+        node._send("POST", "/api/login", {"password": node.password})
+    s, _, _ = node.req("GET", "/api/status")       # logs in again if ours was the one pushed out
+    dt = time.time() - t
+    return ("PASS" if s == 200 else "FAIL", f"5 more logins, then status HTTP {s} after {dt:.1f}s")
+
+
+def count_closed(socks, wait):
+    """How many of these sockets the node closed (end of stream or reset) within wait seconds."""
+    live = {s.fileno() for s in socks}
+    end = time.time() + wait
+    while live and time.time() < end:
+        r, _, _ = select.select([s for s in socks if s.fileno() in live], [], [], 0.2)
+        for s in r:
+            try:
+                if not s.recv(4096):
+                    live.discard(s.fileno())
+            except socket.timeout:
+                pass
+            except OSError:
+                live.discard(s.fileno())
+    return len(socks) - len(live)
+
+
+def abuse_slow(node, n=8, hold=10):
+    """More stopped readers than sockets (7): the node must close one, and answer while they are held."""
+    socks = []
+    for _ in range(n):
+        try:
+            s = socket.create_connection((node.host, 80), timeout=5)
+        except OSError:
+            continue
+        s.settimeout(1)
+        try:
+            s.sendall((f"GET /api/dash?k=health HTTP/1.1\r\nHost: {node.host}\r\nCookie: {node.cookie}\r\n"
+                       "Connection: keep-alive\r\n\r\n").encode())
+            s.recv(16)                           # read a little, then stop reading
+        except OSError:
+            pass                                 # queued or refused: the socket is still open
+        socks.append(s)
+    time.sleep(hold)
+    closed = count_closed(socks, 1.5)            # over the cap, the node drops the oldest socket
+    t = time.time()
+    try:
+        s, _, _ = node.req("GET", "/api/status", timeout=8)   # asked while the readers still hold their sockets
+    except OSError as e:
+        s = type(e).__name__
+    dt = time.time() - t
+    [x.close() for x in socks]
+    ok = s == 200 and closed > 0
+    return ("PASS" if ok else "FAIL",
+            f"{len(socks)} readers stopped reading, node closed {closed}; status {s} in {dt:.1f}s")
+
+
+def abuse_ws(node, count=20, hold=2):
+    """20 handshakes with 7 sockets: the node must refuse or drop some, and not hold all 20."""
+    accepted = refused = 0
+    socks = []
+    for _ in range(count):
+        try:
+            s = socket.create_connection((node.host, 80), timeout=5)
+            s.settimeout(1)
+            key = base64.b64encode(os.urandom(16)).decode()
+            s.sendall((f"GET /ws HTTP/1.1\r\nHost: {node.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                       f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nCookie: {node.cookie}\r\n\r\n").encode())
+            line = s.recv(64).split(b"\r\n")[0].decode(errors="replace")
+        except OSError:
+            refused += 1
+            continue
+        if " 101" in line:
+            accepted += 1
+            socks.append(s)
+        else:
+            refused += 1
+            s.close()
+    time.sleep(hold)
+    closed = count_closed(socks, 1.0)
+    open_n = accepted - closed
+    try:
+        s, _, _ = node.req("GET", "/api/status", timeout=8)
+    except OSError as e:
+        s = type(e).__name__
+    ok = s == 200 and refused + closed > 0 and open_n <= SOCK_CAP
+    return ("PASS" if ok else "FAIL",
+            f"{count} handshakes: {accepted} accepted, {refused} refused, {closed} closed by the node, "
+            f"{open_n} still open (cap {SOCK_CAP}); status after HTTP {s}")
+
+
+def abuse_links(node):
+    """Node 0 and 999999 cannot exist: each dial must end with a refusal event, and no link may stay."""
+    bad, notes = [], []
+    for nid in ("0", "999999"):
+        try:
+            first = max([e.get("id", 0) for e in (node.status() or {}).get("events", [])] or [0])
+            node.req("POST", "/api/connect", {"node": nid, "mode": "M"})
+        except OSError as e:
+            bad.append(f"{nid}: {type(e).__name__}")
+            continue
+        reason, listed, end = "", None, time.time() + 8
+        while time.time() < end:
+            try:
+                st = node.status() or {}
+            except OSError:
+                time.sleep(0.5)
+                continue
+            ev = [e for e in st.get("events", []) if e.get("node") == nid and e.get("id", 0) > first]
+            if ev and not ev[-1].get("ok"):
+                reason = ev[-1].get("msg", "refused")
+            listed = [l.get("state") for l in st.get("links", []) if l.get("node") == nid]
+            if "up" in listed:
+                break                            # a live link: a fault, no need to wait
+            if reason and not listed:
+                break                            # refused, and the slot is gone
+            time.sleep(0.5)
+        if "up" in (listed or []):
+            bad.append(f"{nid} became a live link")
+            node.req("POST", "/api/disconnect", {"node": nid})
+        elif listed:
+            bad.append(f"{nid} still listed as {listed[0]}")
+            node.req("POST", "/api/disconnect", {"node": nid})
+        elif not reason:
+            bad.append(f"{nid}: no refusal event in 8 s")
+        else:
+            notes.append(f"{nid}: {reason}")
+    try:
+        s, _, _ = node.req("GET", "/api/status")
+    except OSError as e:
+        s = type(e).__name__
+    ok = not bad and s == 200
+    return ("PASS" if ok else "FAIL",
+            ("; ".join(notes) if ok else f"{bad}") + f"; status after HTTP {s}")
+
+
+def abuse_ota_bad(node):
+    """A junk image must be refused and the running firmware must stay (danger flag only)."""
+    try:
+        s, b = raw_http(node.host, "POST", "/api/ota", os.urandom(2048), timeout=15, cookie=node.cookie)
+    except OSError as e:
+        return "FAIL", f"junk image: {type(e).__name__}"
+    try:
+        s2, _, _ = node.req("GET", "/api/status")
+    except OSError as e:
+        s2 = type(e).__name__
+    return ("PASS" if 400 <= s < 500 and s2 == 200 else "FAIL",
+            f"2 KB junk image -> HTTP {s} {b[:40].decode(errors='replace')}; status after HTTP {s2}")
+
+
+def abuse_phase(node, danger, out):
+    """The misuse phase: one test at a time, and a fault in one must not stop the others."""
+    def go(name, fn):
+        try:
+            state, detail = fn()
+        except Exception as e:
+            state, detail = "FAIL", f"{type(e).__name__}: {e}"
+        out.append((name, state, detail))
+        log(f"{state:4} {name}: {detail}")
+
+    go("9a. abuse: bad and oversized JSON", lambda: abuse_badjson(node))
+    go("9b. abuse: privileged calls without a login", lambda: abuse_noauth(node.host, danger))
+    go("9c. abuse: 3 wrong passwords", lambda: abuse_logins(node.host))
+    if not node.cookie:
+        log("9d+ abuse: the session, slow-reader, websocket, bad-link and OTA tests need --password")
+        return
+    go("9d. abuse: 5 more logins (node keeps 4)", lambda: abuse_sessions(node))
+    go("9e. abuse: 3 clients that stop reading", lambda: abuse_slow(node))
+    go("9f. abuse: 20 websocket handshakes", lambda: abuse_ws(node))
+    go("9g. abuse: links to node 0 and 999999", lambda: abuse_links(node))
+    if danger:
+        go("9h. abuse: junk OTA image", lambda: abuse_ota_bad(node))
+    else:
+        log("9h. abuse: junk OTA image skipped (--abuse-danger)")
+
+
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
@@ -178,6 +474,12 @@ def main():
     ap.add_argument("--ptt", action="store_true")
     ap.add_argument("--detect", action="store_true")
     ap.add_argument("--serial-tcp", action="store_true")
+    ap.add_argument("--abuse", action="store_true",
+                    help="add one misuse phase: bad JSON, calls without a login, extra logins, slow readers, "
+                         "websocket flood, bad links, wrong passwords")
+    ap.add_argument("--abuse-danger", action="store_true",
+                    help="with --abuse: also try reboot, factory_reset and the OTA actions without a login, "
+                         "and upload a junk image; the unit may go away")
     a = ap.parse_args()
     phase = 8 if a.quick else 45
     soak = 0.5 if a.quick else a.soak
@@ -197,7 +499,8 @@ def main():
     nodes = [Node(h, a.password) for h in a.host]
     main_node = nodes[0]
     samples, stop, bad_lines = [], threading.Event(), []
-    threading.Thread(target=sampler, args=(nodes, samples, stop, set(a.link)), daemon=True).start()
+    pause = threading.Event()
+    threading.Thread(target=sampler, args=(nodes, samples, stop, set(a.link), pause), daemon=True).start()
     if a.com:
         import serial
         ser = serial.Serial()
@@ -225,6 +528,7 @@ def main():
         f"uptime {up0}s, reset '{rr0}'")
     http_stats = Stats()
     flood_recover = []
+    abuse_out = []                                  # (name, PASS/FAIL, detail) from --abuse
     b_links = b                                    # the level to compare the soak against
     link_t0 = None
 
@@ -290,13 +594,29 @@ def main():
         return [t]
 
     def keep_soft_links():
+        # An unattended run must not redial a dead node all night: each connect makes the
+        # far node announce it. Give up on a node after SOFT_TRIES in a row.
+        tries, gave_up = {}, set()
         while not stop.is_set():
             stop.wait(15)
             try:
-                up = {l.get("node") for l in (main_node.status() or {}).get("links", []) if l.get("state") == "up"}
-                for n in SOFT - up:
+                st = {l.get("node"): l.get("state") for l in (main_node.status() or {}).get("links", [])}
+                up = {n for n, s in st.items() if s == "up"}
+                busy = {n for n, s in st.items() if s in ("lookup", "calling", "auth", "closing")}
+                for n in up & SOFT:
+                    tries[n] = 0
+                for n in SOFT - up - busy:
+                    if n in gave_up:
+                        continue
+                    s, _, _ = main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
+                    if s != 200:            # the node refused the request: not the far node's fault
+                        log(f"redial of {n} answered HTTP {s}; not counted")
+                        continue
                     log("reconnecting", n)
-                    main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
+                    tries[n] = tries.get(n, 0) + 1
+                    if tries[n] > SOFT_TRIES:
+                        gave_up.add(n)
+                        log(f"giving up on {n} after {SOFT_TRIES} redials; not dialing it again this run")
             except OSError:
                 pass
 
@@ -365,6 +685,15 @@ def main():
                 except OSError:
                     pass
         run("8. serial TCP connect/close x10", tcp)
+    if a.abuse:
+        def abuse_run():
+            pause.set()                                  # a stalled node must not fail the reachable check
+            try:
+                abuse_phase(main_node, a.abuse_danger, abuse_out)
+            finally:
+                pause.clear()
+                time.sleep(5)                            # let the node free the sockets the phase left
+        run("9. abuse traffic (one phase, opt-in)", abuse_run)
 
     soak_from = time.time()
     run(f"soak {soak:g} min: 3 HTTP clients + 2 websockets", lambda: join(hammer(main_node, soak * 60, 3, http_stats) + ws_clients(main_node, soak * 60, 2)
@@ -426,12 +755,16 @@ def main():
     rate = http_stats.ok / tot if tot else 0
     check("HTTP success", "PASS" if rate >= .995 and p99 < 5 else "FAIL",
           f"{http_stats.ok}/{tot} ok ({rate:.2%}), p99 {p99:.2f}s, errors {http_stats.errs or 'none'}")
+    if RELOGINS:
+        log(f"info: the node dropped this login session {len(RELOGINS)} time(s); logged in again each time")
     check("flood recovery", "PASS" if flood_recover and flood_recover[0] is not None and flood_recover[0] < 10 else "FAIL",
           f"status answered {flood_recover[0]:.1f}s after the sockets closed" if flood_recover and flood_recover[0] is not None else "never answered")
     for h in a.host:
         hs = [s for s in samples if s["host"] == h]
         up = sum(s["ok"] for s in hs) / max(len(hs), 1)
         check(f"reachable on {h}", "PASS" if up >= .99 else "FAIL", f"{up:.1%} of samples")
+    for name, state, detail in abuse_out:
+        check(name, state, detail)
     if a.com:
         check("console clean", "FAIL" if bad_lines else "PASS", f"{len(bad_lines)} bad lines" + (": " + bad_lines[0][:90] if bad_lines else ""))
     print("\nRESULT:", "FAIL" if "FAIL" in res else "PASS with warnings" if "WARN" in res else "PASS")
