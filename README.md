@@ -120,7 +120,8 @@ with an ESP32-S3 DevKitC-1's USB-UART chip. Leave it off for the real board.
 
 **Releasing.** Bump `version.txt`, merge, then push a matching tag
 (`git tag v0.2.0 && git push origin v0.2.0`). CI publishes a GitHub release
-with both images, and nodes see it under *System > Check for updates*.
+with one asset, `esp32-allstar.bin`; the full image and the word pack stay as
+workflow artifacts. Nodes see it under *System > Check for updates*.
 
 ## Source layout
 

@@ -1,0 +1,23 @@
+10:54:37 node 634936, uptime 1334s, want 8 links (1997:T carries the tone), max_links 8 -> 8
+10:54:41 PASS 8 links up: 8 of 8 up
+10:55:17 connect telemetry quiet after 35 s (played 894)
+10:55:17       0s in: links 8/8, uptime 1374s, heap 40.3 KB, played 894, lost 12
+10:56:00   tone 1: HTTP 200, keyed, played +862 (17.2 s), longest unbroken 17.2 s, jb 120 ms
+10:56:03      46s in: links 8/8, uptime 1420s, heap 40.4 KB, played 1756, lost 16
+10:56:15      58s in: links 8/8, uptime 1432s, heap 40.4 KB, played 1756, lost 16
+10:57:00   tone 2: HTTP 200, keyed, played +861 (17.2 s), longest unbroken 17.2 s, jb 180 ms
+10:57:00     103s in: links 8/8, uptime 1477s, heap 40.2 KB, played 2617, lost 24
+10:57:12     115s in: links 8/8, uptime 1489s, heap 40.4 KB, played 2617, lost 24
+10:58:01   tone 3: HTTP 200, keyed, played +864 (17.3 s), longest unbroken 17.3 s, jb 180 ms
+10:58:12     174s in: links 8/8, uptime 1549s, heap 39.2 KB, played 3481, lost 28
+10:58:17 PASS no reboot, uptime up: uptime 1374s -> 1553s (+179s in 179s of wall time, 0 drops), reset ['USB']
+10:58:17 PASS links stayed up: 8 of 8 up in 155 of 155 samples (100.0 %)
+10:58:17 PASS /api/status answered: 0 missed samples
+10:58:17 PASS audio overruns: 0 -> 0
+10:58:17 PASS internal RAM: low point 37.2 KB
+10:58:17 PASS tones keyed and came back: 3/3 keyed, 3/3 came back with 8 s or more of unbroken audio
+10:58:17 PASS audio continuity: shortest unbroken echo 17.2 s in 3 tones (needs 8 s, a pause over 2 s ends a run)
+10:58:17 PASS audio loss: 0.6 % lost of 2587 played + 16 lost (limit 5 %)
+10:58:17 PASS console clean: 0 bad lines
+10:58:18 PASS settings and links put back: max_links 8 (was 8), links left none
+10:58:18 RESULT: PASS

@@ -1460,7 +1460,10 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 #else
 #define WS_HANDSHAKE_CB 0
 #endif
-#define WS_MAX 8
+// Two of the httpd sockets (max_open_sockets) stay free for normal requests: with a
+// websocket on every socket, a browser with several dashboards open locked the web
+// UI out, and the next request was reset.
+#define WS_MAX 5
 static int s_ws_fd[WS_MAX];
 static char s_ws_tok[WS_MAX][33];  // the session each socket signed in with ("" = public dashboard)
 static bool s_ws_listen[WS_MAX];   // socket asked for Listen audio
@@ -1479,7 +1482,11 @@ static esp_err_t ws_pre_handshake(httpd_req_t *r)
 {
     char tok[33];
     ws_token(r, tok);
-    return host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;  // ESP_FAIL closes the socket
+    portENTER_CRITICAL(&s_ws_mux);
+    bool room = s_ws_n < WS_MAX;
+    portEXIT_CRITICAL(&s_ws_mux);
+    // ESP_FAIL closes the socket before the 101: a full dashboard list must not hold every socket
+    return room && host_ok(r) && (g_cfg.public_dash || tok[0]) ? ESP_OK : ESP_FAIL;
 }
 
 static esp_err_t ws_post_handshake(httpd_req_t *r)

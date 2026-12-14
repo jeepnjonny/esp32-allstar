@@ -4,10 +4,12 @@ Results of the firmware stress runs on node 634936 (10.80.211.251). Raw output
 stays next to this file as `<date>-<name>.log`. The scripts are
 [`tools/loadtest.py`](../../tools/loadtest.py),
 [`tools/linktest.py`](../../tools/linktest.py),
-[`tools/inboundtest.py`](../../tools/inboundtest.py) and
-[`tools/featuretest.py`](../../tools/featuretest.py); see their headers for the
-flags. The order to run them in, with the health gate and the setup, is in
-[`PLAN.md`](PLAN.md).
+[`tools/inboundtest.py`](../../tools/inboundtest.py),
+[`tools/featuretest.py`](../../tools/featuretest.py),
+[`tools/soak8.py`](../../tools/soak8.py) and
+[`tools/suite.py`](../../tools/suite.py), which runs the blocks in order and
+gives one verdict; see their headers for the flags. The order to run them in,
+with the health gate and the setup, is in [`PLAN.md`](PLAN.md).
 
 Do not run two scripts at the same time: `loadtest.py` and `linktest.py` connect
 and drop links, `inboundtest.py` fills inbound link slots, and `featuretest.py`
@@ -28,9 +30,21 @@ opens the web sockets and can reboot the node.
 | 2026-12-14 | misuse phase after the D5 fix | one session | `loadtest.py --quick --abuse --com COM28`, with the fixed image flashed over COM28 | **PASS** (all checks): 10 bad bodies gave 200/400, no reset, 0 bad console lines | `2026-12-14-abuse-after-fix-run2.log` |
 | 2026-12-14 | misuse phase, link refusal from the link code | one session | `loadtest.py --quick --abuse --com COM28`, 9g changed | **PASS**: 1997 was refused by the link limit, then linked up with a free slot | `2026-12-14-abuse-link-refusal.log` |
 | 2026-12-14 | OTA read | under 1 min | `featuretest.py --ota` | **PASS**: both slots read, two junk uploads `400`, node stayed up; GitHub has no release yet | `2026-12-14-ota-read.log` |
+| 2026-12-14 | inbound login and password limit | 1 min | `inboundtest.py --phone-user testphone --phone-pass …` | **PASS** (9/9): MD5 login accepted, 5 wrong passwords refused, then `Too many attempts` | `2026-12-14-inbound-phone.log` |
+| 2026-12-14 | scheduler live run | 2 min | `featuretest.py --sched` | **PASS**: a saved `*806` entry ran with result `ok`, then the list went back to 0 | `2026-12-14-sched-live.log` |
+| 2026-12-14 | websocket socket cap | 2 min | `loadtest.py --quick --abuse` on the image with the D6 fix | **PASS**: 5 handshakes accepted, 15 refused, status `200` while 5 were held | `2026-12-14-ws-cap-abuse.log` |
+| 2026-12-14 | quick suite, one verdict | 5 min | `suite.py --host 10.80.211.251 --com COM28` | **PASS**: health gate, feature tests, misuse and load, inbound calls | `2026-12-14-suite-final.log` |
+| 2026-12-14 | 8-link soak, D3 reproduced | 2 min | `soak8.py --minutes 2 --com COM28` | **FAIL**: 8 links came up in 4 s, then the node reset on the watchdog; the console named CPU 0: voice | `2026-12-14-soak8-probe2.log` |
+| 2026-12-14 | 8-link soak, first pass | 3 min 41 s | `soak8.py --minutes 3` | **PASS**: 8/8 links in every sample, no reset, 3/3 tones back, 17.2 s unbroken each | `2026-12-14-soak8-probe8.log` |
+| 2026-12-14 | suite with the soak, first try | 15 min 21 s | `suite.py --host 10.80.211.251 --com COM28` | **FAIL**: the node panicked in `/api/voice` (credits read, fixed), and the soak held 8 links in 497 of 517 samples (96.1 %; redial was added after) | `2026-12-14-suite-full.log` |
+| 2026-12-14 | suite with the soak, green | 16 min | `suite.py --host 10.80.211.251 --com COM28` | **PASS**: gate, feature tests, misuse and load, 8-link soak, inbound calls; exit 0 | `2026-12-14-suite-green.log` |
+| 2026-12-14 | suite, final working tree | 16 min | `python3 tools/suite.py --host 10.80.211.251 --com COM28` | **PASS**: all five blocks, exit 0; soak 8/8 links, 10/10 tones with 12.9 s unbroken | `2026-12-14-suite-tree.log` |
+| 2026-12-14 | final soak harness check | 6 min | `soak8.py --minutes 6 --com COM28` | **PASS**: 8/8 links, +360 s uptime in 360 s, 6/6 tones with 17.3 s unbroken, max_links back to 6 | `2026-12-14-soak8-final.log` |
 | 2026-12-14 | load base, 2 links, with and without misuse | 2 min and 2.5 min | `loadtest.py --quick --link 1997:T --link 634930:T [--abuse]` | **PASS** (all checks) in both runs; 9g used the 2 links as the full table | `2026-12-14-loadbase-2links.log`, `2026-12-14-loadbase-2links-abuse.log` |
 | 2026-12-14 | audio round trips, 1 link | 3 min | `loadtest.py --quick --link 634930:T --audio` | **PASS**: 5/5 tones keyed 634930; no echo came back, because that hub does not parrot | `2026-12-14-audio-2links.log` |
 | 2026-12-14 | audio round trips through the parrot | 3 min | `loadtest.py --quick --link 1997:T --audio` | **PASS**: 5/5 tones keyed 1997 and **5 came back**; audio arrived in 11 of 57 samples (~22 s) | `2026-12-14-audio-parrot-1997.log` |
+| 2026-12-14 | suite with the release gate, first try | 16 min 41 s | `python3 tools/suite.py --host 10.80.211.251 --com COM28` | **FAIL**: misuse and load (3 HTTP resets, 99.46 %; 2 missed status samples); the node did not reset and the console was clean | `2026-12-14-suite.log` |
+| 2026-12-14 | suite with the release gate, green | 16 min 18 s | `python3 tools/suite.py --host 10.80.211.251 --com COM28` | **PASS**: all six blocks, exit 0; release gate 8 of 8 cases; soak 8/8 links, 10/10 tones, 12.3 s unbroken | `2026-12-14-suite.log`, `2026-12-14-release-gate.log` |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -226,7 +240,50 @@ other 18 flaps took 1 s. The 10 s matches the script's wait before a repair dial
 so that link did not come up on its own first try. It did recover, and the node
 kept its memory. Watch for a repeat before changing code.
 
-### D3: task watchdog resets the node under 8 links and full load (open)
+### D3: task watchdog resets the node under 8 links and full load (fixed 2026-12-14)
+
+Reproduced on 2026-12-14 on the image of that morning: 8 links came up in 4 s,
+and the node reset on the watchdog about 10 s later. The console named **CPU 0:
+voice**, and the backtrace was inside a SPIFFS seek made while rendering speech,
+not in Wi-Fi:
+
+```
+I (212208) voice: say: "N1997 rpt/connected-to N634936" (11.3 s)
+E (220929) task_wdt: Task watchdog got triggered. ... - IDLE0 (CPU 0)
+E (220929) task_wdt: CPU 0: voice
+Backtrace: ... fseek -> SPIFFS_lseek -> spiffs_obj_lu_find_id_and_span ->
+           esp_flash_read -> spi_flash_disable_interrupts_caches_and_other_cpu
+```
+
+Every link that comes up queues a spoken announcement, so 8 links queued 8
+messages back to back. Each word was read from the 1.5 MB word pack with `fseek`
+and `fread` on SPIFFS. A SPIFFS seek walks the file's index pages with the flash
+cache off, so a word near the end of the pack held CPU 0 for seconds at a time.
+The idle task got no turn for 5 s and the task watchdog reset the node. The old
+backtraces landed in the Wi-Fi receive path only because the Wi-Fi task has the
+highest priority and was running when the watchdog fired; the voice task was what
+starved IDLE0. That is also why the reset came with 8 links (8 announcements) and
+not on an idle node.
+
+Fix: `pack_open()` reads the whole pack into PSRAM once, and `emit()` copies each
+word from there, so rendering speech no longer touches flash. The pack is 1.5 MB
+of the 8 MB PSRAM; if that allocation fails, the flash path is still used.
+
+Confirmed with the fix flashed, inside the final suite run on 2026-12-14
+(`2026-12-14-suite-tree.log`): the 10 min soak with 8 links, 2 HTTP clients,
+2 websockets and a tone to the parrot every minute started with 8/8 links, never
+fell under 7 (55553 hung up for 13 samples and was dialed again), uptime grew
+600 s in 599 s of wall time, `/api/status` answered every sample,
+`audio_overruns` stayed 0, all 10 tones came back as 12.9 s of unbroken audio or
+more, 0.5 % of frames were lost, and the console stayed clean. The suite runs
+this block on every pass.
+
+One more path read the pack: `/api/voice` copies the `_credits` text, and it still
+used the old file handle. With the pack in PSRAM that handle is NULL, so the first
+suite run that opened the voice page panicked. It now reads the text from the
+PSRAM copy, and the voice block passes.
+
+#### Original report (2026-12-13)
 
 When the 8-link load run started at 20:27:53 on 2026-12-13, the node rebooted
 **four times** in about six minutes. Each reboot looked the same:
@@ -402,6 +459,24 @@ The full misuse phase then passed on the same image: 10 bad bodies gave HTTP
 200/400, the node did not reset (uptime 231 to 349 s), and the console had 0
 bad lines (`2026-12-14-abuse-after-fix-run2.log`).
 
+### D6: websockets could take every web socket, so the next request was reset (fixed 2026-12-14)
+
+Found by step 9f of `--abuse` on 2026-12-14, twice. After 20 handshakes the node
+held 7 websockets, which is every httpd socket (`max_open_sockets = 7`), and the
+next request (`GET /api/status`) was closed with a reset. The dashboard is public
+on this node, so any client could lock the web UI out.
+
+Cause: the websocket list could take one socket per entry, up to 7, and nothing
+kept a socket for a normal request.
+
+Fix: `WS_MAX` is 5, and the pre-handshake callback refuses a websocket before the
+101 when the list is full, so the node closes that socket at once. Two sockets
+stay free for ordinary requests.
+
+Confirmed on the node with the fix flashed: 20 handshakes gave **5 accepted, 15
+refused, 5 open**, and `/api/status` answered `200` while they were held
+(`2026-12-14-ws-cap-abuse.log`).
+
 ### Not reproduced: links closing by themselves
 
 Before the 2 h soak, two links closed on their own at about 14:34 and 15:20 with
@@ -425,7 +500,7 @@ the sockets it left.
 | 9c | 3 wrong passwords | Every one is refused (this stays under the limit of 5 per address) |
 | 9d | 5 more logins (the node keeps 4 sessions) | Status still answers after the oldest session is pushed out |
 | 9e | 8 clients that read 16 bytes and then stop, held 10 s | The node closes at least one of them, and `/api/status` answers while they are held |
-| 9f | 20 websocket handshakes with 7 sockets | The node refuses or closes some, and no more than 7 stay open |
+| 9f | 20 websocket handshakes | The node refuses or closes some, keeps at most 5 open (`WS_MAX`), and `/api/status` answers while they are held |
 | 9g | Fill the table with the links already up, or with one static peer; set `max_links` to that count, then dial another static peer, then give it one slot more | The peer gets `no free link (limit is N)` from the link code, then links up with one slot more, so its name resolves; `max_links` goes back and only the links the step made are dropped |
 | 9h | 2 KB junk OTA image (needs `--abuse-danger`) | Answer is 400 to 499, and the running firmware stays |
 
@@ -451,8 +526,8 @@ next request was reset. The test now closes them.
 
 9g was still weak in that run: node 0 and node 999999 both ended with `lookup
 failed`, so the dial never reached the link code. It now fills the link table
-and dials a name that resolves. Run on 2026-12-14: with `max_links` at 1, 4932
-came up, 1997 got `no free link (limit is 1)`, and then, with the slot free, 1997 came up too. So the refusal came from `links.c`, not from the
+and dials a name that resolves. Run on 2026-12-14: with `max_links` at 1 and the table full, 1997 got
+`no free link (limit is 1)`, and then, with the slot free, it came up too. So the refusal came from `links.c`, not from the
 lookup, and the same name resolves. `max_links` went back to 6 and both links
 were dropped (`2026-12-14-abuse-link-refusal.log`, RESULT: PASS).
 
@@ -478,6 +553,117 @@ All runs ended with 0 bad console lines and free internal RAM above 36 KB.
 Audio works in both directions through 1997, the parrot node. 634930 is a hub
 and does not echo, so it measures the send path only. Use 1997 for round-trip
 audio.
+
+## The suite runner: `tools/suite.py`
+
+One command runs the blocks in order, with the release gate and the health gate
+first, and prints one verdict. Each block is one of the other scripts, so nothing
+new touches the node.
+
+    NODE_PW=… PHONE_USER=testphone PHONE_PASS=… \
+        python tools/suite.py --host 10.80.211.251 --com COM28 \
+        [--soak-minutes 10] [--links]
+
+Order: release gate, health gate, feature tests, misuse and load, the 8-link
+audio soak, then with `--links` the two-link audio run and 10 minutes of link
+quality. Inbound calls run last, because its password phase locks this computer's
+web login for 5 minutes. `--soak-minutes N` changes the soak (default 10). A failed block stops
+the run unless the node still answers; a node that stops answering stops it at
+once. Every block's output goes to `docs/testruns/<date>-suite.log`; the release gate
+also writes `docs/testruns/<date>-release-gate.log`. The exit code is 1 if any
+block fails.
+
+The soak block is [`tools/soak8.py`](../../tools/soak8.py). It sets `max_links` to
+8, dials 3 own and 5 public nodes (1997 transceive for the tone, the rest
+monitor), waits for the connect announcements to finish, then holds 2 HTTP
+clients, 2 websockets and a 10 s tone to the parrot every minute. It asserts:
+
+- all 8 links up at the start, never fewer than 7 at any sample, and each link
+  up in at least 90 % of the samples. A public peer that hangs up is dialed again
+  and named in the result; a drop of two links at once, or a link under 90 %,
+  fails the block;
+- uptime never drops, the reset reason never changes, and uptime grows by at
+  least 90 % of the wall time, so a reboot fails the block;
+- `/api/status` answers every sample (one quick retry per sample);
+- `audio_overruns` does not change and internal RAM stays above 8 KB;
+- every tone keys the parrot and comes back with at least 8 s of unbroken audio;
+  a pause over 2 s inside the echo fails the block;
+- under 5 % lost frames for the parrot link, and a clean console with `--com`.
+
+It puts `max_links` and the links back on success and on failure. A public node
+that does not answer the first dial fails the block with its name and the node's
+own reason; that is a test-environment fault, not a firmware limit (the firmware
+has 10 link slots; the block uses 8). A peer that hangs up during the soak is dialed
+again, and the result names it.
+
+The 10 min soak runs with the suite at any time. A longer hold (over 30 min) runs
+in the evening or overnight, so the unit and this computer stay free in the day.
+The limits above are starting points: if a run shows a limit is wrong, change it
+and keep the log that shows why.
+
+The 12:18 run on the working tree of 2026-12-14, started with
+`python3 tools/suite.py --host 10.80.211.251 --com COM28` on the flashed image
+(D3 and D6 fixes), from a clean node (no links, `max_links` 6). No file changed
+during the run. All five blocks passed and the exit code was 0
+(`2026-12-14-suite-tree.log`, 12:18:06 to 12:34:12):
+
+- **health gate**: uptime 3653 s, 3658 s, 3663 s; reset `USB`; internal RAM 40.5 KB.
+- **feature tests**: exit 0 in 183 s; the scheduler entry ran with result `ok`, the
+  voice clip round trip passed, the OTA slot read passed.
+- **misuse and load**: exit 0 in 128 s; 9f took 5 websockets and refused 15, then
+  `/api/status` answered.
+- **8-link audio soak**: exit 0 in 632 s; 8 of 8 at the start, never under 7,
+  weakest 55553 at 97.5 % (it hung up for 13 samples and was dialed again);
+  uptime +600 s in 599 s of wall time; 0 missed status reads; 0 audio overruns;
+  internal RAM low point 37.1 KB; 10 of 10 tones came back with 12.9 s or more of
+  unbroken audio; 0.5 % lost; console clean; `max_links` 6 before the soak,
+  8 during it, and 6 after.
+- **inbound calls**: exit 0 in 8 s; 9 of 9 checks, then the 5 minute limit.
+
+A later run after the release-gate work (13:32:10 to 13:48:15 on 2026-12-14)
+also passed all five blocks, exit 0: soak 8 of 8, never under 7, weakest 55553
+97.9 %, shortest unbroken echo 12.8 s, `max_links` back to 6
+(`2026-12-14-suite.log`).
+
+A final run with the release gate in the suite (14:15:55 to 14:32:13 on
+2026-12-14) passed all six blocks, exit 0: release gate 8 of 8 cases (and the
+conforming release), soak 8 of 8, never under 7, weakest 55553 97.6 %, shortest
+unbroken echo 12.3 s, `max_links` back to 6 (`2026-12-14-suite.log`,
+`2026-12-14-release-gate.log`).
+
+An earlier full run on the same day also passed all five blocks
+(`2026-12-14-suite-green.log`).
+
+### The image on the node
+
+The suite ran on the image that was built at 11:16:44 on 2026-12-14 and flashed
+at 11:17 (the node booted it at 11:17:13: the gate in
+`2026-12-14-suite-green.log` shows uptime 1882 s at 11:48:35). Checked again
+against the files on 2026-12-14:
+
+- `build/esp32-allstar.bin` has mtime 11:16:44 and sha256
+  `2f1795d5f1b88b4db1230f1dd1084173fa9ff753a046e75450cfc0caaaad7e8d`.
+- `build/esp32-allstar.elf` has mtime 11:16:43 and sha256
+  `54b0b91d9e191fb748860f719c16aac975ef6476b58fc6cb88bf78a0c3d75764`.
+- No file under `main/` is newer than the app image. The newest is
+  `main/voice.c` at 11:15:54. A second `ninja -C build` did not rewrite either
+  file.
+- The node sends the first 9 characters of the ELF sha256 as the ETag of `/`:
+  `"54b0b91d9"` (`CONFIG_APP_RETRIEVE_LEN_ELF_SHA=9`), the start of the ELF
+  digest above.
+- A read-back of the flash compared byte for byte: the app at 0x30000, the
+  bootloader and the partition table equal the build files. The `otadata` area
+  at 0x19000 differs, as expected: the bootloader writes it to record the active
+  slot.
+
+So the D3 voice-pack fix and the D6 websocket cap in the flashed image are the
+ones in the tree.
+
+Earlier suite runs found real problems and one of their own. The feature block
+failed at the OTA read when it ran right after four dashboard sockets closed; the
+node needed a moment to free them, and `ota_version` now retries. The load block
+failed at 9f, which became D6. The soak block found D3, and the first `/api/voice`
+read after the D3 fix hit the NULL pack file handle (see D3). All are fixed.
 
 ## Inbound calls: `tools/inboundtest.py`
 
@@ -507,11 +693,25 @@ the script stops if the node has links up unless you add `--allow-links`.
 Without `--phone-user` the login and password tests are named as skipped: a
 phone account must exist in the node's settings.
 
-Run on node 634936 on 2026-12-14 without `--phone-user`: the 4 refusal checks
-and the flood check pass. The login and password checks are still unchecked,
-because the node has no phone account. Against a fake IAX node on this computer
-all seven checks pass, and a fake that accepts an unknown caller fails the
-caller check and exits 1.
+Run on node 634936 on 2026-12-14, first without `--phone-user`: the 4 refusal
+checks and the flood check passed, and the login and password checks were named
+as skipped, because the node had no phone account.
+
+A test account `testphone` (callsign TEST) was then added in Settings > Phones,
+with its password stored as a secret. The owner's account (`Jonny`, KG7KMV) stays
+next to it. All nine checks then passed:
+
+- The phone logged in with MD5: the node sent a challenge, accepted the answer,
+  listed the link as `testphone`, and cleared it after the hangup.
+- The flood sent 300 bogus frames and got 87 REJECT. No link was up, so none was
+  knocked off.
+- 5 wrong passwords each got `REJECT: Authentication failed`. The 6th try, with
+  the right password, got `REJECT: Too many attempts, wait 5 minutes` before any
+  challenge. The same limit then answered the web login with `429` for 5 minutes.
+
+The node stayed up (uptime 2617 to 2625 s). The password phase runs last because
+it locks this computer's address, the web login too. The account stays on the
+node for later runs; the password is not in this file.
 
 ## Feature tests: `tools/featuretest.py`
 
@@ -526,23 +726,37 @@ without its flag.
 |---|---|---|
 | `--audio-listen` | 4 dashboard websockets send `L1`, then one closes and a 5th asks | The first 3 are accepted, the 4th gets `{"busy":true}`, and the slot works again after a close |
 | `--ota` | Slot read, GitHub update check, two 2 KB junk uploads at the same time | Both uploads get 4xx, none is accepted, and the running version is unchanged |
-| `--ota-install` | `POST /api/ota/install`, then poll the progress | State `done`, the node reboots and comes back, and the version changed |
+| `--ota-install` | Check the release, `POST /api/ota/install`, then poll the progress | State `done`, the node reboots and comes back, and the version changed |
 | `--ota-switch` | With `--ota-install`: `POST /api/ota/switch` | The node comes back on the old version (rollback works) |
-| `--sched` | Read, `preview` of the first entry, then a bad entry and 21 entries | Preview times are future and sorted, both saves answer 400, and the saved list is unchanged |
+| `--sched` | Read, `preview`, one real entry 3 minutes out (`*806`), then a bad entry and 21 entries | Preview times are future and sorted; the live entry runs with result `ok` and is deleted; both bad saves answer 400 and the stored list is unchanged |
 | `--voice` | A 1 s clip for node 999999, list, delete; a clip, a pack and a delete over the limits | The round trip works, the over-limit uploads answer 400 before the body, and names and used bytes return to their old values |
 
 If the clock is not set, or the first entry runs after boot, the preview has no
 next time: that is reported as a warning, and the refusal checks still run.
 
-Safety: `--sched` never saves (every POST must fail and the list is compared
-before and after). `--voice` only adds and removes node 999999, and skips if such
-a clip already exists. `--ota` never flashes a good image. `--ota-install` is the
-slow, risky one: it needs internet on the node and a unit you can reach.
+`--sched` saves one entry only when the schedule is empty. It uses `*806`
+(disconnect all, and there is nothing to disconnect), 3 minutes ahead, waits for
+the node's own `result: ok`, then deletes it. A schedule that already has
+entries is not touched. The live run is a warning when the clock is unset, the
+time is within 3 minutes of midnight, a link is up (`*806` would drop it), or
+`*806` is not in the command table.
 
-`--audio-listen`, `--voice` and `--sched` ran on node 634936 on 2026-12-14:
-PASS, PASS and WARN (0 entries). The two OTA phases have not run on the node;
-`--ota-install` reboots it. Against a fake node on this computer all four
-phases pass (busy flags `[False, False, False, True]`, junk uploads
+Safety: `--voice` only adds and removes node 999999, and skips if such a clip
+already exists. `--ota` never flashes a good image. `--ota-install` is the slow,
+risky one: it needs internet on the node and a unit you can reach.
+`--ota-install` checks the release first (`tools/otarelease.py`): normal latest
+release, one asset named `esp32-allstar.bin`, tag above the running version, and
+the asset's embedded version equal to the tag. A bad release stops it before the
+node installs anything. The gate has its own fixture test, which needs no node
+or network: the suite runs `tools/test_otarelease.py` first on every pass. It
+covers no release, prerelease, draft, old tag, wrong asset, extra asset, stale
+image and a good release (`2026-12-14-ota-release-check.log`).
+
+All four read-only phases ran on node 634936 on 2026-12-14 and passed:
+`--audio-listen`, `--ota`, `--sched` (live entry ran at 09:56 with result `ok`)
+and `--voice`. `--ota-install` and `--ota-switch` have not run on the node: they
+reboot it, and GitHub has no release yet. Against a fake node on this computer
+all four phases pass (busy flags `[False, False, False, True]`, junk uploads
 `[400, 400]`, `at most 20 entries`, clip listed then deleted, both over-limit
 uploads refused).
 

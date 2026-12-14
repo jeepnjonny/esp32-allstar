@@ -38,7 +38,8 @@ typedef struct {
 
 static SemaphoreHandle_t s_lock;  // the file system, pack and name list
 static volatile bool s_mounted, s_formatting;
-static FILE *s_pack;
+static FILE *s_pack;      // only used when the pack could not be loaded to PSRAM
+static uint8_t *s_pack_ram;  // the whole pack in PSRAM: a SPIFFS seek per word is far too slow
 static entry_t *s_idx;  // PSRAM, sorted by name
 static int s_count;
 static uint32_t s_pack_bytes, s_pack_audio;
@@ -67,6 +68,8 @@ static void pack_close(void)
     if (s_pack)
         fclose(s_pack);
     s_pack = NULL;
+    free(s_pack_ram);
+    s_pack_ram = NULL;
     free(s_idx);
     s_idx = NULL;
     s_count = 0;
@@ -122,6 +125,20 @@ static bool pack_open(const char *path, char *err, int cap)
             audio += idx[i].len;
     }
     qsort(idx, count, sizeof(entry_t), cmp_entry);  // the builder sorts too; be sure
+    // Read the pack into PSRAM once. SPIFFS lseek walks the file's index pages with
+    // the flash cache off, so a seek per word stalled both CPUs for seconds and the
+    // task watchdog reset the node when 8 links queued 8 announcements back to back.
+    s_pack_ram = heap_caps_malloc(st.st_size, MALLOC_CAP_SPIRAM);  // never internal RAM
+    if (s_pack_ram) {
+        if (fseek(f, 0, SEEK_SET) != 0 || fread(s_pack_ram, 1, st.st_size, f) != (size_t)st.st_size) {
+            ESP_LOGW(TAG, "word pack read failed: using it from flash");
+            free(s_pack_ram);
+            s_pack_ram = NULL;
+        } else {
+            fclose(f);
+            f = NULL;
+        }
+    }
     s_pack = f;
     s_idx = idx;
     s_count = count;
@@ -298,8 +315,12 @@ static void emit(void *ctx, const char *w)
     uint32_t n = e->len;
     if (n > (uint32_t)(r->cap - r->len))
         n = r->cap - r->len;
-    if (fseek(s_pack, e->off, SEEK_SET) == 0)
+    if (s_pack_ram) {
+        memcpy(r->buf + r->len, s_pack_ram + e->off, n);
+        r->len += n;
+    } else if (s_pack && fseek(s_pack, e->off, SEEK_SET) == 0) {
         r->len += fread(r->buf + r->len, 1, n, s_pack);
+    }
 }
 
 static void render(const job_t *j)
@@ -441,7 +462,14 @@ cJSON *voice_info_json(void)
         if (c && c->len < 4096) {
             char *t = ps_malloc(c->len + 1);
             if (t) {
-                if (fseek(s_pack, c->off, SEEK_SET) == 0 && fread(t, 1, c->len, s_pack) == c->len) {
+                bool got = false;
+                if (s_pack_ram) {
+                    memcpy(t, s_pack_ram + c->off, c->len);
+                    got = true;
+                } else if (s_pack) {
+                    got = fseek(s_pack, c->off, SEEK_SET) == 0 && fread(t, 1, c->len, s_pack) == c->len;
+                }
+                if (got) {
                     t[c->len] = 0;
                     cJSON_AddStringToObject(p, "credits", t);
                 }

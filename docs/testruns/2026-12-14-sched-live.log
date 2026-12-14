@@ -1,0 +1,5 @@
+09:49:45 node 634936, uptime 2986s, reset 'USB'
+09:52:02 PASS scheduler: preview, live run, refusals: 0 entries, clock 'ntp' set=True; next [1797267120, 1797353520, 1797439920] (all future=True, sorted=True); saved for 09:52; it ran (last=1797267120) with result 'ok' ; bad entry HTTP 400; 21 entries HTTP 400 {"error":"at most 20 entries"}; list unchanged=True
+09:52:02 PASS node stayed up: uptime 3123s, reset 'USB' (was 2986s, 'USB')
+
+RESULT: PASS

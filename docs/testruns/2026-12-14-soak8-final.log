@@ -1,0 +1,30 @@
+12:10:17 node 634936, uptime 3194s, want 8 links (1997:T carries the tone), max_links 6 -> 8
+12:10:23 PASS 8 links up: 8 of 8 up
+12:10:54 connect telemetry quiet after 32 s (played 836)
+12:10:54       0s in: links 8/8, uptime 3231s, heap 40.2 KB, played 836, lost 12
+12:11:37   tone 1: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 180 ms
+12:11:40      45s in: links 8/8, uptime 3276s, heap 40.2 KB, played 1704, lost 20
+12:11:52      57s in: links 8/8, uptime 3288s, heap 40.3 KB, played 1704, lost 20
+12:12:36   tone 2: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 180 ms
+12:12:47     113s in: links 8/8, uptime 3344s, heap 40.2 KB, played 2571, lost 24
+12:13:39   tone 3: HTTP 200, keyed, played +935 (18.7 s), longest unbroken 18.7 s, jb 160 ms
+12:13:45     171s in: links 8/8, uptime 3402s, heap 40.3 KB, played 3679, lost 28
+12:13:57     183s in: links 8/8, uptime 3414s, heap 40.2 KB, played 3679, lost 28
+12:14:39   tone 4: HTTP 200, keyed, played +876 (17.5 s), longest unbroken 17.5 s, jb 160 ms
+12:14:42     228s in: links 8/8, uptime 3459s, heap 40.2 KB, played 4555, lost 32
+12:14:54     240s in: links 8/8, uptime 3471s, heap 40.0 KB, played 4555, lost 32
+12:15:41   tone 5: HTTP 200, keyed, played +877 (17.5 s), longest unbroken 17.5 s, jb 160 ms
+12:15:52     298s in: links 8/8, uptime 3529s, heap 40.2 KB, played 5432, lost 36
+12:16:41   tone 6: HTTP 200, keyed, played +879 (17.6 s), longest unbroken 17.6 s, jb 160 ms
+12:16:50     356s in: links 8/8, uptime 3587s, heap 40.2 KB, played 6311, lost 40
+12:16:55 PASS no reboot, uptime up: uptime 3231s -> 3591s (+360s in 360s of wall time, 0 drops), reset ['USB']
+12:16:55 PASS links stayed up: 8 of 8 at the start, never under 8, weakest 1997 100.0 %
+12:16:55 PASS /api/status answered: 0 missed samples
+12:16:55 PASS audio overruns: 0 -> 0
+12:16:55 PASS internal RAM: low point 37.4 KB
+12:16:55 PASS tones keyed and came back: 6/6 keyed, 6/6 came back with 8 s or more of unbroken audio
+12:16:55 PASS audio continuity: shortest unbroken echo 17.3 s in 6 tones (needs 8 s, a pause over 2 s ends a run)
+12:16:55 PASS audio loss: 0.5 % lost of 5475 played + 28 lost (limit 5 %)
+12:16:55 PASS console clean: 0 bad lines
+12:16:55 PASS settings and links put back: max_links 6 (was 6), links left none
+12:16:55 RESULT: PASS

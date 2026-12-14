@@ -1,0 +1,16 @@
+19:31:22 max_links = 2; 3 nodes given; 0 links already up; internal free 39.7 KB
+19:31:27 up  1/2: +1997 internal free 39.8 KB, largest 30.0 KB, status 91 ms
+19:31:30 up  2/2: +634930 internal free 39.8 KB, largest 30.0 KB, status 146 ms
+19:31:36 holding 2 links for 5 min with 2 HTTP clients
+19:36:56 internal RAM cost per link, first to last: 0.00 KB
+19:36:56 PASS reached 2 links - 2 up
+19:36:56 PASS link 4932 over the limit is refused - events: ['closed: Disconnected', 'no free link (limit is 2)']
+19:36:56 PASS refusal says why - ['closed: Disconnected']
+19:36:56 PASS existing links undisturbed - 2 links kept
+19:36:56 PASS HTTP stayed up under max links - 3556 ok, 0 failed, p95 314 ms
+19:36:56 PASS no link lost during the hold - 0 drops (a far node hanging up counts)
+19:36:56 PASS free memory steady during the hold - min 37.1 KB
+19:36:56 PASS node did not reset - uptime 11539 -> 11854
+19:36:56 PASS internal RAM low-water mark - 34.2 KB (limit 8)
+19:36:56 PASS no audio overruns added - 0 -> 0
+19:36:56 PASS memory returns after dropping all - 39.7 -> 39.8 KB
