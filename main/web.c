@@ -255,6 +255,35 @@ static esp_err_t send_ok(httpd_req_t *r)
     return send_json(r, j);
 }
 
+// cJSON parses by recursion, so a body nested too deep overflows the web task
+// stack. Reject it before the parse. Braces inside strings do not count.
+#define JSON_MAX_DEPTH 16
+
+static bool json_too_deep(const char *s)
+{
+    int depth = 0;
+    bool in_str = false, esc = false;
+    for (; *s; s++) {
+        char c = *s;
+        if (in_str) {
+            if (esc)
+                esc = false;
+            else if (c == '\\')
+                esc = true;
+            else if (c == '"')
+                in_str = false;
+        } else if (c == '"') {
+            in_str = true;
+        } else if (c == '{' || c == '[') {
+            if (++depth > JSON_MAX_DEPTH)
+                return true;
+        } else if ((c == '}' || c == ']') && depth > 0) {
+            depth--;
+        }
+    }
+    return false;
+}
+
 static cJSON *read_json(httpd_req_t *r)
 {
     if (r->content_len <= 0 || r->content_len > 16384)
@@ -272,6 +301,10 @@ static cJSON *read_json(httpd_req_t *r)
         got += n;
     }
     b[got] = 0;
+    if (json_too_deep(b)) {
+        free(b);
+        return NULL;
+    }
     cJSON *j = cJSON_Parse(b);
     free(b);
     return j;

@@ -128,8 +128,7 @@ class Dial:
         if user:
             p += ie_str(IE_USER, user)
         p += ie_u32(IE_CAP, cap) + ie_u32(IE_FMT, fmt) + ie_u16(IE_VER, 2)
-        if token:
-            p += ie_str(IE_CALLTOKEN, token)
+        p += ie_str(IE_CALLTOKEN, token)      # empty on the first try: that asks the node for one
         self.send(NEW, p)
 
     def recv(self, timeout=None):

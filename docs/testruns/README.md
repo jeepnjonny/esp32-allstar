@@ -23,6 +23,9 @@ opens the web sockets and can reboot the node.
 | 2026-12-13 | link limit and refusal | 5 min hold | `linktest.py maxlinks --link 1997 --link 634930 --link 4932 --hold 5`, run with `max_links = 2` | **PASS** (11/11 checks) | `2026-12-13-maxlinks.log` |
 | 2026-12-13 | 10 links attempt, 15 nodes | 5 min hold | same, `max_links = 10`, 3 own + 12 public nodes in monitor | 7 then 8 links up; 7 public nodes never answered, so 10 was not reached and no refusal happened | `2026-12-13-maxlinks10.log`, `-run2.log`, `-run3.log` |
 | 2026-12-13 | link limit and refusal at 8 | 5 min hold | same, `max_links = 8`, 10 nodes | **PASS** (11/11 checks) | `2026-12-13-maxlinks8.log` |
+| 2026-12-13 | night soak, 8 links, audio, PTT | 10 h 56 min | `NODE_PW=… tools/night-soak.sh 07:30` | **FAIL**: 12 resets at the start, then 10.7 h stable; the link and audio checks measured nothing | `2026-12-13-night.log`, `2026-12-14-0729-console.log` |
+| 2026-12-14 | misuse and feature tests | one session | `loadtest.py --quick --abuse --com COM28`, `featuretest.py --sched --voice --audio-listen`, `inboundtest.py` | **FAIL**: the misuse phase crashed the node (D5); the other checks passed or warned | `2026-12-14-abuse-console.log` |
+| 2026-12-14 | misuse phase after the D5 fix | one session | `loadtest.py --quick --abuse --com COM28`, with the fixed image flashed over COM28 | **PASS** (all checks): 10 bad bodies gave 200/400, no reset, 0 bad console lines | `2026-12-14-abuse-after-fix-run2.log` |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -108,6 +111,80 @@ connect time, and `g_links` (about 40 KB) sits in PSRAM. So the 10-link ceiling
 is paid for before any link exists. A true 10-link run needs 10 live nodes; only
 8 were reachable on 2026-12-13.
 
+## 2026-12-13 night soak, 20:39:25 to 07:29:56 (10 h 56 min)
+
+`NODE_PW=… tools/night-soak.sh 07:30`: 8 links, audio, PTT, COM28. The
+supervisor restarts a dead run and reboots the node after 5 failed status polls.
+Verdict: **FAIL**, on the resets.
+
+| Item | Value |
+|---|---|
+| Resets | 12 between 20:33 and 20:47, each 13 to 333 s after a boot; then no reset for 10.7 h |
+| Watchdog | 12 `task_wdt` triggers, `- IDLE0 (CPU 0)` and `CPU 0: wifi` in every one; 108 bad console lines |
+| HTTP requests | 579 560 / 579 781 ok (99.96 %), p99 1.47 s |
+| HTTP errors | `TimeoutError` 171, `IncompleteRead` 46, `OSError` 2 |
+| Login session | dropped 20 times in 10.7 h, logged in again each time |
+| Short stalls | no answer to the supervisor 7 times (22:20, 22:28, 23:14, 00:20, 00:31, 00:41), one failed poll each, then the node answered again |
+| Free internal RAM | 36.0 KB low-water mark; largest DMA block never below 28 672 B |
+| Leak and recovery | -0.4 KB during the soak, trend +0 B/min; -0.4 KB after the load |
+| Audio overruns | 0 to 0 |
+| Flood recovery | status answered 0.2 s after 30 sockets closed |
+
+The resets are defect D3. They all happened while 8 links connected. After
+20:47 the node ran 10.7 h with 3 HTTP clients and 2 websockets and did not reset
+once, so the trigger is the link connect storm, not steady load.
+
+### The link and audio checks measured nothing
+
+The link phase never recovered. 2 of 8 links were up at 20:28, 0 of 8 at
+20:33, and at 20:47 every node was dropped after 5 redials ("giving up on …
+after 5 redials"). The run does not dial a node again after that, so the last
+10.7 h had **no links**. Every link and audio number in this run is empty:
+
+- `links stayed up` said "all 0 up in 100.0 % of samples". That was a bug: the
+  night script passes every link as `--reconnect`, so `need` was 0 and any count
+  passed. It now asks for at least one link up when no link is required, and
+  this run would show FAIL.
+- `tones transmitted` said 18/591 keyed. With no link up, keying cannot work, so
+  the number says nothing. It now reports WARN, "the keying was not measured".
+- "audio was arriving from a link in 132 of 16 829 samples": there was no link,
+  so that was not link audio.
+
+Both checks are fixed in `tools/loadtest.py`. The run is still FAIL from the
+resets. This section keeps the result honest: it proves the HTTP load, the
+memory and the stall behaviour, and nothing about links or audio.
+
+## 2026-12-14 misuse and feature run
+
+First run of the new opt-in phases on node 634936, after the night soak. The
+health gate passed first: `max_links` went back to 6, and three status reads
+answered. Verdict: **FAIL**, from the crash in the misuse phase (D5).
+
+| Phase | Command | Result |
+|---|---|---|
+| Dashboard audio | `featuretest.py --audio-listen` | PASS: 3 sockets accepted, the 4th got `{"busy":true}`, the slot worked again after a close |
+| Voice storage | `featuretest.py --voice` | PASS: a 1 s clip for node 999999 made, listed and deleted; the size gate answered `400` |
+| Scheduler | `featuretest.py --sched` | WARN: the node has 0 entries, so the preview had no next time; both bad saves answered 400 and the list stayed empty |
+| Inbound IAX2 | `inboundtest.py`, no phone account | PASS: the 4 refusal checks, and the 300-frame flood gave 87 REJECT and 1 PONG |
+| Misuse | `loadtest.py --quick --abuse --com COM28` | FAIL: step 9a sent a 200-level JSON body to `/api/sched`, and the node panicked (D5) |
+
+Only the console copy of the misuse run is saved,
+`2026-12-14-abuse-console.log`. The other three runs were read on screen and
+are not saved.
+
+Two test bugs came out of this run and are fixed:
+
+- `inboundtest.py` sent the first NEW frame without the `CALLTOKEN` field, so
+  the node refused it as malformed, not as an unknown caller. The field is now
+  always there, empty on the first try. All 4 refusal checks pass.
+- `featuretest.py` read the voice size gate as a failure. A 1 KB body gets
+  `400 {"error":"too big: at most 78 KB (10 s)"}` in 0.2 s. A 0-byte body gets
+  `408` from `esp_http_server` after 5.1 s, before the handler runs, so 0 bytes
+  proves nothing. The phase now sends 1 KB and passes.
+
+The node was healthy after the crash. It saved the core dump and rebooted by
+itself; the status reads answered 95 s after the reset.
+
 ## Defects
 
 ### D1: HTTP stall while websocket pushes hold the web server (open)
@@ -155,6 +232,11 @@ When the 8-link load run started at 20:27:53 on 2026-12-13, the node rebooted
 - Wi-Fi only (`eth_link` false), AP `KG7KMV-2`, rssi -69.
 - The core dump was saved to flash first (`esp_core_dump_flash`), so it can be
   read with `idf.py coredump-info`.
+
+The all-night run on 2026-12-13 confirmed the pattern and narrowed the trigger:
+12 resets between 20:33 and 20:47 while 8 links connected under HTTP load, then
+no reset for 10.7 h with 3 HTTP clients and 2 websockets. The trigger is the
+link connect storm, not steady load.
 
 Three backtraces were decoded. All three are in the Wi-Fi receive path on CPU 0
 and differ only in the frame below `sta_input`:
@@ -248,6 +330,73 @@ Next steps, not yet done:
 - Try one link less (7) and a wired uplink, to separate link count from Wi-Fi load.
 - Look for an ESP-IDF 5.5.x Wi-Fi driver update; the stack is in the driver.
 
+### D5: a deep JSON body crashes the web task before any login (fixed, flashed and verified)
+
+Found by step 9a of `--abuse` on 2026-12-14. That step sent 10 bad bodies to
+`/api/config` and `/api/sched`. The node panicked on one of them:
+
+```
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+EXCVADDR: 0x00000079
+Backtrace: 0x40380ed6:0x3fcbb370 0x40386d6c:0x3fcbb3a0 0x40376459:0x3fcbb3c0 … 0x40380d5d:0x3fcbb6b0
+```
+
+Decoded with
+`xtensa-esp32s3-elf-addr2line.exe -pfiaC -e build/esp32-allstar.elf`. The line
+numbers are from the ELF that crashed:
+
+```
+spinlock_acquire
+multi_heap_free_impl
+free
+read_json        (main/web.c:276)
+h_sched_post     (main/web.c:1813)
+```
+
+So the fault is in the `free(b)` that follows `cJSON_Parse(b)`, and not in the
+schedule code.
+
+Why it happens:
+
+1. `cJSON_Parse` calls itself once for each `{` or `[` level. The body had 200
+   levels.
+2. The httpd task stack is small. 200 levels use more than it has, so the
+   stack runs into memory next to it.
+3. The `free` then gets a pointer the overflow damaged: `0x79` is `0x78 + 1`, a
+   byte of the wrong value. The heap lock faults on it.
+4. `read_json` runs before the password check in `h_login` (`main/web.c:638`),
+   so a caller with no login can send the same body to `POST /api/login`. The
+   test below confirmed this: the deep body got `403` there, not a crash.
+
+The node saved a core dump and rebooted by itself, so a 200-byte request can
+put it into a reset loop.
+
+Fix: `read_json` scans the body before the parse and refuses it when the
+nesting is deeper than 16 (`json_too_deep`, `main/web.c`). Braces and brackets
+inside strings are skipped, so text cannot trip it. The answer is the same as
+for other bad JSON: `400 bad JSON`, or `403 wrong password` on `/api/login`.
+The configuration and schedule bodies use a few levels, far below 16.
+
+The firmware builds with the change (`ninja -C build`). Node 634936 got it on
+2026-12-14 with `esptool --chip esp32s3 -p COM28 write_flash @flash_args` from
+`build/`; every image hash verified and the node booted with reset reason
+`USB`. A 200-level body (400 bytes) then got:
+
+| Request | Answer |
+|---|---|
+| `POST /api/sched`, with a login | `400 {"error":"bad JSON"}` |
+| `POST /api/login`, no cookie | `403 {"error":"wrong password"}` |
+| `GET /api/session` after both | `200`, `authed:false` |
+| Uptime across both bodies | 30 s before, 30 s after (no reset) |
+
+The login path gives `403` because `h_login` treats a body it cannot read as a
+wrong password. It never reaches the password check. The pre-auth path is
+closed: no panic, no reboot, and the node answers at once.
+
+The full misuse phase then passed on the same image: 10 bad bodies gave HTTP
+200/400, the node did not reset (uptime 231 to 349 s), and the console had 0
+bad lines (`2026-12-14-abuse-after-fix-run2.log`).
+
 ### Not reproduced: links closing by themselves
 
 Before the 2 h soak, two links closed on their own at about 14:34 and 15:20 with
@@ -255,7 +404,7 @@ Before the 2 h soak, two links closed on their own at about 14:34 and 15:20 with
 hand. Neither run after that reproduced it: the soak held all 3 links for 2 h and
 the churn run held them for 60 min. Cause still open.
 
-## The `--abuse` phase in `tools/loadtest.py` (not run against the node yet)
+## The `--abuse` phase in `tools/loadtest.py`
 
 One opt-in phase for misuse traffic, off by default. It runs as phase 9, before
 the soak, and pauses the status sampler while it runs, so a stall it causes is
@@ -280,13 +429,23 @@ and `/api/ota/switch` without a login, and runs 9h. Without the flag these are
 skipped and noted in the log. Use it only when you can reach the unit if it goes
 away: a pass there is not certain.
 
-Not run against node 634936 yet. Only `py_compile` and a fake node on this
-computer were used: the fake refuses over 7 sockets and closes stopped readers
-(PASS), or accepts everything (FAIL). The real status codes, event text and
-timings are unchecked. Run it on a second unit, or after D3 is fixed: the node
-now resets under load, so the phase would measure the reset.
+Run on node 634936 on 2026-12-14, before the D5 fix. The health checks held:
+9b gave `401`, 9c gave `403` three times, 9d answered `200` after 3.8 s with 5
+logins, 9e closed 1 of the 8 stopped readers, 9f closed 13 of 20 handshakes and
+kept 7 open, and 9g ended both dials with `lookup failed`. That last one is not
+a full test: the lookup refused the dials before the link path was reached. 9h
+was skipped (no `--abuse-danger`). 9a failed and crashed the node: see D5.
 
-## Inbound calls: `tools/inboundtest.py` (not run against the node yet)
+Repeated on the same node after the D5 fix was flashed, and every step passed:
+9a gave 200/400 for the 10 bad bodies and the node answered after, 9d answered
+`200` after 3.8 s, 9e closed 1 of 8 slow readers, 9f closed 12 of 20 handshakes
+and kept 7, and 9g ended both dials with `lookup failed`. Uptime went from 231
+to 349 s, so there was no reset, and the console had 0 bad lines. The first run
+after the flash failed 9f and 9g (`2026-12-14-abuse-after-fix.log`): `abuse_ws`
+left its 7 sockets open, so the next request was reset. The test now closes
+them.
+
+## Inbound calls: `tools/inboundtest.py`
 
 Every other run dials out. This one sends raw IAX2 to UDP 4569 and prints the
 node's own answer to each call. The web login is only for the health checks.
@@ -314,11 +473,13 @@ the script stops if the node has links up unless you add `--allow-links`.
 Without `--phone-user` the login and password tests are named as skipped: a
 phone account must exist in the node's settings.
 
-Not run against node 634936 yet. Only `py_compile` and a fake IAX node on this
-computer were used: all seven checks pass against the fake, and a fake that
-accepts an unknown caller fails the caller check and exits 1.
+Run on node 634936 on 2026-12-14 without `--phone-user`: the 4 refusal checks
+and the flood check pass. The login and password checks are still unchecked,
+because the node has no phone account. Against a fake IAX node on this computer
+all seven checks pass, and a fake that accepts an unknown caller fails the
+caller check and exits 1.
 
-## Feature tests: `tools/featuretest.py` (not run against the node yet)
+## Feature tests: `tools/featuretest.py`
 
 Four opt-in phases for user features that no other run touches. Nothing runs
 without its flag.
@@ -344,11 +505,12 @@ before and after). `--voice` only adds and removes node 999999, and skips if suc
 a clip already exists. `--ota` never flashes a good image. `--ota-install` is the
 slow, risky one: it needs internet on the node and a unit you can reach.
 
-Not run against node 634936 yet. `py_compile` passes and all four phases pass
-against a fake node on this computer (busy flags `[False, False, False, True]`,
-junk uploads `[400, 400]`, `at most 20 entries`, clip listed then deleted, both
-over-limit uploads refused). The real codes, the busy message, the OTA progress
-states and the voice limits are unchecked.
+`--audio-listen`, `--voice` and `--sched` ran on node 634936 on 2026-12-14:
+PASS, PASS and WARN (0 entries). The two OTA phases have not run on the node;
+`--ota-install` reboots it. Against a fake node on this computer all four
+phases pass (busy flags `[False, False, False, True]`, junk uploads
+`[400, 400]`, `at most 20 entries`, clip listed then deleted, both over-limit
+uploads refused).
 
 ## Thresholds that let a real fault pass
 

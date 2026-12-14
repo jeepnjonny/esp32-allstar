@@ -123,7 +123,8 @@ def sampler(nodes, samples, stop, want, pause=None):
                 samples.append(dict(t=t, host=n.host, ok=True, up=j["uptime"], rr=sy.get("reset_reason", ""),
                                     free=sy["heap_int"], low=sy["heap_int_min"], big=sy.get("heap_int_largest", 0),
                                     dma=sy.get("heap_dma_largest", 0), ovr=sy["audio_overruns"], psram=sy["heap_psram"],
-                                    lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT), lrx=any(l.get("rx") for l in lk)))
+                                    lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT),
+                                    aup=sum(l.get("state") == "up" for l in lk), lrx=any(l.get("rx") for l in lk)))
             except Exception as e:
                 samples.append(dict(t=t, host=n.host, ok=False, err=type(e).__name__))
         stop.wait(2)
@@ -363,6 +364,8 @@ def abuse_ws(node, count=20, hold=2):
         s, _, _ = node.req("GET", "/api/status", timeout=8)
     except OSError as e:
         s = type(e).__name__
+    [x.close() for x in socks]                  # the next step needs the sockets back
+    time.sleep(1)
     ok = s == 200 and refused + closed > 0 and open_n <= SOCK_CAP
     return ("PASS" if ok else "FAIL",
             f"{count} handshakes: {accepted} accepted, {refused} refused, {closed} closed by the node, "
@@ -738,17 +741,29 @@ def main():
         check("recovery after load", "PASS" if d <= RECOVER_MAX else "FAIL", f"{d/1024:+.1f} KB vs baseline 15-30 s after")
     if a.link:
         ls = [s for s in ok if s["host"] == main_node.host and link_t0 and link_t0 + 45 < s["t"] <= soak_to]
-        full = sum(s["lup"] == need for s in ls) / max(len(ls), 1)
-        check("links stayed up", "PASS" if full >= .98 else "FAIL",
-              f"all {need} up in {full:.1%} of samples; last {ls[-1]['lup'] if ls else '?'} up")
+        if need:
+            full = sum(s["lup"] == need for s in ls) / max(len(ls), 1)
+            want = f"all {need} up"
+        else:
+            # every link is a --reconnect link, so none is required to stay up; one must still be up
+            full = sum(s.get("aup", 0) >= 1 for s in ls) / max(len(ls), 1)
+            want = f"at least 1 of {len(a.link)} up (all are --reconnect links)"
+        check("links stayed up", "PASS" if ls and full >= .98 else "FAIL",
+              f"{want} in {full:.1%} of {len(ls)} samples; last {ls[-1].get('aup', 0) if ls else '?'} up")
         heard = sum(s["lrx"] for s in ls)
         log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
             " (no traffic: key a phone on the hub during the run to exercise receive audio)"))
     if a.audio:
         sent = sum(k for k, _ in audio_res)
         echoes = sum(e for _, e in audio_res)
-        check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
-              f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
+        linked = max([s.get("aup", 0) for s in ok if s["host"] == main_node.host] or [0]) if a.link else 1
+        if a.link and not linked:
+            # no link was up, so keying cannot work: the count would say nothing about the node
+            check("tones transmitted", "WARN",
+                  f"{sent}/{len(audio_res)} keyed, but no link was up in any sample: the keying was not measured")
+        else:
+            check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
+                  f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
     check("audio overruns", "PASS" if ok[-1]["ovr"] == ovr0 else "FAIL", f"{ovr0} -> {ok[-1]['ovr']}")
     tot = http_stats.ok + http_stats.fail
     p99 = sorted(http_stats.lat)[int(len(http_stats.lat) * .99) - 1] if http_stats.lat else 0

@@ -53,12 +53,20 @@ def req_raw(node, method, path, body=b"", ctype="application/octet-stream", time
         c.close()
 
 
-def status_line_only(host, path, cookie, length, timeout=8):
-    """Send the headers and no body: the size check must answer before reading it."""
+def early_refusal(host, path, cookie, length, timeout=8, probe=1024):
+    """Headers plus 1 KB of body: the size check must answer before reading it all.
+
+    No body at all does not work: esp_http_server waits 5 s for it and answers 408
+    before the handler runs.
+    """
     s = socket.create_connection((host, HTTP_PORT), timeout=timeout)
     try:
         s.sendall((f"POST {path} HTTP/1.1\r\nHost: {host}\r\nCookie: {cookie}\r\n"
                    f"Content-Type: application/octet-stream\r\nContent-Length: {length}\r\n\r\n").encode())
+        try:
+            s.sendall(b"\xff" * probe)
+        except OSError:
+            pass                                     # refused and closed already: fine
         s.settimeout(timeout)
         data = b""
         while b"\r\n\r\n" not in data:
@@ -66,8 +74,8 @@ def status_line_only(host, path, cookie, length, timeout=8):
             if not d:
                 break
             data += d
-    except socket.timeout:
-        return "no answer in %gs" % timeout
+    except OSError as e:
+        return "no answer: %s" % type(e).__name__
     finally:
         s.close()
     return data.split(b"\r\n")[0].decode(errors="replace") or "empty answer"
@@ -383,15 +391,16 @@ def phase_voice(node):
     if s_del == 200:
         j3 = json.loads(b_del)
         gone = "gone=%s" % (test_node not in (j3.get("names") or []))
-    clip = status_line_only(node.host, "/api/voice/upload?what=node%2F999998", node.cookie, 80001)
-    pack = status_line_only(node.host, "/api/voice/upload?what=pack", node.cookie, 4 * 1024 * 1024 + 1)
+    clip = early_refusal(node.host, "/api/voice/upload?what=node%2F999998", node.cookie, 80001)
+    pack = early_refusal(node.host, "/api/voice/upload?what=pack", node.cookie, 4 * 1024 * 1024 + 1)
     s_bad, _, _ = node.req("POST", "/api/voice/delete", {"what": "bogus"})
     ok = (s == 200 and "listed=True" in listed and s_del == 200 and "gone=True" in gone
           and code_of(clip) == 400 and code_of(pack) == 400 and s_bad == 400)
     j4, _ = voice_names(node)
     used1 = (j4 or {}).get("used", 0)
     return ("PASS" if ok else "FAIL",
-            "1 s clip upload HTTP %d, %s; delete HTTP %d, %s; 10 s+1 name -> %s; 4 MB+1 pack -> %s; "
+            "1 s clip upload HTTP %d, %s; delete HTTP %d, %s; 10 s+1 name (1 KB sent) -> %s; "
+            "4 MB+1 pack (1 KB sent) -> %s; "
             "bad delete HTTP %d; names %d -> %d, used %s -> %s"
             % (s, listed, s_del, gone, clip, pack, s_bad, before, len((j4 or {}).get("names") or []), used0, used1))
 
