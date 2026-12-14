@@ -25,9 +25,10 @@ sends to a monitor-mode link. --parrot-digits DIGITS sends those DTMF digits to 
 transceive link when it comes up, to switch its parrot on (what they are depends on its rpt.conf).
 
 --abuse adds one misuse phase, off by default: bad and oversized JSON, logins that are never
-allowed, 5 more sessions, 3 slow readers, 20 websocket handshakes, links to node 0 and 999999,
-and 3 wrong passwords. --abuse-danger also tries /api/reboot, /api/factory_reset, /api/ota/install
-and /api/ota/switch without a login, and uploads a junk OTA image. Only add that flag when you
+allowed, 5 more sessions, 3 slow readers, 20 websocket handshakes, a link refused by the link
+limit while a name that resolves is proven to work, and 3 wrong passwords. --abuse-danger also
+tries /api/reboot, /api/factory_reset, /api/ota/install and /api/ota/switch without a login,
+and uploads a junk OTA image. Only add that flag when you
 can reach the unit if it goes away: a pass there is not certain.
 """
 import argparse, atexit, base64, http.client, json, os, random, re, select, socket, statistics, sys, threading, time
@@ -373,41 +374,89 @@ def abuse_ws(node, count=20, hold=2):
 
 
 def abuse_links(node):
-    """Node 0 and 999999 cannot exist: each dial must end with a refusal event, and no link may stay."""
+    """With the table full, a name that resolves must be refused by the link code, not by the lookup."""
     bad, notes = [], []
-    for nid in ("0", "999999"):
-        try:
-            first = max([e.get("id", 0) for e in (node.status() or {}).get("events", [])] or [0])
-            node.req("POST", "/api/connect", {"node": nid, "mode": "M"})
-        except OSError as e:
-            bad.append(f"{nid}: {type(e).__name__}")
-            continue
-        reason, listed, end = "", None, time.time() + 8
+
+    def link_state(nid):
+        st = node.status() or {}
+        for l in st.get("links", []):
+            if l.get("node") == nid and l.get("kind") == "node":
+                return l.get("state")
+        return None
+
+    def last_event(nid, after):
+        st = node.status() or {}
+        ev = [e for e in st.get("events", []) if e.get("node") == nid and e.get("id", 0) > after]
+        return ev[-1] if ev else None
+
+    def top_event_id():
+        return max([e.get("id", 0) for e in (node.status() or {}).get("events", [])] or [0])
+
+    def wait(pred, secs=25):
+        end = time.time() + secs
         while time.time() < end:
             try:
-                st = node.status() or {}
+                if pred():
+                    return True
             except OSError:
-                time.sleep(0.5)
-                continue
-            ev = [e for e in st.get("events", []) if e.get("node") == nid and e.get("id", 0) > first]
-            if ev and not ev[-1].get("ok"):
-                reason = ev[-1].get("msg", "refused")
-            listed = [l.get("state") for l in st.get("links", []) if l.get("node") == nid]
-            if "up" in listed:
-                break                            # a live link: a fault, no need to wait
-            if reason and not listed:
-                break                            # refused, and the slot is gone
+                pass
             time.sleep(0.5)
-        if "up" in (listed or []):
-            bad.append(f"{nid} became a live link")
+        return False
+
+    def drop(nid):
+        try:
             node.req("POST", "/api/disconnect", {"node": nid})
-        elif listed:
-            bad.append(f"{nid} still listed as {listed[0]}")
-            node.req("POST", "/api/disconnect", {"node": nid})
-        elif not reason:
-            bad.append(f"{nid}: no refusal event in 8 s")
+        except OSError:
+            pass
+        return wait(lambda: link_state(nid) is None, 10)
+
+    s, body, _ = node.req("GET", "/api/config")
+    cfg = json.loads(body) if s == 200 else {}
+    limit = cfg.get("max_links") or 0
+    peers = [p.get("node") for p in (cfg.get("peers") or []) if p.get("node")]
+    hold = "4932" if "4932" in peers else (peers[0] if peers else "")
+    refused = "1997" if "1997" in peers and "1997" != hold else (peers[1] if len(peers) > 1 else "")
+    if not hold or not refused or hold == refused or limit < 1:
+        return "FAIL", "needs max_links and 2 static peers in /api/config"
+    busy = [l.get("node") for l in (node.status() or {}).get("links", []) if l.get("kind") == "node"]
+    if busy:
+        return "FAIL", f"links already up ({','.join(busy)}): this step needs an empty table"
+    try:
+        s1, _, _ = node.req("POST", "/api/config", {"max_links": 1})
+        if s1 != 200:
+            return "FAIL", f"could not set max_links to 1 (HTTP {s1})"
+        node.req("POST", "/api/connect", {"node": hold, "mode": "M"})
+        if not wait(lambda: link_state(hold) == "up"):
+            return "FAIL", f"{hold} did not come up to fill the one slot: {last_event(hold, 0)}"
+        first = top_event_id()
+        node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
+        wait(lambda: (last_event(refused, first) or {}).get("ok") is False)
+        ev = last_event(refused, first) or {}
+        reason = ev.get("msg", "")
+        if reason != "no free link (limit is 1)":
+            bad.append(f"{refused}: answer was '{reason or 'no event'}', not the link limit")
         else:
-            notes.append(f"{nid}: {reason}")
+            notes.append(f"{refused} refused by the link code: {reason}")
+        if not drop(hold):
+            bad.append(f"{hold} did not leave the table")
+        else:
+            node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
+            if not wait(lambda: link_state(refused) == "up"):
+                bad.append(f"{refused} did not link with a free slot, so its name is not proven to resolve")
+            else:
+                notes.append(f"{refused} resolves: it came up with a free slot")
+                drop(refused)
+    finally:
+        node.req("POST", "/api/config", {"max_links": limit})
+        node.req("POST", "/api/disconnect", {"node": hold})
+        node.req("POST", "/api/disconnect", {"node": refused})
+    try:
+        s, body, _ = node.req("GET", "/api/config")
+        now = json.loads(body).get("max_links") if s == 200 else None
+    except (OSError, ValueError):
+        now = None
+    if now != limit:
+        bad.append(f"max_links not restored (now {now}, wanted {limit})")
     try:
         s, _, _ = node.req("GET", "/api/status")
     except OSError as e:
@@ -450,7 +499,7 @@ def abuse_phase(node, danger, out):
     go("9d. abuse: 5 more logins (node keeps 4)", lambda: abuse_sessions(node))
     go("9e. abuse: 3 clients that stop reading", lambda: abuse_slow(node))
     go("9f. abuse: 20 websocket handshakes", lambda: abuse_ws(node))
-    go("9g. abuse: links to node 0 and 999999", lambda: abuse_links(node))
+    go("9g. abuse: link refusal after a name resolves", lambda: abuse_links(node))
     if danger:
         go("9h. abuse: junk OTA image", lambda: abuse_ota_bad(node))
     else:

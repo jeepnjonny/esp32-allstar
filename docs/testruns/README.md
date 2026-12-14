@@ -26,6 +26,7 @@ opens the web sockets and can reboot the node.
 | 2026-12-13 | night soak, 8 links, audio, PTT | 10 h 56 min | `NODE_PW=… tools/night-soak.sh 07:30` | **FAIL**: 12 resets at the start, then 10.7 h stable; the link and audio checks measured nothing | `2026-12-13-night.log`, `2026-12-14-0729-console.log` |
 | 2026-12-14 | misuse and feature tests | one session | `loadtest.py --quick --abuse --com COM28`, `featuretest.py --sched --voice --audio-listen`, `inboundtest.py` | **FAIL**: the misuse phase crashed the node (D5); the other checks passed or warned | `2026-12-14-abuse-console.log` |
 | 2026-12-14 | misuse phase after the D5 fix | one session | `loadtest.py --quick --abuse --com COM28`, with the fixed image flashed over COM28 | **PASS** (all checks): 10 bad bodies gave 200/400, no reset, 0 bad console lines | `2026-12-14-abuse-after-fix-run2.log` |
+| 2026-12-14 | misuse phase, link refusal from the link code | one session | `loadtest.py --quick --abuse --com COM28`, 9g changed | **PASS**: 1997 was refused by the link limit, then linked up with a free slot | `2026-12-14-abuse-link-refusal.log` |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -421,7 +422,7 @@ the sockets it left.
 | 9d | 5 more logins (the node keeps 4 sessions) | Status still answers after the oldest session is pushed out |
 | 9e | 8 clients that read 16 bytes and then stop, held 10 s | The node closes at least one of them, and `/api/status` answers while they are held |
 | 9f | 20 websocket handshakes with 7 sockets | The node refuses or closes some, and no more than 7 stay open |
-| 9g | Dial node 0 and node 999999 | Each dial ends with a refusal event (`ok` false in `events`) and no link stays in any state |
+| 9g | Set `max_links` to 1, dial a static peer (4932), then a second peer (1997); drop the first and dial the second again | The second peer gets `no free link (limit is 1)` from the link code, then links up once a slot is free, so its name resolves; `max_links` goes back and no link stays |
 | 9h | 2 KB junk OTA image (needs `--abuse-danger`) | Answer is 400 to 499, and the running firmware stays |
 
 `--abuse-danger` also sends `/api/reboot`, `/api/factory_reset`, `/api/ota/install`
@@ -438,12 +439,19 @@ was skipped (no `--abuse-danger`). 9a failed and crashed the node: see D5.
 
 Repeated on the same node after the D5 fix was flashed, and every step passed:
 9a gave 200/400 for the 10 bad bodies and the node answered after, 9d answered
-`200` after 3.8 s, 9e closed 1 of 8 slow readers, 9f closed 12 of 20 handshakes
-and kept 7, and 9g ended both dials with `lookup failed`. Uptime went from 231
-to 349 s, so there was no reset, and the console had 0 bad lines. The first run
-after the flash failed 9f and 9g (`2026-12-14-abuse-after-fix.log`): `abuse_ws`
-left its 7 sockets open, so the next request was reset. The test now closes
-them.
+`200` after 3.8 s, 9e closed 1 of 8 slow readers, and 9f closed 12 of 20
+handshakes and kept 7. Uptime went from 231 to 349 s, so there was no reset, and
+the console had 0 bad lines. The first run after the flash failed 9f and 9g
+(`2026-12-14-abuse-after-fix.log`): `abuse_ws` left its 7 sockets open, so the
+next request was reset. The test now closes them.
+
+9g was still weak in that run: node 0 and node 999999 both ended with `lookup
+failed`, so the dial never reached the link code. It now fills the link table
+and dials a name that resolves. Run on 2026-12-14: with `max_links` at 1, 4932
+came up, 1997 got `no free link (limit is 1)`, and then, with the slot free,
+1997 came up too. So the refusal came from `links.c`, not from the
+lookup, and the same name resolves. `max_links` went back to 6 and both links
+were dropped (`2026-12-14-abuse-link-refusal.log`, RESULT: PASS).
 
 ## Inbound calls: `tools/inboundtest.py`
 
