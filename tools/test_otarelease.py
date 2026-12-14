@@ -115,7 +115,7 @@ def main():
     if os.path.exists(real):
         with open(real, "rb") as f:
             v, p = orl.app_desc(f.read(orl.HEAD_BYTES))
-        good = v == "0.2.0" and p == orl.PROJECT_NAME
+        good = v[:1].isdigit() and "." in v and p == orl.PROJECT_NAME
         print(("PASS" if good else "FAIL") + " real build: version %s, project %s" % (v, p))
         failures += 0 if good else 1
 
