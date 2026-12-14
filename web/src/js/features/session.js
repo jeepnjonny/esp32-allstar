@@ -119,7 +119,7 @@ function showSetupDone(app) {
     h("p", {}, "The node is joining your network. Reconnect your phone or computer to that network, then open:"),
     h("p", { style: "font-size:18px;font-weight:600" },
       h("a", { href: "http://allstar-node.local/", style: "color:var(--acc)" }, "http://allstar-node.local/")),
-    h("p", { class: "muted" }, "If that name doesn't open (some Android phones and older Windows PCs don't support it), use the node's address from your router, or key *05 on the radio to hear it in CW."),
+    h("p", { class: "muted" }, "If that name doesn't open (some Android phones and older Windows PCs don't support it), use the node's address from your router, or key *05 on the radio to hear it spoken (in CW if the voice word pack isn't loaded)."),
     h("button", { class: "b", onclick: () => location.reload() }, "Log in here")));
 }
 

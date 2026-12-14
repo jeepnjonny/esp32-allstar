@@ -96,6 +96,27 @@ static void queue_cw_port(int p, const char *text, bool telem)
         xQueueSend(s_rpt[p].cwq, &m, 0);
 }
 
+// Ports whose time-out notice is due. The audio task only sets a bit: speaking it allocates, which that
+// task must not do, so repeater_timeout_poll() (main loop) sends it.
+static volatile uint32_t s_to_due;
+
+// Spoken ("rpt/timeout", AllStarLink's word) when the word pack is loaded and Announce in is voice, else CW.
+void repeater_timeout_poll(void)
+{
+    if (!s_to_due)
+        return;
+    uint32_t due = __atomic_exchange_n(&s_to_due, 0, __ATOMIC_ACQ_REL);
+    bool said = false;
+    for (int p = 0; p < NPORTS; p++) {
+        if (!(due >> p & 1))
+            continue;
+        if (!said && telem_voice_on() && telem_to(p))
+            said = voice_say("rpt/timeout", true);
+        if (!(said && telem_to(p)))
+            queue_cw_port(p, "TO", false);
+    }
+}
+
 static void queue_cw(const char *text, bool telem)
 {
     for (int p = 0; p < NPORTS; p++)
@@ -307,7 +328,7 @@ static bool rx_edges(int port, rpt_t *R, const port_cfg_t *pc, const rpt_in_t *i
         R->rx_valid_ms = t;
     if (!in->rx_active && R->rx_prev) {
         if (R->timed_out) {
-            queue_cw_port(port, "TO", false);
+            __atomic_or_fetch(&s_to_due, 1u << port, __ATOMIC_RELEASE);
             R->timed_out = false;
         } else if (tones_on && t - R->rx_start_ms > 300) {
             R->ct_pending = g_cfg.ct_local;

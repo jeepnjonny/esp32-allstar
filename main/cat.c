@@ -20,6 +20,17 @@ static const char *TAG = "cat";
 static SemaphoreHandle_t s_lock;  // s_ctx and s_st
 static cat_ctx_t s_ctx;
 static cat_status_t s_st;
+// A copy of s_st for cat_get(). The poll holds s_lock for the whole radio exchange (up to a second
+// when the radio doesn't answer), and cat_get() runs on the web server task: waiting for s_lock there
+// stalled every request and the dashboard pushes.
+static cat_status_t s_pub;
+static portMUX_TYPE s_pub_mux = portMUX_INITIALIZER_UNLOCKED;
+static void publish(void)
+{
+    portENTER_CRITICAL(&s_pub_mux);
+    s_pub = s_st;
+    portEXIT_CRITICAL(&s_pub_mux);
+}
 static int s_model = -1, s_civ = -1, s_fails;
 static bool s_tx_pl, s_rx_pl;
 static volatile bool s_poll_now;
@@ -122,6 +133,7 @@ static void cat_task(void *arg)
             next = now + every;
             poll_once();
         }
+        publish();
         xSemaphoreGive(s_lock);
         vTaskDelay(pdMS_TO_TICKS(on ? 50 : 500));
     }
@@ -133,9 +145,9 @@ void cat_get(cat_status_t *s)
         memset(s, 0, sizeof(*s));
         return;
     }
-    xSemaphoreTake(s_lock, portMAX_DELAY);
-    *s = s_st;
-    xSemaphoreGive(s_lock);
+    portENTER_CRITICAL(&s_pub_mux);
+    *s = s_pub;
+    portEXIT_CRITICAL(&s_pub_mux);
 }
 
 // lock held
@@ -200,6 +212,7 @@ const char *cat_set(int op, uint32_t val)
     const char *e = run(op, val);
     if (e)
         ESP_LOGW(TAG, "op %d (%lu): %s", op, (unsigned long)val, e);
+    publish();
     xSemaphoreGive(s_lock);
     return e;
 }
@@ -218,6 +231,7 @@ const char *cat_set_pl(bool rx, bool on)
         s_tx_pl = tx_pl;
         s_rx_pl = rx_pl;
     }
+    publish();
     xSemaphoreGive(s_lock);
     return e;
 }

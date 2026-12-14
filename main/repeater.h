@@ -28,6 +28,7 @@ void repeater_reload(void);                                                     
 void repeater_frame(int port, const rpt_in_t *in, rpt_out_t *out, float *tones);  // tones added into tones
 #define REPEATER_CW_MAX 64                                                        // longest CW message, with its NUL
 void repeater_send_cw(const char *text);            // queue a CW message (thread-safe), on the announcement ports
+void repeater_timeout_poll(void);                        // main loop: send the time-out notices the audio task flagged
 void repeater_port_cw(int port, const char *text);  // queue a CW message on one port
 // Queue telemetry: like repeater_send_cw, but held while someone talks when
 // holdofftelem is on, and sent quieter (telem_duck_db) when it does go over
