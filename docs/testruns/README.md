@@ -27,6 +27,10 @@ opens the web sockets and can reboot the node.
 | 2026-12-14 | misuse and feature tests | one session | `loadtest.py --quick --abuse --com COM28`, `featuretest.py --sched --voice --audio-listen`, `inboundtest.py` | **FAIL**: the misuse phase crashed the node (D5); the other checks passed or warned | `2026-12-14-abuse-console.log` |
 | 2026-12-14 | misuse phase after the D5 fix | one session | `loadtest.py --quick --abuse --com COM28`, with the fixed image flashed over COM28 | **PASS** (all checks): 10 bad bodies gave 200/400, no reset, 0 bad console lines | `2026-12-14-abuse-after-fix-run2.log` |
 | 2026-12-14 | misuse phase, link refusal from the link code | one session | `loadtest.py --quick --abuse --com COM28`, 9g changed | **PASS**: 1997 was refused by the link limit, then linked up with a free slot | `2026-12-14-abuse-link-refusal.log` |
+| 2026-12-14 | OTA read | under 1 min | `featuretest.py --ota` | **PASS**: both slots read, two junk uploads `400`, node stayed up; GitHub has no release yet | `2026-12-14-ota-read.log` |
+| 2026-12-14 | load base, 2 links, with and without misuse | 2 min and 2.5 min | `loadtest.py --quick --link 1997:T --link 634930:T [--abuse]` | **PASS** (all checks) in both runs; 9g used the 2 links as the full table | `2026-12-14-loadbase-2links.log`, `2026-12-14-loadbase-2links-abuse.log` |
+| 2026-12-14 | audio round trips, 1 link | 3 min | `loadtest.py --quick --link 634930:T --audio` | **PASS**: 5/5 tones keyed 634930; no echo came back, because that hub does not parrot | `2026-12-14-audio-2links.log` |
+| 2026-12-14 | audio round trips through the parrot | 3 min | `loadtest.py --quick --link 1997:T --audio` | **PASS**: 5/5 tones keyed 1997 and **5 came back**; audio arrived in 11 of 57 samples (~22 s) | `2026-12-14-audio-parrot-1997.log` |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -422,7 +426,7 @@ the sockets it left.
 | 9d | 5 more logins (the node keeps 4 sessions) | Status still answers after the oldest session is pushed out |
 | 9e | 8 clients that read 16 bytes and then stop, held 10 s | The node closes at least one of them, and `/api/status` answers while they are held |
 | 9f | 20 websocket handshakes with 7 sockets | The node refuses or closes some, and no more than 7 stay open |
-| 9g | Set `max_links` to 1, dial a static peer (4932), then a second peer (1997); drop the first and dial the second again | The second peer gets `no free link (limit is 1)` from the link code, then links up once a slot is free, so its name resolves; `max_links` goes back and no link stays |
+| 9g | Fill the table with the links already up, or with one static peer; set `max_links` to that count, then dial another static peer, then give it one slot more | The peer gets `no free link (limit is N)` from the link code, then links up with one slot more, so its name resolves; `max_links` goes back and only the links the step made are dropped |
 | 9h | 2 KB junk OTA image (needs `--abuse-danger`) | Answer is 400 to 499, and the running firmware stays |
 
 `--abuse-danger` also sends `/api/reboot`, `/api/factory_reset`, `/api/ota/install`
@@ -448,10 +452,32 @@ next request was reset. The test now closes them.
 9g was still weak in that run: node 0 and node 999999 both ended with `lookup
 failed`, so the dial never reached the link code. It now fills the link table
 and dials a name that resolves. Run on 2026-12-14: with `max_links` at 1, 4932
-came up, 1997 got `no free link (limit is 1)`, and then, with the slot free,
-1997 came up too. So the refusal came from `links.c`, not from the
+came up, 1997 got `no free link (limit is 1)`, and then, with the slot free, 1997 came up too. So the refusal came from `links.c`, not from the
 lookup, and the same name resolves. `max_links` went back to 6 and both links
 were dropped (`2026-12-14-abuse-link-refusal.log`, RESULT: PASS).
+
+With links already up, those links fill the table instead: the step sets
+`max_links` to their count, dials a peer that is not linked yet, gets the same
+`no free link` answer, then raises the limit by one for the proof dial. That is
+the form used by the `--link … --abuse` run below.
+
+## 2026-12-14 OTA read, load base and audio
+
+After the D5 and 9g changes, three planned blocks ran on node 634936, one
+after the other. All passed.
+
+| Block | Command | Result |
+|---|---|---|
+| OTA read | `featuretest.py --ota` | Both slots read: `0.2.0` in `ota_0`, `ota_1` usable `false`. GitHub has no releases published yet, so there was nothing to compare. Two junk uploads got `400`. The node stayed up. |
+| Load base, 2 links | `loadtest.py --quick --link 1997:T --link 634930:T` | 2 of 2 links up in 100 % of 9 samples; HTTP 655/655 ok, p99 1.54 s; no reset. |
+| The same with misuse | the same plus `--abuse` | All steps passed. 9g used the 2 links as the full table: 4932 got `no free link (limit is 2)`, then came up with one slot more. HTTP 771/771 ok; no reset. |
+| Audio to a hub | `loadtest.py --quick --link 634930:T --audio` | Link up in 100 % of 55 samples; 5 of 5 tones keyed the link. 0 came back: 634930 does not parrot. HTTP 1007/1007 ok; no reset. |
+| Audio through the parrot | `loadtest.py --quick --link 1997:T --audio` | Link up in 100 % of 57 samples; 5 of 5 tones keyed 1997 and **5 came back**; audio arrived in 11 samples (~22 s). HTTP 1001/1001 ok; no reset. |
+
+All runs ended with 0 bad console lines and free internal RAM above 36 KB.
+Audio works in both directions through 1997, the parrot node. 634930 is a hub
+and does not echo, so it measures the send path only. Use 1997 for round-trip
+audio.
 
 ## Inbound calls: `tools/inboundtest.py`
 

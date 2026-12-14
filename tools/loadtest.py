@@ -374,7 +374,11 @@ def abuse_ws(node, count=20, hold=2):
 
 
 def abuse_links(node):
-    """With the table full, a name that resolves must be refused by the link code, not by the lookup."""
+    """With the table full, a name that resolves must be refused by the link code, not by the lookup.
+
+    The links already up fill the table, or one the step makes itself. Then one more slot lets
+    the same name link, which proves that it resolves.
+    """
     bad, notes = [], []
 
     def link_state(nid):
@@ -414,41 +418,44 @@ def abuse_links(node):
     cfg = json.loads(body) if s == 200 else {}
     limit = cfg.get("max_links") or 0
     peers = [p.get("node") for p in (cfg.get("peers") or []) if p.get("node")]
-    hold = "4932" if "4932" in peers else (peers[0] if peers else "")
-    refused = "1997" if "1997" in peers and "1997" != hold else (peers[1] if len(peers) > 1 else "")
-    if not hold or not refused or hold == refused or limit < 1:
-        return "FAIL", "needs max_links and 2 static peers in /api/config"
-    busy = [l.get("node") for l in (node.status() or {}).get("links", []) if l.get("kind") == "node"]
-    if busy:
-        return "FAIL", f"links already up ({','.join(busy)}): this step needs an empty table"
+    # the links already up fill the table; with none up, one of our own does it
+    held = [l.get("node") for l in (node.status() or {}).get("links", []) if l.get("kind") == "node"]
+    free = [p for p in peers if p not in held]
+    hold = "" if held else ("4932" if "4932" in free else (free[0] if free else ""))
+    refused = "1997" if "1997" in free and "1997" != hold else next((p for p in free if p != hold), "")
+    if not refused or (not held and not hold) or limit < 1:
+        return "FAIL", "needs max_links and a static peer that is not linked yet"
     try:
-        s1, _, _ = node.req("POST", "/api/config", {"max_links": 1})
+        room = len(held)
+        if room == 0:
+            node.req("POST", "/api/connect", {"node": hold, "mode": "M"})
+            if not wait(lambda: link_state(hold) == "up"):
+                return "FAIL", f"{hold} did not come up to fill the one slot: {last_event(hold, 0)}"
+            room = 1
+        s1, _, _ = node.req("POST", "/api/config", {"max_links": room})
         if s1 != 200:
-            return "FAIL", f"could not set max_links to 1 (HTTP {s1})"
-        node.req("POST", "/api/connect", {"node": hold, "mode": "M"})
-        if not wait(lambda: link_state(hold) == "up"):
-            return "FAIL", f"{hold} did not come up to fill the one slot: {last_event(hold, 0)}"
+            return "FAIL", f"could not set max_links to {room} (HTTP {s1})"
         first = top_event_id()
         node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
         wait(lambda: (last_event(refused, first) or {}).get("ok") is False)
         ev = last_event(refused, first) or {}
         reason = ev.get("msg", "")
-        if reason != "no free link (limit is 1)":
+        if reason != f"no free link (limit is {room})":
             bad.append(f"{refused}: answer was '{reason or 'no event'}', not the link limit")
         else:
             notes.append(f"{refused} refused by the link code: {reason}")
-        if not drop(hold):
-            bad.append(f"{hold} did not leave the table")
+        # one more slot, so the same name can link: that proves it resolves
+        node.req("POST", "/api/config", {"max_links": room + 1})
+        node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
+        if not wait(lambda: link_state(refused) == "up"):
+            bad.append(f"{refused} did not link with a free slot, so its name is not proven to resolve")
         else:
-            node.req("POST", "/api/connect", {"node": refused, "mode": "M"})
-            if not wait(lambda: link_state(refused) == "up"):
-                bad.append(f"{refused} did not link with a free slot, so its name is not proven to resolve")
-            else:
-                notes.append(f"{refused} resolves: it came up with a free slot")
-                drop(refused)
+            notes.append(f"{refused} resolves: it came up with a free slot")
+            drop(refused)
     finally:
         node.req("POST", "/api/config", {"max_links": limit})
-        node.req("POST", "/api/disconnect", {"node": hold})
+        if hold:
+            node.req("POST", "/api/disconnect", {"node": hold})
         node.req("POST", "/api/disconnect", {"node": refused})
     try:
         s, body, _ = node.req("GET", "/api/config")
