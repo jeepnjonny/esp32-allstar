@@ -276,6 +276,129 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector:TestPoint"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.762)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "TP"
+				(at 0 6.858 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TestPoint"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "test point"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "TestPoint_0_1"
+				(circle
+					(center 0 3.302)
+					(radius 0.762)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TestPoint_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Audio:AudioJack3"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -1302,6 +1425,236 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "allstar:Kenwood_K1_Dual_TRS"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "K1 JACK PAIR"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.sameskydevices.com/product/resource/sj1-352xn.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Kenwood K1 speaker-mic jack pair, through-hole right angle, 11.0 mm centre spacing. Unit 1 = 3.5 mm mic jack (CUI SJ1-3523N): pin 1 tip, pin 2 ring, pin 3 sleeve. Unit 2 = 2.5 mm speaker jack (CUI SJ1-2503A): pin 4 tip (two PCB holes), pin 5 ring, pin 6 sleeve. One combined footprint: allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal."
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC_3.5mm" "C20182914"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Part_3.5mm" "SJ1-3523N"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Part_2.5mm" "SJ1-2503A"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "Kenwood K1 speaker mic dual TRS 3.5mm 2.5mm through-hole right angle"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Kenwood_K1_Dual_TRS_0_1"
+				(rectangle
+					(start -5.08 3.81)
+					(end 2.54 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "Kenwood_K1_Dual_TRS_1_1"
+				(pin passive line
+					(at 5.08 -2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "Kenwood_K1_Dual_TRS_2_1"
+				(pin passive line
+					(at 5.08 -2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "power:+3.3VA"
 			(power global)
 			(pin_names
@@ -2180,6 +2533,16 @@
 	)
 	(wire
 		(pts
+			(xy 228.6 39.37) (xy 228.6 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2d47b311-7c52-4f78-9157-bab78706ba3e")
+	)
+	(wire
+		(pts
 			(xy 60.96 68.58) (xy 60.96 71.12)
 		)
 		(stroke
@@ -2918,16 +3281,6 @@
 		)
 		(uuid "3c159dd2-422b-4469-bb23-7e30d2671d54")
 	)
-	(label "MIC_AMP_R"
-		(at 241.3 55.88 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "5bf52632-e734-498f-a2a0-45855cd5b576")
-	)
 	(label "KMIC_TIP"
 		(at 36.83 109.22 0)
 		(effects
@@ -3007,6 +3360,30 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "MIC_AMP_OUT"
+		(shape bidirectional)
+		(at 228.6 44.45 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+		(uuid "75ad0636-1f5f-4e3e-8313-f0494b7f644f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 228.6 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3105,30 +3482,6 @@
 			)
 		)
 	)
-	(global_label "MIC_AMP_OUT"
-		(shape bidirectional)
-		(at 228.6 55.88 90)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d72caac0-8a06-4d77-97b5-97761fa8f665")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 228.6 39.0835 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(symbol
 		(lib_id "power:+5VA")
 		(at 198.12 68.58 0)
@@ -3140,7 +3493,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "03591c21-e022-4366-aa57-1f520f828a93")
-		(property "Reference" "#PWR016"
+		(property "Reference" "#PWR0262"
 			(at 198.12 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -3199,7 +3552,90 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR016")
+					(reference "#PWR0262")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 228.6 39.37 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim yes)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "036438c6-d1b8-4193-9294-3e7c102b8a84")
+		(property "Reference" "TP16"
+			(at 231.14 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "MIC_AMP_OUT"
+			(at 231.14 40.64 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D2.0mm"
+			(at 228.6 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 228.6 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "2 mm test point pad"
+			(at 228.6 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "cfe480ed-af25-4396-8c35-d8b139917522")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
+					(reference "TP16")
 					(unit 1)
 				)
 			)
@@ -3216,7 +3652,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "054ebc90-2c50-4a32-8c4d-5962df63470d")
-		(property "Reference" "R58"
+		(property "Reference" "R95"
 			(at 215.9 72.466 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3299,7 +3735,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R58")
+					(reference "R95")
 					(unit 1)
 				)
 			)
@@ -3316,7 +3752,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1714df71-b2b9-440f-be23-1e553224c7c6")
-		(property "Reference" "#PWR002"
+		(property "Reference" "#PWR0251"
 			(at 50.8 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -3375,7 +3811,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR002")
+					(reference "#PWR0251")
 					(unit 1)
 				)
 			)
@@ -3392,7 +3828,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1852c927-9050-460b-a611-de9a34615026")
-		(property "Reference" "R51"
+		(property "Reference" "R85"
 			(at 52.324 127.762 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3477,7 +3913,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R51")
+					(reference "R85")
 					(unit 1)
 				)
 			)
@@ -3494,7 +3930,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1c9e0263-cb08-4cc2-9ce9-1a2f7fb42bc2")
-		(property "Reference" "C66"
+		(property "Reference" "C101"
 			(at 74.652 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3579,7 +4015,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C66")
+					(reference "C101")
 					(unit 1)
 				)
 			)
@@ -3596,7 +4032,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1f6a907b-50cb-4653-ada8-8b2aebee24a9")
-		(property "Reference" "C70"
+		(property "Reference" "C104"
 			(at 157.48 49.708 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3679,7 +4115,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C70")
+					(reference "C104")
 					(unit 1)
 				)
 			)
@@ -3696,7 +4132,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "1f6b71c8-a683-49d7-a6a2-7f0bb0d77c18")
-		(property "Reference" "C71"
+		(property "Reference" "C105"
 			(at 180.062 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3781,7 +4217,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C71")
+					(reference "C105")
 					(unit 1)
 				)
 			)
@@ -3798,7 +4234,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "26577f8f-3e4d-4924-85bb-866be6f74998")
-		(property "Reference" "D11"
+		(property "Reference" "D15"
 			(at 41.42 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3883,7 +4319,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "D11")
+					(reference "D15")
 					(unit 1)
 				)
 			)
@@ -3900,7 +4336,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2bb0ee2b-ef04-4215-9d42-681e0a71768b")
-		(property "Reference" "C75"
+		(property "Reference" "C109"
 			(at 247.65 52.248 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3983,7 +4419,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C75")
+					(reference "C109")
 					(unit 1)
 				)
 			)
@@ -4000,7 +4436,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2dfbe6fb-3982-496f-9f3a-b10b00482f4c")
-		(property "Reference" "#PWR010"
+		(property "Reference" "#PWR0247"
 			(at 38.1 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -4059,7 +4495,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR010")
+					(reference "#PWR0247")
 					(unit 1)
 				)
 			)
@@ -4076,7 +4512,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3074f88f-b09a-496b-8e7d-0f0fa563c175")
-		(property "Reference" "C63"
+		(property "Reference" "C98"
 			(at 61.952 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4161,7 +4597,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C63")
+					(reference "C98")
 					(unit 1)
 				)
 			)
@@ -4178,7 +4614,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "362c3ab4-7996-47ad-8a69-34528edd6732")
-		(property "Reference" "#PWR019"
+		(property "Reference" "#PWR0264"
 			(at 254 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -4237,7 +4673,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR019")
+					(reference "#PWR0264")
 					(unit 1)
 				)
 			)
@@ -4254,7 +4690,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "39806bed-9b25-42c1-b0dd-f3d8351530f2")
-		(property "Reference" "R55"
+		(property "Reference" "R89"
 			(at 77.47 133.274 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4337,7 +4773,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R55")
+					(reference "R89")
 					(unit 1)
 				)
 			)
@@ -4354,7 +4790,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "410a7708-ff1c-4263-8071-866e53a88298")
-		(property "Reference" "R62"
+		(property "Reference" "R96"
 			(at 234.95 53.264 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4437,7 +4873,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R62")
+					(reference "R96")
 					(unit 1)
 				)
 			)
@@ -4454,7 +4890,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "46fe0c1c-1abd-4c37-9787-b42c05f0de48")
-		(property "Reference" "D10"
+		(property "Reference" "D13"
 			(at 32.53 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4539,7 +4975,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "D10")
+					(reference "D13")
 					(unit 1)
 				)
 			)
@@ -4556,7 +4992,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "470f5880-ac6c-4c22-8ed3-f29c74114ead")
-		(property "Reference" "R53"
+		(property "Reference" "R87"
 			(at 68.556 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4641,7 +5077,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R53")
+					(reference "R87")
 					(unit 1)
 				)
 			)
@@ -4658,7 +5094,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "4bb5c3b7-3940-4eaa-937c-39475cc224bd")
-		(property "Reference" "C68"
+		(property "Reference" "C97"
 			(at 53.062 63.5 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4743,7 +5179,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C68")
+					(reference "C97")
 					(unit 1)
 				)
 			)
@@ -4760,7 +5196,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "4e0b8db8-8565-4fd0-a939-01932304189a")
-		(property "Reference" "C65"
+		(property "Reference" "C103"
 			(at 87.352 140.97 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4845,7 +5281,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C65")
+					(reference "C103")
 					(unit 1)
 				)
 			)
@@ -4862,7 +5298,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "50e6fa3b-0fe1-4115-9b04-2b58224eba57")
-		(property "Reference" "C76"
+		(property "Reference" "C110"
 			(at 257.532 60.96 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4947,7 +5383,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C76")
+					(reference "C110")
 					(unit 1)
 				)
 			)
@@ -4964,7 +5400,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5829018f-0d45-4a22-8cd6-7415c5c5dc3c")
-		(property "Reference" "R54"
+		(property "Reference" "R88"
 			(at 72.39 95.174 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5047,7 +5483,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R54")
+					(reference "R88")
 					(unit 1)
 				)
 			)
@@ -5064,7 +5500,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5862c5f7-d02d-4081-80f8-1bf167b25e1c")
-		(property "Reference" "R56"
+		(property "Reference" "R91"
 			(at 170.18 50.724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5147,7 +5583,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R56")
+					(reference "R91")
 					(unit 1)
 				)
 			)
@@ -5164,7 +5600,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "62d5a9ea-6ab2-4c65-92c4-579904ba2fe9")
-		(property "Reference" "C64"
+		(property "Reference" "C102"
 			(at 82.272 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5249,7 +5685,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C64")
+					(reference "C102")
 					(unit 1)
 				)
 			)
@@ -5266,7 +5702,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "69d69286-e863-4809-aab2-2280e1232d2f")
-		(property "Reference" "#PWR011"
+		(property "Reference" "#PWR0249"
 			(at 46.99 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -5325,7 +5761,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR011")
+					(reference "#PWR0249")
 					(unit 1)
 				)
 			)
@@ -5342,7 +5778,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6a8155f3-76cc-4a1d-8ba2-9b3a4e2d4e85")
-		(property "Reference" "R61"
+		(property "Reference" "R94"
 			(at 200.636 86.36 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5427,7 +5863,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R61")
+					(reference "R94")
 					(unit 1)
 				)
 			)
@@ -5444,7 +5880,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6fa0b992-0a34-4aa3-a983-3d13b0e4ad26")
-		(property "Reference" "D12"
+		(property "Reference" "D14"
 			(at 37.61 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5529,7 +5965,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "D12")
+					(reference "D14")
 					(unit 1)
 				)
 			)
@@ -5546,7 +5982,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7374bd4c-3823-48f0-b531-e8bb4d1ac7dd")
-		(property "Reference" "C69"
+		(property "Reference" "C99"
 			(at 64.492 63.5 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5631,7 +6067,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C69")
+					(reference "C99")
 					(unit 1)
 				)
 			)
@@ -5648,7 +6084,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "75ee06eb-26e1-4a44-bdd2-58ddae7e4709")
-		(property "Reference" "#PWR001"
+		(property "Reference" "#PWR0246"
 			(at 38.1 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -5707,16 +6143,16 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR001")
+					(reference "#PWR0246")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(symbol
-		(lib_id "Connector_Audio:AudioJack3")
+		(lib_id "allstar:Kenwood_K1_Dual_TRS")
 		(at 30.48 54.61 0)
-		(unit 1)
+		(unit 2)
 		(body_style 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -5724,7 +6160,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "80e2df5f-aabc-4669-9e22-0e1417fd05fd")
-		(property "Reference" "J7"
+		(property "Reference" "J10"
 			(at 24.13 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5735,7 +6171,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "K1 SPK 2.5 mm"
+		(property "Value" "K1 JACK PAIR"
 			(at 22.098 61.976 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5746,7 +6182,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "allstar:Jack_2.5mm_Horizontal_TBD"
+		(property "Footprint" "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"
 			(at 30.48 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -5757,7 +6193,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.sameskydevices.com/product/resource/sj1-352xn.pdf"
 			(at 30.48 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -5768,8 +6204,8 @@
 				)
 			)
 		)
-		(property "Description" ""
-			(at 30.48 54.61 0)
+		(property "Description" "Kenwood K1 speaker-mic jack pair, 3.5 mm + 2.5 mm, one footprint at 11.0 mm centre spacing"
+			(at 32.766 45.466 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5778,18 +6214,7 @@
 				)
 			)
 		)
-		(property "Note" "Tip = speaker, Ring = programming data (NC), Sleeve = ground. 11 mm from 3.5 mm jack centre - measure a real mic. Footprint at layout."
-			(at 30.48 54.61 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
+		(property "Note" "Unit 1 = 3.5 mm mic (CUI SJ1-3523N): tip +V, ring mic+, sleeve PTT. Unit 2 = 2.5 mm speaker (CUI SJ1-2503A): tip speaker, ring NC, sleeve GND. One combined footprint, 11 mm spacing."
 			(at 30.48 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -5800,20 +6225,40 @@
 				)
 			)
 		)
-		(pin "R"
+		(property "LCSC" "C20182914"
+			(at 30.48 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "5"
 			(uuid "ecab84a7-17ef-4adc-8741-91995b2dbaa4")
 		)
-		(pin "S"
+		(pin "6"
 			(uuid "07563070-206c-4be6-b43f-5c3d9365d7ff")
 		)
-		(pin "T"
+		(pin "4"
 			(uuid "1dc0199f-9165-4ff4-bc15-9a2af7f45b89")
+		)
+		(pin "3"
+			(uuid "b0638ed5-9a2d-40cf-93f9-bcd42e8fa06b")
+		)
+		(pin "2"
+			(uuid "a01a01c8-b6b0-45cd-84eb-3071e28174a4")
+		)
+		(pin "1"
+			(uuid "98c38e8e-5a29-4419-b1f2-6a8334eb7513")
 		)
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "J7")
-					(unit 1)
+					(reference "J10")
+					(unit 2)
 				)
 			)
 		)
@@ -5829,7 +6274,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "83d29f41-04e8-4315-9d05-dbfb8cefb0eb")
-		(property "Reference" "#PWR004"
+		(property "Reference" "#PWR0253"
 			(at 58.42 148.59 0)
 			(hide yes)
 			(show_name no)
@@ -5888,7 +6333,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR004")
+					(reference "#PWR0253")
 					(unit 1)
 				)
 			)
@@ -5905,7 +6350,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "84bc4429-9dbe-4be7-b607-16f57dea9dc5")
-		(property "Reference" "R52"
+		(property "Reference" "R86"
 			(at 64.77 133.274 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5988,7 +6433,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R52")
+					(reference "R86")
 					(unit 1)
 				)
 			)
@@ -6005,7 +6450,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "84ed0762-2c36-49dc-8fc3-1f322b27705a")
-		(property "Reference" "C73"
+		(property "Reference" "C106"
 			(at 181.61 77.648 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6088,7 +6533,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C73")
+					(reference "C106")
 					(unit 1)
 				)
 			)
@@ -6105,7 +6550,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "8d8b13f3-97f7-4477-811a-692572e17752")
-		(property "Reference" "#PWR013"
+		(property "Reference" "#PWR0250"
 			(at 49.53 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -6164,7 +6609,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR013")
+					(reference "#PWR0250")
 					(unit 1)
 				)
 			)
@@ -6181,7 +6626,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "971daf85-880d-4adf-8229-fe5a1ab0d478")
-		(property "Reference" "U10"
+		(property "Reference" "U9"
 			(at 213.36 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6284,7 +6729,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "U10")
+					(reference "U9")
 					(unit 2)
 				)
 			)
@@ -6301,7 +6746,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9befdcbd-3fce-4bed-a132-0df0d1c2b33f")
-		(property "Reference" "#PWR003"
+		(property "Reference" "#PWR0252"
 			(at 58.42 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -6360,7 +6805,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR003")
+					(reference "#PWR0252")
 					(unit 1)
 				)
 			)
@@ -6377,7 +6822,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9cfb76df-ddc6-415f-8213-5130e6f5b512")
-		(property "Reference" "#PWR018"
+		(property "Reference" "#PWR0261"
 			(at 187.96 93.98 0)
 			(hide yes)
 			(show_name no)
@@ -6436,7 +6881,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR018")
+					(reference "#PWR0261")
 					(unit 1)
 				)
 			)
@@ -6453,7 +6898,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a1040824-606f-465c-9e9d-ac02faa0bcbb")
-		(property "Reference" "#PWR006"
+		(property "Reference" "#PWR0258"
 			(at 78.74 110.49 0)
 			(hide yes)
 			(show_name no)
@@ -6512,7 +6957,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR006")
+					(reference "#PWR0258")
 					(unit 1)
 				)
 			)
@@ -6529,7 +6974,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a81f43ca-7360-4dd7-8f79-12d081afceb3")
-		(property "Reference" "JP4"
+		(property "Reference" "JP3"
 			(at 45.484 91.694 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6614,7 +7059,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "JP4")
+					(reference "JP3")
 					(unit 1)
 				)
 			)
@@ -6631,7 +7076,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b745d3dc-1177-4d7c-b57c-bde881620d77")
-		(property "Reference" "#PWR007"
+		(property "Reference" "#PWR0259"
 			(at 83.82 148.59 0)
 			(hide yes)
 			(show_name no)
@@ -6690,7 +7135,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR007")
+					(reference "#PWR0259")
 					(unit 1)
 				)
 			)
@@ -6707,7 +7152,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b8a9a9c1-32a7-43da-9b69-1cc16522721d")
-		(property "Reference" "#PWR015"
+		(property "Reference" "#PWR0260"
 			(at 176.53 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -6766,7 +7211,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR015")
+					(reference "#PWR0260")
 					(unit 1)
 				)
 			)
@@ -6783,7 +7228,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c12a35e5-7d15-44ef-b574-7fe255e48204")
-		(property "Reference" "C72"
+		(property "Reference" "C108"
 			(at 215.9 83.642 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6866,7 +7311,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C72")
+					(reference "C108")
 					(unit 1)
 				)
 			)
@@ -6883,7 +7328,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c4dc28e4-54be-4dbc-9f34-35dccfaee87c")
-		(property "Reference" "#PWR012"
+		(property "Reference" "#PWR0248"
 			(at 43.18 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -6942,7 +7387,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR012")
+					(reference "#PWR0248")
 					(unit 1)
 				)
 			)
@@ -6959,7 +7404,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c6398775-cf2a-4fcc-b2c7-5f9c90aa70cc")
-		(property "Reference" "#PWR009"
+		(property "Reference" "#PWR0256"
 			(at 66.04 110.49 0)
 			(hide yes)
 			(show_name no)
@@ -7018,7 +7463,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR009")
+					(reference "#PWR0256")
 					(unit 1)
 				)
 			)
@@ -7035,7 +7480,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c66bb0e0-d00f-4fc8-84d6-1367d2e6f0db")
-		(property "Reference" "C67"
+		(property "Reference" "C100"
 			(at 58.42 103.124 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7120,7 +7565,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C67")
+					(reference "C100")
 					(unit 1)
 				)
 			)
@@ -7137,7 +7582,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "cdd64d84-7782-4f74-9801-503a46c9eb0f")
-		(property "Reference" "R59"
+		(property "Reference" "R90"
 			(at 168.91 78.664 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7220,7 +7665,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R59")
+					(reference "R90")
 					(unit 1)
 				)
 			)
@@ -7237,7 +7682,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "cf0a785f-4e23-4e93-b978-e7a30892a015")
-		(property "Reference" "R60"
+		(property "Reference" "R93"
 			(at 200.636 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7322,7 +7767,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R60")
+					(reference "R93")
 					(unit 1)
 				)
 			)
@@ -7439,7 +7884,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e5a20653-f2a0-4a0d-9281-b494c8294cb1")
-		(property "Reference" "#PWR014"
+		(property "Reference" "#PWR0254"
 			(at 60.96 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -7498,7 +7943,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR014")
+					(reference "#PWR0254")
 					(unit 1)
 				)
 			)
@@ -7515,7 +7960,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ec66a87c-8641-4b1c-a95e-a1f7fa831a39")
-		(property "Reference" "#PWR008"
+		(property "Reference" "#PWR0257"
 			(at 71.12 148.59 0)
 			(hide yes)
 			(show_name no)
@@ -7574,14 +8019,14 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR008")
+					(reference "#PWR0257")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(symbol
-		(lib_id "Connector_Audio:AudioJack3")
+		(lib_id "allstar:Kenwood_K1_Dual_TRS")
 		(at 29.21 106.68 0)
 		(unit 1)
 		(body_style 1)
@@ -7591,7 +8036,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f04d4a2b-dde1-49cd-b65c-3deb7b03277e")
-		(property "Reference" "J6"
+		(property "Reference" "J10"
 			(at 22.86 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7602,7 +8047,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "K1 MIC 3.5 mm"
+		(property "Value" "K1 JACK PAIR"
 			(at 22.86 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7613,7 +8058,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal"
+		(property "Footprint" "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"
 			(at 29.21 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -7624,7 +8069,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.sameskydevices.com/product/resource/sj1-352xn.pdf"
 			(at 29.21 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -7635,8 +8080,8 @@
 				)
 			)
 		)
-		(property "Description" ""
-			(at 29.21 106.68 0)
+		(property "Description" "Kenwood K1 speaker-mic jack pair, 3.5 mm + 2.5 mm, one footprint at 11.0 mm centre spacing"
+			(at 30.988 85.09 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7645,18 +8090,7 @@
 				)
 			)
 		)
-		(property "Note" "Tip = +V from radio (unused), Ring = mic+, Sleeve = mic return / PTT. Front panel."
-			(at 29.21 106.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
+		(property "Note" "Unit 1 = 3.5 mm mic (CUI SJ1-3523N): tip +V, ring mic+, sleeve PTT. Unit 2 = 2.5 mm speaker (CUI SJ1-2503A): tip speaker, ring NC, sleeve GND. One combined footprint, 11 mm spacing."
 			(at 29.21 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -7667,19 +8101,39 @@
 				)
 			)
 		)
-		(pin "R"
+		(property "LCSC" "C20182914"
+			(at 29.21 106.68 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
 			(uuid "f07459a1-37d5-435c-91a8-3604ddbb2338")
 		)
-		(pin "S"
+		(pin "3"
 			(uuid "c575f848-1b6b-4e54-a68f-2ea479ee23e2")
 		)
-		(pin "T"
+		(pin "1"
 			(uuid "e8b7d289-dc4d-41fe-9e9c-63c1bfab5d35")
+		)
+		(pin "4"
+			(uuid "fa1f26d5-449e-4bc9-bfc1-58e1baa65e59")
+		)
+		(pin "5"
+			(uuid "5c079475-7b58-4c0e-b650-b44b9995399c")
+		)
+		(pin "6"
+			(uuid "33e2f848-80c7-4eca-a470-975e257eb36f")
 		)
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "J6")
+					(reference "J10")
 					(unit 1)
 				)
 			)
@@ -7696,7 +8150,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f3b0b2fb-716e-4a20-93fc-b59ca57f80da")
-		(property "Reference" "R57"
+		(property "Reference" "R92"
 			(at 185.344 67.31 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7779,7 +8233,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "R57")
+					(reference "R92")
 					(unit 1)
 				)
 			)
@@ -7796,7 +8250,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f7fcf508-56e8-4290-bc1e-edf73a63e869")
-		(property "Reference" "C74"
+		(property "Reference" "C107"
 			(at 191.492 86.36 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7881,7 +8335,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "C74")
+					(reference "C107")
 					(unit 1)
 				)
 			)
@@ -7898,7 +8352,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f84b5af2-6cfd-4294-a050-73029d1ead9b")
-		(property "Reference" "#PWR005"
+		(property "Reference" "#PWR0255"
 			(at 66.04 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -7957,7 +8411,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR005")
+					(reference "#PWR0255")
 					(unit 1)
 				)
 			)
@@ -7974,7 +8428,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ff37629c-b8e9-44ab-94e3-5d28da7acfea")
-		(property "Reference" "#PWR017"
+		(property "Reference" "#PWR0263"
 			(at 198.12 93.98 0)
 			(hide yes)
 			(show_name no)
@@ -8033,7 +8487,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
-					(reference "#PWR017")
+					(reference "#PWR0263")
 					(unit 1)
 				)
 			)

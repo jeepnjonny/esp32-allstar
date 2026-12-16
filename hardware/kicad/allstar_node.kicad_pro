@@ -140,21 +140,21 @@
       },
       "rules": {
         "max_error": 0.005,
-        "min_clearance": 0.0,
+        "min_clearance": 0.15,
         "min_connection": 0.0,
-        "min_copper_edge_clearance": 0.5,
+        "min_copper_edge_clearance": 0.3,
         "min_groove_width": 0.0,
         "min_hole_clearance": 0.25,
-        "min_hole_to_hole": 0.25,
+        "min_hole_to_hole": 0.5,
         "min_microvia_diameter": 0.2,
         "min_microvia_drill": 0.1,
         "min_resolved_spokes": 2,
         "min_silk_clearance": 0.0,
         "min_text_height": 0.8,
         "min_text_thickness": 0.08,
-        "min_through_hole_diameter": 0.3,
+        "min_through_hole_diameter": 0.2,
         "min_track_width": 0.2,
-        "min_via_annular_width": 0.1,
+        "min_via_annular_width": 0.15,
         "min_via_diameter": 0.5,
         "solder_mask_to_copper_clearance": 0.0,
         "use_height_for_length_calcs": true
@@ -665,7 +665,7 @@
         "uuid": "e8c50edb-9d00-443d-8142-cddd6fb3574d"
       }
     ],
-    "used_designators": "J3,J11",
+    "used_designators": "#FLG1-5,#PWR1-290,C1-119,D1-15,F1-2,FB1,J1-18,JP1-5,L1,Q1-6,R1-104,RV1,SW1-4,TP1-18,TP22,U1-18",
     "variants": []
   },
   "sheets": [

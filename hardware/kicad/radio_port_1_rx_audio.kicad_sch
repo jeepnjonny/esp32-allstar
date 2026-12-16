@@ -3437,7 +3437,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "05f38190-ac9d-4fd1-a384-715b4b963665")
-		(property "Reference" "R50"
+		(property "Reference" "R40"
 			(at 101.6 51.994 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3520,7 +3520,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R50")
+					(reference "R40")
 					(unit 1)
 				)
 			)
@@ -3538,7 +3538,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "061eda40-1a44-42c9-ae44-2d4b2cf7fe9f")
-		(property "Reference" "R49"
+		(property "Reference" "R39"
 			(at 82.55 95.174 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3621,7 +3621,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R49")
+					(reference "R39")
 					(unit 1)
 				)
 			)
@@ -3638,7 +3638,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "079cdd5a-4960-434c-8f7e-932210e37984")
-		(property "Reference" "C53"
+		(property "Reference" "C51"
 			(at 200.66 49.708 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3721,7 +3721,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C53")
+					(reference "C51")
 					(unit 1)
 				)
 			)
@@ -3738,7 +3738,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "0fef571e-0b3f-4ca5-b41a-87c47466e0fa")
-		(property "Reference" "C61"
+		(property "Reference" "C48"
 			(at 114.3 50.978 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3821,7 +3821,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C61")
+					(reference "C48")
 					(unit 1)
 				)
 			)
@@ -3838,7 +3838,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "138efe3c-2d48-4cde-b710-3907064f76b8")
-		(property "Reference" "#PWR019"
+		(property "Reference" "#PWR0142"
 			(at 500.38 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -3897,7 +3897,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR019")
+					(reference "#PWR0142")
 					(unit 1)
 				)
 			)
@@ -3914,7 +3914,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2b121e43-a48b-453d-8805-69181bf24e77")
-		(property "Reference" "J12"
+		(property "Reference" "J5"
 			(at 466.09 64.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4002,7 +4002,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "J12")
+					(reference "J5")
 					(unit 1)
 				)
 			)
@@ -4019,7 +4019,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2b3f6dc0-6617-427e-8494-22114144ca07")
-		(property "Reference" "R44"
+		(property "Reference" "R46"
 			(at 354.33 50.724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4102,7 +4102,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R44")
+					(reference "R46")
 					(unit 1)
 				)
 			)
@@ -4119,7 +4119,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "2d510468-e022-4049-baf0-6985bd93a7dc")
-		(property "Reference" "C55"
+		(property "Reference" "C53"
 			(at 341.63 49.708 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4202,7 +4202,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C55")
+					(reference "C53")
 					(unit 1)
 				)
 			)
@@ -4219,7 +4219,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3b5cad27-e36e-4a8a-9db8-dffe95943592")
-		(property "Reference" "R42"
+		(property "Reference" "R44"
 			(at 316.23 50.724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4302,7 +4302,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R42")
+					(reference "R44")
 					(unit 1)
 				)
 			)
@@ -4319,7 +4319,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "3b6eba67-e2a7-4615-a032-d4f1ded08e39")
-		(property "Reference" "#PWR020"
+		(property "Reference" "#PWR0133"
 			(at 119.38 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -4378,7 +4378,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR020")
+					(reference "#PWR0133")
 					(unit 1)
 				)
 			)
@@ -4395,7 +4395,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "408768d8-9a9f-4464-8d19-a3b05bb368e3")
-		(property "Reference" "U10"
+		(property "Reference" "U9"
 			(at 124.69 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4498,7 +4498,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "U10")
+					(reference "U9")
 					(unit 3)
 				)
 			)
@@ -4515,7 +4515,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "42b14dc5-56b6-4578-b8bd-05a752cb6a19")
-		(property "Reference" "#PWR021"
+		(property "Reference" "#PWR0132"
 			(at 119.38 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -4574,7 +4574,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR021")
+					(reference "#PWR0132")
 					(unit 1)
 				)
 			)
@@ -4591,7 +4591,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "4bffacc8-c4df-4065-929f-d6bd1f55753b")
-		(property "Reference" "C58"
+		(property "Reference" "C47"
 			(at 112.752 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4676,7 +4676,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C58")
+					(reference "C47")
 					(unit 1)
 				)
 			)
@@ -4693,7 +4693,7 @@
 		(in_pos_files yes)
 		(dnp yes)
 		(uuid "561ec144-e95d-4f47-840e-8b4b7b6ecc86")
-		(property "Reference" "R40"
+		(property "Reference" "R42"
 			(at 194.286 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4778,7 +4778,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R40")
+					(reference "R42")
 					(unit 1)
 				)
 			)
@@ -4795,7 +4795,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5fa1e350-3b4d-4c09-a978-ea00531f020f")
-		(property "Reference" "R41"
+		(property "Reference" "R43"
 			(at 213.36 50.724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4878,7 +4878,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R41")
+					(reference "R43")
 					(unit 1)
 				)
 			)
@@ -4895,7 +4895,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "5fcccf8c-d8c8-4063-8f88-494d2b007781")
-		(property "Reference" "C57"
+		(property "Reference" "C55"
 			(at 503.912 95.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4980,7 +4980,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C57")
+					(reference "C55")
 					(unit 1)
 				)
 			)
@@ -4997,7 +4997,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6a02fe65-a61c-4184-b399-ea324ffd3f69")
-		(property "Reference" "#PWR022"
+		(property "Reference" "#PWR0130"
 			(at 109.22 91.44 0)
 			(hide yes)
 			(show_name no)
@@ -5056,7 +5056,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR022")
+					(reference "#PWR0130")
 					(unit 1)
 				)
 			)
@@ -5074,7 +5074,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "6b9d43c3-8e23-47c6-b03e-54d911d8d52f")
-		(property "Reference" "R48"
+		(property "Reference" "R38"
 			(at 82.55 86.284 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5157,7 +5157,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R48")
+					(reference "R38")
 					(unit 1)
 				)
 			)
@@ -5174,7 +5174,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "777de648-e5e3-41ce-b972-5c1051356463")
-		(property "Reference" "U10"
+		(property "Reference" "U9"
 			(at 74.93 48.26 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5277,7 +5277,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "U10")
+					(reference "U9")
 					(unit 1)
 				)
 			)
@@ -5294,7 +5294,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7acc290d-9e49-4950-941a-9e24969a9872")
-		(property "Reference" "#PWR015"
+		(property "Reference" "#PWR0139"
 			(at 500.38 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -5353,7 +5353,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR015")
+					(reference "#PWR0139")
 					(unit 1)
 				)
 			)
@@ -5371,7 +5371,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "7c1886f2-02d7-4894-b4a0-ca93e84c1825")
-		(property "Reference" "#PWR024"
+		(property "Reference" "#PWR0129"
 			(at 66.04 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -5430,7 +5430,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR024")
+					(reference "#PWR0129")
 					(unit 1)
 				)
 			)
@@ -5447,7 +5447,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "940672d6-18e3-49b7-a8b6-daaa96c01b5a")
-		(property "Reference" "#PWR003"
+		(property "Reference" "#PWR0135"
 			(at 181.61 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -5506,7 +5506,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR003")
+					(reference "#PWR0135")
 					(unit 1)
 				)
 			)
@@ -5523,7 +5523,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "94ff7679-7742-4d06-a5e7-3db9f37a1223")
-		(property "Reference" "#PWR016"
+		(property "Reference" "#PWR0140"
 			(at 500.38 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -5582,7 +5582,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR016")
+					(reference "#PWR0140")
 					(unit 1)
 				)
 			)
@@ -5599,7 +5599,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "952c93d6-1265-4080-8df1-a7bdee4e9536")
-		(property "Reference" "R39"
+		(property "Reference" "R41"
 			(at 175.26 50.724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5682,7 +5682,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R39")
+					(reference "R41")
 					(unit 1)
 				)
 			)
@@ -5699,7 +5699,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "9cb2a89d-551f-4f23-93d4-8dcd43371719")
-		(property "Reference" "C62"
+		(property "Reference" "C49"
 			(at 124.182 59.69 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5784,7 +5784,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C62")
+					(reference "C49")
 					(unit 1)
 				)
 			)
@@ -5802,7 +5802,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a6e90f09-f042-48ea-88ca-be87aca31291")
-		(property "Reference" "J5"
+		(property "Reference" "J4"
 			(at 57.15 85.87 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5890,7 +5890,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "J5")
+					(reference "J4")
 					(unit 1)
 				)
 			)
@@ -5907,7 +5907,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a728dfb9-b948-4d33-a42f-e588aea2e748")
-		(property "Reference" "C54"
+		(property "Reference" "C52"
 			(at 326.112 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5992,7 +5992,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C54")
+					(reference "C52")
 					(unit 1)
 				)
 			)
@@ -6009,7 +6009,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "a8d4abe1-3974-430a-b649-77a1b8c7e629")
-		(property "Reference" "#PWR005"
+		(property "Reference" "#PWR0137"
 			(at 322.58 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -6068,7 +6068,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR005")
+					(reference "#PWR0137")
 					(unit 1)
 				)
 			)
@@ -6086,7 +6086,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "abfddcc1-f069-4f15-a2b5-5a5cb63a4f84")
-		(property "Reference" "C60"
+		(property "Reference" "C45"
 			(at 62.508 114.3 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6171,7 +6171,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C60")
+					(reference "C45")
 					(unit 1)
 				)
 			)
@@ -6188,7 +6188,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ae19ce5d-824b-4771-863e-c37be97bba09")
-		(property "Reference" "R45"
+		(property "Reference" "R47"
 			(at 502.896 82.55 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6273,7 +6273,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R45")
+					(reference "R47")
 					(unit 1)
 				)
 			)
@@ -6290,7 +6290,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b19acdbd-1b17-4fde-bfa8-853f110d4fee")
-		(property "Reference" "R47"
+		(property "Reference" "R37"
 			(at 76.2 72.466 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6373,7 +6373,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R47")
+					(reference "R37")
 					(unit 1)
 				)
 			)
@@ -6390,7 +6390,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b25555a8-6eaf-4ec0-8888-585daa969243")
-		(property "Reference" "C52"
+		(property "Reference" "C50"
 			(at 185.142 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6475,7 +6475,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C52")
+					(reference "C50")
 					(unit 1)
 				)
 			)
@@ -6492,7 +6492,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "b5ddd81d-17cd-417a-bc03-c5bd2643b0c4")
-		(property "Reference" "#PWR025"
+		(property "Reference" "#PWR0134"
 			(at 120.65 67.31 0)
 			(hide yes)
 			(show_name no)
@@ -6551,7 +6551,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR025")
+					(reference "#PWR0134")
 					(unit 1)
 				)
 			)
@@ -6568,7 +6568,7 @@
 		(in_pos_files yes)
 		(dnp yes)
 		(uuid "be0d33ab-9dc1-4149-926f-4bcb95dfce29")
-		(property "Reference" "R43"
+		(property "Reference" "R45"
 			(at 335.256 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6653,7 +6653,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R43")
+					(reference "R45")
 					(unit 1)
 				)
 			)
@@ -6670,7 +6670,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "c034abf6-2f92-4c36-9991-f4e6693cd2a9")
-		(property "Reference" "R46"
+		(property "Reference" "R48"
 			(at 514.326 95.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6755,7 +6755,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "R46")
+					(reference "R48")
 					(unit 1)
 				)
 			)
@@ -6772,7 +6772,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ce138a10-08fb-4177-9e78-7a6727e72bb4")
-		(property "Reference" "#PWR004"
+		(property "Reference" "#PWR0136"
 			(at 191.77 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -6831,7 +6831,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR004")
+					(reference "#PWR0136")
 					(unit 1)
 				)
 			)
@@ -6848,7 +6848,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d1ccf62d-870d-4096-a526-44f6440b3c66")
-		(property "Reference" "#PWR006"
+		(property "Reference" "#PWR0138"
 			(at 332.74 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -6907,7 +6907,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR006")
+					(reference "#PWR0138")
 					(unit 1)
 				)
 			)
@@ -6924,7 +6924,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "d7930f14-18db-4365-b9e8-d00a44afcd9f")
-		(property "Reference" "#PWR017"
+		(property "Reference" "#PWR0141"
 			(at 500.38 77.47 0)
 			(hide yes)
 			(show_name no)
@@ -6983,7 +6983,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR017")
+					(reference "#PWR0141")
 					(unit 1)
 				)
 			)
@@ -7000,7 +7000,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f42ff08a-bef8-4361-b160-d7905f0da4e4")
-		(property "Reference" "#PWR023"
+		(property "Reference" "#PWR0131"
 			(at 109.22 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -7059,7 +7059,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR023")
+					(reference "#PWR0131")
 					(unit 1)
 				)
 			)
@@ -7076,7 +7076,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f5f027b7-f0f5-4b70-b128-dde752f8540a")
-		(property "Reference" "C59"
+		(property "Reference" "C46"
 			(at 76.2 82.372 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7159,7 +7159,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C59")
+					(reference "C46")
 					(unit 1)
 				)
 			)
@@ -7176,7 +7176,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f964e90e-7a94-4433-8713-96af59d0c426")
-		(property "Reference" "C56"
+		(property "Reference" "C54"
 			(at 503.912 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7261,7 +7261,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "C56")
+					(reference "C54")
 					(unit 1)
 				)
 			)
@@ -7278,7 +7278,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "f97cf050-b158-4825-816d-448fae2d91d6")
-		(property "Reference" "#PWR018"
+		(property "Reference" "#PWR0143"
 			(at 511.81 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -7337,7 +7337,7 @@
 		(instances
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/aaa14fda-bec6-4bf0-be47-c15a65a1624a"
-					(reference "#PWR018")
+					(reference "#PWR0143")
 					(unit 1)
 				)
 			)
