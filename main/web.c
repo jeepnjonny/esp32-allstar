@@ -1565,6 +1565,42 @@ typedef struct {
     char *msg;
 } ws_job_t;
 
+// One push in flight per socket. ws_task queues 5 to 10 pushes a second, and each runs on the single
+// httpd task; a peer that stops reading holds that task for the send timeout, so without this the
+// control queue fills with its backlog and drops the close of the dead socket and every other
+// request (D1). A push for a socket that still has one queued or sending is dropped.
+static int s_ws_pend[WS_MAX];  // fds with a push in flight (0 = free slot; a socket is never fd 0)
+
+static bool ws_pend_take(int fd)
+{
+    bool ok = false;
+    portENTER_CRITICAL(&s_ws_mux);
+    int free_i = -1;
+    for (int i = 0; i < WS_MAX; i++) {
+        if (s_ws_pend[i] == fd) {
+            free_i = -2;
+            break;
+        }
+        if (!s_ws_pend[i] && free_i < 0)
+            free_i = i;
+    }
+    if (free_i >= 0) {
+        s_ws_pend[free_i] = fd;
+        ok = true;
+    }
+    portEXIT_CRITICAL(&s_ws_mux);
+    return ok;
+}
+
+static void ws_pend_done(int fd)
+{
+    portENTER_CRITICAL(&s_ws_mux);
+    for (int i = 0; i < WS_MAX; i++)
+        if (s_ws_pend[i] == fd)
+            s_ws_pend[i] = 0;
+    portEXIT_CRITICAL(&s_ws_mux);
+}
+
 static void ws_send_job(void *arg)
 {
     ws_job_t *j = arg;
@@ -1577,6 +1613,7 @@ static void ws_send_job(void *arg)
     if (httpd_ws_get_fd_info(s_srv, j->fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
         httpd_ws_send_frame_async(s_srv, j->fd, &f) != ESP_OK)
         httpd_sess_trigger_close(s_srv, j->fd);  // a peer that stopped reading: every push after this would block the httpd task for the send timeout
+    ws_pend_done(j->fd);
     free(j->msg);
     free(j);
 }
@@ -1639,9 +1676,13 @@ static void ws_send(const void *data, size_t len, bool bin, const int *fds, cons
     for (int i = 0; i < n; i++) {
         if (only && !only[i])
             continue;
+        if (!ws_pend_take(fds[i]))
+            continue;  // the last push to this socket has not finished
         ws_job_t *j = malloc(sizeof(*j));
-        if (!j)
+        if (!j) {
+            ws_pend_done(fds[i]);
             continue;
+        }
         j->fd = fds[i];
         j->len = len;
         j->bin = bin;
@@ -1649,6 +1690,7 @@ static void ws_send(const void *data, size_t len, bool bin, const int *fds, cons
         if (j->msg)
             memcpy(j->msg, data, len);
         if (!j->msg || httpd_queue_work(s_srv, ws_send_job, j) != ESP_OK) {
+            ws_pend_done(j->fd);
             free(j->msg);
             free(j);
         }
