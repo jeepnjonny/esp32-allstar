@@ -52,7 +52,7 @@ NOSE = PANEL_SETBACK + 0.5  # connector nose passes 1.5 mm beyond the board edge
 # the edge, as its BOM note says.
 LED_Y = 0.5
 LED_GAP = 5.5
-# J14 is one combined K1 footprint. Its origin is the midpoint of the 11 mm
+# J14 is one combined K1 footprint. Its origin is the midpoint of the 11.5 mm
 # jack spacing at the front pegs, so place the origin directly and keep the
 # front pegs (local y = 0) on the old 1.45 mm hole line inside the board.
 X_PLACEMENT = {"J14": 37.5}
@@ -62,7 +62,7 @@ Y_PLACEMENT = {"D4": LED_Y, "D5": LED_Y, "SW2": 2.55, "J14": 1.45}
 FRONT_ROW = [
     ("D4", 180, 12.0),
     ("D5", 180, 12.0 + LED_GAP),
-    # Combined K1 pair: 3.5 mm mic + 2.5 mm speaker, 11 mm centre spacing.
+    # Combined K1 pair: 3.5 mm mic + 2.5 mm speaker, 11.5 mm centre spacing.
     ("J14", 0, 37.5),
     ("SW2", 0, 60.0),     # CONFIG, right-angle 6x6 with cap
     ("RV1", 270, 118.0),  # shaft along -X, rotated to point at the front panel

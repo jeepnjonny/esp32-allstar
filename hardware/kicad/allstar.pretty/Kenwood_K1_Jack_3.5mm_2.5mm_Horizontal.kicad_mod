@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Kenwood K1 speaker-mic connector pair, through-hole right-angle TRS jacks at 11.0 mm centre spacing: CUI SJ1-3523N 3.5 mm (left, mic) and CUI SJ1-2503A 2.5 mm (right, speaker). Layout from Same Sky/CUI drawings sj1-352xn.pdf (SJ1-3523N, 5 x 1.5 x 0.8 mm terminal slots and 5 x 1.2 mm pegs) and sj1-2503a.pdf (4 x 1.5 x 0.6 mm terminal slots and 1 x 1.5 mm peg). Origin = midpoint between jack centres at the panel face; bodies extend toward +Y. Pads 1/2/3 = 3.5 mm tip/ring/sleeve (mic); pads 4/5/6 = 2.5 mm tip/ring/sleeve (speaker). Pad 4 has two holes because the SJ1-2503A has two tip terminals. Hand-solder.")
+	(descr "Kenwood K1 speaker-mic connector pair, through-hole right-angle TRS jacks at 11.5 mm centre spacing (Kenwood K1 plug spacing, measured on Kenwood speaker-mics: softsolder.com 2012): CUI SJ1-3523N 3.5 mm (left, mic) and CUI SJ1-2503A 2.5 mm (right, speaker). Layout from Same Sky/CUI drawings sj1-352xn.pdf (SJ1-3523N, 5 x 1.5 x 0.8 mm terminal slots and 5 x 1.2 mm pegs) and sj1-2503a.pdf (4 x 1.5 x 0.6 mm terminal slots and 1 x 1.5 mm peg). Origin = midpoint between jack centres on the line of the jack body front faces (y = 0), which is where the PCB edge goes; bodies extend toward +Y and the 3 mm noses overhang the edge toward -Y (drawn on F.Fab; edge line on Dwgs.User). 3.5 mm peg positions cross-checked against the KiCad Jack_3.5mm_CUI_SJ1-3523N_Horizontal footprint and the LCSC C20182914 footprint (2026-12-16 fix: front pegs 1.0 mm behind the face, centre peg 5 mm behind the sleeve). Pads 1/2/3 = 3.5 mm tip/ring/sleeve (mic); pads 4/5/6 = 2.5 mm tip/ring/sleeve (speaker). Pad 4 has two holes because the SJ1-2503A has two tip terminals. Hand-solder.")
 	(tags "Kenwood K1 speaker mic dual TRS 3.5mm 2.5mm through-hole right angle")
 	(property "Reference" "J"
 		(at 0 -2.1 0)
@@ -68,6 +68,18 @@
 		(layer "F.Fab")
 		(hide yes)
 		(uuid "9b1e7086-735e-4f6e-802d-747e3066882b")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "LCSC_2.5mm" "C4991647"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b93301f7-afc0-4401-b482-89e0371634a8")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -317,6 +329,108 @@
 		)
 		(layer "F.Fab")
 		(uuid "eb295253-b199-4714-aa7d-8248c6871d23")
+	)
+	(fp_line
+		(start -8.75 0)
+		(end -8.75 -3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "3e76c453-9702-4f0f-8196-5a0c191bcd27")
+	)
+	(fp_line
+		(start -8.75 -3)
+		(end -2.75 -3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "ef144b88-71d4-432c-9fb4-9cc2e1bb4bb8")
+	)
+	(fp_line
+		(start -2.75 -3)
+		(end -2.75 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "fa1f0843-9732-4026-bdc8-2a9b6349c96d")
+	)
+	(fp_line
+		(start 3.75 0)
+		(end 3.75 -3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "0f863a1b-2612-427c-ba32-0f671cbf9782")
+	)
+	(fp_line
+		(start 3.75 -3)
+		(end 7.75 -3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "08cf4920-3148-430a-942b-2e77c18a8696")
+	)
+	(fp_line
+		(start 7.75 -3)
+		(end 7.75 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "af121212-06ad-48da-9615-5e5dafc6fcdc")
+	)
+	(fp_line
+		(start -13 0)
+		(end 11 0)
+		(stroke
+			(width 0.15)
+			(type dash)
+		)
+		(layer "Dwgs.User")
+		(uuid "0c80e7bd-2efb-4a83-94e9-3fc904a07821")
+	)
+	(fp_line
+		(start -13 0)
+		(end 11 0)
+		(stroke
+			(width 0.1)
+			(type dash)
+		)
+		(layer "F.Fab")
+		(uuid "58059d96-cc82-4a84-8bac-706947d032d6")
+	)
+	(fp_text user "PCB EDGE: y=0, flush with jack body faces; noses overhang 3 mm"
+		(at -1 -4 0)
+		(layer "Dwgs.User")
+		(uuid "9bd454f1-9131-4564-bae2-9fa2f00a4e8a")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.1)
+			)
+		)
+	)
+	(fp_text user "PCB edge"
+		(at 9.5 -0.6 0)
+		(layer "F.Fab")
+		(uuid "2a95a5fc-9b45-4066-860b-ba78e22e8c17")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
 	)
 	(fp_text user "MIC 3.5"
 		(at -5.5 5.5 0)
