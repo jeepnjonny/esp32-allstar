@@ -5136,16 +5136,6 @@
 	)
 	(wire
 		(pts
-			(xy 154.94 161.29) (xy 166.37 161.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3015a168-8319-4679-8dbe-9c0df4ea2bbc")
-	)
-	(wire
-		(pts
 			(xy 289.56 107.95) (xy 316.23 107.95)
 		)
 		(stroke
@@ -7948,6 +7938,81 @@
 	)
 	(symbol
 		(lib_id "power:+5VA")
+		(at 154.94 161.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8a3bca6b-33e2-419e-a277-5da1f8360a40")
+		(property "Reference" "#PWR0978"
+			(at 154.94 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+5VA"
+			(at 154.94 157.48 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 154.94 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 154.94 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 154.94 161.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "927edca2-b704-4f41-bb85-5cbd306b08da")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/95aff602-e9ec-4743-98e2-0d75f7ff4209"
+					(reference "#PWR0978")
+					(unit 1)
+				)
+			)
+		)
+	)	(symbol
+		(lib_id "power:+5V")
 		(at 166.37 161.29 0)
 		(unit 1)
 		(body_style 1)
@@ -7968,7 +8033,7 @@
 				)
 			)
 		)
-		(property "Value" "+5VA"
+		(property "Value" "+5V"
 			(at 166.37 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)

@@ -4245,7 +4245,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "ESD9B5.0"
+		(property "Value" "PESD5V0S1BA"
 			(at 43.92 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4256,7 +4256,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-923"
+		(property "Footprint" "Diode_SMD:D_SOD-323"
 			(at 46.99 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -4299,7 +4299,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19224"
 			(at 46.99 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -4901,7 +4901,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "ESD9B5.0"
+		(property "Value" "PESD5V0S1BA"
 			(at 35.03 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4912,7 +4912,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-923"
+		(property "Footprint" "Diode_SMD:D_SOD-323"
 			(at 38.1 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -4955,7 +4955,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19224"
 			(at 38.1 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -5891,7 +5891,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "ESD9B5.0"
+		(property "Value" "PESD5V0S1BA"
 			(at 40.11 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5902,7 +5902,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-923"
+		(property "Footprint" "Diode_SMD:D_SOD-323"
 			(at 43.18 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -5945,7 +5945,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19224"
 			(at 43.18 64.77 0)
 			(hide yes)
 			(show_name no)

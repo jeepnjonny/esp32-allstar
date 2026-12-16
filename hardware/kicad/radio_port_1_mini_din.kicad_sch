@@ -6368,7 +6368,7 @@
 	)
 	(symbol
 		(lib_id "Diode:1N4148W")
-		(at 280.67 76.2 270)
+		(at 280.67 76.2 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)

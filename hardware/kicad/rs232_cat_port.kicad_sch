@@ -5115,7 +5115,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PESD5V0S1BL"
+		(property "Value" "PESD5V0S1BA"
 			(at 65.532 180.594 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5159,7 +5159,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19224"
 			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
@@ -7480,7 +7480,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PESD5V0S1BL"
+		(property "Value" "PESD5V0S1BA"
 			(at 75.438 181.864 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7524,7 +7524,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19224"
 			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
