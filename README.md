@@ -83,9 +83,9 @@ From [`main/board_pins.h`](main/board_pins.h), which matches the rev A draft 4 s
 | 38 | PANEL_SPK_EN | MOSFET in the panel speaker return |
 | 39 | TX_LED | Red, active high |
 | 40 | STATUS_LED | Green, active high |
-| 41 | CAT_TIP | 3.5 mm CAT tip read-back (74LVC1G17): CI-V data and our own echo |
-| 45 | CAT_TXD | CAT TX: the tip's 74LVC1G07 open-drain driver. Strapping pin, 10k pull-down |
-| 46 | CAT_RXD_N | CAT RX from the 3.5 mm ring, through a 74LVC1G00 NAND wired as an inverter (idles low, UART RX inverted). Strapping pin, 10k pull-down |
+| 41 | CAT_TIP | 3.5 mm CAT tip read-back through an AO3400A inverter (Q8, UART RX inverted): CI-V data and our own echo |
+| 45 | CAT_TXD | CAT TX: gate of the tip's AO3400A open-drain driver (Q9, UART TX inverted). Strapping pin, 10k pull-down |
+| 46 | CAT_RXD_N | CAT RX from the 3.5 mm ring through an AO3400A inverter (Q7, 10k pull-up; idles low, UART RX inverted). Strapping pin |
 | 42 | ETH_MISO | |
 | 43 | ETH_RST | Active low |
 | 44 | ETH_INT | Active low |
