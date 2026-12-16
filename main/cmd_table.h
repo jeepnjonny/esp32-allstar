@@ -56,7 +56,7 @@ typedef enum {
     ACT_LOGIN,               // <id+code> auth,a
     ACT_LOGIN_STATUS,        //         auth,s
     ACT_LOGOUT,              //         auth,l
-    // radio control through the RS232 port (app_rpt remote base functions)
+    // radio control through the CAT port (app_rpt remote base functions)
     ACT_CAT_MEM,        // <ch>    remote,1
     ACT_CAT_FREQ,       // MMM*kkk*o remote,2
     ACT_CAT_TX_TONE,    // ttt*t   remote,3

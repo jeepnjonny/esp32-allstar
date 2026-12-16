@@ -580,7 +580,7 @@ static bool run_login_action(int act, const char *arg)
     }
 }
 
-// ---- radio control through the RS232 port (app_rpt remote base)
+// ---- radio control through the CAT port (app_rpt remote base)
 static bool run_cat_action(int act, const char *arg)
 {
     switch (act) {

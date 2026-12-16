@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The CAT port (UART1) and its TCP pass-through for remote CAT control.
 //
-// The port has two rear jacks, one radio at a time: a DB9 at RS232 levels
-// and a 3.5 mm logic-level jack (tip = data to the radio and the Icom CI-V
-// bus, ring = data from the radio). TX (GPIO45) always drives both. The
-// receive side is a setting (ser_line): the DB9 and ring share GPIO46
-// through a NAND, so UART RX there is inverted; for CI-V, RX moves to the tip
+// The port is a rear 3.5 mm logic-level jack (tip = data to the radio and
+// the Icom CI-V bus, ring = data from the radio); RS232 radios use an
+// external level-shifter cable on it. TX (GPIO45) drives the tip. The
+// receive side is a setting (ser_line): the ring reaches GPIO46 through a
+// NAND wired as an inverter, so UART RX there is inverted; for CI-V, RX moves to the tip
 // read-back on GPIO41, where every byte we send comes back as echo, as on
 // any CI-V bus. Detection (cat.c) borrows the port with serial_detect_*().
 //
@@ -16,8 +16,6 @@
 // There is no login on the socket, so by default only private addresses
 // (home network, AREDN 10.x) may connect. Set it to accept any address only
 // behind a VPN or a firewall rule.
-//
-// DB9 RTS is held on in hardware (the TM-D710 uses hardware handshake).
 //
 // The UART driver and its buffers exist only while the bridge or the CAT
 // controller (cat.c) is on. They share the port: CAT polls and commands go

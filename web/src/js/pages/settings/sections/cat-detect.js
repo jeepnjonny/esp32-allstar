@@ -6,7 +6,7 @@ import { showToast } from "../../../ui/toast.js";
 import { confirmLeave } from "../dirty.js";
 
 /**
- * Detect radio: the node probes the DB9 and the 3.5 mm jack at the usual
+ * Detect radio: the node probes the 3.5 mm jack at the usual
  * speeds (Icom CI-V, Kenwood, Yaesu, Xiegu) and saves the radio, speed and
  * connection it finds. Goes in the CAT port card, under "Radio to control".
  */

@@ -5,17 +5,12 @@ change the frequency, mode, repeater shift, CTCSS tone, power and memory
 channel. You drive it from the dashboard's *Radio control* tile or with DTMF
 commands after `*6`. Two things must be true first: the radio is wired to the
 rear CAT port, and Settings > CAT port names the right model, speed and jack.
-Use one radio at a time: the DB9 jack is for RS232 radios, the 3.5 mm jack
-for logic-level radios. The same port also carries the TCP pass-through, so
+Use one radio at a time on the 3.5 mm jack; RS232 radios need an external
+level-shifter cable. The same port also carries the TCP pass-through, so
 the node stops talking to the radio while a pass-through client is connected
 (step 7).
 
 ## 1. Wire the radio
-
-**DB9 male (RS232).** The port is wired like a PC's serial port: pin 2
-receive, pin 3 transmit, pin 7 RTS (held on), pin 5 ground. A straight cable
-reaches the CAT port of a Kenwood TS-480, TS-590, TS-890 or TS-2000, a Yaesu
-FT-991A or FTDX10, and a Kenwood TM-V71 or TM-D710 with a PG-5G cable.
 
 **3.5 mm jack (logic level).** Tip carries data to the radio, ring carries
 data from the radio, sleeve is ground. Cords:
@@ -25,9 +20,10 @@ data from the radio, sleeve is ground. Cords:
 | Icom with a REMOTE (CI-V) jack | plain mono 3.5 mm cord, no CT-17 converter |
 | Xiegu G90 | stereo cord |
 | Yaesu FT-817, FT-818, FT-857, FT-897 | mini-DIN-8 to 3.5 mm cable (TXD, RXD, ground) |
+| RS232 radios: Kenwood TS-480 / 590 / 890 / 2000, Yaesu FT-991A, FTDX10, Kenwood TM-V71 / TM-D710 (with a PG-5G) | external 3.3 V TTL-to-RS232 adapter (MAX3232 board): tip to its TTL TXD in, ring from its TTL RXD out, sleeve to ground; hold RTS on at the adapter for the TM-D710 |
 
-**USB radios are not supported.** The CAT port is a serial port only, DB9
-RS232 or the 3.5 mm logic-level jack. The node has no USB host port, so a
+**USB radios are not supported.** The CAT port is a serial port only, the
+3.5 mm logic-level jack. The node has no USB host port, so a
 radio that does CAT only over USB cannot connect. The FT-891, FT-710 and
 IC-705 are in the model list because they speak the same protocols, but they
 have no serial CAT jack to wire.
@@ -45,7 +41,7 @@ quiet, so replies come back fastest and Detect radio reads them cleanly.
    control*.
 4. Watch the line next to the button. The node tries the 3.5 mm tip for CI-V
    first, then the 5-byte Yaesu family, then Kenwood and Yaesu ASCII on the
-   DB9 and the ring (both polarities), then CI-V on the ring. It takes up to
+   ring (both polarities), then CI-V on the ring. It takes up to
    15 seconds.
 5. On a find, the node saves *Radio to control*, *Baud rate*, *Radio
    connection* and, for CI-V, the address it heard, then redraws the page. The
@@ -63,7 +59,7 @@ the node probes.
 |---|---|
 | *Radio to control* | The model. *Off* turns radio control off. Choose *Icom, other* for any CI-V radio not in the list. |
 | *Baud rate* | 1200 to 115200, the same as the radio's own CAT or CI-V menu. |
-| *Radio connection* | *DB9 or 3.5 mm (TX and RX)* for RS232 and 3-wire radios. *3.5 mm, Icom CI-V (one wire)* for a mono CI-V cord. *3.5 mm (TX and RX), inverted* when a 3-wire radio needs the data the other way round. |
+| *Radio connection* | *3.5 mm (TX and RX)* for 3-wire radios and RS232 radios on a level-shifter cable. *3.5 mm, Icom CI-V (one wire)* for a mono CI-V cord. *3.5 mm (TX and RX), inverted* when a 3-wire radio needs the data the other way round. |
 | *CI-V address (hex, blank = the radio's default)* | Icom and Xiegu only, shown for those models. Write the address from the radio's menu, for example `94` or `94h`. Values `01` to `DF` are accepted. |
 | *Read the radio every (ms)* | Under *Advanced*. 1000 ms by default. The node never polls faster than 250 ms. |
 | *Data format* | Used by the pass-through. 8N1 unless your CAT software needs another. |

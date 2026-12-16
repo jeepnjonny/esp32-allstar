@@ -4,7 +4,6 @@ Comment,Designator,Qty,Footprint,LCSC,JLC_type,Assembly,Note
 RESET,SW1,1,Button_Switch_SMD:SW_SPST_TL3342,C318884,Basic,DNP,DNP: pads only. Power-cycling does the same job.
 CAT 3.5 mm,J8,1,Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal,C20182914,Extended,Hand-solder (through-hole),"Rear panel logic-level CAT jack: tip = data to radio / CI-V bus, ring = data from radio, sleeve = ground"
 DC 8-15V,J2,1,Connector_BarrelJack:BarrelJack_Horizontal,C16214,Extended,Hand-solder (through-hole),"5.5x2.1 mm, centre positive. Rear panel. Hand-solder."
-SERIAL DB9 (male),J9,1,Connector_Dsub:DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm,,check (male version of C75749),Hand-solder (through-hole),"RS232 CAT port, PC-style DTE pinout: 2 RXD in, 3 TXD out, 5 GND. Pins 1, 4, 6, 7, 8, 9 not connected (no CTS/RTS). Rear panel, hand-solder."
 RX GAIN,"J4,J6",2,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Jumper 1-2 = x4 (+12 dB), 2-3 = x10 (+20 dB), open = x1"
 RX PIN,"J5,J7",2,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Shunt 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200)"
 ETH J1,J12,1,Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical,C40877,Extended,Hand-solder (through-hole),WIZ850io J1. Row spacing to J2: measure a real module before layout. Use low-profile sockets (box height).
@@ -21,7 +20,7 @@ Open,"JP1,JP2,JP3",3,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC
 1n,"C42,C44,C46,C49,C50,C52,C74,C77,C79,C82,C83,C85,C99,C110,C112",15,Capacitor_SMD:C_0603_1608Metric,C1588,Basic,JLC assembly,stops RF rectifying in the transistor
 2.2u,"C25,C26,C58,C59",4,Capacitor_SMD:C_0603_1608Metric,C23630,Basic,JLC assembly,"charge pump flying cap, 0603 X5R"
 47n,C115,1,Capacitor_SMD:C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
-100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C89,C90,C91,C92,C93,C94,C95,C96,C102,C103,C118",34,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
+100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C94,C95,C96,C102,C103,C118",29,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
 100p,"C16,C35,C36,C37,C38,C40,C68,C69,C70,C71,C72,C97,C100,C101,C105",15,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
 470p,C108,1,Capacitor_SMD:C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
 1u,"C8,C22,C27,C41,C51,C53,C60,C75,C84,C86,C104,C106",12,Capacitor_SMD:C_0805_2012Metric,C28323,Basic,JLC assembly,
@@ -50,7 +49,7 @@ MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshol
 4.7k,"R77,R80",2,Resistor_SMD:R_0603_1608Metric,C23162,Basic,JLC assembly,"CAT tip pull-up (R69), ring series resistor (R72)"
 5.1k,"R3,R4",2,Resistor_SMD:R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
 10,R99,1,Resistor_SMD:R_0603_1608Metric,C22859,Basic,JLC assembly,
-10k,"R6,R18,R19,R23,R32,R33,R35,R38,R47,R48,R59,R60,R63,R66,R75,R76,R78,R79,R84,R87,R93,R94,R102,R103,R104",25,Resistor_SMD:R_0603_1608Metric,C25804,Basic,JLC assembly,pull-downs and pull-ups; R6/R7 set the Q1 gate divider (DC present -> USB FET off)
+10k,"R6,R18,R19,R23,R32,R33,R35,R38,R47,R48,R59,R60,R63,R66,R75,R76,R78,R84,R87,R93,R94,R102,R103,R104",24,Resistor_SMD:R_0603_1608Metric,C25804,Basic,JLC assembly,pull-downs and pull-ups; R6/R7 set the Q1 gate divider (DC present -> USB FET off)
 12k,R2,1,Resistor_SMD:R_0603_1608Metric,check (12k 0603 1%),Basic,JLC assembly,"VIN_SENSE divider bottom: 100k/12k, 3.1 V at the SMBJ18A clamp (29.2 V), 1.6 V at 15 V. GPIO scale 112/12"
 22,"R10,R11,R12,R13,R14,R15",6,Resistor_SMD:R_0603_1608Metric,C23345,Extended,JLC assembly,"I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"
 27k,R8,1,Resistor_SMD:R_0603_1608Metric,C22967,Basic,JLC assembly,
@@ -63,7 +62,6 @@ MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshol
 150k,R9,1,Resistor_SMD:R_0603_1608Metric,C22807,Basic,JLC assembly,Vout = 0.8*(1+150/27) = 5.24 V
 330,"R34,R62",2,Resistor_SMD:R_0603_1608Metric,C23138,Basic,JLC assembly,pad shunt
 470k,"R29,R61",2,Resistor_SMD:R_0603_1608Metric,C23178,Basic,JLC assembly,
-MAX3232ESE+T,U14,1,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,C15846,Extended (check),JLC assembly,"RS-232 transceiver for the CAT port, 3.3 V, +/-15 kV ESD. 0.1 uF pump caps"
 LM386MX-1,U18,1,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
 LMV358IDR,"U9,U13",2,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = port 1 RX buffer, unit B = speaker-mic preamp | Unit A = port 2 RX buffer, unit B tied off as a follower"
 PCM1808PWR,"U7,U11",2,Package_SO:TSSOP-14_4.4x5mm_P0.65mm,C55513,Extended,JLC assembly,"Slave mode (MD0=MD1=0), I2S (FMT=0). L = port 1 RX, R = speaker mic. | Codec pair 2 on I2S1 (slave). L = port 2 RX, R unused."

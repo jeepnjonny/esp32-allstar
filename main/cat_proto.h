@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CAT (computer aided transceiver) protocols for the radios the node can
-// control through the rear CAT port (DB9 RS232 or the 3.5 mm logic-level jack). Four protocol families cover the
+// control through the rear CAT port (the 3.5 mm logic-level jack). Four protocol families cover the
 // supported models:
 //   Kenwood ASCII  "FA00014074000;"           TS-480, TS-590, TS-890, TS-2000
 //   Kenwood FM     "FO 0,0146520000,...\r"    TM-D710, TM-V71

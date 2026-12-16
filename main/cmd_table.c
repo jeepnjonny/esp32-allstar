@@ -159,7 +159,7 @@ static const def_t DEFAULTS[] = {
     { "*03", ACT_MIC_OFF, false },
     { "*04", ACT_MIC_ON, false },
     { "*05", ACT_SAY_IP, false },
-    // Radio control (RS232 CAT): *6 plus app_rpt's remote base codes
+    // Radio control (CAT port): *6 plus app_rpt's remote base codes
     // (functions_remote 0-6, 40-46). ASL's *6 is the autopatch, which this
     // node doesn't have.
     { "*60", ACT_CAT_MEM, true },
