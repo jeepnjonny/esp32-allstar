@@ -257,7 +257,35 @@ export const TILES = [
 export const DEFAULT_LAYOUT = "connect,dtmf,links,radio,radio2,panel,node";
 
 /** A tile is visible when the session may use it (or it needs no login). */
-export function isTileAvailable(id) {
+export function isTileAvailable(id, session = state.session) {
   const tile = TILES.find(item => item.id === id);
-  return !!tile && !!(state.session?.authed || !tile.requiresLogin);
+  return !!tile && !!(session?.authed || !tile.requiresLogin);
+}
+
+/** The tile ids to show, in order: unknown and unavailable ids are dropped. */
+export function tileLayout(raw, canUse = isTileAvailable) {
+  return (raw ?? DEFAULT_LAYOUT).split(",").filter(id => canUse(id));
+}
+
+/** Show or hide a tile in a customizer list; a newly shown tile goes last. */
+export function setTileShown(selected, id, shown) {
+  if (!shown) return selected.filter(item => item !== id);
+  return selected.includes(id) ? [...selected] : [...selected, id];
+}
+
+/** Move a tile one place up or down; boundary moves return an unchanged copy. */
+export function moveTile(selected, index, delta) {
+  const target = index + delta;
+  if (index < 0 || index >= selected.length || target < 0 || target >= selected.length) return [...selected];
+  const list = [...selected];
+  [list[index], list[target]] = [list[target], list[index]];
+  return list;
+}
+
+/** All tiles in the customizer: the shown ones first, then the rest. */
+export function customizerTileIds(selected, canUse = isTileAvailable) {
+  return [
+    ...selected,
+    ...TILES.map(tile => tile.id).filter(id => !selected.includes(id) && canUse(id)),
+  ];
 }

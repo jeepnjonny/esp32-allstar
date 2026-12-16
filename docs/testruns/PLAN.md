@@ -8,6 +8,7 @@ run logs. The scripts are:
 - [`tools/linktest.py`](../../tools/linktest.py) — link quality, churn, `max_links`.
 - [`tools/inboundtest.py`](../../tools/inboundtest.py) — calls dialing in, password limit, NEW flood.
 - [`tools/featuretest.py`](../../tools/featuretest.py) — dashboard audio, OTA, scheduler, voice.
+- [`tools/cattest.py`](../../tools/cattest.py) — CAT radio control and TCP pass-through, with a radio on the CAT jack (`--cat`).
 - [`tools/soak8.py`](../../tools/soak8.py) — 8 links, HTTP and websocket load, audio, no reboot.
 - [`tools/suite.py`](../../tools/suite.py) — runs the blocks in order and gives one verdict.
 - [`tools/test_otarelease.py`](../../tools/test_otarelease.py) — the OTA release contract, offline (the suite runs it first).
@@ -56,7 +57,9 @@ The suite runs this gate itself and stops when it fails.
 `--soak-minutes N` changes the soak length (default 10). `--links` adds the
 two-link audio block and `linktest.py quality`. `--com` gives the misuse block and
 the soak block the console, so a panic is caught even when the web server still
-answers.
+answers. `--cat` adds the CAT control block (needs a radio on the CAT jack);
+`--cat-freq MHz` picks its test frequency (default 14.074); `--cat-soak-minutes N`
+sets its soak length (default 1, `0` skips the soak).
 
 The release gate runs first and needs no node or network: `test_otarelease.py`
 checks the contract against a local fake GitHub. Its output goes to the suite log
@@ -67,11 +70,12 @@ and to `docs/testruns/<date>-release-gate.log`.
 | 1 | release gate | 8 offline cases: no release, draft, prerelease, old tag, wrong asset, extra asset, stale image, good release | 5 s |
 | 2 | health gate | three status reads: no reboot, same reset reason, internal RAM above 35 KB | 10 s |
 | 3 | feature tests | dashboard audio, OTA slot read, live scheduler entry, voice pack | about 3 min |
-| 4 | misuse and load | 10 bad bodies, 9a–9g abuse: floods, socket churn, `max_links`, link-code refusal; no reboot | about 3 min |
-| 5 | 8-link audio soak | 8 links up, HTTP and websocket load, a 10 s tone to the parrot every minute; no reboot, uptime up, `/api/status` answers every sample, 0 audio overruns, unbroken echo | 10 min |
-| 6 | link and audio (with `--links`) | two links, 5 tone round trips through 1997 | about 3 min |
-| 7 | link quality (with `--links`) | 10 min of link and audio checks | 10 min |
-| 8 | inbound calls | refusals, NEW flood, phone MD5 login, 5-password limit; runs last because it locks this computer for 5 min | 1 min |
+| 4 | CAT control (with `--cat`) | radio control, TCP pass-through, boundary values, command bursts, concurrent requests, TCP churn and garbage, no-radio and wrong-setting faults, and a soak; settings and radio state put back | about 3 min |
+| 5 | misuse and load | 10 bad bodies, 9a–9g abuse: floods, socket churn, `max_links`, link-code refusal; no reboot | about 3 min |
+| 6 | 8-link audio soak | 8 links up, HTTP and websocket load, a 10 s tone to the parrot every minute; no reboot, uptime up, `/api/status` answers every sample, 0 audio overruns, unbroken echo | 10 min |
+| 7 | link and audio (with `--links`) | two links, 5 tone round trips through 1997 | about 3 min |
+| 8 | link quality (with `--links`) | 10 min of link and audio checks | 10 min |
+| 9 | inbound calls | refusals, NEW flood, phone MD5 login, 5-password limit; runs last because it locks this computer for 5 min | 1 min |
 
 A failed block stops the run unless the node still answers. The exit code is 1 if
 any block fails, so `python tools/suite.py …` is the pass/fail answer.
@@ -79,9 +83,12 @@ any block fails, so `python tools/suite.py …` is the pass/fail answer.
 ### What the 8-link soak asserts
 
 - All 8 nodes link up (3 own, 5 public that answered on 2026-12-13), at least 7
-  stay up in every status sample, and each link is up in at least 90 % of the
-  samples. A public peer that hangs up is dialed again and named in the result;
-  a drop of two links at once, or one link under 90 %, fails the block.
+  stay up in every status sample, each steady link is up in at least 90 % of the
+  samples, and all steady links are up in the last sample. 55553 is a public
+  parrot that hangs up after about 10 minutes by design: it is dialed again each
+  time and its gaps are reported, not failed. `--reconnect NODE` marks another
+  such node. A drop of two links at once, a steady link under 90 %, or a steady
+  link down at the end fails the block.
 - Uptime never goes back, the reset reason never changes, and uptime grows by at
   least 90 % of the wall time, so a reboot fails the block.
 - `/api/status` answers every sample (one quick retry per sample).
@@ -93,9 +100,115 @@ any block fails, so `python tools/suite.py …` is the pass/fail answer.
 - Lost frames stay under 5 % of played plus lost for the parrot link.
 - `max_links` and the links are put back at the end, on success and on failure.
 
-A public node that is down fails the block with its name and the node's reason.
-That is a test-environment fault, not a firmware limit: the firmware has 10
-link slots, and the block uses 8.
+A node that is down at the first dial fails the block with its name and the node's
+reason. That is a test-environment fault, not a firmware limit: the firmware has
+10 link slots, and the block uses 8.
+
+## CAT control: the radio on the CAT jack
+
+`tools/cattest.py` tests radio control and the TCP pass-through end to end.
+It needs a radio wired to the CAT jack and Settings > CAT port set to it (a
+G90 on the breadboard: see [`../breadboard-full.md`](../breadboard-full.md)).
+The suite runs it only with `--cat`, after the feature tests and before the
+misuse block. `--freq` picks the test frequency in MHz (default 14.074); use
+one inside a band the radio tunes. For a VHF or 70 cm radio, pass its band,
+for example `python tools/suite.py … --cat --cat-freq 146.520`.
+`--soak-minutes N` sets the CAT soak (default 1; use 10 or more for a long
+soak; `0` skips it). The suite passes `--cat-soak-minutes N` for the same
+setting.
+
+Safety: put the radio on a dummy load or a quiet frequency. The test changes
+frequency and mode, sends low power and simplex where the model supports
+them, and never keys the transmitter. It puts the radio's frequency and mode
+back, and the CAT settings and pass-through back, at the end, on success and
+on failure. The fault checks turn radio control Off and set a wrong baud rate
+and CI-V address for a few seconds, then restore them. Do not run it with
+another script at the same time: the CAT jack and the radio must be free. A
+true no-radio test (radio off or cord unplugged) needs a person at the bench.
+
+What the block asserts:
+
+- Settings: *Radio to control*, baud rate, connection and CI-V address are
+  read from Settings and shown in the log. If *Radio to control* is Off, the
+  block runs *Detect radio* first.
+- Radio answers: `/api/status` has `cat.ok`, a frequency and a mode.
+- Set frequency: `POST /api/cat` with a frequency, then the next poll reads
+  that frequency back from the radio.
+- Set mode: `POST /api/cat` with USB (LSB or CW if it was already USB) on a
+  model with SSB, else FM (AM if it was FM), then the poll reads it back.
+- Unsupported operations: each operation the model's capabilities lack gets
+  HTTP 409 "not supported by this radio".
+- Supported operations that are safe on the bench: low power, simplex shift,
+  a 100.0 Hz tone and tone mode enc get HTTP 200; the status shows the tone.
+  The tone and tone mode are put back.
+- Boundary values and bad bodies: 33 bad API values just outside the limits
+  (frequency 0, -1, 99 999 and 2 000 000 001 Hz; empty, lowercase and
+  non-string modes; bad shifts, tones and power levels; memory -1, 10 001
+  and 999 999; wrong types and empty bodies) each get HTTP 400. Seven
+  malformed, deeply nested or over-16-KB bodies also get 400. The radio
+  reading does not change. Out-of-range settings (`cat_model` 12 and -1,
+  `cat_poll_ms` 249 and 10 001, `ser_baud` 8, `ser_line` 3, `ser_format` 3)
+  get 400. Poll limits 250 and 10 000 ms are accepted, then the old poll
+  setting is put back. On a tone-capable model the lowest (67.0 Hz) and
+  highest (254.1 Hz) tones are accepted.
+- TCP pass-through: turns the pass-through on if it was off, connects to the
+  serial TCP port, sees `cat.paused` and `serial_client` in `/api/status`,
+  gets 409 "a TCP client is using the serial port" for a command and for
+  Detect radio, sends one poll query and gets the radio's reply, then closes
+  and sees polling resume. The pass-through is put back as it was.
+- Command burst: 30 commands in a row (frequency and mode alternating) all
+  get HTTP 200, and the radio still reads the test frequency and mode.
+- Concurrent requests: 4 workers send 32 commands while a fifth client reads
+  `/api/status`; all commands and status reads get 200 and the radio still
+  matches.
+- TCP client churn and garbage: 20 quick connects, a second client replacing
+  the first (the old socket closes), then protocol-safe garbage bytes on the
+  pass-through. The listener and one poll query still work, and polling
+  resumes with the radio on the test frequency and mode. The garbage frames
+  cannot key the transmitter or change a memory: no CI-V frame is completed,
+  ASCII commands are unknown, and Yaesu 5-byte frames use an unknown command
+  byte.
+- No-radio and wrong-settings faults: radio control Off makes `cat` disappear
+  and a command gets 409 "radio control is off"; a wrong baud rate and, on a
+  CI-V model, a wrong CI-V address show `cat.ok` false with "no reply from the
+  radio"; invalid CI-V address text gives 409 "set the radio's CI-V address in
+  Settings". After each fault the original setting is put back, and the radio
+  answers on the test frequency and mode again.
+- Soak (`--soak-minutes`, default 1): reads status about every second, sends a
+  command every 3 s and one TCP poll query every 20 s. It fails on a reboot, a
+  changed reset reason, a missing status or command, a failed TCP query, the
+  radio stopping or changing frequency, or internal RAM below 8 KB.
+- Detect radio: finds the radio and the message names it. A Xiegu answers
+  CI-V as the Icom it imitates (a G90 as IC-7100), so that name is expected;
+  the block gives the same result for any name and puts the saved settings
+  back.
+- Node health: uptime did not go back and the reset reason did not change.
+
+Not in the block (check these by hand):
+
+- True no-radio fault: turn the radio off or unplug its CAT cord, wait for
+  `cat.ok` to go false with "no reply from the radio" (three polls), then
+  reconnect. Polling must recover. Press *Detect radio* while it is off: it
+  must say no radio answered, and the settings must not change.
+- Radio power cycle during a poll: power the radio off and on while the test
+  or dashboard polls it; the node must stay up and show the radio again after
+  it boots. Check the radio display returns to the test frequency and mode.
+- Wrong physical connection: with the radio on, select the wrong *Radio
+  connection* or swap tip and ring; the node must show no reply, not key the
+  radio and recover when the setting or wiring is put back.
+- Memory recall: there is no readback, so the test does not send it.
+- DTMF commands `*61`, `*66` and `*65`, and a password login when DTMF
+  logins are set up.
+- The tile shows the new frequency and mode after a change, and hides the
+  buttons the model has no command for.
+- On an Icom, *CI-V transceive* is off (see the how-to).
+
+Run it alone:
+
+    NODE_PW=… python tools/cattest.py --host 10.80.211.251 --freq 14.074 --soak-minutes 10
+
+It prints PASS/FAIL for each check and one `RESULT:` line; exit code 1 means a
+check failed. Record the result and the log in `README.md`.
 
 ## Setup
 
@@ -122,6 +235,13 @@ link slots, and the block uses 8.
 9. Tell the owners of any public node before you link to it.
 10. Clear about 30 minutes for the suite, and 30 more for an OTA install. The OTA
     install block needs a person watching the unit.
+11. For a CAT run: wire the radio to the CAT jack (G90 bench wiring in
+    `docs/breadboard-full.md`), turn the radio on first, put it on a dummy load
+    or a quiet frequency, and set Settings > CAT port (for a G90: Xiegu G90,
+    19200, *3.5 mm, Icom CI-V (one wire)*). The test never keys the transmitter,
+    but it changes frequency, mode, and on some models power and tone. It also
+    turns radio control Off and sets wrong baud/CI-V settings briefly, then puts
+    them back. Keep a person at the bench for the manual cable and power steps.
 
 ## Timeline
 
@@ -143,9 +263,32 @@ posts the install: a normal latest release, one asset named `esp32-allstar.bin`,
 a tag above the running version, and the asset's own version equal to the tag. A
 bad release stops it before anything is flashed.
 
+With `--cat`, the suite runs the CAT control block after the feature tests and
+before the misuse block. It needs the radio on the CAT jack; see CAT control
+above. The block includes the stress and fault checks and a 1 min soak by
+default; `--cat-soak-minutes 10` gives a longer soak. A full 10 min CAT soak
+should be run with no other CAT or link test at the same time.
+
 A longer 8-link hold is still a separate run (`soak8.py --minutes 120 --com COM28`).
 Start it at 18:30 or later, and let runs longer than 2 h go overnight. The suite
 proves 10 minutes on each pass; it does not replace a night soak.
+
+### The unattended night run
+
+For a night with no person watching, `tools/overnight.py` runs four phases: the
+suite with `--links`, a long 8-link soak, a 2-link run with audio and PTT, and the
+suite again. It gives the two long phases the time left before `--until` (default
+08:00), stops a phase that hangs at its deadline, reboots the node after 10 minutes
+with no answer, and puts `max_links` and the links back between phases. It writes
+`docs/testruns/<date>-overnight-report.md` and rewrites it after every phase, so a
+verdict is there at the end time even when something hangs.
+
+    $env:NODE_PW = '…'
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools/start-overnight.ps1
+
+The launcher starts the runner in a separate process, so it survives this window
+closing. The runner keeps the computer awake. The header of the script names every
+file it writes.
 
 The limits in this plan are starting points. If a run shows that a limit is wrong,
 change it and keep the log that shows why.
@@ -162,10 +305,13 @@ change it and keep the log that shows why.
 | `loadtest --quick --abuse` | 1 to 4 minutes |
 | `loadtest --quick` | about 2 minutes |
 | `test_otarelease.py` (release gate) | about 5 s |
+| `cattest.py` (CAT control) | about 3 minutes (includes 1 min soak) |
+| `cattest.py --soak-minutes 10` | about 12 minutes |
 | `featuretest --ota` | under 1 minute if GitHub answers |
 | `featuretest --ota-install --ota-switch` | 10 to 30 minutes |
 | 8-link soak in the suite | 10 minutes |
 | Whole suite, default | about 16 minutes |
+| Whole suite with `--cat` | about 18 minutes |
 
 ## Stop rules
 

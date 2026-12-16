@@ -52,7 +52,7 @@ function recordSamples(links) {
 }
 
 /** Lost frames as a percent of lost + played, between two samples. */
-function lossPercent(from, to) {
+export function lossPercent(from, to) {
   const lost = to.lost - from.lost;
   const total = lost + (to.played - from.played);
   return total > 0 ? lost / total * 100 : 0;

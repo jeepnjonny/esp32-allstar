@@ -8,7 +8,9 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "dev": "node tools/mock-server.mjs",
-    "test": "node tools/test-asl.mjs"
+    "test": "node tools/test-asl.mjs && npm run test:host && npm run test:browser",
+    "test:host": "node tools/test-dashboard.mjs",
+    "test:browser": "node tools/test-dashboard-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.24.2",

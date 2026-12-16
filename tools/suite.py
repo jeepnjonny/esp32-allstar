@@ -5,9 +5,11 @@
   NODE_PW=… PHONE_USER=testphone PHONE_PASS=… python tools/suite.py --host … --links
 
 Order: release gate (offline OTA release contract), health gate, feature tests,
-misuse and load, the 8-link audio soak, then (with --links) two links with audio,
-then inbound calls. Inbound calls run last because its password phase locks this
-computer's address for 5 minutes, the web login too.
+then (with --cat) CAT control, stress, faults and soak with a radio on the CAT
+jack, misuse and load, the 8-link audio soak, then (with --links) two links with
+audio, then inbound calls.
+Inbound calls run last because its password phase locks this computer's address
+for 5 minutes, the web login too.
 The soak block sets max_links, dials 8 nodes, holds them with HTTP and websocket load
 and a tone to the parrot, and puts the settings back on success and on failure.
 
@@ -23,7 +25,7 @@ sys.path.insert(0, HERE)
 from loadtest import Node                                  # noqa: E402  (login and status)
 OUT_DIR = os.path.join(HERE, "..", "docs", "testruns")
 HEAP_MIN = 35 * 1024
-TIMEOUT_S = {"release": 120, "feature": 1500, "load": 1200, "soak": 1200,
+TIMEOUT_S = {"release": 120, "feature": 1500, "cat": 600, "load": 1200, "soak": 1200,
              "links": 1800, "quality": 1800, "inbound": 600}
 
 
@@ -52,6 +54,17 @@ def as_text(v):
     return v.decode(errors="replace") if isinstance(v, bytes) else (v or "")
 
 
+def block_state(rc, text):
+    """A block passes only when it exits 0 and prints RESULT: PASS.
+
+    The RESULT line is the block's own verdict; the exit code catches a crash.
+    A block that prints only PASS lines and no RESULT line is not trusted, because
+    a block can pass its checks and still fail to report them (this happened with
+    linktest.py on 2026-12-14).
+    """
+    return "PASS" if rc == 0 and "RESULT: PASS" in text else "FAIL"
+
+
 def run_block(name, key, args, out, password, log_path=None):
     cmd = [sys.executable, os.path.join(HERE, args[0])] + args[1:]
     env = dict(os.environ)
@@ -61,7 +74,7 @@ def run_block(name, key, args, out, password, log_path=None):
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_S[key], env=env)
         text = p.stdout + p.stderr
-        state = "PASS" if "RESULT: PASS" in text else "FAIL"
+        state = block_state(p.returncode, text)
         detail = "exit %d in %.0f s" % (p.returncode, time.time() - t0)
     except subprocess.TimeoutExpired as e:
         text = as_text(e.stdout) + as_text(e.stderr)
@@ -85,6 +98,9 @@ def main():
     ap.add_argument("--password", default=os.environ.get("NODE_PW", ""))
     ap.add_argument("--com", help="serial port for the console capture, e.g. COM28")
     ap.add_argument("--links", action="store_true", help="add the two-link audio block and a 10 min quality run")
+    ap.add_argument("--cat", action="store_true", help="add the CAT control block (needs a radio on the CAT jack)")
+    ap.add_argument("--cat-freq", type=float, default=14.074, help="CAT test frequency in MHz, inside a band the radio tunes")
+    ap.add_argument("--cat-soak-minutes", type=float, default=1.0, help="minutes of CAT soak (default 1; 0 skips it)")
     ap.add_argument("--quality-minutes", type=float, default=10)
     ap.add_argument("--soak-minutes", type=float, default=10, help="length of the 8-link audio soak (default 10)")
     ap.add_argument("--phone-user", default=os.environ.get("PHONE_USER", ""))
@@ -92,6 +108,8 @@ def main():
     a = ap.parse_args()
     if not a.password:
         sys.exit("--password (or NODE_PW) is needed: every block logs in")
+    if a.cat_soak_minutes < 0:
+        sys.exit("--cat-soak-minutes must be 0 or more")
     host = a.host[0]
     os.makedirs(OUT_DIR, exist_ok=True)
     log_name = os.path.join(OUT_DIR, time.strftime("%Y-%m-%d") + "-suite.log")
@@ -137,6 +155,12 @@ def main():
 
     if not block("feature tests", "feature", feature):
         return finish(results, out)
+    if a.cat:
+        TIMEOUT_S["cat"] = max(600, int(a.cat_soak_minutes * 60) + 300)
+        cat = ["cattest.py", "--host", host, "--freq", str(a.cat_freq),
+               "--soak-minutes", str(a.cat_soak_minutes)]
+        if not block("CAT control", "cat", cat):
+            return finish(results, out)
     if not block("misuse and load", "load", load):
         return finish(results, out)
     time.sleep(15)   # let the peers from the misuse block release the old link first
@@ -145,6 +169,8 @@ def main():
     if not block("8-link audio soak", "soak", soak):
         return finish(results, out)
     if a.links:
+        time.sleep(20)   # the soak just dropped 8 peers: give the node and the routers a moment
+        log("cooldown after the soak: 20 s")
         audio = ["loadtest.py", "--host", host, "--quick", "--link", "1997:T", "--audio"]
         if not block("link and audio", "links", audio):
             return finish(results, out)

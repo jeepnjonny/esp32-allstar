@@ -89,13 +89,19 @@ function renderRadioIndicators(element, port) {
     port.cos_locked ? indicator("STUCK COS", true, "bad") : "");
 }
 
+/** The Front panel tile's two status pills. */
+export function panelIndicators(micPtt, system) {
+  const speakerOn = !!system?.panel_spk;
+  return [
+    { label: "Mic PTT", on: !!micPtt, variant: "tx" },
+    { label: speakerOn ? "Panel speaker on" : "Panel speaker off", on: speakerOn, variant: "on" },
+  ];
+}
+
 function renderPanelIndicators(element, micPtt, system) {
   if (!element) return;
-  const speakerOn = !!system?.panel_spk;
-
   element.replaceChildren(
-    indicator("Mic PTT", micPtt, "tx"),
-    indicator(speakerOn ? "Panel speaker on" : "Panel speaker off", speakerOn));
+    ...panelIndicators(micPtt, system).map(item => indicator(item.label, item.on, item.variant)));
 }
 
 function renderNodeFacts(element, status) {
@@ -126,7 +132,7 @@ function renderNodeFacts(element, status) {
   element.replaceChildren(...factElements(rows));
 }
 
-function connectionLabel(network) {
+export function connectionLabel(network) {
   if (network.up && network.via === "ethernet") return "Ethernet";
 
   if (network.up && network.via === "wifi") {

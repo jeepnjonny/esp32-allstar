@@ -2,7 +2,7 @@ import { h, labelFor } from "../../core/dom.js";
 import { renderApp } from "../../core/commands.js";
 import { state } from "../../core/state.js";
 import { saveConfig } from "../settings/save.js";
-import { DEFAULT_LAYOUT, isTileAvailable, TILES } from "./tiles.js";
+import { customizerTileIds, DEFAULT_LAYOUT, moveTile, setTileShown, TILES } from "./tiles.js";
 
 /**
  * Show, hide and order the tiles. The page below previews the result while
@@ -11,20 +11,14 @@ import { DEFAULT_LAYOUT, isTileAvailable, TILES } from "./tiles.js";
  */
 export function dashboardCustomizer() {
   const selected = state.tileEdit;
-  const available = [...selected, ...TILES
-    .map(tile => tile.id)
-    .filter(id => !selected.includes(id) && isTileAvailable(id))];
+  const available = customizerTileIds(selected);
 
   const apply = list => {
     state.tileEdit = list;
     renderApp();
   };
 
-  const move = (index, delta) => {
-    const list = [...selected];
-    [list[index], list[index + delta]] = [list[index + delta], list[index]];
-    apply(list);
-  };
+  const move = (index, delta) => apply(moveTile(selected, index, delta));
 
   return h("div", { class: "card cz" },
     h("h2", {}, "Customize dashboard"),
@@ -34,7 +28,7 @@ export function dashboardCustomizer() {
       const isOn = index >= 0;
       const checkbox = h("input", { type: "checkbox", class: "toggle", role: "switch" });
       checkbox.checked = isOn;
-      checkbox.onchange = () => apply(isOn ? selected.filter(item => item !== id) : [...selected, id]);
+      checkbox.onchange = () => apply(setTileShown(selected, id, checkbox.checked));
 
       return h("div", { class: "czr" },
         checkbox,
