@@ -2224,7 +2224,7 @@
 		)
 		(uuid "270b7ecb-f495-44eb-891e-8d4aeab2dbfc")
 	)
-	(text "Uses LMV358 unit B (on the RX audio sheet). Band-limited 150 Hz - 3.4 kHz."
+	(text "Uses LMV358 unit B (on the RX audio sheet). Band-limited 220 Hz - 3.4 kHz."
 		(exclude_from_sim no)
 		(at 130.27 39.35 0)
 		(effects
@@ -6460,7 +6460,7 @@
 				)
 			)
 		)
-		(property "Value" "330n"
+		(property "Value" "220n"
 			(at 181.61 85.912 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6513,7 +6513,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1615"
+		(property "LCSC" "C21120"
 			(at 181.61 81.28 0)
 			(hide yes)
 			(show_name no)

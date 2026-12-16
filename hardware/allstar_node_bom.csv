@@ -22,7 +22,7 @@ Open,"JP1,JP2,JP3",3,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC
 47n,C115,1,Capacitor_SMD:C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
 100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C102,C103,C118",26,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
 100p,"C16,C35,C36,C37,C38,C40,C68,C69,C70,C71,C72,C97,C100,C101,C105",15,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
-330n,C106,1,Capacitor_SMD:C_0603_1608Metric,C1615,Extended,JLC assembly,"Mic preamp gain-leg high-pass ~150 Hz with R90. No Basic 330n at JLC: 220n C21120 (~220 Hz) or 470n C1623 (~100 Hz) are Basic"
+220n,C106,1,Capacitor_SMD:C_0603_1608Metric,check,check,JLC assembly,
 470p,C108,1,Capacitor_SMD:C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
 1u,"C8,C22,C27,C41,C51,C53,C60,C75,C84,C86,C104",11,Capacitor_SMD:C_0805_2012Metric,C28323,Basic,JLC assembly,
 10u,"C2,C3,C10,C23,C28,C29,C34,C43,C45,C48,C55,C56,C62,C63,C67,C76,C78,C81,C88,C109,C111,C113,C116",23,Capacitor_SMD:C_0805_2012Metric,C15850,Basic,JLC assembly,
