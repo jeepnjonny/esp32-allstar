@@ -191,7 +191,7 @@ path. Check them on the breadboard.
 
 1. Board space for two mini-DIN-6 (about 14 mm each) and the 3.5 mm CAT jack (about 12 mm) on the back panel, plus DC and Ethernet; volume pot on the front. Check the male DB9 LCSC part and its drawing against the footprint.
 2. Mini-DIN-6 (C77848) and 2.5 mm jack (Kinghelm KH-PJ-208B, C5123153) footprints are still `allstar:*_TBD`: measure parts or read the drawings. Confirm the KH-PJ-208B is 3-pole TRS.
-3. K1 wiring and the 11 mm jack spacing on 2 or 3 real mics; check K1 plugs still seat with the 3 mm panel recess.
+3. K1 wiring and the 11.5 mm jack spacing (was 11.0 until 2026-12-16) on 2 or 3 real mics; check K1 plugs still seat with the 3 mm panel recess.
 4. DC jack polarity (pin 1 assumed centre positive).
 5. 74LVC1G123 R/C for a 470 ms pulse (470k / 1 uF).
 6. Box inside and rail dimensions (PCB now 142 x 92 x 1.6 mm: 150 x 100 mm box, 2.5 mm wall, 1.5 mm clearance). Ethernet height: low-profile sockets or solder the module. J12/J13 are 20.32 mm apart with the RJ45 at the back edge; the pin offset along the module is assumed 2.54 mm. Measure a real module before ordering.
