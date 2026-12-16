@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CAT radio control through the rear CAT port (DB9 RS232 or 3.5 mm jack): reads the radio's
+// CAT radio control through the rear CAT port (3.5 mm jack): reads the radio's
 // frequency and mode about once a second and sends frequency, mode, shift,
 // tone, power and memory changes from the web page and DTMF commands
 // (app_rpt remote base style). Shares the port with the TCP pass-through and

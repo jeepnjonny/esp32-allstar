@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The CAT port (UART1: rear DB9 and 3.5 mm jack) and its TCP pass-through.
+// The CAT port (UART1: rear 3.5 mm jack) and its TCP pass-through.
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
@@ -30,7 +30,7 @@ enum { SER_LINE_RING, SER_LINE_TIP, SER_LINE_RING_INV };
 const char *serial_detect_begin(void);
 void serial_detect_line(int line, int bps);
 // Idle levels over 100 ms: how many of 100 samples read high on the tip
-// read-back and on the inverted DB9/ring input (high there = space).
+// read-back and on the inverted ring input (high there = space).
 void serial_detect_levels(int *tip_high, int *rxd_n_high);
 int serial_detect_xfer(const uint8_t *tx,
                        int txn,

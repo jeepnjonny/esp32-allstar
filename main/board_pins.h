@@ -70,17 +70,18 @@
 // (setup hotspot, factory reset) is "hold while running", never at boot.
 #define PIN_CFG_BTN 0
 
-// CAT port (UART1): rear DB9 (MAX3232, RS232) and a 3.5 mm logic-level jack
-// (tip = data to the radio and the Icom CI-V bus, ring = data from the
-// radio). One radio at a time. 45 and 46 are strapping pins with 10k
-// pull-downs: 45 only drives logic inputs (MAX3232 T1IN and the tip's
-// open-drain buffer), 46 is fed by a NAND of the ring and the DB9 receiver
-// that idles low, so UART RX on 46 is inverted in firmware. Firmware moves
-// UART RX between 46 (DB9 / ring) and 41 (tip, for CI-V) through the GPIO
-// matrix. DB9 RTS is held on in hardware.
+// CAT port (UART1): rear 3.5 mm logic-level jack (tip = data to the radio
+// and the Icom CI-V bus, ring = data from the radio). RS232 radios use an
+// external level-shifter cable. 45 and 46 are strapping pins: 45 has a 10k
+// pull-down and drives the gate of the tip's open-drain MOSFET (Q9, so TX is
+// inverted); 46 is the drain of the ring inverter Q7 (10k pull-up), which
+// idles low because the ring idles high. 41 is the drain of the tip
+// read-back inverter Q8. UART TX and RX are inverted in firmware. Firmware
+// moves UART RX between 46 (ring) and 41 (tip, for CI-V) through the GPIO
+// matrix.
 #define PIN_CAT_TX    45
-#define PIN_CAT_RXD_N 46  // DB9 RXD or 3.5 mm ring, inverted (idles low)
-#define PIN_CAT_TIP   41  // 3.5 mm tip read-back: CI-V data and our own echo
+#define PIN_CAT_RXD_N 46  // 3.5 mm ring, inverted (idles low)
+#define PIN_CAT_TIP   41  // 3.5 mm tip read-back, inverted: CI-V data and our own echo
 
 // Ethernet add-on socket (W5500, WIZ850io-style), SPI2. No presence pin:
 // the driver probes the W5500 version register. These pins replace the

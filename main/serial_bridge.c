@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The CAT port (UART1) and its TCP pass-through for remote CAT control.
 //
-// The port has two rear jacks, one radio at a time: a DB9 at RS232 levels
-// and a 3.5 mm logic-level jack (tip = data to the radio and the Icom CI-V
-// bus, ring = data from the radio). TX (GPIO45) always drives both. The
-// receive side is a setting (ser_line): the DB9 and ring share GPIO46
-// through a NAND, so UART RX there is inverted; for CI-V, RX moves to the tip
+// The port is a rear 3.5 mm logic-level jack (tip = data to the radio and
+// the Icom CI-V bus, ring = data from the radio); RS232 radios use an
+// external level-shifter cable on it. TX (GPIO45) drives the tip. The
+// receive side is a setting (ser_line). The tip is driven by an n-MOSFET
+// (Q9) and read back through another (Q8), and the ring reaches GPIO46
+// through a third (Q7): all three invert, so UART TX and RX are inverted; for CI-V, RX moves to the tip
 // read-back on GPIO41, where every byte we send comes back as echo, as on
 // any CI-V bus. Detection (cat.c) borrows the port with serial_detect_*().
 //
@@ -16,8 +17,6 @@
 // There is no login on the socket, so by default only private addresses
 // (home network, AREDN 10.x) may connect. Set it to accept any address only
 // behind a VPN or a firewall rule.
-//
-// DB9 RTS is held on in hardware (the TM-D710 uses hardware handshake).
 //
 // The UART driver and its buffers exist only while the bridge or the CAT
 // controller (cat.c) is on. They share the port: CAT polls and commands go
@@ -63,7 +62,10 @@ static void set_line(int line, int bps)
                  line == SER_LINE_TIP ? PIN_CAT_TIP : PIN_CAT_RXD_N,
                  UART_PIN_NO_CHANGE,
                  UART_PIN_NO_CHANGE);
-    uint32_t inv = line == SER_LINE_RING ? UART_SIGNAL_RXD_INV : line == SER_LINE_RING_INV ? UART_SIGNAL_TXD_INV : 0;
+    // Q9 (tip driver) inverts TX, and Q7 (ring) and Q8 (tip read-back)
+    // invert RX, so the normal line is TX and RX both inverted at the UART.
+    // SER_LINE_RING_INV is for a radio with the opposite polarity.
+    uint32_t inv = line == SER_LINE_RING_INV ? 0 : UART_SIGNAL_TXD_INV | UART_SIGNAL_RXD_INV;
     uart_set_line_inverse(SER_UART, inv);
 }
 
@@ -103,7 +105,7 @@ static void uart_off(void)
     if (uart_is_driver_installed(SER_UART))
         uart_driver_delete(SER_UART);
     // TX back to a plain low output, where the strap pull-down holds it at
-    // reset; the receive pins are inputs only
+    // reset (Q9 off, tip released); the receive pins are inputs only
     gpio_reset_pin(PIN_CAT_TX);
     gpio_set_direction(PIN_CAT_TX, GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_CAT_TX, 0);
@@ -341,7 +343,7 @@ void serial_detect_levels(int *tip_high, int *rxd_n_high)
 {
     int t = 0, r = 0;
     for (int i = 0; i < 100; i++) {
-        t += gpio_get_level(PIN_CAT_TIP);
+        t += !gpio_get_level(PIN_CAT_TIP);  // Q8 inverts: count the tip itself high
         r += gpio_get_level(PIN_CAT_RXD_N);
         vTaskDelay(1);
     }

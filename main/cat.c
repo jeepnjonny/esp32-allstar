@@ -326,13 +326,13 @@ static void detect_task(void *arg)
         vTaskDelete(NULL);
         return;
     }
-    // Idle levels: the ring/DB9 input at space all the time means a mono plug
+    // Idle levels: the ring input at space all the time means a mono plug
     // grounds the ring (an Icom REMOTE cord), or a 3-wire radio that is off.
     int tip_high, rxn_high;
     serial_detect_line(SER_LINE_RING, 9600);
     serial_detect_levels(&tip_high, &rxn_high);
     bool ring_low = rxn_high > 95, tip_low = tip_high < 5;
-    ESP_LOGI(TAG, "detect: tip high %d%%, ring/DB9 at space %d%%", tip_high, rxn_high);
+    ESP_LOGI(TAG, "detect: tip high %d%%, ring at space %d%%", tip_high, rxn_high);
 
     bool ok = false;
     // 1. Icom CI-V on the tip
@@ -341,7 +341,7 @@ static void detect_task(void *arg)
         static const int bps[] = { 19200, 9600, 4800, 1200 };
         ok = det_sweep_civ(SER_LINE_TIP, bps, 4, DET_CIV_TIP, sizeof(DET_CIV_TIP), &f);
     }
-    // 2. Separate TX and RX: the DB9 or the 3.5 mm ring
+    // 2. Separate TX and RX: the 3.5 mm ring
     if (!ok && !ring_low) {
         det_msg("Looking for a Yaesu FT-817 / 857 / 897%s", NULL);
         static const int y5[] = { 4800, 9600, 38400 };
@@ -361,7 +361,7 @@ static void detect_task(void *arg)
             }
         }
         if (!ok) {
-            det_msg("Looking for CI-V on the DB9 or the 3.5 mm ring (Xiegu, or an Icom behind a CT-17)%s", NULL);
+            det_msg("Looking for CI-V on the 3.5 mm ring (Xiegu, or an Icom behind a CT-17)%s", NULL);
             static const int bps[] = { 19200, 9600, 4800 };
             ok = det_sweep_civ(SER_LINE_RING, bps, 3, DET_CIV_RING, sizeof(DET_CIV_RING), &f);
         }
@@ -400,7 +400,7 @@ static void detect_task(void *arg)
             config_save();
         const char *where = f.line == SER_LINE_TIP        ? "the 3.5 mm jack (CI-V)"
                             : f.line == SER_LINE_RING_INV ? "the 3.5 mm jack (inverted)"
-                                                          : "the DB9 or the 3.5 mm jack";
+                                                          : "the 3.5 mm jack";
         if (CAT_MODELS[f.model].proto == CATP_CIV)
             snprintf(msg,
                      sizeof(msg),

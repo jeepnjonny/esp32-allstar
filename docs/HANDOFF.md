@@ -53,12 +53,12 @@ Not usable: 19/20 (USB, also the console), 26–32 (flash), 33–37 (octal PSRAM
 | 38 | — | **Free.** Was PANEL_SPK_EN until 2026-12-11 (FW-1). On a DevKitC-1 v1.1 it still drives the onboard RGB LED | fixed |
 | 39 | TX_LED | Red LED, active high (1k) | fixed |
 | 40 | STATUS_LED | Green LED, active high (1k) | fixed |
-| 41 | CAT_TIP | 3.5 mm CAT tip read-back (CI-V data and our own echo). UART RX moves here for CI-V | fixed |
+| 41 | CAT_TIP | 3.5 mm CAT tip read-back through inverter Q8 (CI-V data and our own echo). UART RX moves here for CI-V, inverted | fixed |
 | 42 | ETH_MISO | SPI2 | fixed |
 | 43 | ETH_RST | Active low, 10k pull-up. Becomes I2S1 BCLK in the own-clocks fallback | fixed |
 | 44 | ETH_INT | Active low, 10k pull-up. Becomes I2S1 WS in the own-clocks fallback | fixed |
-| 45 | CAT_TXD | CAT TX (MAX3232 T1IN and the tip's open-drain driver). Strapping pin, 10k pull-down | fixed |
-| 46 | CAT_RXD_N | CAT RX from DB9 or ring through a NAND, idles low, so UART RX is inverted. Strapping pin, 10k pull-down | fixed |
+| 45 | CAT_TXD | CAT TX: gate of the tip's open-drain MOSFET Q9, so UART TX is inverted. Strapping pin, 10k pull-down | fixed |
+| 46 | CAT_RXD_N | CAT RX from the ring through MOSFET inverter Q7 (10k pull-up), idles low, so UART RX is inverted. Strapping pin | fixed |
 | 47 | ETH_SCLK | SPI2 | fixed |
 | 48 | ETH_MOSI | SPI2. Onboard RGB LED on a DevKitC-1 v1.0 | fixed |
 
@@ -98,6 +98,11 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-16 [HW] Draft 4.5: DB9 and MAX3232 removed; the CAT port is the
+  3.5 mm jack only (RS232 radios via an external adapter). GPIO 41/45/46 roles
+  unchanged; ser_line 0 is now "3.5 mm (TX and RX)". The 74LVC1G00/07/17
+  became AO3400A inverters Q7-Q9: UART TX and RX are now inverted on every
+  line except ser_line 2 (serial_bridge.c set_line).
 - 2026-12-12 [FW] Restore accepts the `commands_default` / `secrets_set`
   keys that backups from *Download backup* carry (they were refused as
   unknown settings). Preset configs in `configs/presets`, checked by

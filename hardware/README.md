@@ -45,7 +45,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | 12 | Port 2 RX audio | Same circuit as page 6; spare op-amp tied off |
 | 13 | Port 2 TX audio | Same circuit as page 8 |
 | 14 | Audio converters 2 | Second PCM1808 + PCM5102A on I2S1 (slave, shares MCLK/BCLK/WS/XSMT); right channels unused |
-| 15 | CAT port | RS232 DB9 male (MAX3232, TX/RX/GND only) and a 3.5 mm logic-level jack (CI-V and 3-wire TTL), strap pull-downs |
+| 15 | CAT port | 3.5 mm logic-level jack (CI-V and 3-wire TTL), strap pull-downs. RS232 radios use an external adapter cable |
 
 **Reading it:** parts connect through net labels; labels with the same name
 are the same wire. Arrow-shaped labels continue on the sheets listed next to
@@ -61,14 +61,13 @@ them. Each dashed box is one function, with a one-line note.
 | J4, J6 | 1x3 header + shunt | Inside | RX gain per port (x1 / x4 / x10): J4 = port 1, J6 = port 2 |
 | J5, J7 | 1x3 header + shunt | Inside | RX pin per port: J5 = port 1, J7 = port 2. 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200) |
 | RV1 | 9 mm pot, horizontal | Front | Speaker volume (both speakers) |
-| J9 | DB9 male | Back | RS232 CAT port, PC-style DTE: 2 RXD in, 3 TXD out, 5 GND. Pins 1, 4, 6, 7, 8, 9 not connected: no CTS or RTS. A straight cable goes to a radio's DB9 female CAT port (Kenwood, FT-991A, FTDX10; TM-V71/D710 with a PG-5G) |
 | J8 | 3.5 mm TRS jack | Back | Logic-level CAT: tip = data to radio and Icom CI-V bus, ring = data from radio, sleeve = ground (Digirig / Xiegu G90 pinout). Mono cord to an Icom REMOTE jack; stereo cord to a G90; mini-DIN-8 to TRS cable for FT-817/857/897 |
 | J10 | K1 jack pair: 3.5 mm + 2.5 mm, combined footprint | Front | Unit 1 (3.5 mm): tip +V from radio (unused), ring mic+, sleeve mic return / PTT. Unit 2 (2.5 mm): tip speaker, ring NC, sleeve ground |
 | J11 | 1.25 mm PicoBlade-style 2-pin, vertical SMD (SHOU HAN 1.25-2P, LCSC C393945) | Top | 8 ohm panel speaker. Q6 switches the return from PANEL_SPK_EN (GPIO38). Mates with a 1.25 mm 2-pin plug, as on the Radio Test Box |
 | J12, J13 | 2 x 1x6 sockets | Back | WIZ850io / USR-ES1 Ethernet module |
 | SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
 | SW3, SW4 | DPDT slide switch (MST22D18G2 125) | Inside | One per TX port: full level or 30 dB pad |
-| D5, D6 | LTST-S220KRKT red and green side-view LED (same as RTB-1) | Front | TX (D5, red, GPIO16) and status (D6, green, GPIO40). No light pipe. |
+| D5, D6 | 0805 red (C84256) and green (C2297) top-view LEDs, JLC Basic | Front | TX (D5, red, GPIO16) and status (D6, green, GPIO40). Footprint `allstar:LED_0805_LightPipe_SLP3.0_RightAngle` carries the press-fit holes for an SLP3.0-150F right-angle 3 mm light pipe (hand-fitted); light exits toward the footprint's +Y. |
 
 | Mini-DIN pin | Signal (both ports) |
 |---|---|
@@ -86,20 +85,21 @@ jumper next to each for an open-collector radio output.
 ESP32 pins for the second port: COS2 GPIO17, PTT2_REQ GPIO11, PTT2_SENSE
 GPIO21, I2S1 DIN GPIO12 and DOUT GPIO13.
 
-The CAT port (page 15) uses three GPIOs for both jacks. GPIO45 (CAT_TXD)
-drives the MAX3232 (DB9 pin 3) and a 74LVC1G07 open-drain buffer on the
-3.5 mm tip (4.7k pull-up to 3.3 V), so the tip works as an Icom CI-V bus
-member and as a 3.3 V TTL output. GPIO41 (CAT_TIP) reads the tip back
-through a 74LVC1G17 (CI-V data and our own echo). GPIO46 (CAT_RXD_N) is a
-74LVC1G00 NAND of the 3.5 mm ring and the MAX3232 receiver: the unused one
-idles high, so the output idles low and firmware inverts UART RX. 45 and 46
-are strapping pins: both have 10k pull-downs, 45 only drives logic inputs
-and 46 only sees a signal that idles low. The DB9 uses pins 2, 3 and 5 only:
-no CTS or RTS. No supported radio needs them for CAT (TX/RX at the radio's
-own baud rate), so DB9 pin 7 is not connected and MAX3232 T2IN is held low
-(T2OUT unused, no-connect). Only one radio at a
-time: Settings > Serial > Detect radio finds which jack, speed and model.
-The DB9 symbol on page 15 is the generic D-sub symbol with a male footprint.
+The CAT port (page 15) is one 3.5 mm logic-level jack on three GPIOs, with
+three AO3400A MOSFETs (JLC Basic) in place of the earlier 74LVC1G gates.
+GPIO45 (CAT_TXD) drives the gate of Q9, an open-drain driver on the tip
+(4.7k pull-up to 3.3 V, 100 ohm series), so the tip works as an Icom CI-V
+bus member and as a 3.3 V TTL output. GPIO41 (CAT_TIP) reads the tip back
+through Q8 (1k gate resistor, 10k drain pull-up): CI-V data and our own
+echo. GPIO46 (CAT_RXD_N) is the drain of Q7 (10k pull-up), whose gate takes
+the ring through 4.7k with a 100k pull-up. All three invert, so firmware
+inverts UART TX and RX. The gates take 5 V logic and survive RS232 levels
+(AO3400A Vgs max 12 V). Strapping: GPIO45 has a 10k pull-down, so Q9 is off
+and the tip released at reset; GPIO46 is held low by Q7 while the ring
+idles high (nothing plugged in, or a radio at idle). RS232 radios use an
+external 3.3 V TTL-to-RS232 adapter cable (the DB9 and MAX3232 were removed
+in draft 4.5). Settings > Serial > Detect radio finds the wiring, speed and
+model.
 
 ## Test points
 
@@ -123,7 +123,7 @@ to when you route.
 
 Planned for an extruded box 150 x 100 mm outside (confirm by measuring the box
 when it arrives). Front: K1 jacks, light pipes, CONFIG, volume knob. Back: USB-C,
-DC barrel jack, two mini-DIN-6, DB9 male (RS232), 3.5 mm CAT jack, and the
+DC barrel jack, two mini-DIN-6, 3.5 mm CAT jack, and the
 WIZ850io RJ45 at the right end. The panel speaker JST (J11) sits behind the pot.
 There is no SMA: the WiFi antenna is internal, so a copper keep-out zone (7.5 x
 48 mm, all layers) sits at the left edge. The board size and the panel rows are
@@ -136,7 +136,7 @@ Front-panel geometry (2 mm plate, PCB front edge 1 mm behind its inside face):
 
 | Part | Footprint | Placement | Panel hole |
 |---|---|---|---|
-| LEDs D5/D6, LiteOn LTST-S220 side-view (same as RTB-1) | `allstar:LED_LiteOn_LTST-S220_SideView` | Lens at the board edge; front-row rotation 180°, origin 0.5 mm behind the edge | Check the panel opening against the 2.1 x 1.0 mm lens; centres at least 5 mm apart |
+| LEDs D5/D6, 0805 top view (JLC Basic) under SLP3.0-150F light pipes | `allstar:LED_0805_LightPipe_SLP3.0_RightAngle` | +Y toward the front edge; pipe face 5.41 mm in front of the LED centre (L = 3.81) | Pick the pipe length L so the 3 mm lens reaches through the panel; pipe dimensions are from the vendor drawing, check a sample |
 | CONFIG, 6x6 right-angle with bracket, 7 mm stem (alt. ALPS SKHHLUA010, C139764) | `SW_Tactile_SKHH_Angled` | Pin row 2.55 mm in from the edge | 4 to 4.5 mm, about 3.5 mm above PCB |
 
 LED and switch dimensions come from seller drawings: caliper a
@@ -157,10 +157,10 @@ From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
 | DNP | 3 | 7 | Not fitted (RESET, MCLK option, divider bottoms) |
 
 Key ICs: ESP32-S3-WROOM-1-N16R8, 2 x PCM1808, 2 x PCM5102A, 2 x LMV358,
-LM386, 2 x 74LVC1G123, MAX3232, AP63201, AMS1117-3.3, XC6206, USBLC6-2SC6. The
+LM386, 2 x 74LVC1G123, AP63201, AMS1117-3.3, XC6206, USBLC6-2SC6. The
 ESP32 module and all through-hole parts are hand-soldered. Lines
 marked "check" in the BOM (PTC fuse, 10 uH inductor, ESD diode, LEDs,
-volume pot, MAX3232, male DB9, 10 V zener, 12k resistor) need their LCSC
+volume pot, 10 V zener, 12k resistor) need their LCSC
 number and fit confirmed before ordering. The
 second codec pair adds about 25 mA on +3V3 and +5VA.
 
@@ -189,7 +189,7 @@ path. Check them on the breadboard.
 
 ## Check before layout
 
-1. Board space for two mini-DIN-6 (about 14 mm each), the DB9 (about 31 mm) and the 3.5 mm CAT jack (about 12 mm) on the back panel, plus DC and Ethernet; volume pot on the front. Check the male DB9 LCSC part and its drawing against the footprint.
+1. Board space for two mini-DIN-6 (about 14 mm each) and the 3.5 mm CAT jack (about 12 mm) on the back panel, plus DC and Ethernet; volume pot on the front. Check the male DB9 LCSC part and its drawing against the footprint.
 2. Mini-DIN-6 (C77848) and 2.5 mm jack (Kinghelm KH-PJ-208B, C5123153) footprints are still `allstar:*_TBD`: measure parts or read the drawings. Confirm the KH-PJ-208B is 3-pole TRS.
 3. K1 wiring and the 11 mm jack spacing on 2 or 3 real mics; check K1 plugs still seat with the 3 mm panel recess.
 4. DC jack polarity (pin 1 assumed centre positive).
@@ -199,13 +199,15 @@ path. Check them on the breadboard.
 8. USB-only power is a valid source: at 4.75 V USB the AMS1117 still has about 1.3 V of headroom against its 0.9 V dropout at 500 mA, and the node draws about 400 mA without the speaker, inside the 500 mA USB default. Limit the speaker volume on USB. Confirm on the first board that the inrush of C19 (220 uF) does not trip the host port.
 9. RESET (SW1, DNP) uses the TL3342 footprint with C318884 (5.1 mm, 4-pad): confirm fit if you fit it.
 10. Run a full ERC in KiCad 10 before layout.
-11. CAT port parts: confirm LCSC numbers for the 74LVC1G00/07/17 (SOT-23-5), and that the SJ1-3523N jack (same as J10) suits the back panel. Check the CI-V tip with a real Icom (bus idles between 3.3 and 5 V; ours never drives it high).
+11. CAT port: check that the PJ-313D jack (J8) suits the back panel. Check the CI-V tip with a real Icom (bus idles between 3.3 and 5 V; ours never drives it high).
 12. WiFi antenna: U5 is the ESP32-S3-WROOM-1 (PCB antenna), placed at the left edge with the antenna over the 7.5 x 48 mm copper keep-out. Keep 15 mm clear inside the box too, and test throughput in the real box.
 
 ## Revision history
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.6 | 2026-12-16 | JLC Basic parts and single-sided assembly. CAT gates U15-U17 (74LVC1G00/07/17) and their caps C94-C96 replaced by AO3400A inverters Q7-Q9 with pull-ups R105/R106; R84 removed. Firmware inverts UART TX and RX (serial_bridge.c). LEDs D5/D6 now 0805 top-view Basic parts (red C84256, green C2297). C6, C19, C114 now 22u 1206 ceramics (C12891); C9 (AMS1117 output, needs ESR) and C117 (LM386 output coupling) stay 220u electrolytic C3345, as JLC has no Basic electrolytic. J2 DC-005 (C16214), J8 PJ-313D (C18167, no board-edge notch) and RV1 RK09K1110A0J (C209767) with footprints from the LCSC/EasyEDA data. All SMD parts on the top side: order JLC Economic PCBA, one side. LEDs sit under SLP3.0-150F right-angle light pipes (footprint `allstar:LED_0805_LightPipe_SLP3.0_RightAngle`). C106 330n: mic gain-leg high-pass 48 to ~150 Hz. Run Update PCB from Schematic |
+| 4.5 | 2026-12-16 | RS232 removed: J9 DB9, U14 MAX3232, C89 to C93 and R79 deleted. U15 NAND input B tied to +3V3, so it inverts the 3.5 mm ring alone (firmware unchanged). RS232 radios use an external TTL-to-RS232 adapter on the 3.5 mm jack. Board rules set for JLCPCB 4-layer: netclass clearance 0.15 mm (the 0.5 mm pitch VSSOP-8 pads of U8/U12 are 0.15 mm apart), minimum clearance 0.127 mm, via 0.45 mm / annulus 0.1 mm, silk text 1.0 mm / 0.15 mm. Run Update PCB from Schematic |
 | 4.4 | 2026-12-16 | Panel review fixes on top of 4.3. C117 (LM386 output, 220u) turned round: + now on AMP_OUT. COS clamps D8/D10 (1N4148W) turned round: cathode on COS_DIN_B, anode to GND (they sat across the transistor B-E and clamped the wrong way). U3 XC6206 now fed from +5V instead of +5VA (keeps its load off R5, so +5VA stays above the PCM1808 4.5 V minimum); C8 moves with it. One ESD part: D11 to D15 are PESD5V0S1BA (C19224, SOD-323); PESD5V0S1BL is SOD-882 and ESD9B5.0 is SOD-923. RV1 mirrored so turning clockwise raises the volume (pin 3 = VOL_TOP). BOM rebuilt. Run Update PCB from Schematic: nets of C117, D8, D10, U3, C8, RV1 and the D11-D15 footprints change |
 | 4.3 | 2026-12-15 | Review fixes. BOM rebuilt from the schematic (new references). VIN_SENSE divider 100k/12k: 3.1 V at the SMBJ18A clamp, 1.6 V at 15 V. Q1 gate clamp D1 (10 V zener to GND) for the AO3401A Vgs limit of 12 V. PTT series resistors R27/R55 (4.7 ohm, as RTB-1). I2S series resistors R10 to R15 (22 ohm at the ESP end, as RTB-1). DC input spec now 8 to 15 V. DB9 RTS dropped (TX, RX, GND only). ESP32 module hand-soldered. 17 test points (I2S ones removed). Panel speaker enable restored: Q6 (AO3400A), R100 (1k gate series), R101 (100k gate pull-down), PANEL_SPK_EN on GPIO38; the panel speaker return is switched to GND. ERC 0 errors |
 | 4.2 | 2026-12-12 | Panel speaker switch removed (Q7 AO3400A, R70, R71, PANEL_SPK_EN on GPIO38, now free): the panel speaker plays whenever the K1 speaker does. J8 is now a SHOU HAN 1.25-2P (C393945, JLCImport library) from SPK_OUT to GND. Port 1 TX pad: solder jumpers JP5/JP6 replaced by a 2x2 header J3 (1-3 = old JP5, 2-4 = old JP6). C122 (MAX3232 C2) flipped end for end. Net-checked against draft 4.1; ERC and re-plot still to do |

@@ -5349,7 +5349,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LTST-S220KRKT green"
+		(property "Value" "Green 0805"
 			(at 85.09 197.358 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5360,7 +5360,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "allstar:LED_LiteOn_LTST-S220_SideView"
+		(property "Footprint" "allstar:LED_0805_LightPipe_SLP3.0_RightAngle"
 			(at 72.39 194.31 0)
 			(hide yes)
 			(show_name no)
@@ -5403,7 +5403,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C284935"
+		(property "LCSC" "C2297"
 			(at 72.39 194.31 0)
 			(hide yes)
 			(show_name no)
@@ -5527,7 +5527,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LTST-S220KRKT red"
+		(property "Value" "Red 0805"
 			(at 86.36 188.468 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5538,7 +5538,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "allstar:LED_LiteOn_LTST-S220_SideView"
+		(property "Footprint" "allstar:LED_0805_LightPipe_SLP3.0_RightAngle"
 			(at 72.39 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -5581,7 +5581,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C284935"
+		(property "LCSC" "C84256"
 			(at 72.39 185.42 0)
 			(hide yes)
 			(show_name no)

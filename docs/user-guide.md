@@ -80,7 +80,6 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
 | Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
-| DB9 male (RS232) | Back | CAT control of an RS232 radio, see [section 12](#cat-port-and-pass-through) |
 | 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
 | Ethernet | Back | Optional W5500 Ethernet add-on module |
 | SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
@@ -781,20 +780,22 @@ address. Outbound links work without it.
 
 ### CAT port and pass-through
 
-The CAT port has two jacks on the back. Use one radio at a time.
+The CAT port is one jack on the back. Use one radio at a time.
 
-- **DB9 male (RS232)**, wired like a PC's serial port (pin 2 receive, 3
-  transmit, 7 RTS, held on, 5 ground). For radios with an RS232 CAT port:
-  Kenwood TS-480 / 590 / 890 / 2000, Yaesu FT-991A and FTDX10 with a straight
-  cable, and the Kenwood TM-V71 / TM-D710 with a PG-5G cable.
 - **3.5 mm jack (logic level)**: tip = data to the radio, ring = data from
   the radio, sleeve = ground (the Digirig and Xiegu G90 pinout). An Icom's
   REMOTE (CI-V) jack takes a plain mono 3.5 mm cord; a Xiegu G90 a stereo
   cord; the FT-817 / 818 / 857 / 897 a mini-DIN-8 to 3.5 mm cable (TXD, RXD,
   ground). No CT-17 or CT-62 converter is needed.
+- **RS232 radios** (Kenwood TS-480 / 590 / 890 / 2000, Yaesu FT-991A and
+  FTDX10, Kenwood TM-V71 / TM-D710 with a PG-5G cable) need an external
+  3.3 V TTL-to-RS232 adapter (a MAX3232 board) between the 3.5 mm jack and
+  the radio: tip to the adapter's TTL TXD input, ring from its TTL RXD
+  output, sleeve to ground. Radios that want RTS (TM-D710) need it held on
+  at the adapter.
 
-**USB radios are not supported.** The CAT port is a serial port only: DB9
-RS232 or the 3.5 mm logic-level jack. The node has no USB host port, so a
+**USB radios are not supported.** The CAT port is a serial port only: the
+3.5 mm logic-level jack. The node has no USB host port, so a
 radio that does CAT only over USB cannot connect. The FT-891, FT-710 and
 IC-705 are in the *Radio to control* list because they speak the same
 protocols as the supported radios, but they have no serial CAT jack to wire.

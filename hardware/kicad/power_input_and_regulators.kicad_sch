@@ -7417,7 +7417,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DC 8-15V"
+		(property "Value" "DC 8-15V (DC-005)"
 			(at 191.77 59.69 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7428,7 +7428,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_BarrelJack:BarrelJack_Horizontal"
+		(property "Footprint" "JLCImport:DC_Jack_DC-005-5.5-2.0"
 			(at 196.85 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -7471,7 +7471,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C16214"
 			(at 196.85 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -13279,7 +13279,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Polarized")
+		(lib_id "Device:C")
 		(at 350.52 106.68 0)
 		(unit 1)
 		(body_style 1)
@@ -13300,7 +13300,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220u"
+		(property "Value" "22u"
 			(at 354.306 107.95 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13311,7 +13311,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.4"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
 			(at 350.52 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -13354,7 +13354,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C12891"
 			(at 350.52 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -15789,7 +15789,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Polarized")
+		(lib_id "Device:C")
 		(at 154.94 167.64 0)
 		(unit 1)
 		(body_style 1)
@@ -15810,7 +15810,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220u"
+		(property "Value" "22u"
 			(at 158.726 168.91 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15821,7 +15821,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.4"
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
 			(at 154.94 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -15864,7 +15864,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C12891"
 			(at 154.94 167.64 0)
 			(hide yes)
 			(show_name no)

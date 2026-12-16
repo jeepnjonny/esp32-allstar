@@ -167,7 +167,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(ser_enable,      B, ser_enable,      0,        0, 1,    "Serial",  "TCP to serial pass-through", "") \
     X(ser_tcp_port,    I, ser_tcp_port,    4001,     1024, 65535, "Serial", "TCP port", "") \
     X(ser_baud,        E, ser_baud,        3,        0, 7,    "Serial",  "Baud rate", "1200|2400|4800|9600|19200|38400|57600|115200") \
-    X(ser_line,        E, ser_line,        0,        0, 2,    "Serial",  "Radio connection", "DB9 or 3.5 mm (TX and RX)|3.5 mm, Icom CI-V (one wire)|3.5 mm (TX and RX), inverted") \
+    X(ser_line,        E, ser_line,        0,        0, 2,    "Serial",  "Radio connection", "3.5 mm (TX and RX)|3.5 mm, Icom CI-V (one wire)|3.5 mm (TX and RX), inverted") \
     X(ser_format,      E, ser_format,      0,        0, 2,    "Serial",  "Data format", "8N1|8N2|8E1") \
     X(ser_allow,       E, ser_allow,       0,        0, 1,    "Serial",  "Accept connections from", "Local network only|Any address") \
     X(sched_enable,    B, sched_enable,    1,        0, 1,    "Scheduler", "Scheduler on at start-up", "") \
