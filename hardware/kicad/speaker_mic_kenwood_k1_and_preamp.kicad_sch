@@ -6460,7 +6460,7 @@
 				)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "330n"
 			(at 181.61 85.912 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6470,7 +6470,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 181.61 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -6502,7 +6502,7 @@
 				)
 			)
 		)
-		(property "Note" "HPF ~48 Hz; voice high-pass is done in DSP"
+		(property "Note" "With R90 3.3k: gain-leg high-pass ~150 Hz (cuts hum and handling noise below voice)"
 			(at 181.61 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -6513,7 +6513,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1615"
 			(at 181.61 81.28 0)
 			(hide yes)
 			(show_name no)
