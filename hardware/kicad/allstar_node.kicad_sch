@@ -370,7 +370,7 @@
 		)
 		(uuid "1cbc2830-8014-4b2c-b7f9-d1a5a43c44f3")
 	)
-	(text "DC 6-15 V or USB-C 5 V -> +5V, +3V3, +5VA, +3.3VA (used on every sheet)"
+	(text "DC 8-15 V or USB-C 5 V -> +5V, +3V3, +5VA, +3.3VA (used on every sheet)"
 		(exclude_from_sim no)
 		(at 252 36 0)
 		(effects

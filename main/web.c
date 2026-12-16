@@ -424,8 +424,8 @@ static void add_sys_json(cJSON *j)
     cJSON_AddNumberToObject(s, "tx_s", g_state.tx_ms_total / 1000);
     cJSON_AddNumberToObject(s, "timeouts", g_state.timeouts);
     cJSON_AddNumberToObject(s, "ptt_faults", g_state.port[0].ptt_faults + g_state.port[1].ptt_faults);
-    // supply voltage: VIN_SENSE is VIN through a 100k / 22k divider
-    cJSON_AddNumberToObject(s, "supply_mv", g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0);
+    // supply voltage: VIN_SENSE is VIN through a 100k / 12k divider
+    cJSON_AddNumberToObject(s, "supply_mv", g_state.vin_mv > 0 ? g_state.vin_mv * 112 / 12 : 0);
     cJSON_AddBoolToObject(s, "supply_low", g_state.supply_low);
     cJSON_AddBoolToObject(s, "usb_only", g_state.usb_only);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");

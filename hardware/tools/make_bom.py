@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Build allstar_node_bom.csv from the KiCad schematic.
+
+Reference, value and footprint come from the schematic. Part data (LCSC number,
+JLC type, who fits it, note) comes from the old BOM, matched by value and
+footprint, with EXTRA for the new parts and for parts whose name changed.
+
+Usage:  python hardware/tools/make_bom.py [--dry]
+"""
+import csv
+import glob
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.normpath(os.path.join(HERE, ".."))
+KICAD = os.path.join(PROJECT, "kicad")
+BOM = os.path.join(PROJECT, "allstar_node_bom.csv")
+
+sys.path.insert(0, HERE)
+from netlist import parse, find, first, q, prop  # noqa
+
+
+def dnp(sym):
+    d = first(sym, "dnp")
+    return q(d[1]) if d is not None and len(d) > 1 else ""
+
+
+# (value, footprint) -> (comment, LCSC, JLC_type, Assembly, Note)
+EXTRA = {
+    ("BZT52C10", "Diode_SMD:D_SOD-123"): (
+        "BZT52C10", "check (10 V zener, SOD-123)", "check", "JLC assembly",
+        "10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts"),
+    ("12k", "Resistor_SMD:R_0603_1608Metric"): (
+        "12k", "check (12k 0603 1%)", "Basic", "JLC assembly",
+        "VIN_SENSE divider bottom: 100k/12k, 3.1 V at the SMBJ18A clamp (29.2 V), 1.6 V at 15 V. GPIO scale 112/12"),
+    ("22", "Resistor_SMD:R_0603_1608Metric"): (
+        "22", "C23345", "Extended", "JLC assembly",
+        "I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"),
+    ("4.7", "Resistor_SMD:R_0603_1608Metric"): (
+        "4.7 ESR03EZPJ4R7", "C2962736", "Extended", "JLC assembly",
+        "Analog 5 V RC filter (R5) | PTT series resistor (R95, R96): limits surge into the FET, 0.47 V at 100 mA. Same as RTB-1"),
+    ("DC 8-15V", "Connector_BarrelJack:BarrelJack_Horizontal"): (
+        "DC 8-15V", "C16214", "Extended", "Hand-solder (through-hole)",
+        "5.5x2.1 mm, centre positive. Rear panel. Hand-solder."),
+    ("1.25-2P", "JLCImport:1_25-2P"): (
+        "Speaker 8R (Molex PicoBlade 53398-0271 1.25 mm 2-pin, hand-solder)", "", "not stocked / hand-solder",
+        "Hand-solder (through-hole)",
+        "40 mm 8 ohm speaker on top panel. Same 1.25 mm PicoBlade header as RTB-1."),
+    ("A10k (log)", "Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Horizontal"): (
+        "A10k (log) pot", "", "check (9 mm horizontal, 6 mm shaft)", "Hand-solder (through-hole)",
+        "Front-panel speaker volume, before the LM386"),
+    ("SW_Slide_DPDT", "allstar:Switch_Slide_DPDT_MST22D18G2_125"): (
+        "MST22D18G2 125", "C2906280", "Extended", "JLC assembly",
+        "One per TX port. Slide toward pins 1/4 = full level; toward pins 3/6 = 30 dB pad."),
+    ("Open", "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"): (
+        "Open", "", "", "JLC assembly",
+        "Solder jumper: JP1, JP2 close for an open-collector COS output; JP5 closes mic +V"),
+    ("0", "Resistor_SMD:R_0603_1608Metric"): (
+        "0", "C21189", "Basic", "JLC assembly",
+        "SCK low = internal PLL from BCK (default)"),
+    ("CONFIG", "Button_Switch_THT:SW_Tactile_SKHH_Angled"): (
+        "CONFIG", "AliExpress 6x6x7 mm right-angle with bracket (alt: ALPS SKHHLUA010 C139764)", "Extended",
+        "Hand-solder (through-hole)",
+        "Front panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset. Order 7 mm stem"),
+    ("KMDGX-6S/6S-S4N1", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
+        "KMDGX-6S/6S-S4N1 dual mini-DIN-6", "C5780055", "Extended", "Hand-solder (through-hole)",
+        "One stacked connector gives both radio ports. Same Kycon KMDGX-6S family as RTB-1. Rear panel, hand-solder."),
+    ("K1 JACK PAIR", "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"): (
+        "K1 JACK PAIR (SJ1-3523N + SJ1-2503A)", "C20182914", "3.5 mm Extended; 2.5 mm buy (no LCSC)",
+        "Hand-solder (through-hole)",
+        "One each: 3.5 mm CUI SJ1-3523N (LCSC C20182914) + 2.5 mm CUI SJ1-2503A (DigiKey CP1-2503A-ND). One combined footprint, 11 mm centre spacing. Pads 1/2/3 = mic tip/ring/sleeve, 4/5/6 = speaker tip/ring/sleeve."),
+    ("AP63201WU", "Package_TO_SOT_SMD:TSOT-23-6"): (
+        "AP63201WU", "C2071044", "Extended", "JLC assembly",
+        "Buck 8-15 V -> 5.2 V, 2 A, forced PWM"),
+    ("4.7k", "Resistor_SMD:R_0603_1608Metric"): (
+        "4.7k", "C23162", "Basic", "JLC assembly",
+        "CAT tip pull-up (R69), ring series resistor (R72)"),
+    ("10k", "Resistor_SMD:R_0603_1608Metric"): (
+        "10k", "C25804", "Basic", "JLC assembly",
+        "pull-downs and pull-ups; R6/R7 set the Q1 gate divider (DC present -> USB FET off)"),
+    ("USB-C 5V", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"): (
+        "USB-C 5V", "C165948", "Extended", "JLC assembly",
+        "5 V sink (5.1k on CC), a valid power source: no DC needed, 500 mA host limit. Front panel. Also the console and flashing port"),
+    ("SERIAL DB9 (male)", "Connector_Dsub:DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"): (
+        "SERIAL DB9 (male)", "", "check (male version of C75749)", "Hand-solder (through-hole)",
+        "RS232 CAT port, PC-style DTE pinout: 2 RXD in, 3 TXD out, 5 GND. Pins 1, 4, 6, 7, 8, 9 not connected (no CTS/RTS). Rear panel, hand-solder."),
+}
+
+DNP_NOTE = {
+    "R15": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
+    "R42": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
+    "R35": "DNP: divider bottom",
+    "R38": "DNP: divider bottom",
+    "R62": "DNP: divider bottom",
+    "R65": "DNP: divider bottom",
+    "SW1": "DNP: pads only. Power-cycling does the same job.",
+}
+DNP_COMMENT = {"R15": "0", "R42": "0", "R35": "10k", "R38": "10k", "R62": "10k",
+               "R65": "10k", "SW1": "RESET"}
+DNP_DATA = {
+    "0": ("C21189", "Basic"),
+    "10k": ("C25804", "Basic"),
+    "RESET": ("C318884", "Basic"),
+}
+
+TP_COMMENT = ("Test point 2 mm pad", "", "", "PCB pad only",
+              "2 mm round pad, net name on the silk. No part to fit")
+
+HAND = {"U5": "Hand-solder"}
+
+CAT = [(r"^(C)", 2), (r"^(D|FB|L)", 3), (r"^(Q)", 4), (r"^(R)", 5),
+       (r"^(U)", 6), (r"^(SW)", 7), (r"^(J|JP)", 1), (r"^(TP)", 8), (r"^(RV)", 1)]
+
+
+def read_parts():
+    parts = {}
+    for path in sorted(glob.glob(os.path.join(KICAD, "*.kicad_sch"))):
+        sch = parse(open(path, encoding="utf-8").read())
+        for s in find(sch, "symbol"):
+            if first(s, "lib_id") is None:
+                continue
+            ref = prop(s, "Reference") or ""
+            if not ref or ref.startswith("#"):
+                continue
+            parts[ref] = (prop(s, "Value") or "", prop(s, "Footprint") or "", dnp(s))
+    return parts
+
+
+def fp_local(fp):
+    return fp.split(":")[-1]
+
+
+def read_old_bom():
+    table = {}
+    refs = {}
+    if not os.path.exists(BOM):
+        return table, refs
+    for row in csv.DictReader(open(BOM, encoding="utf-8")):
+        data = (row["Comment"], row["LCSC"], row["JLC_type"], row["Assembly"], row["Note"])
+        if row["Assembly"] != "DNP":
+            table.setdefault((row["Comment"], fp_local(row["Footprint"])), data)
+        for r in re.split(r"[,\s]+", row["Designator"]):
+            if r:
+                refs[r] = data
+    return table, refs
+
+
+def cat(ref):
+    for pat, n in CAT:
+        if re.match(pat, ref):
+            return n
+    return 9
+
+
+def vkey(v):
+    m = re.match(r"^([\d.]+)", v)
+    try:
+        return float(m.group(1))
+    except Exception:
+        return 0.0
+
+
+def main():
+    parts = read_parts()
+    old, old_refs = read_old_bom()
+    rows = {}
+
+    for ref, (val, fp, is_dnp) in parts.items():
+        if fp_local(fp) == "TestPoint_Pad_D2.0mm":
+            data = TP_COMMENT
+            group = ("TP", fp)
+        elif is_dnp == "yes":
+            comment = DNP_COMMENT.get(ref, val)
+            lcsc, jlc = DNP_DATA.get(comment, (None, None))
+            if lcsc is None:
+                base = old.get((val, fp_local(fp)))
+                if base:
+                    lcsc, jlc = base[1], base[2]
+                else:
+                    lcsc, jlc = "check", "check"
+            data = (comment, lcsc, jlc, "DNP", DNP_NOTE.get(ref, "DNP"))
+            group = ("DNP", comment, fp)
+        else:
+            data = EXTRA.get((val, fp)) or old.get((val, fp_local(fp)))
+            if data is None:
+                print("NO DATA:", val, fp, ref, file=sys.stderr)
+                data = (val, "check", "check", "JLC assembly", "")
+            group = (data[0], data[1], data[2], data[3], data[4], fp)
+
+        if ref in HAND:
+            comment, lcsc, jlc, _asm, note = data
+            data = (comment, lcsc, jlc, HAND[ref], note)
+            group = (data[0], data[1], data[2], data[3], data[4], fp)
+
+        if group not in rows:
+            rows[group] = {"data": data, "fp": fp, "refs": []}
+        rows[group]["refs"].append(ref)
+
+    out = []
+    for g, row in rows.items():
+        comment, lcsc, jlc, assembly, note = row["data"]
+        refs = sorted(row["refs"], key=lambda r: (
+            re.sub(r"\d+", "", r), int(re.search(r"\d+", r).group()) if re.search(r"\d+", r) else 0))
+        out.append([comment, ",".join(refs), len(refs), row["fp"], lcsc, jlc, assembly, note])
+
+    out.sort(key=lambda r: (
+        0 if r[6] == "DNP" else (1 if r[6].startswith("Hand") else 2),
+        cat(r[1].split(",")[0]), r[3], vkey(r[0]), r[0]))
+
+    if "--dry" in sys.argv:
+        for r in out:
+            print(" | ".join(str(x) for x in r[:7]))
+        return
+    with open(BOM, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Qty", "Footprint", "LCSC",
+                    "JLC_type", "Assembly", "Note"])
+        w.writerows(out)
+    print(f"{len(out)} BOM lines, {sum(int(r[2]) for r in out)} parts")
+
+
+if __name__ == "__main__":
+    main()

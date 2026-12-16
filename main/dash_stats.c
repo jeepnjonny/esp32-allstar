@@ -63,7 +63,7 @@ static void measure_cpu(uint32_t t)
 static void sample_health(uint32_t t)
 {
     int rssi = g_state.sta_up ? g_state.rssi : -128;
-    int mv = g_state.vin_mv > 0 ? g_state.vin_mv * 122 / 22 : 0;  // same divider as status
+    int mv = g_state.vin_mv > 0 ? g_state.vin_mv * 112 / 12 : 0;  // same divider as status
     int cpu = s_cpu[0] > s_cpu[1] ? s_cpu[0] : s_cpu[1];
     uint32_t heap_kb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
     uint32_t psram_kb = heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;

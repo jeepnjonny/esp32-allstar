@@ -167,9 +167,9 @@ static void safety_task(void *arg)
             if (vin >= 0)
                 vin_avg = vin_avg < 0 ? vin * 16 : vin_avg + vin - vin_avg / 16;
             g_state.vin_mv = vin_avg < 0 ? -1 : vin_avg / 16;
-            int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 122 / 22;  // 100k / 22k divider
-            // DC input present but below what the 5 V buck needs to regulate
-            g_state.supply_low = supply_mv >= 5500 && supply_mv < 6500;
+            int supply_mv = g_state.vin_mv < 0 ? -1 : g_state.vin_mv * 112 / 12;  // 100k / 12k divider
+            // DC input present but below the 8 V spec minimum
+            g_state.supply_low = supply_mv >= 5500 && supply_mv < 8000;
             // Thresholds are first guesses; tune once real mics are measured.
             bool sleeve = ptt_mv >= 0 && ptt_mv < 600;
             bool micline = mic_mv >= 0 && mic_mv < 250;
