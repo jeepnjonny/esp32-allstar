@@ -14910,6 +14910,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -37258,6 +37259,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -47180,6 +47182,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -62435,7 +62438,7 @@
 	(footprint "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "f8f46a13-c46f-4f34-82b0-ab17d9fa667b")
-		(at 130.5 -17)
+		(at 103.9925 27.645)
 		(descr "Kenwood K1 speaker-mic connector pair, through-hole right-angle TRS jacks at 11.0 mm centre spacing: CUI SJ1-3523N 3.5 mm (left, mic) and CUI SJ1-2503A 2.5 mm (right, speaker). Layout from Same Sky/CUI drawings sj1-352xn.pdf (SJ1-3523N, 5 x 1.5 x 0.8 mm terminal slots and 5 x 1.2 mm pegs) and sj1-2503a.pdf (4 x 1.5 x 0.6 mm terminal slots and 1 x 1.5 mm peg). Origin = midpoint between jack centres at the panel face; bodies extend toward +Y. Pads 1/2/3 = 3.5 mm tip/ring/sleeve (mic); pads 4/5/6 = 2.5 mm tip/ring/sleeve (speaker). Pad 4 has two holes because the SJ1-2503A has two tip terminals. Hand-solder.")
 		(tags "Kenwood K1 speaker mic dual TRS 3.5mm 2.5mm through-hole right angle")
 		(property "Reference" "J10"
@@ -62537,16 +62540,6 @@
 		(path "/052b0578-e7fb-498d-ab1a-f16a84bd62e6/f04d4a2b-dde1-49cd-b65c-3deb7b03277e")
 		(sheetname "/Speaker mic (Kenwood K1) and preamp/")
 		(sheetfile "speaker_mic_kenwood_k1_and_preamp.kicad_sch")
-		(units
-			(unit
-				(name "A")
-				(pins "3" "2" "1")
-			)
-			(unit
-				(name "B")
-				(pins "6" "5" "4")
-			)
-		)
 		(attr through_hole)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
@@ -62580,58 +62573,18 @@
 			(uuid "d8a8f02a-a0ce-4278-8cc1-9db2168c83f4")
 		)
 		(fp_line
-			(start 2.75 0.25)
-			(end 2.75 4.9)
+			(start 3.25 0.25)
+			(end 3.25 4.9)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "d8b71f2e-1653-4df8-af60-da89abe480f6")
+			(uuid "0d74c9a0-c7ce-4cc5-844e-62418d378607")
 		)
 		(fp_line
-			(start 2.75 0.25)
-			(end 4.6 0.25)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "5e350461-c868-4020-93e8-ba3ff304c662")
-		)
-		(fp_line
-			(start 2.75 6.7)
-			(end 2.75 7.75)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "aef0ff81-6f39-44f6-afdc-2b8bce1770b6")
-		)
-		(fp_line
-			(start 2.75 7.75)
-			(end 4.6 7.75)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "76069255-0dd8-4410-a1ec-62be08e768a3")
-		)
-		(fp_line
-			(start 6.4 0.25)
-			(end 8.25 0.25)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "3e2af77e-c28f-4ce6-a38c-562cc5e3f48e")
-		)
-		(fp_line
-			(start 6.4 7.75)
-			(end 8.25 7.75)
+			(start 3.25 0.25)
+			(end 5.1 0.25)
 			(stroke
 				(width 0.12)
 				(type solid)
@@ -62640,24 +62593,64 @@
 			(uuid "00652489-eb00-4127-86d6-11f6af3b6c71")
 		)
 		(fp_line
-			(start 8.25 0.25)
-			(end 8.25 4.9)
+			(start 3.25 6.7)
+			(end 3.25 7.75)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "d8b71f2e-1653-4df8-af60-da89abe480f6")
+		)
+		(fp_line
+			(start 3.25 7.75)
+			(end 5.1 7.75)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5e350461-c868-4020-93e8-ba3ff304c662")
+		)
+		(fp_line
+			(start 6.9 0.25)
+			(end 8.75 0.25)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "3e2af77e-c28f-4ce6-a38c-562cc5e3f48e")
+		)
+		(fp_line
+			(start 6.9 7.75)
+			(end 8.75 7.75)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "76069255-0dd8-4410-a1ec-62be08e768a3")
+		)
+		(fp_line
+			(start 8.75 0.25)
+			(end 8.75 4.9)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "aef0ff81-6f39-44f6-afdc-2b8bce1770b6")
+		)
+		(fp_line
+			(start 8.75 6.7)
+			(end 8.75 7.75)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "F.SilkS")
 			(uuid "90349fe5-3a91-4986-b459-b70e6ce2935a")
-		)
-		(fp_line
-			(start 8.25 6.7)
-			(end 8.25 7.75)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "0d74c9a0-c7ce-4cc5-844e-62418d378607")
 		)
 		(fp_circle
 			(center -2.2 10.1)
@@ -62751,28 +62744,8 @@
 			(uuid "beecf5e0-b379-44aa-b302-5768d05cf7c1")
 		)
 		(fp_line
-			(start 3 0)
-			(end 8 0)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(layer "F.Fab")
-			(uuid "ad978f50-091f-4811-a464-1112d84a8230")
-		)
-		(fp_line
-			(start 3 8)
-			(end 3 0)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(layer "F.Fab")
-			(uuid "878f1203-6a6e-4836-9916-1ffc3712680c")
-		)
-		(fp_line
-			(start 8 0)
-			(end 8 8)
+			(start 3.5 0)
+			(end 8.5 0)
 			(stroke
 				(width 0.1)
 				(type solid)
@@ -62781,14 +62754,34 @@
 			(uuid "017788b6-ad6f-486f-b9d9-b8586a9303ad")
 		)
 		(fp_line
-			(start 8 8)
-			(end 3 8)
+			(start 3.5 8)
+			(end 3.5 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "ad978f50-091f-4811-a464-1112d84a8230")
+		)
+		(fp_line
+			(start 8.5 0)
+			(end 8.5 8)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "F.Fab")
 			(uuid "1205fc92-6549-4da1-9a41-44fe19a56b36")
+		)
+		(fp_line
+			(start 8.5 8)
+			(end 3.5 8)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "878f1203-6a6e-4836-9916-1ffc3712680c")
 		)
 		(fp_text user "MIC 3.5"
 			(at -5.5 5.5 0)
@@ -62848,7 +62841,7 @@
 			(uuid "46e273ca-ec6f-4b9b-849a-0086dc4a1eef")
 		)
 		(pad "" np_thru_hole circle
-			(at 5.5 3.5)
+			(at 6 3.5)
 			(size 1.5 1.5)
 			(drill 1.5)
 			(layers "*.Cu" "*.Mask")
@@ -62885,17 +62878,7 @@
 			(uuid "a2af9310-990a-431b-ae60-bd08bbdab8cc")
 		)
 		(pad "4" thru_hole oval
-			(at 3.75 5.8)
-			(size 2.4 1.4)
-			(drill oval 1.5 0.6)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Speaker mic (Kenwood K1) and preamp/K1_SPK")
-			(pintype "passive")
-			(uuid "722a80a5-07ff-468e-a2de-6bb668b354cb")
-		)
-		(pad "4" thru_hole oval
-			(at 7.25 5.8)
+			(at 4.25 5.8)
 			(size 2.4 1.4)
 			(drill oval 1.5 0.6)
 			(layers "*.Cu" "*.Mask")
@@ -62904,8 +62887,18 @@
 			(pintype "passive")
 			(uuid "76aaf044-0016-4c7c-8627-478108546e80")
 		)
+		(pad "4" thru_hole oval
+			(at 7.75 5.8)
+			(size 2.4 1.4)
+			(drill oval 1.5 0.6)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "/Speaker mic (Kenwood K1) and preamp/K1_SPK")
+			(pintype "passive")
+			(uuid "722a80a5-07ff-468e-a2de-6bb668b354cb")
+		)
 		(pad "5" thru_hole oval
-			(at 5.5 8.1)
+			(at 6 8.1)
 			(size 1.4 2.4)
 			(drill oval 0.6 1.5)
 			(layers "*.Cu" "*.Mask")
@@ -62915,7 +62908,7 @@
 			(uuid "6d6359b2-6975-46de-a1b2-50fee2505d12")
 		)
 		(pad "6" thru_hole oval
-			(at 5.5 1.3)
+			(at 6 1.3)
 			(size 1.4 2.4)
 			(drill oval 0.6 1.5)
 			(layers "*.Cu" "*.Mask")
