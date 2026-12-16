@@ -1,0 +1,52 @@
+09:30:22 node 634936, uptime 59632s, want 8 links (1997:T carries the tone), max_links 6 -> 8
+09:30:22 reconnecting links (expected hangup, redialed): 55553
+09:30:27 PASS 8 links up: 8 of 8 up
+09:30:52 connect telemetry quiet after 25 s (played 586)
+09:30:52       0s in: links 8/8, uptime 59662s, heap 39.4 KB, played 586, lost 12
+09:31:35   tone 1: HTTP 200, keyed, played +1026 (20.5 s), longest unbroken 17.6 s, jb 120 ms
+09:31:38      46s in: links 8/8, uptime 59708s, heap 39.4 KB, played 1748, lost 16
+09:31:50      58s in: links 8/8, uptime 59720s, heap 39.5 KB, played 1922, lost 20
+09:32:38   tone 2: HTTP 200, keyed, played +865 (17.3 s), longest unbroken 17.3 s, jb 200 ms
+09:32:38     106s in: links 8/8, uptime 59768s, heap 37.1 KB, played 2787, lost 31
+09:32:50     118s in: links 8/8, uptime 59780s, heap 39.4 KB, played 2787, lost 31
+09:33:37   tone 3: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 200 ms
+09:33:37     165s in: links 8/8, uptime 59827s, heap 39.7 KB, played 3657, lost 35
+09:33:50     177s in: links 8/8, uptime 59840s, heap 38.8 KB, played 3657, lost 35
+09:34:39   tone 4: HTTP 200, keyed, played +879 (17.6 s), longest unbroken 17.6 s, jb 200 ms
+09:34:51     238s in: links 8/8, uptime 59900s, heap 39.4 KB, played 4536, lost 39
+09:35:39   tone 5: HTTP 200, keyed, played +861 (17.2 s), longest unbroken 17.2 s, jb 280 ms
+09:35:50     298s in: links 8/8, uptime 59960s, heap 39.8 KB, played 5397, lost 47
+09:36:41   tone 6: HTTP 200, keyed, played +1050 (21.0 s), longest unbroken 17.6 s, jb 300 ms
+09:36:51     359s in: links 8/8, uptime 60020s, heap 39.9 KB, played 6447, lost 55
+09:37:39   tone 7: HTTP 200, keyed, played +877 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+09:37:49     417s in: links 8/8, uptime 60079s, heap 39.8 KB, played 7324, lost 59
+09:38:41   tone 8: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+09:38:48     476s in: links 8/8, uptime 60138s, heap 39.8 KB, played 8198, lost 63
+09:39:39   tone 9: HTTP 200, keyed, played +866 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+09:39:46     534s in: links 8/8, uptime 60195s, heap 39.8 KB, played 9064, lost 67
+09:39:58     546s in: links 8/8, uptime 60207s, heap 39.7 KB, played 9488, lost 67
+09:40:40   tone 10: HTTP 200, keyed, played +1221 (24.4 s), longest unbroken 12.5 s, jb 300 ms
+09:40:41   redial 55553 (it left the link, 1) [expected]
+09:40:43     591s in: links 8/8, uptime 60253s, heap 39.8 KB, played 10888, lost 79
+09:40:55     603s in: links 8/8, uptime 60265s, heap 39.7 KB, played 11254, lost 79
+09:41:44   tone 11: HTTP 200, keyed, played +838 (16.8 s), longest unbroken 10.6 s, jb 300 ms
+09:41:55     663s in: links 8/8, uptime 60324s, heap 39.9 KB, played 12210, lost 91
+09:42:44   tone 12: HTTP 200, keyed, played +862 (17.2 s), longest unbroken 17.2 s, jb 300 ms
+09:42:55     723s in: links 8/8, uptime 60384s, heap 39.9 KB, played 13072, lost 95
+09:43:44   tone 13: HTTP 200, keyed, played +410 (8.2 s), longest unbroken 8.2 s, jb 300 ms
+09:43:55     783s in: links 8/8, uptime 60444s, heap 39.8 KB, played 13482, lost 99
+09:44:45   tone 14: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+09:44:53     841s in: links 8/8, uptime 60503s, heap 39.8 KB, played 14355, lost 103
+09:45:48   tone 15: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+09:45:53 PASS no reboot, uptime up: uptime 59662s -> 60561s (+899s in 900s of wall time, 0 drops), reset ['restart (settings, update or reboot)']
+09:45:53 PASS links stayed up: 8 of 8 at the start, never under 7, weakest steady 1997 100.0 %; reconnecting 55553 up 98.5 % (1 redials)
+09:45:53 PASS /api/status answered: 0 missed samples
+09:45:53 PASS audio overruns: 0 -> 0
+09:45:53 PASS internal RAM: low point 36.4 KB
+09:45:53 PASS tones keyed and came back: 15/15 keyed, 15/15 came back with 8 s or more of unbroken audio
+09:45:53 PASS audio continuity: shortest unbroken echo 8.2 s in 15 tones (needs 8 s, a pause over 2 s ends a run)
+09:45:53 PASS audio loss: 0.7 % lost of 14642 played + 96 lost (limit 5 %)
+09:45:53 PASS console clean: 0 bad lines
+09:45:53 PASS settings and links put back: max_links 6 (was 6), links left none
+09:45:53 RESULT: PASS
+SOAK8_EXIT=0

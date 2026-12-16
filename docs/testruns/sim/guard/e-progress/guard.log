@@ -1,0 +1,2 @@
+2026-12-16 08:27:38 armed: pid=67320 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\e-progress\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\e-progress\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\e-progress day=2026-12-14 poll=60s stall=60s finish-at=none
+2026-12-16 08:27:38 healthy: phase 2 is past its nominal deadline 2026-12-16 08:22, but it is still writing (last evidence 0 s ago from report); not finalizing

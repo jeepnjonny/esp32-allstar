@@ -1,0 +1,102 @@
+16:56:12 baseline: internal free 40.0 KB, largest block 30.0 KB, uptime 86380s, reset 'restart (settings, update or reboot)'
+16:56:12 phase: 0. connect 2 node(s) in mode M
+16:56:22 links up: 2/2; internal free with links 40.0 KB (0.0 KB used by the links)
+16:56:22 phase: 1. HTTP, 3 clients
+16:57:07 phase: 2. HTTP, 2 clients + 3 websockets
+16:57:53 phase: 3. idle-connection flood (30 sockets)
+16:58:00 phase: 4. settings write churn
+16:58:07 phase: 5b. tone round trips to the parrot, idle
+16:59:44 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+17:01:33 phase: 6. PTT test on each port under HTTP load
+17:01:54 phase: soak 896 min: 3 HTTP clients + 2 websockets
+17:34:42 tone round trip failed: timed out
+17:35:52 tone round trip failed: timed out
+17:36:55 tone round trip failed: timed out
+17:44:56 tone round trip failed: timed out
+17:46:00 tone round trip failed: timed out
+17:47:08 tone round trip failed: timed out
+17:48:19 tone round trip failed: timed out
+18:33:10 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+18:38:46 tone round trip failed: timed out
+20:18:34 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+20:30:58 tone round trip failed: timed out
+20:38:46 tone round trip failed: timed out
+20:45:28 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+20:59:00 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+21:01:05 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+22:15:14 tone round trip failed: timed out
+22:16:18 tone round trip failed: timed out
+22:17:21 tone round trip failed: timed out
+22:18:24 tone round trip failed: timed out
+22:19:30 tone round trip failed: timed out
+22:20:33 tone round trip failed: timed out
+22:21:36 tone round trip failed: timed out
+22:22:40 tone round trip failed: timed out
+22:23:43 tone round trip failed: timed out
+22:24:46 tone round trip failed: timed out
+22:25:52 tone round trip failed: timed out
+22:26:55 tone round trip failed: timed out
+22:28:01 tone round trip failed: timed out
+22:29:04 tone round trip failed: timed out
+22:30:07 tone round trip failed: timed out
+22:31:10 tone round trip failed: timed out
+22:32:13 tone round trip failed: timed out
+22:33:16 tone round trip failed: timed out
+22:44:34 tone round trip failed: timed out
+22:45:37 tone round trip failed: timed out
+22:46:40 tone round trip failed: timed out
+22:47:43 tone round trip failed: timed out
+22:48:47 tone round trip failed: timed out
+22:49:50 tone round trip failed: timed out
+22:50:53 tone round trip failed: timed out
+22:51:57 tone round trip failed: timed out
+22:53:00 tone round trip failed: timed out
+22:54:06 tone round trip failed: timed out
+22:55:09 tone round trip failed: timed out
+22:56:12 tone round trip failed: timed out
+22:57:15 tone round trip failed: timed out
+22:58:18 tone round trip failed: timed out
+22:59:21 tone round trip failed: timed out
+23:00:24 tone round trip failed: timed out
+23:01:27 tone round trip failed: timed out
+23:02:30 tone round trip failed: timed out
+23:03:34 tone round trip failed: timed out
+23:04:37 tone round trip failed: timed out
+23:05:40 tone round trip failed: timed out
+23:06:43 tone round trip failed: timed out
+23:20:07 tone round trip failed: timed out
+23:21:18 tone round trip failed: timed out
+23:22:21 tone round trip failed: timed out
+23:23:26 tone round trip failed: timed out
+23:35:35 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+23:53:37 tone round trip failed: timed out
+23:58:10 tone round trip failed: timed out
+01:17:59 tone round trip failed: timed out
+04:20:05 tone round trip failed: timed out
+04:21:18 tone round trip failed: timed out
+07:24:22 tone round trip failed: timed out
+07:26:49 tone round trip failed: timed out
+07:30:28 tone round trip failed: timed out
+07:37:18 tone round trip failed: timed out
+07:39:32 tone round trip failed: timed out
+07:42:01 tone round trip failed: timed out
+07:57:56   HTTP errors in this phase: {'IncompleteRead': 117, 'TimeoutError': 1246, 'ConnectionResetError': 44, 'ConnectionAbortedError': 2, 'RemoteDisconnected': 2, 'OSError': 1}
+07:57:56 cooldown 30 s
+07:57:59 reconnecting 634930
+07:57:59 reconnecting 1997
+07:58:26 PASS no reboot: uptime 86380s -> 140517s
+07:58:26 PASS internal RAM low-water mark: 34.1 KB (pass >= 8, fail < 4)
+07:58:26 PASS largest DMA block: never below 26624 B (needs >= 2048)
+07:58:26 PASS leak during soak: +0.2 KB vs level after connecting, trend -0 B/min over the 2nd half
+07:58:26 PASS recovery after load: +0.1 KB vs baseline 15-30 s after
+07:58:26 PASS links stayed up: all 2 up in 100.0% of 20502 samples; last 2 up; redials: 1997 x1, 634930 x1
+07:58:26 info: audio was arriving from a link in 2786 of 20502 samples (~5572 s)
+07:58:26 FAIL tones transmitted: 720/811 keyed the link to 1997; 727 came back (an echo needs a parrot, so not required)
+07:58:26 PASS audio overruns: 0 -> 0
+07:58:27 PASS HTTP success: 600292/601704 ok (99.77%), p99 1.75s, errors {'IncompleteRead': 117, 'TimeoutError': 1246, 'ConnectionResetError': 44, 'ConnectionAbortedError': 2, 'RemoteDisconnected': 2, 'OSError': 1}
+07:58:27 info: the node dropped this login session 3 time(s); logged in again each time
+07:58:27 PASS flood recovery: status answered 0.2s after the sockets closed
+07:58:27 FAIL reachable on 10.80.211.251: 98.3% of samples
+07:58:27 PASS console clean: 0 bad lines
+
+RESULT: FAIL

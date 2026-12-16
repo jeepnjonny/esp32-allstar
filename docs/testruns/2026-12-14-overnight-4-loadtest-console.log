@@ -1,0 +1,294 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (50643007) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50643013) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50643014) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+W (50644310) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (50651433) config: saved (ok)
+I (50651808) config: saved (ok)
+I (50651811) sched: saved (ok)
+I (50652168) config: saved (ok)
+I (50652314) sched: saved (ok)
+I (50652554) config: saved (ok)
+I (50652915) config: saved (ok)
+I (50652921) sched: saved (ok)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (50673222) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673274) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673301) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673331) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673388) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673440) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673487) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673541) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673593) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673641) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673664) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673687) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673732) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673783) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (50673821) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+
+
+
+
+
+
+W (50676982) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50676983) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50676987) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50676988) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50676989) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50676991) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50676993) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50676994) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50676996) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50677000) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+I (50678970) iax2: calling 4932 at 10.101.136.163:4569
+I (50679193) iax2: link 4932 up (out, monitor)
+W (50679212) voice: "N4932 rpt/connected-to N634936": 13 words not in the word pack
+
+I (50679856) config: saved (ok)
+W (50680109) links: no free link for 1997
+W (50680116) voice: "N1997 rpt/connection_failed": 6 words not in the word pack
+I (50680480) config: saved (ok)
+I (50680603) iax2: calling 1997 at 10.80.211.245:4570
+I (50681105) iax2: link 1997 up (out, monitor)
+W (50681128) voice: "N1997 rpt/connected-to N634936": 13 words not in the word pack
+I (50681427) iax2: link 1997 closed: Disconnected
+W (50681440) voice: "N1997 rpt/remote_disc": 6 words not in the word pack
+I (50681664) config: saved (ok)
+I (50681784) iax2: link 4932 closed: Disconnected
+W (50681792) voice: "N4932 rpt/remote_disc": 6 words not in the word pack
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (50717666) httpd_txrx: httpd_sock_err: error in send : 104
+W (50717667) httpd_ws: httpd_ws_send_frame_async: Failed to send WS header
+W (50717669) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50717670) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (50717671) httpd_txrx: httpd_sock_err: error in recv : 104
+W (50717672) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

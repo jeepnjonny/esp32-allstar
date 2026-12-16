@@ -1,0 +1,2 @@
+2026-12-16 08:27:39 armed: pid=67320 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\g-soak-schedule\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\g-soak-schedule\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\g-soak-schedule day=2026-12-14 poll=60s stall=60s finish-at=none
+2026-12-16 08:27:39 healthy: phase 3 is in a planned soak until 2026-12-16 18:13, still inside the stall window after it; not finalizing

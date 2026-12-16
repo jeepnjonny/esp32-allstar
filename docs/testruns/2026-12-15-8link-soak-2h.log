@@ -1,0 +1,324 @@
+14:55:14 node 634936, uptime 79124s, want 8 links (1997:T carries the tone), max_links 6 -> 8
+14:55:14 reconnecting links (expected hangup, redialed): 55553
+14:55:19 PASS 8 links up: 8 of 8 up
+14:55:52 connect telemetry quiet after 33 s (played 834)
+14:55:52       0s in: links 8/8, uptime 79162s, heap 39.9 KB, played 834, lost 12
+14:56:35   tone 1: HTTP 200, keyed, played +666 (13.3 s), longest unbroken 13.3 s, jb 120 ms
+14:56:37      45s in: links 8/8, uptime 79207s, heap 37.2 KB, played 1525, lost 16
+14:56:49      57s in: links 8/8, uptime 79219s, heap 39.8 KB, played 1525, lost 16
+14:57:38   tone 2: HTTP 200, keyed, played +859 (17.2 s), longest unbroken 17.2 s, jb 180 ms
+14:57:49     117s in: links 8/8, uptime 79279s, heap 39.8 KB, played 2384, lost 24
+14:58:39   tone 3: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 180 ms
+14:58:49     177s in: links 8/8, uptime 79339s, heap 39.6 KB, played 3251, lost 28
+14:59:41   tone 4: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 180 ms
+14:59:51     239s in: links 8/8, uptime 79401s, heap 39.8 KB, played 4287, lost 36
+15:00:39   tone 5: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 200 ms
+15:00:50     298s in: links 8/8, uptime 79460s, heap 39.8 KB, played 5159, lost 40
+15:01:40   tone 6: HTTP 200, keyed, played +1064 (21.3 s), longest unbroken 21.3 s, jb 220 ms
+15:01:50     358s in: links 8/8, uptime 79520s, heap 39.8 KB, played 6514, lost 56
+15:02:38   tone 7: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 260 ms
+15:02:47     415s in: links 8/8, uptime 79577s, heap 39.6 KB, played 7388, lost 62
+15:02:59     427s in: links 8/8, uptime 79589s, heap 39.6 KB, played 7554, lost 67
+15:03:40   tone 8: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+15:03:46     473s in: links 8/8, uptime 79635s, heap 39.6 KB, played 8422, lost 71
+15:03:58     485s in: links 8/8, uptime 79648s, heap 39.5 KB, played 8422, lost 71
+15:05:01   tone 9: HTTP 200, keyed, played +726 (14.5 s), longest unbroken 14.5 s, jb 300 ms
+15:05:46   tone 10: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:05:47   redial 55553 (it left the link, 1) [expected]
+15:05:55     603s in: links 8/8, uptime 79765s, heap 39.9 KB, played 10016, lost 99
+15:06:50   tone 11: HTTP 200, keyed, played +855 (17.1 s), longest unbroken 15.6 s, jb 300 ms
+15:07:00     668s in: links 8/8, uptime 79830s, heap 39.8 KB, played 11203, lost 114
+15:07:46   tone 12: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:07:48     716s in: links 8/8, uptime 79878s, heap 39.8 KB, played 12078, lost 118
+15:08:02     728s in: links 8/8, uptime 79892s, heap 38.7 KB, played 12078, lost 118
+15:08:46   tone 13: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:08:48     776s in: links 8/8, uptime 79938s, heap 37.3 KB, played 12948, lost 122
+15:09:00     788s in: links 8/8, uptime 79950s, heap 39.7 KB, played 12948, lost 122
+15:09:49   tone 14: HTTP 200, keyed, played +1027 (20.5 s), longest unbroken 17.2 s, jb 300 ms
+15:10:01     848s in: links 8/8, uptime 80010s, heap 39.8 KB, played 13975, lost 130
+15:10:47   tone 15: HTTP 200, keyed, played +865 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+15:10:58     906s in: links 8/8, uptime 80068s, heap 39.8 KB, played 14840, lost 134
+15:12:02   tone 16: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:12:54   tone 17: HTTP 200, keyed, played +1148 (23.0 s), longest unbroken 17.5 s, jb 300 ms
+15:13:05    1033s in: links 8/8, uptime 80195s, heap 39.8 KB, played 17092, lost 147
+15:13:54   tone 18: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:13:56    1084s in: links 8/8, uptime 80246s, heap 39.6 KB, played 17966, lost 151
+15:14:09    1097s in: links 8/8, uptime 80259s, heap 39.5 KB, played 17966, lost 151
+15:14:52   tone 19: HTTP 200, keyed, played +861 (17.2 s), longest unbroken 17.2 s, jb 300 ms
+15:14:58    1145s in: links 8/8, uptime 80307s, heap 39.8 KB, played 18827, lost 160
+15:16:02   tone 20: HTTP 200, keyed, played +1123 (22.5 s), longest unbroken 17.2 s, jb 300 ms
+15:16:02   redial 55553 (it left the link, 2) [expected]
+15:16:08    1216s in: links 8/8, uptime 80378s, heap 39.6 KB, played 20127, lost 172
+15:17:01   tone 21: HTTP 200, keyed, played +838 (16.8 s), longest unbroken 16.8 s, jb 300 ms
+15:17:05    1273s in: links 8/8, uptime 80435s, heap 39.8 KB, played 20998, lost 180
+15:18:17   tone 22: HTTP 200, keyed, played +833 (16.7 s), longest unbroken 16.7 s, jb 300 ms
+15:18:17    1345s in: links 8/8, uptime 80507s, heap 39.8 KB, played 21831, lost 194
+15:18:59   tone 23: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:19:04    1392s in: links 8/8, uptime 80554s, heap 39.8 KB, played 22702, lost 198
+15:19:16    1404s in: links 8/8, uptime 80566s, heap 39.7 KB, played 22702, lost 198
+15:20:01   tone 24: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:20:04    1452s in: links 8/8, uptime 80614s, heap 39.6 KB, played 23574, lost 202
+15:20:17    1465s in: links 8/8, uptime 80627s, heap 39.8 KB, played 23574, lost 202
+15:21:01   tone 25: HTTP 200, keyed, played +977 (19.5 s), longest unbroken 17.4 s, jb 300 ms
+15:21:04    1512s in: links 8/8, uptime 80674s, heap 39.8 KB, played 24689, lost 206
+15:21:16    1524s in: links 8/8, uptime 80686s, heap 39.8 KB, played 24931, lost 210
+15:22:00   tone 26: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:22:02    1570s in: links 8/8, uptime 80732s, heap 39.7 KB, played 25801, lost 214
+15:22:15    1582s in: links 8/8, uptime 80745s, heap 38.8 KB, played 25801, lost 214
+15:23:01   tone 27: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:23:12    1640s in: links 8/8, uptime 80802s, heap 39.6 KB, played 26675, lost 218
+15:24:03   tone 28: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:24:11    1699s in: links 8/8, uptime 80861s, heap 39.8 KB, played 27549, lost 222
+15:25:02   tone 29: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:25:08    1756s in: links 8/8, uptime 80918s, heap 39.8 KB, played 28423, lost 226
+15:25:20    1768s in: links 8/8, uptime 80930s, heap 39.8 KB, played 28423, lost 226
+15:26:05   tone 30: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:26:08    1815s in: links 8/8, uptime 80978s, heap 39.7 KB, played 29292, lost 230
+15:26:09   redial 55553 (it left the link, 3) [expected]
+15:26:20    1828s in: links 8/8, uptime 80990s, heap 39.8 KB, played 29699, lost 234
+15:27:05   tone 31: HTTP 200, keyed, played +547 (10.9 s), longest unbroken 10.9 s, jb 300 ms
+15:27:06    1874s in: links 8/8, uptime 81036s, heap 39.9 KB, played 30246, lost 238
+15:27:18    1886s in: links 8/8, uptime 81048s, heap 39.8 KB, played 30246, lost 238
+15:28:04   tone 32: HTTP 200, keyed, played +878 (17.6 s), longest unbroken 17.6 s, jb 300 ms
+15:28:05    1933s in: links 8/8, uptime 81095s, heap 39.6 KB, played 31124, lost 242
+15:28:17    1945s in: links 8/8, uptime 81107s, heap 39.9 KB, played 31124, lost 242
+15:29:06   tone 33: HTTP 200, keyed, played +864 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+15:29:16    2004s in: links 8/8, uptime 81166s, heap 39.8 KB, played 31988, lost 246
+15:30:06   tone 34: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:30:15    2063s in: links 8/8, uptime 81225s, heap 39.5 KB, played 33247, lost 251
+15:31:07   tone 35: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:31:13    2121s in: links 8/8, uptime 81283s, heap 39.8 KB, played 34390, lost 259
+15:31:26    2134s in: links 8/8, uptime 81296s, heap 39.7 KB, played 34390, lost 259
+15:32:14   tone 36: HTTP 200, keyed, played +688 (13.8 s), longest unbroken 13.8 s, jb 300 ms
+15:32:19    2187s in: links 8/8, uptime 81349s, heap 39.7 KB, played 35078, lost 263
+15:33:11   tone 37: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:33:21    2249s in: links 8/8, uptime 81411s, heap 39.6 KB, played 35947, lost 267
+15:34:07   tone 38: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:34:18    2306s in: links 8/8, uptime 81468s, heap 39.8 KB, played 36822, lost 271
+15:35:08   tone 39: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:35:16    2364s in: links 8/8, uptime 81526s, heap 39.8 KB, played 37690, lost 275
+15:35:28    2376s in: links 8/8, uptime 81538s, heap 39.7 KB, played 37690, lost 275
+15:36:11   tone 40: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:36:14    2422s in: links 8/8, uptime 81584s, heap 39.8 KB, played 38561, lost 279
+15:36:16   redial 55553 (it left the link, 4) [expected]
+15:36:27    2434s in: links 8/8, uptime 81597s, heap 39.7 KB, played 39000, lost 283
+15:37:12   tone 41: HTTP 200, keyed, played +567 (11.3 s), longest unbroken 11.3 s, jb 300 ms
+15:37:13    2481s in: links 8/8, uptime 81643s, heap 39.7 KB, played 39567, lost 287
+15:37:26    2494s in: links 8/8, uptime 81656s, heap 39.6 KB, played 39567, lost 287
+15:38:10   tone 42: HTTP 200, keyed, played +876 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:38:10    2538s in: links 8/8, uptime 81700s, heap 39.9 KB, played 40443, lost 291
+15:38:22    2550s in: links 8/8, uptime 81712s, heap 39.8 KB, played 40675, lost 291
+15:39:11   tone 43: HTTP 200, keyed, played +840 (16.8 s), longest unbroken 16.0 s, jb 300 ms
+15:39:19    2607s in: links 8/8, uptime 81769s, heap 39.8 KB, played 42059, lost 299
+15:39:31    2619s in: links 8/8, uptime 81781s, heap 39.8 KB, played 42059, lost 299
+15:40:14   tone 44: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+15:40:16    2664s in: links 8/8, uptime 81826s, heap 39.7 KB, played 42926, lost 303
+15:40:28    2676s in: links 8/8, uptime 81838s, heap 39.6 KB, played 42926, lost 303
+15:41:17   tone 45: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+15:41:17    2725s in: links 8/8, uptime 81887s, heap 39.8 KB, played 43795, lost 307
+15:41:30    2737s in: links 8/8, uptime 81899s, heap 39.8 KB, played 43795, lost 307
+15:42:16   tone 46: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+15:42:16    2784s in: links 8/8, uptime 81946s, heap 39.8 KB, played 44662, lost 312
+15:42:28    2796s in: links 8/8, uptime 81958s, heap 39.8 KB, played 44662, lost 312
+15:43:14   tone 47: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:43:26    2854s in: links 8/8, uptime 82016s, heap 39.9 KB, played 45536, lost 316
+15:44:16   tone 48: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+15:44:25    2913s in: links 8/8, uptime 82075s, heap 39.8 KB, played 46411, lost 320
+15:45:26   tone 49: HTTP 200, keyed, played +820 (16.4 s), longest unbroken 16.4 s, jb 300 ms
+15:45:27   redial 55553 (it left the link, 5) [expected]
+15:45:33    2980s in: links 8/8, uptime 82143s, heap 39.8 KB, played 47231, lost 370
+15:46:26   tone 50: HTTP 200, keyed, played +810 (16.2 s), longest unbroken 11.4 s, jb 300 ms
+15:46:26   redial 55553 (it left the link, 6) [expected]
+15:46:27    3035s in: links 8/8, uptime 82197s, heap 39.8 KB, played 48206, lost 416
+15:47:26   tone 51: HTTP 200, keyed, played +764 (15.3 s), longest unbroken 12.9 s, jb 300 ms
+15:47:26   redial 55553 (it left the link, 7) [expected]
+15:47:33    3101s in: links 8/8, uptime 82263s, heap 39.5 KB, played 49259, lost 476
+15:48:32   tone 52: HTTP 200, keyed, played +772 (15.4 s), longest unbroken 14.5 s, jb 300 ms
+15:48:32   redial 55553 (it left the link, 8) [expected]
+15:48:32    3160s in: links 7/8, uptime 82322s, heap 39.8 KB, played 50336, lost 556
+15:49:31   tone 53: HTTP 200, keyed, played +804 (16.1 s), longest unbroken 16.1 s, jb 300 ms
+15:49:32   redial 55553 (it left the link, 9) [expected]
+15:50:52   tone 54: HTTP 200, keyed, played +806 (16.1 s), longest unbroken 16.1 s, jb 300 ms
+15:50:53   redial 55553 (it left the link, 10) [expected]
+15:52:41   tone 55: HTTP 200, keyed, played +881 (17.6 s), longest unbroken 17.6 s, jb 300 ms
+15:52:41   redial 55553 (it left the link, 11) [expected]
+15:53:34   tone 56: HTTP 200, keyed, played +638 (12.8 s), longest unbroken 12.8 s, jb 300 ms
+15:53:34   redial 55553 (it left the link, 12) [expected]
+15:53:38    3466s in: links 8/8, uptime 82628s, heap 37.2 KB, played 53629, lost 707
+15:54:47   tone 57: HTTP 200, keyed, played +670 (13.4 s), longest unbroken 13.4 s, jb 300 ms
+15:54:48   redial 55553 (it left the link, 13) [expected]
+15:55:27   tone 58: HTTP 200, keyed, played +1019 (20.4 s), longest unbroken 20.4 s, jb 280 ms
+15:55:33    3581s in: links 8/8, uptime 82743s, heap 39.9 KB, played 55460, lost 869
+15:55:45    3593s in: links 8/8, uptime 82755s, heap 39.8 KB, played 55460, lost 869
+15:56:30   tone 59: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 280 ms
+15:56:32    3640s in: links 8/8, uptime 82802s, heap 39.4 KB, played 56334, lost 873
+15:56:44    3652s in: links 8/8, uptime 82814s, heap 37.3 KB, played 56334, lost 873
+15:57:28   tone 60: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+15:57:29    3697s in: links 8/8, uptime 82859s, heap 39.8 KB, played 57205, lost 877
+15:57:41    3709s in: links 8/8, uptime 82871s, heap 39.7 KB, played 57205, lost 877
+15:58:29   tone 61: HTTP 200, keyed, played +876 (17.5 s), longest unbroken 17.5 s, jb 280 ms
+15:58:39    3767s in: links 8/8, uptime 82929s, heap 39.8 KB, played 58081, lost 881
+15:59:28   tone 62: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+15:59:36    3824s in: links 8/8, uptime 82986s, heap 37.4 KB, played 58951, lost 885
+15:59:48    3836s in: links 8/8, uptime 82998s, heap 39.7 KB, played 58951, lost 885
+16:00:30   tone 63: HTTP 200, keyed, played +878 (17.6 s), longest unbroken 17.6 s, jb 280 ms
+16:00:33    3881s in: links 8/8, uptime 83043s, heap 39.8 KB, played 59829, lost 889
+16:00:45    3893s in: links 8/8, uptime 83055s, heap 39.6 KB, played 59829, lost 889
+16:01:34   tone 64: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 280 ms
+16:01:45    3953s in: links 8/8, uptime 83115s, heap 39.9 KB, played 60703, lost 893
+16:02:30   tone 65: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+16:02:41    4009s in: links 8/8, uptime 83171s, heap 37.4 KB, played 61571, lost 897
+16:03:33   tone 66: HTTP 200, keyed, played +864 (17.3 s), longest unbroken 17.3 s, jb 280 ms
+16:03:39    4067s in: links 8/8, uptime 83229s, heap 39.9 KB, played 62435, lost 901
+16:03:51    4079s in: links 8/8, uptime 83241s, heap 39.8 KB, played 62435, lost 901
+16:04:33   tone 67: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 280 ms
+16:04:37    4124s in: links 8/8, uptime 83287s, heap 39.8 KB, played 63308, lost 905
+16:04:49    4137s in: links 8/8, uptime 83299s, heap 39.8 KB, played 63308, lost 905
+16:05:35   tone 68: HTTP 200, keyed, played +433 (8.7 s), longest unbroken 8.7 s, jb 300 ms
+16:05:36   redial 55553 (it left the link, 14) [expected]
+16:05:37    4185s in: links 8/8, uptime 83347s, heap 37.4 KB, played 63741, lost 909
+16:05:49    4197s in: links 8/8, uptime 83359s, heap 39.8 KB, played 64020, lost 909
+16:06:32   tone 69: HTTP 200, keyed, played +817 (16.3 s), longest unbroken 12.5 s, jb 300 ms
+16:06:34    4242s in: links 8/8, uptime 83404s, heap 39.8 KB, played 64972, lost 921
+16:06:46    4254s in: links 8/8, uptime 83416s, heap 39.8 KB, played 64972, lost 921
+16:07:33   tone 70: HTTP 200, keyed, played +879 (17.6 s), longest unbroken 17.6 s, jb 300 ms
+16:07:43    4311s in: links 8/8, uptime 83473s, heap 39.8 KB, played 65851, lost 925
+16:08:34   tone 71: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:08:41    4369s in: links 8/8, uptime 83531s, heap 37.4 KB, played 66723, lost 929
+16:08:53    4381s in: links 8/8, uptime 83543s, heap 39.7 KB, played 66723, lost 929
+16:09:33   tone 72: HTTP 200, keyed, played +865 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:09:37    4425s in: links 8/8, uptime 83587s, heap 39.8 KB, played 67588, lost 933
+16:09:49    4437s in: links 8/8, uptime 83599s, heap 39.8 KB, played 67588, lost 933
+16:10:39   tone 73: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:10:50    4498s in: links 8/8, uptime 83660s, heap 39.9 KB, played 68455, lost 941
+16:11:39   tone 74: HTTP 200, keyed, played +989 (19.8 s), longest unbroken 17.2 s, jb 300 ms
+16:11:50    4558s in: links 8/8, uptime 83720s, heap 39.9 KB, played 69751, lost 953
+16:12:36   tone 75: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:12:47    4615s in: links 8/8, uptime 83777s, heap 39.7 KB, played 70626, lost 957
+16:13:40   tone 76: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:13:46    4674s in: links 8/8, uptime 83836s, heap 39.9 KB, played 71493, lost 961
+16:13:58    4686s in: links 8/8, uptime 83848s, heap 39.9 KB, played 71493, lost 961
+16:14:39   tone 77: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:14:44    4732s in: links 8/8, uptime 83894s, heap 37.5 KB, played 72361, lost 965
+16:14:56    4744s in: links 8/8, uptime 83906s, heap 39.9 KB, played 72361, lost 965
+16:15:37   tone 78: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:15:40    4788s in: links 8/8, uptime 83950s, heap 39.8 KB, played 73232, lost 969
+16:15:42   redial 55553 (it left the link, 15) [expected]
+16:15:52    4800s in: links 8/8, uptime 83962s, heap 40.0 KB, played 73668, lost 969
+16:16:41   tone 79: HTTP 200, keyed, played +500 (10.0 s), longest unbroken 10.0 s, jb 300 ms
+16:16:51    4859s in: links 8/8, uptime 84021s, heap 39.8 KB, played 74227, lost 977
+16:17:44   tone 80: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:17:52    4920s in: links 8/8, uptime 84082s, heap 39.8 KB, played 75101, lost 981
+16:18:42   tone 81: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:18:49    4977s in: links 8/8, uptime 84139s, heap 39.9 KB, played 75970, lost 985
+16:19:01    4989s in: links 8/8, uptime 84151s, heap 39.9 KB, played 75970, lost 985
+16:19:42   tone 82: HTTP 200, keyed, played +878 (17.6 s), longest unbroken 17.6 s, jb 300 ms
+16:19:46    5034s in: links 8/8, uptime 84196s, heap 39.9 KB, played 76848, lost 989
+16:19:58    5046s in: links 8/8, uptime 84208s, heap 39.9 KB, played 76848, lost 989
+16:20:43   tone 83: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:20:43    5091s in: links 8/8, uptime 84253s, heap 37.4 KB, played 77717, lost 993
+16:20:55    5103s in: links 8/8, uptime 84265s, heap 39.9 KB, played 77717, lost 993
+16:21:46   tone 84: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:21:54    5162s in: links 8/8, uptime 84324s, heap 39.9 KB, played 78585, lost 997
+16:22:44   tone 85: HTTP 200, keyed, played +868 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:22:51    5219s in: links 8/8, uptime 84381s, heap 39.9 KB, played 79453, lost 1001
+16:23:03    5231s in: links 8/8, uptime 84393s, heap 39.7 KB, played 79453, lost 1001
+16:23:47   tone 86: HTTP 200, keyed, played +883 (17.7 s), longest unbroken 17.7 s, jb 300 ms
+16:23:51    5279s in: links 8/8, uptime 84441s, heap 39.9 KB, played 80336, lost 1005
+16:24:03    5291s in: links 8/8, uptime 84453s, heap 40.0 KB, played 80336, lost 1005
+16:24:48   tone 87: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:24:51    5339s in: links 8/8, uptime 84501s, heap 39.9 KB, played 81207, lost 1009
+16:25:03    5351s in: links 8/8, uptime 84513s, heap 39.8 KB, played 81207, lost 1009
+16:25:45   tone 88: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:25:48    5396s in: links 8/8, uptime 84558s, heap 39.8 KB, played 82074, lost 1013
+16:25:50   redial 55553 (it left the link, 16) [expected]
+16:26:00    5408s in: links 8/8, uptime 84570s, heap 39.9 KB, played 82506, lost 1017
+16:26:47   tone 89: HTTP 200, keyed, played +529 (10.6 s), longest unbroken 10.6 s, jb 300 ms
+16:26:58    5466s in: links 8/8, uptime 84628s, heap 39.6 KB, played 83069, lost 1022
+16:27:47   tone 90: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:27:56    5524s in: links 8/8, uptime 84686s, heap 39.8 KB, played 83939, lost 1026
+16:28:49   tone 91: HTTP 200, keyed, played +987 (19.7 s), longest unbroken 17.4 s, jb 300 ms
+16:28:56    5583s in: links 8/8, uptime 84746s, heap 39.8 KB, played 85242, lost 1030
+16:29:08    5595s in: links 8/8, uptime 84758s, heap 39.9 KB, played 85359, lost 1034
+16:29:50   tone 92: HTTP 200, keyed, played +879 (17.6 s), longest unbroken 17.6 s, jb 300 ms
+16:29:55    5643s in: links 8/8, uptime 84805s, heap 39.9 KB, played 86238, lost 1038
+16:30:08    5655s in: links 8/8, uptime 84817s, heap 39.8 KB, played 86238, lost 1038
+16:30:49   tone 93: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:30:53    5700s in: links 8/8, uptime 84862s, heap 39.8 KB, played 87111, lost 1042
+16:31:05    5712s in: links 8/8, uptime 84875s, heap 39.9 KB, played 87111, lost 1042
+16:31:53   tone 94: HTTP 200, keyed, played +864 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:31:53    5761s in: links 8/8, uptime 84923s, heap 39.7 KB, played 87975, lost 1046
+16:32:05    5773s in: links 8/8, uptime 84935s, heap 40.0 KB, played 87975, lost 1046
+16:32:50   tone 95: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:32:50    5818s in: links 8/8, uptime 84980s, heap 39.9 KB, played 88842, lost 1050
+16:33:02    5830s in: links 8/8, uptime 84992s, heap 39.8 KB, played 88842, lost 1050
+16:33:51   tone 96: HTTP 200, keyed, played +876 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:34:00    5888s in: links 8/8, uptime 85050s, heap 39.9 KB, played 89718, lost 1054
+16:34:51   tone 97: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:34:59    5945s in: links 8/8, uptime 85108s, heap 39.5 KB, played 90592, lost 1058
+16:35:10    5958s in: links 8/8, uptime 85120s, heap 39.9 KB, played 90592, lost 1058
+16:35:55   tone 98: HTTP 200, keyed, played +865 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:35:56   redial 55553 (it left the link, 17) [expected]
+16:35:57    6005s in: links 8/8, uptime 85167s, heap 39.7 KB, played 91473, lost 1062
+16:36:09    6017s in: links 8/8, uptime 85179s, heap 39.9 KB, played 91902, lost 1066
+16:36:54   tone 99: HTTP 200, keyed, played +585 (11.7 s), longest unbroken 11.7 s, jb 300 ms
+16:36:55    6063s in: links 8/8, uptime 85225s, heap 39.8 KB, played 92487, lost 1070
+16:37:07    6075s in: links 8/8, uptime 85237s, heap 39.9 KB, played 92610, lost 1070
+16:37:53   tone 100: HTTP 200, keyed, played +844 (16.9 s), longest unbroken 10.4 s, jb 300 ms
+16:38:04    6132s in: links 8/8, uptime 85294s, heap 39.9 KB, played 93814, lost 1078
+16:38:54   tone 101: HTTP 200, keyed, played +860 (17.2 s), longest unbroken 17.2 s, jb 300 ms
+16:39:01    6189s in: links 8/8, uptime 85351s, heap 39.9 KB, played 94674, lost 1082
+16:39:13    6201s in: links 8/8, uptime 85363s, heap 39.9 KB, played 94674, lost 1082
+16:39:54   tone 102: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:39:58    6246s in: links 8/8, uptime 85408s, heap 39.9 KB, played 95541, lost 1086
+16:40:10    6258s in: links 8/8, uptime 85420s, heap 39.8 KB, played 95541, lost 1086
+16:40:55   tone 103: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:40:56    6304s in: links 8/8, uptime 85466s, heap 40.0 KB, played 96413, lost 1090
+16:41:08    6316s in: links 8/8, uptime 85478s, heap 39.9 KB, played 96413, lost 1090
+16:42:00   tone 104: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:42:09    6377s in: links 8/8, uptime 85539s, heap 40.0 KB, played 97286, lost 1094
+16:42:57   tone 105: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:43:07    6435s in: links 8/8, uptime 85597s, heap 39.9 KB, played 98155, lost 1098
+16:43:58   tone 106: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:44:05    6493s in: links 8/8, uptime 85655s, heap 39.8 KB, played 99025, lost 1102
+16:44:17    6505s in: links 8/8, uptime 85667s, heap 39.9 KB, played 99025, lost 1102
+16:44:57   tone 107: HTTP 200, keyed, played +866 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:45:02    6550s in: links 8/8, uptime 85712s, heap 39.9 KB, played 99891, lost 1106
+16:45:14    6562s in: links 8/8, uptime 85724s, heap 40.0 KB, played 99891, lost 1106
+16:45:57   tone 108: HTTP 200, keyed, played +1109 (22.2 s), longest unbroken 22.2 s, jb 280 ms
+16:45:59    6607s in: links 8/8, uptime 85769s, heap 39.8 KB, played 101000, lost 1110
+16:46:04   redial 55553 (it left the link, 18) [expected]
+16:46:11    6619s in: links 8/8, uptime 85781s, heap 39.8 KB, played 101355, lost 1110
+16:47:02   tone 109: HTTP 200, keyed, played +537 (10.7 s), longest unbroken 10.7 s, jb 300 ms
+16:47:12    6680s in: links 8/8, uptime 85842s, heap 39.6 KB, played 101976, lost 1118
+16:48:03   tone 110: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:48:13    6741s in: links 8/8, uptime 85903s, heap 39.9 KB, played 102850, lost 1123
+16:49:03   tone 111: HTTP 200, keyed, played +838 (16.8 s), longest unbroken 16.8 s, jb 300 ms
+16:49:13    6801s in: links 8/8, uptime 85963s, heap 39.9 KB, played 103688, lost 1127
+16:50:02   tone 112: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:50:12    6860s in: links 8/8, uptime 86022s, heap 39.9 KB, played 104558, lost 1131
+16:51:01   tone 113: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:51:08    6916s in: links 8/8, uptime 86078s, heap 39.9 KB, played 105425, lost 1135
+16:51:21    6929s in: links 8/8, uptime 86091s, heap 39.9 KB, played 105425, lost 1135
+16:52:05   tone 114: HTTP 200, keyed, played +865 (17.3 s), longest unbroken 17.3 s, jb 300 ms
+16:52:09    6977s in: links 8/8, uptime 86139s, heap 39.9 KB, played 106290, lost 1139
+16:52:21    6989s in: links 8/8, uptime 86151s, heap 39.8 KB, played 106290, lost 1139
+16:53:01   tone 115: HTTP 200, keyed, played +870 (17.4 s), longest unbroken 17.4 s, jb 300 ms
+16:53:05    7033s in: links 8/8, uptime 86195s, heap 39.9 KB, played 107160, lost 1143
+16:53:17    7045s in: links 8/8, uptime 86207s, heap 39.9 KB, played 107160, lost 1143
+16:54:05   tone 116: HTTP 200, keyed, played +874 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:54:16    7104s in: links 8/8, uptime 86266s, heap 40.0 KB, played 108034, lost 1147
+16:55:03   tone 117: HTTP 200, keyed, played +860 (17.2 s), longest unbroken 17.2 s, jb 300 ms
+16:55:14    7162s in: links 8/8, uptime 86324s, heap 39.9 KB, played 108894, lost 1151
+16:56:03   tone 118: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 300 ms
+16:56:03 PASS no reboot, uptime up: uptime 79162s -> 86373s (+7211s in 7210s of wall time, 0 drops), reset ['restart (settings, update or reboot)']
+16:56:03 PASS links stayed up: 8 of 8 at the start, never under 7, weakest steady 1997 100.0 %; reconnecting 55553 up 96.0 % (18 redials)
+16:56:03 PASS /api/status answered: 0 missed samples
+16:56:03 PASS audio overruns: 0 -> 0
+16:56:03 PASS internal RAM: low point 35.2 KB
+16:56:03 PASS tones keyed and came back: 118/118 keyed, 118/118 came back with 8 s or more of unbroken audio
+16:56:03 PASS audio continuity: shortest unbroken echo 8.7 s in 118 tones (needs 8 s, a pause over 2 s ends a run)
+16:56:03 PASS audio loss: 1.0 % lost of 108933 played + 1143 lost (limit 5 %)
+16:56:03 PASS console clean: 0 bad lines
+16:56:03 PASS settings and links put back: max_links 6 (was 6), links left none
+16:56:03 RESULT: PASS

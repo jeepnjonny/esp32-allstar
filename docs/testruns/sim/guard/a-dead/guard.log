@@ -1,0 +1,4 @@
+2026-12-16 08:27:38 armed: pid=999999 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\a-dead\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\a-dead\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\a-dead day=2026-12-14 poll=60s stall=1200s finish-at=none
+2026-12-16 08:27:38 finalizing: the runner (PID 999999) is gone; the last runner log line is 2026-12-16 08:17:38; the last phase to start was 2
+2026-12-16 08:27:38 FINALIZED: C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\a-dead\report.md (verdict FAIL, exit 1) at 08:27:38
+2026-12-16 08:27:38 reason: the runner (PID 999999) is gone; the last runner log line is 2026-12-16 08:17:38; the last phase to start was 2

@@ -1,0 +1,13 @@
+2026-12-15 08:28:00 SIM: block_state(0, linktest with RESULT: PASS) = PASS
+2026-12-15 08:28:00 SIM: block_state(0, old output, no RESULT line) = FAIL
+2026-12-15 08:28:00 SIM: block_state(1, linktest with RESULT: PASS) = FAIL
+2026-12-15 08:28:00 phase 9 runner crash guard starts (deadline 08:28)
+2026-12-15 08:28:00 phase 9 could not run: TypeError('can only join an iterable'); the next phase still runs
+2026-12-15 08:28:00 SIM: a phase the runner cannot start is recorded as FAIL
+2026-12-15 08:28:00 WATCHDOG: no answer from sim (1 of 5 before a reboot)
+2026-12-15 08:28:00 WATCHDOG: no answer from sim (2 of 5 before a reboot)
+2026-12-15 08:28:00 WATCHDOG: no answer from sim (3 of 5 before a reboot)
+2026-12-15 08:28:00 WATCHDOG: no answer from sim (4 of 5 before a reboot)
+2026-12-15 08:28:00 WATCHDOG: no answer from sim (5 of 5 before a reboot)
+2026-12-15 08:28:00 WATCHDOG: rebooting the node
+2026-12-15 08:28:00 SIM: watchdog rebooted once after 5 silent polls

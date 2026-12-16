@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" font-family="Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="1500" height="1000" fill="#ffffff"/>
+
+  <text x="70" y="62" font-size="34" font-weight="700" fill="#0f172a">Motorola 16-pin adapter cable</text>
+  <text x="70" y="96" font-size="19" fill="#475569">Node 6-pin mini-DIN to the rear accessory connector. GM300, Maxtrac, Radius and CDM750.</text>
+  <text x="70" y="124" font-size="15" fill="#94a3b8">Draft. Check every contact with a meter before you connect it.</text>
+
+  <rect x="70" y="170" width="280" height="380" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="92" y="204" font-size="20" font-weight="700" fill="#0f172a">NODE</text>
+  <text x="92" y="228" font-size="15" fill="#64748b">6-pin mini-DIN plug</text>
+  <text x="92" y="250" font-size="13" fill="#94a3b8">pin numbers as on the socket</text>
+
+  <g font-size="16" fill="#0f172a">
+    <circle cx="106" cy="285" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="291" font-size="14" text-anchor="middle">6</text>
+    <text x="130" y="291">COS</text>
+    <circle cx="106" cy="325" r="12" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/><text x="106" y="331" font-size="14" text-anchor="middle">5</text>
+    <text x="130" y="331">RX audio</text>
+    <circle cx="106" cy="365" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="371" font-size="14" text-anchor="middle">4</text>
+    <text x="130" y="371" fill="#94a3b8">RX flat</text>
+    <circle cx="106" cy="405" r="12" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/><text x="106" y="411" font-size="14" text-anchor="middle">3</text>
+    <text x="130" y="411">PTT</text>
+    <circle cx="106" cy="445" r="12" fill="#e5e7eb" stroke="#111827" stroke-width="1.5"/><text x="106" y="451" font-size="14" text-anchor="middle">2</text>
+    <text x="130" y="451">GND</text>
+    <circle cx="106" cy="485" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="106" y="491" font-size="14" text-anchor="middle">1</text>
+    <text x="130" y="491">TX audio</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2">
+    <line x1="350" y1="365" x2="400" y2="365"/>
+    <line x1="392" y1="357" x2="408" y2="373"/>
+  </g>
+  <text x="420" y="371" font-size="15" fill="#94a3b8">not used</text>
+
+  <rect x="1060" y="200" width="380" height="350" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="1080" y="232" font-size="17" font-weight="700" fill="#0f172a">16-pin accessory plug</text>
+  <text x="1080" y="254" font-size="12" fill="#94a3b8">rows in cable order, not pin order</text>
+
+  <g stroke="#334155" stroke-width="3">
+    <line x1="1060" y1="285" x2="1096" y2="285"/>
+    <line x1="1060" y1="325" x2="1096" y2="325"/>
+    <line x1="1060" y1="405" x2="1096" y2="405"/>
+    <line x1="1060" y1="445" x2="1096" y2="445"/>
+    <line x1="1060" y1="485" x2="1096" y2="485"/>
+  </g>
+  <g stroke="#94a3b8" stroke-width="1.5" fill="#f8fafc">
+    <circle cx="1116" cy="285" r="11"/><circle cx="1116" cy="325" r="11"/>
+    <circle cx="1116" cy="405" r="11"/><circle cx="1116" cy="445" r="11"/>
+    <circle cx="1116" cy="485" r="11"/>
+  </g>
+  <g font-size="13" fill="#334155" text-anchor="middle">
+    <text x="1116" y="290">8</text><text x="1116" y="330">11</text>
+    <text x="1116" y="410">3</text><text x="1116" y="450">7</text>
+    <text x="1116" y="490">5</text>
+  </g>
+  <g font-size="15" fill="#0f172a">
+    <text x="1140" y="291">COR / CSQ out</text>
+    <text x="1140" y="331" fill="#059669">RX audio</text>
+    <text x="1140" y="411" fill="#dc2626">PTT in</text>
+    <text x="1140" y="451" fill="#111827">ground</text>
+    <text x="1140" y="491" fill="#2563eb">flat TX audio</text>
+  </g>
+
+  <!-- straight nets, rows already in cable order -->
+  <line x1="350" y1="285" x2="1060" y2="285" stroke="#111827" stroke-width="3"/>
+  <text x="700" y="277" font-size="15" fill="#111827">squelch</text>
+
+  <line x1="350" y1="405" x2="1060" y2="405" stroke="#dc2626" stroke-width="3"/>
+  <text x="700" y="397" font-size="15" fill="#dc2626">PTT</text>
+
+  <line x1="350" y1="445" x2="1060" y2="445" stroke="#111827" stroke-width="3"/>
+  <text x="700" y="437" font-size="15" fill="#111827">GND</text>
+
+  <line x1="350" y1="325" x2="780" y2="325" stroke="#059669" stroke-width="3"/>
+  <line x1="790" y1="325" x2="1060" y2="325" stroke="#059669" stroke-width="3"/>
+  <g stroke="#059669" stroke-width="4"><line x1="780" y1="310" x2="780" y2="340"/><line x1="790" y1="310" x2="790" y2="340"/></g>
+  <text x="785" y="302" font-size="14" fill="#059669" text-anchor="middle">1 µF</text>
+  <text x="630" y="317" font-size="15" fill="#059669">RX audio</text>
+
+  <line x1="350" y1="485" x2="780" y2="485" stroke="#2563eb" stroke-width="3"/>
+  <line x1="790" y1="485" x2="1060" y2="485" stroke="#2563eb" stroke-width="3"/>
+  <g stroke="#2563eb" stroke-width="4"><line x1="780" y1="470" x2="780" y2="500"/><line x1="790" y1="470" x2="790" y2="500"/></g>
+  <text x="785" y="462" font-size="14" fill="#2563eb" text-anchor="middle">1 µF</text>
+  <text x="630" y="477" font-size="15" fill="#2563eb">TX audio</text>
+
+  <rect x="70" y="580" width="1350" height="400" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="92" y="614" font-size="20" font-weight="700" fill="#0f172a">Notes</text>
+  <g font-size="16" fill="#1e293b">
+    <text x="92" y="646">Node: no pad, TX gain about -20 dB, RX gain about -6 dB, carrier detect COS pin.</text>
+    <text x="92" y="674">The rows are in cable order, so the wires run straight across. The pin number is in the circle.</text>
+    <text x="92" y="702">The connector has two rows of eight pins. Pin 1 is the speaker minus and pin 16 is the speaker plus. Both float: do not ground them.</text>
+    <text x="92" y="730">In the programming software set pin 3 as External PTT, and pin 8 as CSQ or PL detect. The factory code plug may not do this.</text>
+    <text x="92" y="758">Pin 5 is the flat TX audio input: 180 mV rms for 60 percent deviation. That is why the pad is off and the TX gain is low.</text>
+    <text x="92" y="786">Pin 11 is RX audio. Jumper JU551 in position A makes it flat and unmuted. Position B makes it filtered and muted.</text>
+    <text x="92" y="814">Set the COR polarity in the radio, or set COS active high on the node, to match. Check the RX light on the dashboard.</text>
+    <text x="92" y="842">The CDM750 and CDM1250 use a 20-pin connector. Pins 3, 5, 7, 8 and 11 are the same.</text>
+    <text x="92" y="870">Use a shielded cable, 1 m or shorter. Connect the shield at the node end only.</text>
+    <text x="92" y="898" fill="#475569" font-size="15">A line that crosses another without a dot is not a connection.</text>
+  </g>
+</svg>
