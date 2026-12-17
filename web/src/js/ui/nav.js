@@ -30,6 +30,8 @@ export function renderNav({ authed, active, onSelect, onLogin, onLogout }) {
     }, label));
   }
 
+  nav.append(h("button", { onclick: () => window.open("/help", "_blank", "noopener") }, "Help"));
+
   document.querySelector("header").append(
     listenButton(),
     h("button", { id: "logout", onclick: onLogout }, "Log out"),

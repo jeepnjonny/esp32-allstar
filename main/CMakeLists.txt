@@ -16,11 +16,17 @@ target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=spiffs_api_erase")
 # and the browser downloads a third as much. mtime=0 keeps builds repeatable.
 # web/dist/index.html is built from web/src by `npm run build` (in web/) and
 # committed, so a firmware build needs no Node.js. CI checks it is current.
-set(WEB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../web/dist/index.html")
-set(WEB_GZ "${CMAKE_CURRENT_BINARY_DIR}/index.html.gz")
-add_custom_command(OUTPUT ${WEB_GZ}
-    COMMAND ${PYTHON} -c "import gzip,sys;open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))" ${WEB_SRC} ${WEB_GZ}
-    DEPENDS ${WEB_SRC} VERBATIM)
-add_custom_target(web_gz DEPENDS ${WEB_GZ})
+# web/dist/help.html (the user guide, built from docs/user-guide.md) is embedded the same
+# way and served at /help after login.
+set(WEB_GZ_FILES "")
+foreach(page index help)
+    set(WEB_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../web/dist/${page}.html")
+    set(WEB_GZ "${CMAKE_CURRENT_BINARY_DIR}/${page}.html.gz")
+    add_custom_command(OUTPUT ${WEB_GZ}
+        COMMAND ${PYTHON} -c "import gzip,sys;open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))" ${WEB_SRC} ${WEB_GZ}
+        DEPENDS ${WEB_SRC} VERBATIM)
+    list(APPEND WEB_GZ_FILES ${WEB_GZ})
+    target_add_binary_data(${COMPONENT_LIB} ${WEB_GZ} BINARY)
+endforeach()
+add_custom_target(web_gz DEPENDS ${WEB_GZ_FILES})
 add_dependencies(${COMPONENT_LIB} web_gz)
-target_add_binary_data(${COMPONENT_LIB} ${WEB_GZ} BINARY)
