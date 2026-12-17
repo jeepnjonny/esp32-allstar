@@ -2,8 +2,9 @@
 """Point footprints in a .kicad_pcb at the project's 3D models.
 
 KiCad's standard library has no 3D model for the HRO TYPE-C-31-M-12 USB-C,
-the SKHH right-angle switch or the 1812 fuse, and the light pipes and the
-Kycon dual mini-DIN had none at all.  This script replaces the (model ...)
+the SKHH right-angle switch or the 1812 fuse, and the light pipes, the
+Kycon dual mini-DIN and the Bourns PTV09A-2 pot (on the Alps RK09K
+footprint) had none at all.  This script replaces the (model ...)
 entries of those footprints with models in hardware/kicad/allstar.3dshapes.
 Close the board in KiCad first, then reopen it.
 
@@ -28,6 +29,8 @@ MODELS = {
         [(P + "Fuse_1812_4532.step", (0, 0, 0), (0, 0, 0))],                # LCSC C32404 model
     "allstar:Kycon_KMDGX-6S_6S-S4N1":
         [(P + "Kycon_KMDGX-6S_6S-S4N1_approx.step", (0, 0, 0), (0, 0, 0))],
+    "JLCImport:Pot_Alps_RK09K1110A0J":
+        [(P + "Bourns_PTV09A-2020F_on_RK09K_footprint.step", (0, 0, 0), (0, 0, 0))],  # RV1 is now a PTV09A-2020F-A103
     "allstar:LED_0805_LightPipe_SLP3.0_RightAngle":
         [(LED0805, (0, 0, 0), (0, 0, 0)),
          (P + "SLP3.0-150F_LightPipe_RightAngle.step", (0, 0, 0), (0, 0, 0))],

@@ -13,7 +13,7 @@ Then:  kicad-cli pcb export glb --subst-models --no-dnp -o board.glb out.kicad_p
 import re
 import sys
 
-OFFSETS = {"J8": "-3.35 0 0", "RV1": "0 -1.7 6.5"}
+OFFSETS = {"J8": "-3.35 0 0"}   # RV1 now uses the project PTV09A-2 model (set_3d_models.py)
 
 s = open(sys.argv[1], encoding="utf-8").read()
 for ref, xyz in OFFSETS.items():

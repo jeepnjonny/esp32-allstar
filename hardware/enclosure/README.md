@@ -143,10 +143,10 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 
 | Ref | Part | PCB x | Case X | Height above PCB | Cutout | Basis |
 |---|---|---|---|---|---|---|
-| J1 | USB-C | 14.41 | 136.59 | 1.65 | Rounded slot 13.0 x 7.0, r 2.0 | HRO TYPE-C-31-M-12 model (LCSC C165948): shell 8.94 x 3.2, face 0.23 mm behind the plate inner face. The slot lets a plug overmould up to about 12.5 x 6.5 reach in |
+| J1 | USB-C | 14.41 | 136.59 | 1.65 | Opening 9.6 x 3.9, r 1.0, close round the shell, inside a recess 12.8 x 6.8, r 2.0, 1.9 deep in the outer face (0.6 mm lip) | HRO TYPE-C-31-M-12 model (LCSC C165948) and footprint Fab outline: shell 8.94 x 3.2, front 1.35 mm past the board edge, face 1.5 mm behind the outer face. The recess lets the plug overmould (up to about 12.5 x 6.5) reach in |
 | J10 | K1 3.5 mm mic jack | 34.16 | 116.84 | 2.50 | Hole 7.0, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model: nose 6.0, centre 2.5 above PCB. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
 | J10 | K1 2.5 mm speaker jack | 45.66 | 105.34 | 2.50 | Hole 7.0 | SameSky SJ1-2503A 3D model: front 4.0 to 4.5, centre 2.5 above PCB |
-| RV1 | Volume pot | 97.66 | 53.34 | 10.00 | Hole 7.0, plus pocket 10.6 x 16.6 x 1.0 deep on the inner face (spans -0.4..16.2 above PCB) | Bourns PTV09A-2020F-A103 drawing: 6.0 shaft, centre 10.0 above PCB, body 10 wide and 15.5 tall, front face 3.5 ahead of the pins = 0.85 mm past the board edge. The board 3D view still shows the Alps RK09K (same pads) |
+| RV1 | Volume pot | 97.66 | 53.34 | 10.00 | Hole 7.0 | Bourns PTV09A-2020F-A103 (drawing): 6.0 shaft, centre 10.0 above PCB, body 10 wide and 15.5 tall, 3.5 ahead of the pins. Moved 1.65 mm back on the board, so the body front is 0.8 mm behind the board edge and needs no pocket |
 | D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 | Hole 3.3 | SLP3.0-150F model built from the drawing (`hardware/tools/make_3d_models.py`): lens Ø3, centre 3.9 above PCB, lens end 0.2 mm behind the outer face |
 | D5 | Red LED (light pipe) | 127.91 | 23.09 | 3.85 * | Hole 3.3 | Same as D6 |
 
@@ -188,10 +188,10 @@ How far each connector face sits behind the outer face of its plate
 |---|---|---|---|
 | J10 | K1 3.5 mm jack | -0.5 (nose proud) | CUI SJ1-3523N STEP model |
 | J10 | K1 2.5 mm jack | -0.2 (nose proud) | SameSky SJ1-2503A STEP model |
-| RV1 | Volume pot | shaft about 13 to 17 proud * | Bourns drawing, L = 20 (datum not clear); the plastic shaft can be cut to suit the knob |
+| RV1 | Volume pot | shaft 11.4 proud | Bourns drawing (L = 20 from the body back) and the project model `Bourns_PTV09A-2020F_on_RK09K_footprint.step`; suits a 12 mm tall set-screw knob |
 | J8 | CAT 3.5 mm jack | 0.35 | PJ-313D .wrl model and footprint courtyard |
 | J2 | DC jack | 1.4 to 5.0 * | .wrl model, STEP model and courtyard disagree |
-| J1 | USB-C | 2.73 (0.23 behind the inner face) | LCSC C165948 STEP model |
+| J1 | USB-C | 1.5 (recess floor at 1.9) | LCSC C165948 STEP model and footprint Fab outline |
 | D5/D6 | Light pipes | 0.19 | SLP3.0-150F model (L 3.81) |
 | J3 | Dual mini-DIN | 1.55 * | approximate Kycon model |
 | SW2 | CONFIG button | 1.76 | LCSC C139764 STEP model |
@@ -200,12 +200,13 @@ No board vertex lies inside either plate with these models (checked on the
 GLB export).
 
 
-**3D model warning:** the JLC STEP files for J8, J2 and RV1 do not line up
+**3D model warning:** the JLC STEP files for J8 and J2 do not line up
 with their footprints, but the .wrl files do. KiCad's 3D viewer uses the
-.wrl, so it looks right there. A STEP or GLB export (and the first
-previews) uses the STEP, which puts J8 3.35 mm too deep and the pot shaft
-6.5 mm too low. The previews here use corrected offsets for J8 and RV1
-(`render/`); J2 is still shown from its STEP file.
+.wrl, so it looks right there. A STEP or GLB export uses the STEP, which
+puts J8 3.35 mm too deep. The previews use a corrected offset for J8
+(`render/fix_step_offsets.py`); J2 is still shown from its STEP file. RV1
+(now a Bourns PTV09A-2 on the Alps footprint) uses the project model set by
+`hardware/tools/set_3d_models.py`.
 
 ### Open items
 

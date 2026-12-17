@@ -126,7 +126,7 @@ VENTS = (
 # Shapes: ("circle", x, z, d) or ("rrect", x, z, w, h, r)
 # PROVISIONAL values are marked; check them with real parts before final print.
 FRONT_CUTS = [
-    ("rrect", 136.59, 1.65, 13.0, 7.0, 2.0),  # USB-C: shell 8.94 x 3.2, face 0.2 behind the plate; slot takes the plug overmould
+    ("rrect", 136.59, 1.65, 9.6, 3.9, 1.0),   # USB-C: close fit round the 8.94 x 3.2 shell (face 2.27 behind the outer face)
     ("circle", 116.84, 2.50, 7.0),            # K1 3.5 mm jack (CUI model: nose 6.0, centre 2.5)
     ("circle", 105.34, 2.50, 7.0),            # K1 2.5 mm jack (SameSky model: front 4.5, centre 2.5)
     ("circle", 53.34, 10.00, 7.0),           # volume pot: Bourns PTV09A-2020F-A103, 6.0 shaft, centre 10.0 above PCB
@@ -147,10 +147,15 @@ BACK_CUTS = [
 # part body that reaches past the board edge into the plate.
 # ("pocket", x, z above PCB top, w, h, depth from the inner face)
 FRONT_POCKETS = [
-    ("pocket", 53.34, 7.90, 10.6, 16.6, 1.0),  # PTV09A-2 body (10 wide, PCB to 15.5) front face 3.5 ahead of the pins = 0.85 past the board edge
     ("pocket", 116.84, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
 ]
 BACK_POCKETS = []
+
+# Recesses in the plate OUTER face (print face down: the step over the recess
+# is a short bridge).  ("recess", x, z above PCB top, w, h, r, depth from the outer face)
+FRONT_RECESSES = [
+    ("recess", 136.59, 1.65, 12.8, 6.8, 2.0, 1.9),  # USB-C: plug overmould reaches in; 0.6 mm lip frames the port
+]
 
 # Front speaker (Jonny 2026-12-17): same part as the RTB-1, a 25 mm round
 # speaker (8 ohm, 1 W, 4.4 mm thick, 80 mm leads to a 1.25 mm 2-pin plug, ring
@@ -437,6 +442,10 @@ def build_panel(front=True):
         pk = M.extrude(prof, depth + 1.0).rotate([90.0, 0.0, 0.0])   # Y -(depth+1)..0
         cuts.append(pk.translate([0.0, inner + 1.0, 0.0]) if front
                     else pk.translate([0.0, inner + depth, 0.0]))
+    if front:
+        for (_, x, zab, w, h, r, depth) in FRONT_RECESSES:
+            pk = M.extrude(rrect_cs(x, PCB_TOP + zab, w, h, r), depth + 1.0).rotate([90.0, 0.0, 0.0])
+            cuts.append(pk.translate([0.0, depth, 0.0]))                          # Y -1..depth
     for x in SCREW_X:
         for z in PLATE_SCREW_Z:
             cuts.append(cyl_y(x, z, PLATE_HOLE_R, y0 - 1.0, y0 + PLATE_T + 1.0))     # through
@@ -658,6 +667,11 @@ def run_checks(parts):
                         x + w / 2 - 1.2, max(inner, y_open), z + h / 2 - 1.2)
             check(not hits(m, probe), "%s pocket at x=%.2f is open %.1f mm deep" % (label, x, depth), ok)
             check(PLATE_T - depth >= 0.8, "%s pocket at x=%.2f keeps >= 0.8 mm skin" % (label, x), ok)
+    for (_, x, zab, w, h, r, depth) in FRONT_RECESSES:
+        z = PCB_TOP + zab
+        probe = box(x - w / 2 + 1.0, 0.0, z - h / 2 + 1.0, x + w / 2 - 1.0, depth - 0.05, z + h / 2 - 1.0)
+        check(not hits(front, probe), "front recess at x=%.2f is open %.1f mm deep" % (x, depth), ok)
+        check(PLATE_T - depth >= 0.5, "front recess at x=%.2f keeps a >= 0.5 mm lip" % x, ok)
 
     # screw holes are open in every part, and pilot holes line up
     for t_name, t in (("tray", tray), ("tray_mounting_holes", tray_h)):
