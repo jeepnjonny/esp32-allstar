@@ -9,6 +9,9 @@ place. This works with the current PCB: no mounting holes and no PCB
 changes. A second tray (`tray_mounting_holes.stl`) uses 4 screws instead;
 it needs 4 M3 holes added to the PCB (see "Mounting-hole option").
 
+**Default: the side-rail tray (`tray.stl`).** The PCB has no mounting
+holes. The mounting-hole tray is kept only as a spare in case that changes.
+
 ![Assembled case with rack ears](preview/assembly_ears.png)
 
 ## Files
@@ -225,6 +228,7 @@ plate screws, and a flat strip that long bends and twists easily.
 
 ## Mounting-hole option
 
+Spare only: the default is the side-rail tray and the PCB has no holes.
 `tray_mounting_holes.stl` holds the board with 4 M3 screws into printed
 standoffs. The board drops straight in from the top, as in the first
 draft. Use it only if you add these holes to the PCB:
