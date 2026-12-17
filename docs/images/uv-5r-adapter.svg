@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" font-family="Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="1500" height="1000" fill="#ffffff"/>
+
+  <!-- header -->
+  <text x="70" y="62" font-size="34" font-weight="700" fill="#0f172a">UV-5R adapter cable</text>
+  <text x="70" y="96" font-size="19" fill="#475569">Node 6-pin mini-DIN to the Baofeng K1 two-pin jacks. UV-5R, UV-82, BF-F8HP and other K1 clones.</text>
+  <text x="70" y="124" font-size="15" fill="#94a3b8">Draft. Check every contact with a meter before you connect it.</text>
+
+  <!-- node connector -->
+  <rect x="70" y="170" width="280" height="380" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="92" y="204" font-size="20" font-weight="700" fill="#0f172a">NODE</text>
+  <text x="92" y="228" font-size="15" fill="#64748b">6-pin mini-DIN plug</text>
+  <text x="92" y="250" font-size="13" fill="#94a3b8">pin numbers as on the socket</text>
+
+  <!-- rows: 6,5,4,3,2,1 -->
+  <g font-size="16" fill="#0f172a">
+    <circle cx="106" cy="285" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="291" font-size="14" text-anchor="middle">6</text>
+    <text x="130" y="291" fill="#94a3b8">COS</text>
+
+    <circle cx="106" cy="325" r="12" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/><text x="106" y="331" font-size="14" text-anchor="middle">5</text>
+    <text x="130" y="331">RX audio</text>
+
+    <circle cx="106" cy="365" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="371" font-size="14" text-anchor="middle">4</text>
+    <text x="130" y="371" fill="#94a3b8">RX flat</text>
+
+    <circle cx="106" cy="405" r="12" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/><text x="106" y="411" font-size="14" text-anchor="middle">3</text>
+    <text x="130" y="411">PTT</text>
+
+    <circle cx="106" cy="445" r="12" fill="#e5e7eb" stroke="#111827" stroke-width="1.5"/><text x="106" y="451" font-size="14" text-anchor="middle">2</text>
+    <text x="130" y="451">GND</text>
+
+    <circle cx="106" cy="485" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="106" y="491" font-size="14" text-anchor="middle">1</text>
+    <text x="130" y="491">TX audio</text>
+  </g>
+
+  <!-- unused pins -->
+  <g stroke="#94a3b8" stroke-width="2">
+    <line x1="350" y1="285" x2="400" y2="285"/>
+    <line x1="350" y1="365" x2="400" y2="365"/>
+    <line x1="392" y1="277" x2="408" y2="293"/>
+    <line x1="392" y1="357" x2="408" y2="373"/>
+  </g>
+  <text x="420" y="291" font-size="15" fill="#94a3b8">not used</text>
+  <text x="420" y="371" font-size="15" fill="#94a3b8">not used</text>
+
+  <!-- 3.5 mm plug -->
+  <rect x="1060" y="180" width="360" height="240" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="1080" y="210" font-size="18" font-weight="700" fill="#0f172a">3.5 mm plug (large)</text>
+
+  <!-- 2.5 mm plug -->
+  <rect x="1060" y="450" width="360" height="240" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="1080" y="480" font-size="18" font-weight="700" fill="#0f172a">2.5 mm plug (small)</text>
+
+  <!-- jack contacts -->
+  <g stroke="#334155" stroke-width="3">
+    <line x1="1060" y1="245" x2="1090" y2="245"/>
+    <line x1="1060" y1="305" x2="1090" y2="305"/>
+    <line x1="1060" y1="385" x2="1090" y2="385"/>
+    <line x1="1060" y1="515" x2="1090" y2="515"/>
+    <line x1="1060" y1="575" x2="1090" y2="575"/>
+    <line x1="1060" y1="655" x2="1090" y2="655"/>
+  </g>
+  <g font-size="16" fill="#0f172a">
+    <text x="1102" y="251">tip</text><text x="1150" y="251" fill="#94a3b8">+3 to 5 V: do not connect</text>
+    <text x="1102" y="311">ring</text><text x="1150" y="311" fill="#2563eb">microphone</text>
+    <text x="1102" y="391">sleeve</text><text x="1150" y="391" fill="#dc2626">PTT</text>
+    <text x="1102" y="521">tip</text><text x="1150" y="521" fill="#059669">speaker</text>
+    <text x="1102" y="581">ring</text><text x="1150" y="581" fill="#94a3b8">data: not used</text>
+    <text x="1102" y="661">sleeve</text><text x="1150" y="661" fill="#111827">ground</text>
+  </g>
+
+  <!-- X marks on unused jack contacts -->
+  <g stroke="#94a3b8" stroke-width="2">
+    <line x1="1060" y1="245" x2="1044" y2="245"/>
+    <line x1="1028" y1="237" x2="1044" y2="253"/>
+    <line x1="1044" y1="237" x2="1028" y2="253"/>
+    <line x1="1060" y1="575" x2="1044" y2="575"/>
+    <line x1="1028" y1="567" x2="1044" y2="583"/>
+    <line x1="1044" y1="567" x2="1028" y2="583"/>
+  </g>
+
+  <!-- SPK: pin 5 -> x620 -> 2.5 tip -->
+  <polyline points="350,325 620,325 620,515 1060,515" fill="none" stroke="#059669" stroke-width="3"/>
+  <text x="878" y="505" font-size="15" fill="#059669">RX audio</text>
+
+  <!-- PTT: pin 3 -> x560 -> 3.5 sleeve -->
+  <polyline points="350,405 560,405 560,385 780,385" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <rect x="780" y="375" width="60" height="20" fill="#ffffff" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="840" y1="385" x2="1060" y2="385" stroke="#dc2626" stroke-width="3"/>
+  <text x="810" y="366" font-size="14" fill="#dc2626" text-anchor="middle">2.2 kΩ</text>
+  <text x="810" y="418" font-size="13" fill="#dc2626" text-anchor="middle">only if it will not key</text>
+  <text x="470" y="396" font-size="15" fill="#dc2626">PTT</text>
+
+  <!-- GND: pin 2 -> x600 -> 2.5 sleeve -->
+  <polyline points="350,445 600,445 600,655 1060,655" fill="none" stroke="#111827" stroke-width="3"/>
+  <text x="878" y="645" font-size="15" fill="#111827">GND</text>
+
+  <!-- MIC: pin 1 -> x640 -> 3.5 ring -->
+  <polyline points="350,485 640,485 640,305 780,305" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <line x1="790" y1="305" x2="1060" y2="305" stroke="#2563eb" stroke-width="3"/>
+  <text x="700" y="294" font-size="15" fill="#2563eb">TX audio</text>
+
+  <!-- capacitor symbols -->
+  <g stroke="#2563eb" stroke-width="4">
+    <line x1="780" y1="290" x2="780" y2="320"/>
+    <line x1="790" y1="290" x2="790" y2="320"/>
+  </g>
+  <g stroke="#059669" stroke-width="4">
+    <line x1="780" y1="500" x2="780" y2="530"/>
+    <line x1="790" y1="500" x2="790" y2="530"/>
+  </g>
+  <text x="785" y="282" font-size="14" fill="#2563eb" text-anchor="middle">1 µF</text>
+  <text x="785" y="552" font-size="14" fill="#059669" text-anchor="middle">1 µF</text>
+
+  <!-- notes -->
+  <rect x="70" y="712" width="1350" height="252" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="92" y="746" font-size="20" font-weight="700" fill="#0f172a">Notes</text>
+  <g font-size="16" fill="#1e293b">
+    <text x="92" y="778">Node: 30 dB pad in, TX gain about -20 dB, RX gain about -12 dB, carrier detect VOX.</text>
+    <text x="92" y="806">Set the radio's squelch just above the noise. VOX keys the node on any audio.</text>
+    <text x="92" y="834">The dashed 2.2 kΩ is only for clones that will not key on a direct ground.</text>
+    <text x="92" y="862">Never connect the 3.5 mm tip. It carries 3 to 5 V.</text>
+    <text x="92" y="890">Use a shielded cable, 1 m or shorter. Connect the shield at the node end only.</text>
+    <text x="92" y="918">The PTT sleeve and the ground sleeve are separate contacts. The node links them only while it transmits.</text>
+    <text x="92" y="946" fill="#475569" font-size="15">A line that crosses another without a dot is not a connection.</text>
+  </g>
+</svg>

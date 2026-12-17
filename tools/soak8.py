@@ -4,13 +4,17 @@
   python tools/soak8.py --host 10.80.211.251 --password … --minutes 10
 
 The default node list is the 3 own nodes plus the 5 public nodes that answered on
-2026-12-13. 1997 runs transceive because it is the parrot; the others run monitor,
-so the node receives their audio but sends them none. The block sets max_links to
+2026-12-13. 1997 is the private parrot and runs transceive; the others run monitor,
+so the node receives their audio but sends them none. 55553 is a public parrot node
+that hangs up after about 10 minutes by design: it is dialed again when it leaves
+and is not counted as a steady link. The block sets max_links to
 the number of nodes (8), dials them, and holds for --minutes with 2 HTTP clients,
 2 websockets and a 10 s tone to the parrot every minute.
 
 Pass needs all of these at once:
-  - every node comes up, and stays up in at least 98 % of the status samples
+  - every node comes up; the steady links stay up in at least 90 % of the status
+    samples, never more than one link is down in a sample, and all steady links
+    are up in the last sample
   - uptime strictly increases across the block, the reset reason never changes
   - /api/status answers every sample (one retry allowed per sample)
   - audio overruns stay 0
@@ -21,14 +25,15 @@ Pass needs all of these at once:
 max_links and the links are put back at the end, on success and on failure.
 Exits 1 on a failed check. Prints one line per check and RESULT: PASS|FAIL.
 """
-import argparse, json, os, re, sys, threading, time
+import argparse, http.client, json, os, re, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from loadtest import Node, log, BAD_LOG              # noqa: E402
+from loadtest import Node, log, BAD_LOG, STALL_LOG, STALL_MAX              # noqa: E402
 from featuretest import ws_open                     # noqa: E402
 
 DEFAULT_LINKS = "1997:T,4932:M,634930:M,27588:M,27589:M,27590:M,55553:M,59434:M"
+DEFAULT_SOFT = ("55553",)   # public parrot: hangs up after about 10 min by design; redial it, do not count its gaps
 GAP_MAX_S = 2.0        # longest allowed pause in played frames while a tone is up
 LOST_MAX = 0.05        # lost / (played + lost), for the parrot link
 TONE_S = 10
@@ -81,7 +86,7 @@ def http_load(node, stop, errors):
         for path in ("/api/status", "/api/config"):
             try:
                 node.req("GET", path, timeout=6)
-            except OSError as e:
+            except (OSError, http.client.HTTPException) as e:
                 errors.append(type(e).__name__)
         time.sleep(0.2)
 
@@ -164,15 +169,23 @@ def main():
     ap.add_argument("--com", default="", help="serial port, to catch a panic on the console")
     ap.add_argument("--no-tone", action="store_true", help="no audio, to isolate the trigger")
     ap.add_argument("--no-load", action="store_true", help="no HTTP/websocket clients, to isolate the trigger")
+    ap.add_argument("--reconnect", action="append", default=[], metavar="NODE",
+                    help="node that also hangs up by itself (a public parrot): redial it and do not count its gaps")
     ap.add_argument("--debug", action="store_true", help="print every sample taken during the first two tones")
     a = ap.parse_args()
     if not a.password:
         sys.exit("--password (or NODE_PW) is needed")
     links = parse_links(a.links)
     want = len(links)
+    soft = (set(DEFAULT_SOFT) | set(a.reconnect)) & {n for n, _ in links}
+    steady = [n for n, _ in links if n not in soft]
+    if not steady:
+        sys.exit("at least one link must be steady: do not mark every link for reconnect")
     parrot = next((n for n, m in links if m == "T"), "")
     if not parrot:
         sys.exit("one link must be transceive (:T), so a tone can reach the parrot")
+    if parrot in soft:
+        sys.exit("the :T parrot link cannot be a reconnecting link: the tones need it up")
     node = Node(a.host, a.password)
     st = status_retry(node)
     if st is None:
@@ -196,9 +209,11 @@ def main():
         sys.exit("could not read max_links, or %d links is above the firmware limit of 10" % want)
     log("node %s, uptime %ss, want %d links (%s:T carries the tone), max_links %d -> %d"
         % (st.get("node"), up0, want, parrot, limit0, want))
+    if soft:
+        log("reconnecting links (expected hangup, redialed): %s" % ", ".join(sorted(soft)))
 
     stop = threading.Event()
-    errs, socks, samples, tones, bad = [], [], [], [], []
+    errs, socks, samples, tones, bad, stalls = [], [], [], [], [], []
     if a.com:
         import serial
         ser = serial.Serial()
@@ -214,6 +229,8 @@ def main():
                 clog.flush()
                 if BAD_LOG.search(line):
                     bad.append(line)
+                elif STALL_LOG.search(line):
+                    stalls.append(line)
         threading.Thread(target=watch, daemon=True).start()
     try:
         s, _ = try_req(node, "POST", "/api/config", {"max_links": want})
@@ -280,11 +297,11 @@ def main():
             samples.append(x)
             now = time.time()
             for n, m in links:                  # a peer can hang up; dial it again
-                if n in x["gone"] and dials[n] < 8 and now - last_dial[n] >= 6:
+                if n in x["gone"] and (n in soft or dials[n] < 8) and now - last_dial[n] >= 6:
                     dials[n] += 1
                     last_dial[n] = now
                     try_req(node, "POST", "/api/connect", {"node": n, "mode": m}, tries=1)
-                    log("  redial %s (it left the link)" % n)
+                    log("  redial %s (it left the link, %d)%s" % (n, dials[n], " [expected]" if n in soft else ""))
             if len(samples) % 10 == 1:
                 log("  %5.0fs in: links %d/%d, uptime %ss, heap %.1f KB, played %d, lost %d"
                     % (t - (t_end - a.minutes * 60), x["up"], want, x["uptime"], x["heap"] / 1024.0,
@@ -336,15 +353,23 @@ def main():
     for x in samples:
         for n in x["gone"]:
             short[n] = short.get(n, 0) + 1
-    worst = ", ".join("%s %d" % (n, c) for n, c in sorted(short.items(), key=lambda kv: -kv[1])[:4])
     per = {n: sum(1 for x in samples if n not in x["gone"]) / float(max(1, len(samples))) for n, _ in links}
     low = min((x["up"] for x in samples), default=0)
-    weakest = min(per.items(), key=lambda kv: kv[1])
+    weakest = min(((n, per[n]) for n in steady), key=lambda kv: kv[1])
+    missing = ", ".join("%s %d" % (n, c) for n, c in
+                        sorted(((n, short[n]) for n in steady if n in short), key=lambda kv: -kv[1])[:4])
+    last_down = [n for n in (samples[-1]["gone"] if samples else []) if n in steady]
+    soft_note = ""
+    if soft:
+        soft_note = "; reconnecting " + ", ".join("%s up %.1f %% (%d redials)"
+                                                   % (n, 100 * per[n], dials[n]) for n in sorted(soft))
     check("links stayed up", bool(samples) and samples[0]["up"] == want and low >= want - 1
-          and weakest[1] >= 0.90,
-          "%d of %d at the start, never under %d, weakest %s %.1f %%%s"
+          and not last_down and weakest[1] >= 0.90,
+          "%d of %d at the start, never under %d, weakest steady %s %.1f %%%s%s%s"
           % (samples[0]["up"] if samples else 0, want, low, weakest[0], 100 * weakest[1],
-             "; missing: " + worst if worst else ""))
+             "; missing steady: " + missing if missing else "",
+             "; steady down at the end: " + ", ".join(last_down) if last_down else "",
+             soft_note))
     check("/api/status answered", miss == 0, "%d missed samples" % miss)
     check("audio overruns", all(x["ovr"] == ovr0 for x in samples),
           "%s -> %s" % (ovr0, samples[-1]["ovr"] if samples else "?"))
@@ -370,6 +395,8 @@ def main():
         check("tones keyed and came back", False, "no tone was sent")
         check("audio continuity", False, "no tone window to measure")
 
+    check("web server stalls", len(stalls) <= STALL_MAX, "%d queue-full or websocket-send lines (limit %d)%s"
+          % (len(stalls), STALL_MAX, ": " + stalls[0][:90] if stalls else ""))
     check("console clean", not bad, "%d bad lines%s" % (len(bad), ": " + bad[0][:90] if bad else ""))
     s, b = try_req(node, "GET", "/api/config", timeout=6)
     now = json.loads(b).get("max_links") if s == 200 else None

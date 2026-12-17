@@ -1,0 +1,28 @@
+2026-12-14 17:41:58 plan: four phases, report by 2026-12-15 08:00, host 10.80.211.251, console COM28
+2026-12-14 17:41:58 version.txt says 0.3.0
+2026-12-14 17:41:59 start: version 0.3.0, uptime 2728s, reset 'restart (settings, update or reboot)', max_links 6
+2026-12-14 17:41:59 phase 1 full suite, links and quality starts (deadline 18:36)
+2026-12-14 17:41:59   C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\python.exe tools/suite.py --host 10.80.211.251 --links --soak-minutes 10 --quality-minutes 10 --com COM28
+2026-12-14 18:11:57 phase 1 full suite, links and quality ended: FAIL (exit 1)
+2026-12-14 18:11:57   after the phase: version 0.3.0, uptime 4526s, reset 'restart (settings, update or reboot)', links 0
+2026-12-14 18:11:58 cleanup: max_links None -> 6
+2026-12-14 18:11:59 phase 2 8-link audio soak starts (deadline 01:02)
+2026-12-14 18:11:59   C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\python.exe tools/soak8.py --host 10.80.211.251 --minutes 401 --com COM28
+2026-12-14 22:37:24 WATCHDOG: no answer from 10.80.211.251 (1 of 5 before a reboot)
+2026-12-14 22:39:27 WATCHDOG: the node answers again
+2026-12-15 00:54:15 phase 2 8-link audio soak ended: FAIL (exit 1)
+2026-12-15 00:54:15   after the phase: version 0.3.0, uptime 28665s, reset 'restart (settings, update or reboot)', links 0
+2026-12-15 00:54:15 phase 3 2-link audio, PTT and leak soak starts (deadline 07:04)
+2026-12-15 00:54:15   C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\python.exe tools/loadtest.py --host 10.80.211.251 --soak 356 --audio --ptt --link 1997:T --link 634930:M --com COM28
+2026-12-15 06:10:56 WATCHDOG: no answer from 10.80.211.251 (1 of 5 before a reboot)
+2026-12-15 06:12:56 WATCHDOG: the node answers again
+2026-12-15 06:56:37 phase 3 2-link audio, PTT and leak soak ended: FAIL (exit 1)
+2026-12-15 06:56:37   after the phase: version 0.3.0, uptime 50407s, reset 'restart (settings, update or reboot)', links 0
+2026-12-15 06:56:38 cleanup: max_links None -> 6
+2026-12-15 06:56:39 phase 4 full suite again starts (deadline 07:52)
+2026-12-15 06:56:39   C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\python.exe tools/suite.py --host 10.80.211.251 --soak-minutes 10 --links --com COM28
+2026-12-15 07:27:13 phase 4 full suite again ended: PASS (exit 0)
+2026-12-15 07:27:14   after the phase: version 0.3.0, uptime 52243s, reset 'restart (settings, update or reboot)', links 0
+2026-12-15 07:27:14 cleanup: max_links None -> 6
+2026-12-15 07:27:15 report written to C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\2026-12-14-overnight-report.md
+2026-12-15 07:27:15 final verdict: not PASS

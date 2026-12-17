@@ -1,0 +1,26 @@
+10:35:41 node 634936, uptime 199s, want 8 links (1997:T carries the tone), max_links 8 -> 8
+10:35:46 PASS 8 links up: 8 of 8 up
+10:35:46       0s in: links 8/8, uptime 203s, heap 40.2 KB, played 129, lost 0
+10:36:11      25s in: links 8/8, uptime 229s, heap 40.2 KB, played 682, lost 8
+10:36:23      37s in: links 8/8, uptime 241s, heap 40.3 KB, played 1008, lost 12
+10:36:35      49s in: links 8/8, uptime 253s, heap 40.1 KB, played 1008, lost 12
+10:36:48      62s in: links 8/8, uptime 265s, heap 40.2 KB, played 1008, lost 12
+10:37:11      85s in: links 8/8, uptime 288s, heap 40.2 KB, played 1464, lost 16
+10:37:23      97s in: links 8/8, uptime 300s, heap 37.5 KB, played 1464, lost 16
+10:37:35     109s in: links 8/8, uptime 312s, heap 40.2 KB, played 1464, lost 16
+10:37:47     121s in: links 8/8, uptime 324s, heap 40.2 KB, played 1464, lost 16
+10:38:09     143s in: links 8/8, uptime 346s, heap 40.2 KB, played 1507, lost 16
+10:38:21     155s in: links 8/8, uptime 358s, heap 40.2 KB, played 2107, lost 16
+10:38:34     167s in: links 8/8, uptime 370s, heap 37.7 KB, played 2335, lost 20
+10:38:46     180s in: links 8/8, uptime 383s, heap 40.2 KB, played 2335, lost 20
+10:38:47 FAIL no reboot, uptime up: uptime 203s -> 383s over 151 samples, reset ['USB']
+10:38:47 PASS links stayed up: 8 of 8 up in 151 of 151 samples (100.0 %)
+10:38:47 PASS /api/status answered: 0 missed samples
+10:38:47 PASS audio overruns: 0 -> 0
+10:38:47 PASS internal RAM: low point 37.5 KB
+10:38:47 FAIL tones keyed and came back: 3/3 keyed, 2/3 came back
+10:38:47 FAIL audio continuity: longest pause in played frames 10.0 s during a tone (limit 2.0 s)
+10:38:47 PASS audio loss: 0.9 % lost of 2206 played + 20 lost (limit 5 %)
+10:38:47 PASS console clean: 0 bad lines
+10:38:47 PASS settings and links put back: max_links 8 (was 8), links left none
+10:38:47 RESULT: FAIL

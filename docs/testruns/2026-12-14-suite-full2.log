@@ -1,0 +1,69 @@
+11:22:34 PASS health gate: uptime [321, 326, 331], reset ['USB'], internal RAM ['40.8 KB', '40.8 KB', '40.8 KB']
+11:22:34 block feature tests: featuretest.py --host 10.80.211.251 --audio-listen --sched --voice --ota
+   11:22:47 PASS audio listeners: 3 allowed, 4th busy: busy answers for 4 listeners [False, False, False, True]; after closing one, accepted=True
+   11:22:49 PASS OTA: both slots, update check, two junk uploads: 0.2.0 in ota_0, other slot ota_1 usable=False; check: no releases published yet; two junk uploads -> [400, 400]; version after 0.2.0
+   11:25:03 PASS scheduler: preview, live run, refusals: 0 entries, clock 'ntp' set=True; next [1797272700, 1797359100, 1797445500] (all future=True, sorted=True); saved for 11:25; it ran (last=1797272700) with result 'ok' ; bad entry HTTP 400; 21 entries HTTP 400 {"error":"at most 20 entries"}; list unchanged=True
+   11:25:11 PASS voice: clip round trip and size limits: 1 s clip upload HTTP 200, listed=True; delete HTTP 200, gone=True; 10 s+1 name (1 KB sent) -> HTTP/1.1 400 Bad Request; 4 MB+1 pack (1 KB sent) -> HTTP/1.1 400 Bad Request; bad delete HTTP 400; names 0 -> 0, used 1531100 -> 1531100
+   11:25:11 PASS node stayed up: uptime 488s, reset 'USB' (was 332s, 'USB')
+   RESULT: PASS
+11:25:11 PASS feature tests: exit 0 in 157 s
+11:25:11 block misuse and load: loadtest.py --host 10.80.211.251 --quick --abuse --com COM28
+   11:25:45 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+   11:25:46 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+   11:25:48 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+   11:25:52 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.7s
+   11:26:04 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 1; status 200 in 0.1s
+   11:26:09 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 5 accepted, 15 refused, 0 closed by the node, 5 still open (cap 7); status after HTTP 200
+   11:26:13 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+   11:27:20 PASS no reboot: uptime 493s -> 616s
+   11:27:20 PASS internal RAM low-water mark: 36.5 KB (pass >= 8, fail < 4)
+   11:27:20 PASS largest DMA block: never below 31744 B (needs >= 2048)
+   11:27:20 PASS leak during soak: +0.8 KB vs level after connecting, trend +1512 B/min over the 2nd half
+   11:27:20 PASS recovery after load: +0.2 KB vs baseline 15-30 s after
+   11:27:20 PASS audio overruns: 0 -> 0
+   11:27:20 PASS HTTP success: 810/810 ok (100.00%), p99 0.37s, errors none
+   11:27:20 PASS flood recovery: status answered 0.1s after the sockets closed
+   11:27:20 PASS reachable on 10.80.211.251: 100.0% of samples
+   11:27:20 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+   11:27:20 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+   11:27:20 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+   11:27:20 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.7s
+   11:27:20 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 1; status 200 in 0.1s
+   11:27:20 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 5 accepted, 15 refused, 0 closed by the node, 5 still open (cap 7); status after HTTP 200
+   11:27:20 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+   11:27:20 PASS console clean: 0 bad lines
+   RESULT: PASS
+11:27:20 PASS misuse and load: exit 0 in 128 s
+11:27:35 cooldown before the soak: 15 s
+11:27:35 block 8-link audio soak: soak8.py --host 10.80.211.251 --minutes 10 --com COM28
+   11:27:39 PASS 8 links up: 8 of 8 up
+   11:38:16 PASS no reboot, uptime up: uptime 671s -> 1271s (+600s in 600s of wall time, 0 drops), reset ['USB']
+   11:38:16 FAIL links stayed up: 8 of 8 up in 485 of 513 samples (94.5 %); missing: 55553 28
+   11:38:16 PASS /api/status answered: 0 missed samples
+   11:38:16 PASS audio overruns: 0 -> 0
+   11:38:16 PASS internal RAM: low point 37.2 KB
+   11:38:16 PASS tones keyed and came back: 10/10 keyed, 10/10 came back with 8 s or more of unbroken audio
+   11:38:16 PASS audio continuity: shortest unbroken echo 9.0 s in 10 tones (needs 8 s, a pause over 2 s ends a run)
+   11:38:16 PASS audio loss: 0.7 % lost of 8309 played + 56 lost (limit 5 %)
+   11:38:16 PASS console clean: 0 bad lines
+   11:38:16 PASS settings and links put back: max_links 8 (was 8), links left none
+   11:38:16 RESULT: FAIL
+11:38:16 FAIL 8-link audio soak: exit 1 in 641 s
+11:38:16 block inbound calls: inboundtest.py --host 10.80.211.251 --phone-user testphone --phone-pass [redacted]
+   11:38:17 PASS unknown caller is refused: REJECT: Address does not match node registration
+   11:38:17 PASS wrong node number is refused: REJECT: No such node
+   11:38:17 PASS call with no caller number is refused: REJECT: Calling node number missing
+   11:38:17 PASS call with an unsupported codec is refused: REJECT: No compatible codec (ulaw required)
+   11:38:18 PASS phone logs in with MD5: challenge 469046587, then ACCEPT; link listed True, cleared after hangup True
+   11:38:22 PASS node answers after the flood: uptime 1279s, reset 'USB'
+   11:38:22 PASS links back to 0 after the flood: 0 link(s) listed
+   11:38:24 PASS 5 wrong passwords then the limit: 5 wrong -> ['REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed', 'REJECT: Authentication failed']; then the right password -> REJECT: Too many attempts, wait 5 minutes
+   11:38:24 PASS node stayed up: uptime 1281s, reset 'USB' (was 1274s, 'USB')
+   RESULT: PASS
+11:38:24 PASS inbound calls: exit 0 in 8 s
+11:38:24 summary:
+11:38:24   PASS health gate
+11:38:24   PASS feature tests
+11:38:24   PASS misuse and load
+11:38:24   FAIL 8-link audio soak
+11:38:24   PASS inbound calls

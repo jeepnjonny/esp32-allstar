@@ -3,16 +3,14 @@ import { renderApp } from "../../core/commands.js";
 import { state } from "../../core/state.js";
 import { dashboardCustomizer } from "./customizer.js";
 import { renderDashboardLive } from "./live.js";
-import { DEFAULT_LAYOUT, isTileAvailable, TILES } from "./tiles.js";
+import { TILES, tileLayout } from "./tiles.js";
 
 /**
  * The tiles to show, in order. The node's dash_tiles setting wins; the
  * session carries the same value for a public (not logged in) dashboard.
  */
 function tileList() {
-  return ((state.config ? state.config.dash_tiles : state.session.dash_tiles) ?? DEFAULT_LAYOUT)
-    .split(",")
-    .filter(isTileAvailable);
+  return tileLayout(state.config ? state.config.dash_tiles : state.session?.dash_tiles);
 }
 
 export function pageDashboard(app) {

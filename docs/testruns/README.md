@@ -6,14 +6,16 @@ stays next to this file as `<date>-<name>.log`. The scripts are
 [`tools/linktest.py`](../../tools/linktest.py),
 [`tools/inboundtest.py`](../../tools/inboundtest.py),
 [`tools/featuretest.py`](../../tools/featuretest.py),
+[`tools/cattest.py`](../../tools/cattest.py),
 [`tools/soak8.py`](../../tools/soak8.py) and
 [`tools/suite.py`](../../tools/suite.py), which runs the blocks in order and
 gives one verdict; see their headers for the flags. The order to run them in,
 with the health gate and the setup, is in [`PLAN.md`](PLAN.md).
 
 Do not run two scripts at the same time: `loadtest.py` and `linktest.py` connect
-and drop links, `inboundtest.py` fills inbound link slots, and `featuretest.py`
-opens the web sockets and can reboot the node.
+and drop links, `inboundtest.py` fills inbound link slots, `featuretest.py`
+opens the web sockets and can reboot the node, and `cattest.py` needs the CAT
+jack and the radio to itself.
 
 ## Runs
 
@@ -45,6 +47,11 @@ opens the web sockets and can reboot the node.
 | 2026-12-14 | audio round trips through the parrot | 3 min | `loadtest.py --quick --link 1997:T --audio` | **PASS**: 5/5 tones keyed 1997 and **5 came back**; audio arrived in 11 of 57 samples (~22 s) | `2026-12-14-audio-parrot-1997.log` |
 | 2026-12-14 | suite with the release gate, first try | 16 min 41 s | `python3 tools/suite.py --host 10.80.211.251 --com COM28` | **FAIL**: misuse and load (3 HTTP resets, 99.46 %; 2 missed status samples); the node did not reset and the console was clean | `2026-12-14-suite.log` |
 | 2026-12-14 | suite with the release gate, green | 16 min 18 s | `python3 tools/suite.py --host 10.80.211.251 --com COM28` | **PASS**: all six blocks, exit 0; release gate 8 of 8 cases; soak 8/8 links, 10/10 tones, 12.3 s unbroken | `2026-12-14-suite.log`, `2026-12-14-release-gate.log` |
+| 2026-12-15 | 8-link soak, after the 55553 reconnect fix | 15 min | `soak8.py --host 10.80.211.251 --minutes 15 --com COM28` | **PASS**: 8/8 at start, never under 7, steady links 100.0 %; 55553 up 98.5 % with 1 expected redial; 15/15 tones, shortest echo 8.2 s; 0 missed status reads, 0 bad console lines; `max_links` back to 6 | `2026-12-15-8link-soak.log`, `2026-12-15-8link-soak-console.log` |
+| 2026-12-15 | 2-link audio/PTT soak, after the redial fix | 15 min soak (22 min total) | `loadtest.py --host 10.80.211.251 --soak 15 --audio --ptt --link 1997:T --link 634930:M --com COM28` | **PASS**: 2/2 links up in 100.0 % of 539 samples, last 2 up; 26/26 tones keyed and 26 came back; HTTP 14 074/14 074 ok, p99 1.52 s; RAM low 34.5 KB; 0 bad console lines | `2026-12-15-2link-audio-ptt-soak.log`, `2026-12-15-2link-audio-ptt-soak-console.log` |
+| 2026-12-15 | full suite with links, after the harness fixes | 30 min 8 s | `NODE_PW=… python3 tools/suite.py --host 10.80.211.251 --com COM28 --links` | **PASS** (all 8 blocks, exit 0): release gate, health gate, feature tests, misuse and load (9a–9g); 8-link soak 8/8 at start, never under 7, steady links 100.0 %, 55553 95.9 % (1 expected redial), 10/10 tones with shortest unbroken echo 14.0 s; 1-link parrot audio 5/5 tones came back; 10 min quality: 1997 and 634930 up 100.0 %; inbound refusals and flood pass (2 phone checks skipped, no phone credentials); 0 bad console lines | `2026-12-15-suite.log`, `2026-12-15-suite-8link-console.log`, `2026-12-15-suite-link-audio-console.log` |
+| 2026-12-15 | 8-link audio soak, long run part 1 | 2 h (14:55–16:56) | `soak8.py --host 10.80.211.251 --minutes 120 --com COM28` | **PASS**: 8/8 links at start, never under 7, steady links 100.0 %, 55553 up 96.0 % (18 redials); 118/118 tones keyed and came back, shortest unbroken echo 8.7 s; 1.0 % audio lost; RAM low 35.2 KB; 0 missed status reads, 0 bad console lines; `max_links` back to 6 | `2026-12-15-8link-soak-2h.log`, `2026-12-15-8link-soak-2h-console.log` |
+| 2026-12-15/16 | 2-link audio, PTT and leak soak, long run part 2 | 15 h 2 min (16:56–07:58) | `loadtest.py --host 10.80.211.251 --soak 896 --audio --ptt --link 1997:T --link 634930:M --com COM28` | **FAIL**: 720/811 tones keyed 1997 (88.8 %, limit 95 %) and reachable 98.3 % of samples (limit 99 %); 15 HTTP gaps, longest 22:16–22:36; console bursts of `httpd_queue_work: ctrl socket queue full` (24 826 lines, matches D1); no reset (uptime +54 137 s, reset reason unchanged); links up 100.0 % of samples; HTTP 600 292/601 704 ok (99.77 %), p99 1.75 s; RAM low 34.1 KB, leak +0.2 KB; 0 bad console lines | `2026-12-15-2link-audio-ptt-long-soak.log`, `2026-12-15-2link-audio-ptt-long-soak-console.log` |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -207,6 +214,16 @@ itself; the status reads answered 95 s after the reset.
 ## Defects
 
 ### D1: HTTP stall while websocket pushes hold the web server (open)
+
+**2026-12-16 update.** The 15 h soak (`2026-12-15-long-soak-report.md`) hit D1 again: three stalls of 10 to
+20 min from 22:15, no answer to `/api/status`, `ctrl socket queue full` and `Failed to send WS header`
+in the console, 1 246 client timeouts, no reboot. The watchdog's `/api/reboot` could not work (it goes
+through the hung web server) and the console check passed because those lines were not in `BAD_LOG`.
+Fix in `main/web.c`: one push in flight per websocket (`ws_pend_take`), so a peer that stops reading
+can no longer fill the control queue and block the close of its own socket. Harness: the watchdog now
+resets over the serial port when `/api/reboot` does not answer; `loadtest.py` and `soak8.py` fail on
+more than 50 stall lines and `loadtest.py` fails on a status outage over 60 s. **Not yet flashed or soaked:**
+keep D1 open until a 15 h run with 2 links passes.
 
 Found in the 2 h soak at 16:49:40. `POST /api/link_test` took longer than the 8 s
 client timeout, yet the handler does almost nothing: it sets a counter and sends
@@ -564,24 +581,29 @@ new touches the node.
         python tools/suite.py --host 10.80.211.251 --com COM28 \
         [--soak-minutes 10] [--links]
 
-Order: release gate, health gate, feature tests, misuse and load, the 8-link
-audio soak, then with `--links` the two-link audio run and 10 minutes of link
-quality. Inbound calls run last, because its password phase locks this computer's
-web login for 5 minutes. `--soak-minutes N` changes the soak (default 10). A failed block stops
+Order: release gate, health gate, feature tests, then with `--cat` CAT control,
+misuse and load, the 8-link audio soak, then with `--links` the two-link audio
+run and 10 minutes of link quality. Inbound calls run last, because its password
+phase locks this computer's web login for 5 minutes. `--cat` needs a radio on
+the CAT jack; `--cat-freq` picks the test frequency in MHz (default 14.074);
+`--cat-soak-minutes N` sets the CAT soak (default 1, `0` skips it). `--soak-minutes N` changes the 8-link soak (default 10). A failed block stops
 the run unless the node still answers; a node that stops answering stops it at
 once. Every block's output goes to `docs/testruns/<date>-suite.log`; the release gate
 also writes `docs/testruns/<date>-release-gate.log`. The exit code is 1 if any
 block fails.
 
 The soak block is [`tools/soak8.py`](../../tools/soak8.py). It sets `max_links` to
-8, dials 3 own and 5 public nodes (1997 transceive for the tone, the rest
-monitor), waits for the connect announcements to finish, then holds 2 HTTP
-clients, 2 websockets and a 10 s tone to the parrot every minute. It asserts:
+8, dials 3 own and 5 public nodes (1997, the private parrot, transceive for the
+tone; the rest monitor), waits for the connect announcements to finish, then holds
+2 HTTP clients, 2 websockets and a 10 s tone to 1997 every minute. It asserts:
 
-- all 8 links up at the start, never fewer than 7 at any sample, and each link
-  up in at least 90 % of the samples. A public peer that hangs up is dialed again
-  and named in the result; a drop of two links at once, or a link under 90 %,
-  fails the block;
+- all 8 links up at the start, never fewer than 7 at any sample, each steady link
+  up in at least 90 % of the samples, and all steady links up in the last sample.
+  55553 is a public parrot node that hangs up after about 10 minutes by design:
+  it is dialed again every time it leaves, and its gaps are reported but do not
+  fail the block. Mark another such node with `--reconnect NODE`. A drop of two
+  links at once, a steady link under 90 %, or a steady link down at the end fails
+  the block;
 - uptime never drops, the reset reason never changes, and uptime grows by at
   least 90 % of the wall time, so a reboot fails the block;
 - `/api/status` answers every sample (one quick retry per sample);
@@ -590,11 +612,11 @@ clients, 2 websockets and a 10 s tone to the parrot every minute. It asserts:
   a pause over 2 s inside the echo fails the block;
 - under 5 % lost frames for the parrot link, and a clean console with `--com`.
 
-It puts `max_links` and the links back on success and on failure. A public node
+It puts `max_links` and the links back on success and on failure. A node
 that does not answer the first dial fails the block with its name and the node's
 own reason; that is a test-environment fault, not a firmware limit (the firmware
-has 10 link slots; the block uses 8). A peer that hangs up during the soak is dialed
-again, and the result names it.
+has 10 link slots; the block uses 8). A steady peer that hangs up during the soak
+is dialed again, and the result names it and its missing samples.
 
 The 10 min soak runs with the suite at any time. A longer hold (over 30 min) runs
 in the evening or overnight, so the unit and this computer stay free in the day.
@@ -759,6 +781,50 @@ reboot it, and GitHub has no release yet. Against a fake node on this computer
 all four phases pass (busy flags `[False, False, False, True]`, junk uploads
 `[400, 400]`, `at most 20 entries`, clip listed then deleted, both over-limit
 uploads refused).
+
+## CAT control: `tools/cattest.py`
+
+Radio control and the TCP pass-through, end to end with a radio wired to the
+CAT jack. The plan and the safety steps are in [`PLAN.md`](PLAN.md) under
+*CAT control: the radio on the CAT jack*.
+
+    python tools/cattest.py --host 10.80.211.251 --password … --freq 14.074
+
+| Test | Pass when |
+|---|---|
+| Radio answers | `/api/status` has `cat.ok`, a frequency and a mode; the model, baud rate, connection and CI-V address are shown |
+| Set frequency | `POST /api/cat` gives 200, and the next poll reads the new frequency back from the radio |
+| Set mode | `POST /api/cat` gives 200, and the poll reads the new mode back (USB, LSB or CW on an SSB model, else FM or AM) |
+| Unsupported operations | Each operation the model's caps lack gets 409 `not supported by this radio` |
+| Supported operations | Low power, simplex, 100.0 Hz tone and tone mode enc get 200 where the model supports them; the status shows the tone; tone and tone mode go back. On a tone model, 67.0 and 254.1 Hz are accepted too |
+| Boundary and bad bodies | 33 bad API values get 400; 7 malformed, deeply nested or over-16-KB bodies get 400; the radio reading does not change |
+| Settings boundary values | 7 out-of-range `cat_model`, `cat_poll_ms`, `ser_baud`, `ser_line` and `ser_format` values get 400; poll 250 and 10 000 ms are accepted, then the old poll setting goes back |
+| TCP pass-through | A client on the serial TCP port sets `cat.paused` and `serial_client`, a command and Detect radio get 409, one poll query sent over TCP gets the radio's reply, and polling resumes after the client closes |
+| Command burst | 30 commands in a row get 200; the radio still reads the test frequency and mode |
+| Concurrent requests | 4 workers send 32 commands while a fifth client reads status; all succeed and the radio still matches |
+| TCP churn and garbage | 20 quick connects, a second client replaces the first, protocol-safe garbage bytes are sent; the listener, a poll query and polling still work and the radio is unchanged |
+| No-radio and wrong-settings faults | Radio control Off, a wrong baud rate, a wrong CI-V address and invalid CI-V address text each report the expected error, then restore and the radio answers again |
+| CAT soak | `--soak-minutes` (default 1) of status reads, a command every 3 s and a TCP poll query every 20 s: no reboot, all answers, radio still on the test frequency, internal RAM above 8 KB |
+| Detect radio | It finds the radio and names it (a G90 is named IC-7100, the Icom it imitates); the saved settings are put back |
+| Cleanup | The CAT settings, the pass-through and the radio's frequency and mode match the values from before the run |
+| Node health | Uptime did not go back and the reset reason did not change |
+
+The radio must be on a dummy load or a quiet frequency. The test never keys
+the transmitter but it changes frequency, mode, and on some models power and
+tone. Memory recall and the DTMF commands (`*61`, `*66`, `*65`) are not sent:
+there is no readback to verify or restore them, so check them by hand on the
+Radio control tile. `--freq` must be inside a band the radio tunes (default
+14.074 MHz). `--soak-minutes N` sets the soak length (default 1; use 10 or more
+for a long soak; `0` skips it). The suite runs this block only with `--cat`.
+
+Manual bench steps (need a person): true no-radio by turning the radio off or
+unplugging the CAT cord, radio power cycle during a poll, a wrong physical
+connection or swapped wires, and checking the radio display and that no
+transmission occurs. The automated faults only change settings and put them
+back.
+
+Not run yet on node 634936: it needs the radio wired to the CAT jack (for the
+G90 bench wiring, see [`../breadboard-full.md`](../breadboard-full.md)).
 
 ## Thresholds that let a real fault pass
 

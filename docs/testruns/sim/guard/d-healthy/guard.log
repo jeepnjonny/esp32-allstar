@@ -1,0 +1,2 @@
+2026-12-16 08:27:38 armed: pid=67320 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\d-healthy\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\d-healthy\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\d-healthy day=2026-12-14 poll=60s stall=1200s finish-at=none
+2026-12-16 08:27:38 healthy: phase 2 is running; deadline 2026-12-16 10:27

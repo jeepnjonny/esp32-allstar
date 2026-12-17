@@ -1,0 +1,29 @@
+10:32:28 node 634936, uptime 5s, want 8 links (1997:T carries the tone), max_links 6 -> 8
+10:32:32 PASS 8 links up: 8 of 8 up
+10:32:33       0s in: links 8/8, uptime 10s, heap 38.3 KB, played 129, lost 0
+10:32:57      24s in: links 8/8, uptime 34s, heap 40.4 KB, played 615, lost 12
+Traceback (most recent call last):
+  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\soak8.py", line 289, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\soak8.py", line 230, in main
+    node.req("POST", "/api/disconnect", {"node": "all"})
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 77, in req
+    s, b, hdr = self._send(method, path, body, timeout)
+                ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\loadtest.py", line 71, in _send
+    r = c.getresponse()
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 1450, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\http\client.py", line 297, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+TimeoutError: timed out

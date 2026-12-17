@@ -1,0 +1,25 @@
+11:43:35 node 634936, uptime 1591s, want 8 links (1997:T carries the tone), max_links 8 -> 8
+11:43:40 PASS 8 links up: 8 of 8 up
+11:44:14 connect telemetry quiet after 34 s (played 890)
+11:44:14       0s in: links 8/8, uptime 1631s, heap 37.7 KB, played 890, lost 12
+11:44:57   tone 1: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 120 ms
+11:45:00      46s in: links 8/8, uptime 1677s, heap 40.1 KB, played 1761, lost 16
+11:45:12      58s in: links 8/8, uptime 1689s, heap 40.1 KB, played 1761, lost 16
+11:46:06   tone 2: HTTP 200, keyed, played +841 (16.8 s), longest unbroken 16.8 s, jb 280 ms
+11:46:07     113s in: links 8/8, uptime 1743s, heap 40.2 KB, played 2602, lost 32
+11:47:00   tone 3: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+11:47:07     173s in: links 8/8, uptime 1804s, heap 40.0 KB, played 3474, lost 36
+11:47:19     185s in: links 8/8, uptime 1816s, heap 37.8 KB, played 3474, lost 36
+11:48:00   tone 4: HTTP 200, keyed, played +1164 (23.3 s), longest unbroken 14.3 s, jb 280 ms
+11:48:06     232s in: links 8/8, uptime 1863s, heap 40.2 KB, played 4655, lost 44
+11:48:15 PASS no reboot, uptime up: uptime 1631s -> 1870s (+239s in 239s of wall time, 0 drops), reset ['USB']
+11:48:15 PASS links stayed up: 8 of 8 at the start, never under 8, weakest 1997 100.0 %
+11:48:15 PASS /api/status answered: 0 missed samples
+11:48:15 PASS audio overruns: 0 -> 0
+11:48:15 PASS internal RAM: low point 37.6 KB
+11:48:15 PASS tones keyed and came back: 4/4 keyed, 4/4 came back with 8 s or more of unbroken audio
+11:48:15 PASS audio continuity: shortest unbroken echo 14.3 s in 4 tones (needs 8 s, a pause over 2 s ends a run)
+11:48:15 PASS audio loss: 0.8 % lost of 3765 played + 32 lost (limit 5 %)
+11:48:15 PASS console clean: 0 bad lines
+11:48:15 PASS settings and links put back: max_links 8 (was 8), links left none
+11:48:15 RESULT: PASS

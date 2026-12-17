@@ -1,0 +1,4 @@
+2026-12-16 08:17:38 start: version 0.3.0, uptime 2728s, reset 'restart', max_links 6
+2026-12-16 08:17:38 phase 1 full suite, links and quality starts (deadline 08:22)
+2026-12-16 08:22:38 phase 1 full suite, links and quality ended: PASS (exit 0)
+2026-12-16 08:23:38 phase 2 8-link audio soak starts (deadline 10:27)

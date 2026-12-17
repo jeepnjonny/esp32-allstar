@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" font-family="Segoe UI, Arial, sans-serif">
+  <rect x="0" y="0" width="1500" height="1000" fill="#ffffff"/>
+
+  <text x="70" y="62" font-size="34" font-weight="700" fill="#0f172a">Alinco DB9 adapter cable</text>
+  <text x="70" y="96" font-size="19" fill="#475569">Node 6-pin mini-DIN to the rear DB9 packet port. DR-135, DR-235 and DR-435.</text>
+  <text x="70" y="124" font-size="15" fill="#94a3b8">Draft. Check every contact with a meter before you connect it.</text>
+
+  <rect x="70" y="170" width="280" height="380" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="92" y="204" font-size="20" font-weight="700" fill="#0f172a">NODE</text>
+  <text x="92" y="228" font-size="15" fill="#64748b">6-pin mini-DIN plug</text>
+  <text x="92" y="250" font-size="13" fill="#94a3b8">pin numbers as on the socket</text>
+
+  <g font-size="16" fill="#0f172a">
+    <circle cx="106" cy="285" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="291" font-size="14" text-anchor="middle">6</text>
+    <text x="130" y="291">COS</text>
+    <circle cx="106" cy="325" r="12" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/><text x="106" y="331" font-size="14" text-anchor="middle">5</text>
+    <text x="130" y="331">RX audio</text>
+    <circle cx="106" cy="365" r="12" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/><text x="106" y="371" font-size="14" text-anchor="middle">4</text>
+    <text x="130" y="371" fill="#94a3b8">RX flat</text>
+    <circle cx="106" cy="405" r="12" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/><text x="106" y="411" font-size="14" text-anchor="middle">3</text>
+    <text x="130" y="411">PTT</text>
+    <circle cx="106" cy="445" r="12" fill="#e5e7eb" stroke="#111827" stroke-width="1.5"/><text x="106" y="451" font-size="14" text-anchor="middle">2</text>
+    <text x="130" y="451">GND</text>
+    <circle cx="106" cy="485" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="106" y="491" font-size="14" text-anchor="middle">1</text>
+    <text x="130" y="491">TX audio</text>
+  </g>
+
+
+  <rect x="1060" y="180" width="380" height="440" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="1080" y="212" font-size="18" font-weight="700" fill="#0f172a">DB9 packet port (rear view)</text>
+
+  <g stroke="#334155" stroke-width="3">
+    <line x1="1060" y1="250" x2="1096" y2="250"/>
+    <line x1="1060" y1="290" x2="1096" y2="290"/>
+    <line x1="1060" y1="330" x2="1096" y2="330"/>
+    <line x1="1060" y1="370" x2="1096" y2="370"/>
+    <line x1="1060" y1="410" x2="1096" y2="410"/>
+    <line x1="1060" y1="450" x2="1096" y2="450"/>
+    <line x1="1060" y1="490" x2="1096" y2="490"/>
+    <line x1="1060" y1="530" x2="1096" y2="530"/>
+    <line x1="1060" y1="570" x2="1096" y2="570"/>
+  </g>
+  <g stroke="#94a3b8" stroke-width="1.5" fill="#f8fafc">
+    <circle cx="1116" cy="250" r="11"/><circle cx="1116" cy="290" r="11"/>
+    <circle cx="1116" cy="330" r="11"/><circle cx="1116" cy="370" r="11"/>
+    <circle cx="1116" cy="410" r="11"/><circle cx="1116" cy="450" r="11"/>
+    <circle cx="1116" cy="490" r="11"/><circle cx="1116" cy="530" r="11"/>
+    <circle cx="1116" cy="570" r="11"/>
+  </g>
+  <g font-size="13" fill="#334155" text-anchor="middle">
+    <text x="1116" y="255">1</text><text x="1116" y="295">2</text><text x="1116" y="335">3</text>
+    <text x="1116" y="375">4</text><text x="1116" y="415">5</text><text x="1116" y="455">6</text>
+    <text x="1116" y="495">7</text><text x="1116" y="535">8</text><text x="1116" y="575">9</text>
+  </g>
+  <g font-size="15" fill="#0f172a">
+    <text x="1140" y="256">SQC squelch out</text>
+    <text x="1140" y="296" fill="#94a3b8">RX data 9600</text>
+    <text x="1140" y="336" fill="#94a3b8">TX data 9600</text>
+    <text x="1140" y="376" fill="#059669">RX data 1200</text>
+    <text x="1140" y="416" fill="#111827">GND</text>
+    <text x="1140" y="456" fill="#94a3b8">no connection</text>
+    <text x="1140" y="496" fill="#dc2626">PTT, low = TX</text>
+    <text x="1140" y="536" fill="#dc2626">+5 V: do not connect</text>
+    <text x="1140" y="576" fill="#2563eb">TX data 1200</text>
+  </g>
+
+  <g stroke="#94a3b8" stroke-width="2">
+    <line x1="1060" y1="450" x2="1044" y2="450"/><line x1="1028" y1="442" x2="1044" y2="458"/><line x1="1044" y1="442" x2="1028" y2="458"/>
+    <line x1="1060" y1="530" x2="1044" y2="530"/><line x1="1028" y1="522" x2="1044" y2="538"/><line x1="1044" y1="522" x2="1028" y2="538"/>
+  </g>
+
+  <!-- COS -->
+  <polyline points="350,285 450,285 450,250 1060,250" fill="none" stroke="#111827" stroke-width="3"/>
+  <text x="700" y="242" font-size="15" fill="#111827">squelch</text>
+
+  <!-- RX -->
+  <polyline points="350,325 470,325 470,370 1060,370" fill="none" stroke="#059669" stroke-width="3"/>
+  <text x="700" y="362" font-size="15" fill="#059669">RX audio</text>
+
+  <!-- GND -->
+  <polyline points="350,445 500,445 500,410 1060,410" fill="none" stroke="#111827" stroke-width="3"/>
+  <text x="700" y="402" font-size="15" fill="#111827">GND</text>
+
+  <!-- PTT -->
+  <polyline points="350,405 530,405 530,490 1060,490" fill="none" stroke="#dc2626" stroke-width="3"/>
+  <text x="700" y="482" font-size="15" fill="#dc2626">PTT</text>
+
+  <!-- TX -->
+  <polyline points="350,485 560,485 560,570 1060,570" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <text x="700" y="562" font-size="15" fill="#2563eb">TX audio</text>
+
+  <rect x="70" y="680" width="1350" height="300" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="92" y="714" font-size="20" font-weight="700" fill="#0f172a">Notes</text>
+  <g font-size="16" fill="#1e293b">
+    <text x="92" y="746">Node: TX gain 0 dB with the pad, RX gain 0 dB, carrier detect COS pin.</text>
+    <text x="92" y="774">The radio must be in packet mode: press FUNC, then SQL, while the F icon is on.</text>
+    <text x="92" y="802">For 1200 bps use pins 4, 5, 7 and 9. For 9600 bps use pins 1, 3, 5 and 7. The 9600 input is pin 3, not pin 9.</text>
+    <text x="92" y="830">Pin 1 is an open-collector squelch output. Set the COS polarity to match the radio and check the RX light on the dashboard.</text>
+    <text x="92" y="858">Pin 8 is +5 V out. Do not connect it.</text>
+    <text x="92" y="886">Levels from the manual: 1200 RX 100 mV into 600 Ω, 1200 TX 100 mV into 600 Ω, 9600 RX 500 mV, 9600 TX 300 mV.</text>
+    <text x="92" y="914">Pin numbers are as the manual shows them, looking at the rear of the radio. Check the numbers on your connector.</text>
+    <text x="92" y="942" fill="#475569" font-size="15">A line that crosses another without a dot is not a connection.</text>
+  </g>
+</svg>

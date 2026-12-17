@@ -13,7 +13,10 @@ fresh boot makes it describe this test only. Exits 1 if any check fails.
 --serial-tcp needs the TCP pass-through on. All three are off by default.
 
 --link NODE (repeat) connects those nodes for the whole test, so every phase runs with
-live IAX links, and drops them at the end. Needs --password. The default mode is monitor
+live IAX links, and drops them at the end. A link that leaves the table during the
+run is dialed again; its gap still counts against "links stayed up". A --reconnect
+node hangs up by itself (a parrot); it is dialed again too, and its gaps are not
+counted. Needs --password. The default mode is monitor
 (receive only: this node sends them no audio), but each node still announces the
 connection to its own users, so tell their owners first. --link-mode T makes it
 transceive, which also sends this node's receive audio to them. Give one node its own mode
@@ -35,6 +38,9 @@ import argparse, atexit, base64, http.client, json, os, random, re, select, sock
 
 BAD_LOG = re.compile(r"Failed to allocate|spi transmit failed|write frame failed|Guru Meditation|abort\(\)|Backtrace:|"
                      r"rst:0x|task_wdt|Task watchdog|out of memory|malloc failed|CORRUPT HEAP", re.I)
+STALL_LOG = re.compile(r"ctrl socket queue full|Failed to send WS header")   # D1: the web server is wedged behind a websocket push
+STALL_MAX = 50              # lines allowed in one run; the abuse phase floods sockets on purpose, so it only warns
+OUTAGE_MAX = 60             # seconds the node may go without answering /api/status
 GET_PATHS = ["/api/status", "/api/config", "/api/logs", "/api/dash?k=health", "/api/dash?k=act", "/api/sched",
              "/api/schema", "/api/actions", "/"]
 PUBLIC_PATHS = ["/api/status", "/api/session", "/api/dash?k=health", "/api/dash?k=act", "/"]   # no login needed with public_dash
@@ -45,6 +51,7 @@ RECOVER_MAX = 2048                            # bytes below baseline 30 s after 
 
 
 RELOGINS = []                                       # sessions the node dropped mid-run
+REDIALS = []                                        # (node, time) links dialed again after they left the table
 
 
 class Node:
@@ -557,7 +564,7 @@ def main():
         sys.exit("--link needs --password (connecting is a logged-in action)")
     nodes = [Node(h, a.password) for h in a.host]
     main_node = nodes[0]
-    samples, stop, bad_lines = [], threading.Event(), []
+    samples, stop, bad_lines, stall_lines = [], threading.Event(), [], []
     pause = threading.Event()
     threading.Thread(target=sampler, args=(nodes, samples, stop, set(a.link), pause), daemon=True).start()
     if a.com:
@@ -575,6 +582,8 @@ def main():
                 full.flush()
                 if BAD_LOG.search(line):
                     bad_lines.append(line)
+                elif STALL_LOG.search(line):
+                    stall_lines.append(line)
         threading.Thread(target=watch, daemon=True).start()
 
     time.sleep(6)
@@ -597,8 +606,8 @@ def main():
         for n in a.link:
             main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
         link_t0 = time.time()
-        if SOFT:
-            threading.Thread(target=keep_soft_links, daemon=True).start()
+        if a.link:
+            threading.Thread(target=keep_links, daemon=True).start()
         end = time.time() + 45
         while time.time() < end:
             time.sleep(2)
@@ -652,9 +661,12 @@ def main():
         t.start()
         return [t]
 
-    def keep_soft_links():
+    def keep_links():
+        # Any link that leaves the table is dialed again. A --reconnect link's gap is
+        # not counted as down; a normal link's gap still counts in "links stayed up".
         # An unattended run must not redial a dead node all night: each connect makes the
         # far node announce it. Give up on a node after SOFT_TRIES in a row.
+        wanted = set(a.link)
         tries, gave_up = {}, set()
         while not stop.is_set():
             stop.wait(15)
@@ -662,21 +674,22 @@ def main():
                 st = {l.get("node"): l.get("state") for l in (main_node.status() or {}).get("links", [])}
                 up = {n for n, s in st.items() if s == "up"}
                 busy = {n for n, s in st.items() if s in ("lookup", "calling", "auth", "closing")}
-                for n in up & SOFT:
+                for n in up & wanted:
                     tries[n] = 0
-                for n in SOFT - up - busy:
+                for n in wanted - up - busy:
                     if n in gave_up:
                         continue
                     s, _, _ = main_node.req("POST", "/api/connect", {"node": n, "mode": modes[n]})
                     if s != 200:            # the node refused the request: not the far node's fault
                         log(f"redial of {n} answered HTTP {s}; not counted")
                         continue
+                    REDIALS.append((n, time.time()))
                     log("reconnecting", n)
                     tries[n] = tries.get(n, 0) + 1
                     if tries[n] > SOFT_TRIES:
                         gave_up.add(n)
                         log(f"giving up on {n} after {SOFT_TRIES} redials; not dialing it again this run")
-            except OSError:
+            except Exception:
                 pass
 
     def drop_links():
@@ -804,8 +817,11 @@ def main():
             # every link is a --reconnect link, so none is required to stay up; one must still be up
             full = sum(s.get("aup", 0) >= 1 for s in ls) / max(len(ls), 1)
             want = f"at least 1 of {len(a.link)} up (all are --reconnect links)"
-        check("links stayed up", "PASS" if ls and full >= .98 else "FAIL",
-              f"{want} in {full:.1%} of {len(ls)} samples; last {ls[-1].get('aup', 0) if ls else '?'} up")
+        last_ok = bool(ls) and (ls[-1].get("lup") == need if need else ls[-1].get("aup", 0) >= 1)
+        dialed = ", ".join(f"{n} x{sum(1 for x, _ in REDIALS if x == n)}" for n in a.link if any(x == n for x, _ in REDIALS))
+        check("links stayed up", "PASS" if ls and full >= .98 and last_ok else "FAIL",
+              f"{want} in {full:.1%} of {len(ls)} samples; last {ls[-1].get('aup', 0) if ls else '?'} up"
+              + (f"; redials: {dialed}" if dialed else ""))
         heard = sum(s["lrx"] for s in ls)
         log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
             " (no traffic: key a phone on the hub during the run to exercise receive audio)"))
@@ -834,10 +850,22 @@ def main():
         hs = [s for s in samples if s["host"] == h]
         up = sum(s["ok"] for s in hs) / max(len(hs), 1)
         check(f"reachable on {h}", "PASS" if up >= .99 else "FAIL", f"{up:.1%} of samples")
+        gap, run0 = 0.0, None
+        for s in hs:
+            if s["ok"]:
+                run0 = None
+            else:
+                run0 = s["t"] if run0 is None else run0
+                gap = max(gap, s["t"] - run0 + 2)
+        check(f"longest outage on {h}", "PASS" if gap <= OUTAGE_MAX else "FAIL",
+              f"{gap:.0f} s without a status answer (limit {OUTAGE_MAX} s)")
     for name, state, detail in abuse_out:
         check(name, state, detail)
     if a.com:
         check("console clean", "FAIL" if bad_lines else "PASS", f"{len(bad_lines)} bad lines" + (": " + bad_lines[0][:90] if bad_lines else ""))
+        check("web server stalls", ("WARN" if a.abuse else "FAIL") if len(stall_lines) > STALL_MAX else "PASS",
+              f"{len(stall_lines)} queue-full or websocket-send lines (limit {STALL_MAX})"
+              + (": " + stall_lines[0][:90] if stall_lines else ""))
     print("\nRESULT:", "FAIL" if "FAIL" in res else "PASS with warnings" if "WARN" in res else "PASS")
     sys.exit(1 if "FAIL" in res else 0)
 

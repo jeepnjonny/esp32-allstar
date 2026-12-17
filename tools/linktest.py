@@ -72,6 +72,7 @@ def report(res):
     for name, ok, detail in res:
         log(("PASS" if ok else "FAIL"), name, "-", detail)
         bad += not ok
+    log("RESULT:", "FAIL" if bad else "PASS")
     return 1 if bad else 0
 
 

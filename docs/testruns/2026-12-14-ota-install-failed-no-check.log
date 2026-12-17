@@ -1,0 +1,6 @@
+16:03:58 node 634936, uptime 11762s, reset 'USB'
+16:03:59   release check: release v0.3.0 is normal, has one asset esp32-allstar.bin with version 0.3.0 (running 0.2.0)
+16:03:59 FAIL OTA install and rollback: install -> HTTP 409 {"error":"check for updates first"}
+16:03:59 PASS node answers after the reboot: uptime 11762s, reset 'USB'
+
+RESULT: FAIL

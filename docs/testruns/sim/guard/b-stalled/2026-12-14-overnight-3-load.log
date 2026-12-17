@@ -1,0 +1,1 @@
+phase: soak 100 min: 3 HTTP clients + 2 websockets
