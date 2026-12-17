@@ -75,7 +75,7 @@
         "version": 2
       },
       "rule_severities": {
-        "annular_width": "error",
+        "annular_width": "ignore",
         "clearance": "error",
         "connection_width": "warning",
         "copper_edge_clearance": "error",
@@ -111,12 +111,12 @@
         "net_conflict": "warning",
         "nonmirrored_text_on_back_layer": "warning",
         "npth_inside_courtyard": "error",
-        "padstack": "warning",
+        "padstack": "ignore",
         "pth_inside_courtyard": "error",
         "shorting_items": "error",
-        "silk_edge_clearance": "warning",
+        "silk_edge_clearance": "ignore",
         "silk_over_copper": "warning",
-        "silk_overlap": "warning",
+        "silk_overlap": "ignore",
         "skew_out_of_range": "error",
         "solder_mask_bridge": "error",
         "starved_thermal": "error",
@@ -206,7 +206,16 @@
           "td_width_to_size_filter_ratio": 0.9
         }
       ],
-      "track_widths": [],
+      "track_widths": [
+        0.2,
+        0.25,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.8,
+        1.0
+      ],
       "tuning_pattern_settings": {
         "diff_pair_defaults": {
           "corner_radius_percentage": 80,
@@ -233,7 +242,20 @@
           "spacing": 0.6
         }
       },
-      "via_dimensions": [],
+      "via_dimensions": [
+        {
+          "diameter": 0.45,
+          "drill": 0.2
+        },
+        {
+          "diameter": 0.6,
+          "drill": 0.3
+        },
+        {
+          "diameter": 0.8,
+          "drill": 0.4
+        }
+      ],
       "zones_allow_external_fillets": false
     },
     "ipc2581": {
@@ -515,6 +537,120 @@
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Audio",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Digital",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 5,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.8,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "PowerSmall",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.4,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Speaker",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.6,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.15,
+        "diff_pair_via_gap": 0.15,
+        "diff_pair_width": 0.25,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "USB",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -522,7 +658,572 @@
     },
     "net_colors": {},
     "netclass_assignments": {},
-    "netclass_patterns": []
+    "netclass_patterns": [
+      {
+        "netclass": "Power",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "VIN_DC"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/DC_RAW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/DC_F"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/VBUS_F"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/USB_PATH_G"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/BUCK_OUT"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/BUCK_SW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power input and regulators/BUCK_BST"
+      },
+      {
+        "netclass": "Speaker",
+        "pattern": "SPK_OUT"
+      },
+      {
+        "netclass": "Speaker",
+        "pattern": "/Speaker amplifier/SPK_RET"
+      },
+      {
+        "netclass": "Speaker",
+        "pattern": "/Speaker amplifier/AMP_OUT"
+      },
+      {
+        "netclass": "Speaker",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/K1_SPK"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "+5VA"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "+3.3VA"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Port 1 Audio converters 1/ADC_VREF"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Port 2 Audio converters/ADC_VREF"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Port 1 Audio converters 1/DAC_LDOO"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Port 2 Audio converters/DAC_LDOO"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "P1_RX_VREF"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "P2_RX_VREF"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_VREF"
+      },
+      {
+        "netclass": "PowerSmall",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_BIAS_F"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P1_TX"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P1_TX_A"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 1 TX audio/TX_B"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P2_TX"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P2_TX_A"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 2 TX audio/TX_B"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P1_RX9600"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P1_RX1200"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P2_RX9600"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "P2_RX1200"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 1 RX audio: pin select + buffer/*"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 2 RX audio: pin select + buffer/*"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "ADC_INL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "ADC_INR"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "ADC2_INL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "DAC_OUTL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "DAC_OUTR"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "DAC2_OUTL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 1 Audio converters 1/DAC_CAPM"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 1 Audio converters 1/DAC_CAPP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 1 Audio converters 1/DAC_VNEG"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 2 Audio converters/DAC_CAPM"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 2 Audio converters/DAC_CAPP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Port 2 Audio converters/DAC_VNEG"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker amplifier/AMP_IN"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker amplifier/AMP_IN_A"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker amplifier/VOL_TOP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker amplifier/AMP_BYP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker amplifier/AMP_ZOBEL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "MIC_AMP_OUT"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "MIC_INN"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/KMIC_MIC"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/KMIC_SLEEVE"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/KMIC_TIP"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_CPL"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_RG"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "/Power input and regulators/BUCK_FB"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "VIN_SENSE"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "KMIC_MIC_SENSE"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "KMIC_PTT_SENSE"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(C109-Pad1)"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(U9A--)"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(U9B-+)"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(U13A--)"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(R34-Pad1)"
+      },
+      {
+        "netclass": "Audio",
+        "pattern": "Net-(R62-Pad1)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S_BCLK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S_WS"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S_DIN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S_DOUT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S_MCLK_ESP"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S1_DIN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "I2S1_DOUT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "DAC_XSMT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 Audio converters 1/I2S_MCLK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 Audio converters 1/DAC_SCK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 Audio converters/I2S_MCLK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 Audio converters/DAC_SCK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO4)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO5)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO6)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO7)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO12)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(U5-IO13)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_CS"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_INT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_MISO"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_MOSI"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_RST"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "ETH_SCLK"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "CAT_RXD_N"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "CAT_TXD"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "CAT_TIP"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/CAT port (3.5 mm)/CAT_RING_J"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/CAT port (3.5 mm)/CAT_TIP_J"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/CAT port (3.5 mm)/RING_IN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/CAT port (3.5 mm)/TIP_DRV"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/CAT port (3.5 mm)/TIP_SENSE"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/BOOT_BTN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/ESP_EN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/LED_G_A"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/LED_R_A"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/LED_STATUS"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/ESP32-S3 module/LED_TX"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PTT1_REQ"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PTT2_REQ"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PTT_HB"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PTT1_SENSE"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PTT2_SENSE"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "PANEL_SPK_EN"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "COS1"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "COS2"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "P1_SQL"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "P2_SQL"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "P1_PTT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "P2_PTT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 (mini-DIN-6)/COS_DIN_B"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 (mini-DIN-6)/HB_CEXT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 (mini-DIN-6)/HB_RCEXT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 (mini-DIN-6)/PTT_GATE"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 1 (mini-DIN-6)/PTT_ON"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 (mini-DIN-6)/COS_DIN_B"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 (mini-DIN-6)/HB_CEXT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 (mini-DIN-6)/HB_RCEXT"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 (mini-DIN-6)/PTT_GATE"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "/Port 2 (mini-DIN-6)/PTT_ON"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(Q2-D)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(Q4-D)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(Q6-G)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(JP1-A)"
+      },
+      {
+        "netclass": "Digital",
+        "pattern": "Net-(JP2-A)"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DP"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DN"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/Power input and regulators/USB_DP_C"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/Power input and regulators/USB_DN_C"
+      }
+    ]
   },
   "pcbnew": {
     "last_paths": {

@@ -132,6 +132,11 @@ The sketch below still shows draft 3 (DB9 and one mini-DIN).
 
 ![Front and back panel sketch](../docs/images/enclosure-panels.png)
 
+A 3D-printable case that uses the current PCB layout as-is (tray, lid,
+front and back plates, optional 1U rack ears) is in [`enclosure/`](enclosure/README.md).
+The box plan above (150 x 100 mm box, USB-C back, CONFIG front) is older
+than that case design.
+
 Front-panel geometry (2 mm plate, PCB front edge 1 mm behind its inside face):
 
 | Part | Footprint | Placement | Panel hole |
