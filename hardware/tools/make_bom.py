@@ -48,9 +48,10 @@ EXTRA = {
         "Speaker 8R (Molex PicoBlade 53398-0271 1.25 mm 2-pin, hand-solder)", "", "not stocked / hand-solder",
         "Hand-solder (through-hole)",
         "40 mm 8 ohm speaker on top panel. Same 1.25 mm PicoBlade header as RTB-1."),
-    ("A10k (log)", "Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Horizontal"): (
-        "A10k (log) pot", "", "check (9 mm horizontal, 6 mm shaft)", "Hand-solder (through-hole)",
-        "Front-panel speaker volume, before the LM386"),
+    ("A10k (log)", "JLCImport:Pot_Alps_RK09K1110A0J"): (
+        "Bourns PTV09A-2020F-A103 A10k (log)", "", "buy (DigiKey PTV09A-2020F-A103-ND)", "Hand-solder (through-hole)",
+        "Front-panel speaker volume, before the LM386; pin 3 (CW) = signal. 9 mm side mount, 6 mm flatted 20 mm shaft, "
+        "centre 10 mm above PCB. Same pads as the Alps RK09K footprint (RK09K is out of stock; LCSC has only the linear C209767)"),
     ("SW_Slide_DPDT", "allstar:Switch_Slide_DPDT_MST22D18G2_125"): (
         "MST22D18G2 125", "C2906280", "Extended", "JLC assembly",
         "One per TX port. Slide toward pins 1/4 = full level; toward pins 3/6 = 30 dB pad."),
