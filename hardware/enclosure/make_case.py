@@ -127,8 +127,8 @@ VENTS = (
 # PROVISIONAL values are marked; check them with real parts before final print.
 FRONT_CUTS = [
     ("rrect", 136.59, 1.65, 9.6, 3.9, 1.0),   # USB-C: close fit round the 8.94 x 3.2 shell (face 2.27 behind the outer face)
-    ("circle", 116.84, 2.50, 7.0),            # K1 3.5 mm jack (CUI model: nose 6.0, centre 2.5)
-    ("circle", 105.34, 2.50, 7.0),            # K1 2.5 mm jack (SameSky model: front 4.5, centre 2.5)
+    ("circle", 116.89, 2.55, 6.3),            # K1 3.5 mm jack: round nose 6.0 (CUI model)
+    ("circle", 105.39, 2.50, 4.3),            # K1 2.5 mm jack: round nose 4.0 (SameSky model)
     ("circle", 53.34, 10.00, 7.0),           # volume pot: Bourns PTV09A-2020F-A103, 6.0 shaft, centre 10.0 above PCB
     ("circle", 28.09, 3.85, 3.3),             # green LED (light pipe)
     ("circle", 23.09, 3.85, 3.3),             # red LED (light pipe)
@@ -147,7 +147,8 @@ BACK_CUTS = [
 # part body that reaches past the board edge into the plate.
 # ("pocket", x, z above PCB top, w, h, depth from the inner face)
 FRONT_POCKETS = [
-    ("pocket", 116.84, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
+    ("pocket", 116.89, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
+    ("pocket", 105.39, 2.25, 4.4, 4.9, 1.7),   # K1 2.5 mm jack: 4.0 x 4.5 nose base from the PCB up, 1.0 behind the outer face
 ]
 BACK_POCKETS = []
 
