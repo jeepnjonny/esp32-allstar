@@ -111,10 +111,15 @@ def request_reset():
     return False
 
 
+def _rts(ser, state):
+    ser.rts = state
+    ser.dtr = ser.dtr                    # Windows usbser.sys only sends a line-state change when DTR is written too (esptool does the same)
+
+
 def pulse(ser):
-    ser.rts = True                       # RTS drives EN through the USB-serial circuit: low resets the chip
+    _rts(ser, True)                      # RTS drives EN through the USB-serial circuit: low resets the chip
     time.sleep(0.2)
-    ser.rts = False
+    _rts(ser, False)
 
 
 def serve_reset(ser):

@@ -7,6 +7,7 @@ import netwatch
 
 class FakeSerial:
     rts = False
+    dtr = False
     pulses = []
 
     def __setattr__(self, k, v):
