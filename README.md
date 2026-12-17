@@ -10,13 +10,14 @@ the repeater controller and the web UI all run on the chip.
 |---|---|
 | **Using the node** | [User guide](docs/user-guide.md) |
 | **How-to guides** | [One guide per task](docs/how-to/): DTMF logins, scheduler, CAT radio control, port 2 link radio, voice announcements, audio levels |
+| **Radios** | [Radios for the mini-DIN ports](docs/radio-compatibility.md) and [home-brew adapter cables](docs/adapter-cables.md) |
 | **Hardware** | [`hardware/`](hardware/): rev A schematic (KiCad 10 + PDF), BOM, simulations |
 | **Breadboard** | [Everything wired at once](docs/breadboard-full.md), [Wiring the codec modules to a dev board](docs/breadboard-codecs.md), [the W5500 Ethernet module](docs/breadboard-ethernet.md) |
 | **Firmware** | ESP-IDF 5.5, C. Version in [`version.txt`](version.txt) |
 | **Licences** | Firmware and web UI: GPLv3 ([`LICENSE`](LICENSE)). Hardware: CERN-OHL-S-2.0 ([`hardware/LICENSE`](hardware/LICENSE)). Both are reciprocal: changed versions you share stay open. |
 
 > **Status: not yet run on the finished hardware.** The firmware builds with
-> ESP-IDF 5.5 and the host unit tests pass. The rev A schematic (draft 4) is
+> ESP-IDF 5.5 and the host unit tests pass. The rev A schematic (draft 4.5) is
 > net-checked but not breadboard-verified, and no PCB exists yet. See
 > [Phase 0](#phase-0-bench-checks-still-to-do).
 
@@ -48,7 +49,7 @@ the repeater controller and the web UI all run on the chip.
 | Audio | Two PCM1808 ADC + PCM5102A DAC pairs (I2S0 master, I2S1 slave on the same clocks), LMV358 buffers and mic preamp, LM386 speaker amp with a panel volume pot |
 | Radio ports | Two mini-DIN-6 data ports (TX audio, RX audio on pin 4 or 5 by jumper, PTT, COS, GND) |
 | PTT | AO3400A open-drain output per port, each gated by a 74LVC1G123 heartbeat monostable on one shared heartbeat |
-| Power | DC 6 to 15 V (AP63201 buck) or USB-C 5 V. USB-C is also the console and flashing port (USB Serial/JTAG) |
+| Power | DC 8 to 15 V (AP63201 buck) or USB-C 5 V. USB-C is also the console and flashing port (USB Serial/JTAG) |
 | CAT port | 3.5 mm logic-level jack (tip = data to the radio and the CI-V bus, ring = data from the radio). RS232 radios need an external TTL-to-RS232 cable |
 | Options | WIZ850io / USR-ES1 W5500 Ethernet socket |
 | PCB | 4-layer (signal / GND / power / signal), JLC assembly for SMD, through-hole hand-soldered |

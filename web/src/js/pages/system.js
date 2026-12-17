@@ -78,7 +78,7 @@ export function pageSystem(app) {
           system.usb_only
             ? "USB power (DC input not connected)"
             : system.supply_mv
-              ? (system.supply_mv / 1000).toFixed(1) + " V" + (system.supply_low ? ", too low: the 5 V regulator needs at least 6.5 V" : "")
+              ? (system.supply_mv / 1000).toFixed(1) + " V" + (system.supply_low ? ", too low: the supply needs at least 8 V" : "")
               : "not measured"),
         h("span", {}, "Mic sense"), h("span", {}, system.mic_sense_mv + " mV"),
         h("span", {}, "Mic PTT sense"), h("span", {}, system.ptt_sense_mv + " mV"))),

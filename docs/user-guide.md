@@ -1,6 +1,6 @@
 # esp32-allstar user guide
 
-This guide covers firmware version 0.2. It explains how to set up and run
+This guide covers firmware version 0.4. It explains how to set up and run
 the node: first-time setup, connecting the radio, linking to other nodes,
 the repeater controller, DTMF commands, phone apps, Ethernet, AREDN and
 firmware updates.
@@ -57,7 +57,7 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 ## 2. What you need
 
-- The node, a power supply (6 to 15 V DC, 12 V typical, or a 5 V USB-C
+- The node, a power supply (8 to 15 V DC, 12 V typical, or a 5 V USB-C
   supply) and the WiFi antenna.
 - One or two radios with a data or accessory port (6-pin mini-DIN "data"
   jack, or a cable wired to your radio's accessory connector). Each radio
@@ -76,7 +76,7 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 | Connector | Panel | Use |
 |---|---|---|
-| DC jack (5.5 x 2.1 mm) | Back | 6 to 15 V DC, centre positive |
+| DC jack (5.5 x 2.1 mm) | Back | 8 to 15 V DC, centre positive |
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
 | Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
@@ -105,7 +105,9 @@ and work at the same time, each with its own audio, PTT and COS.
 A 3-pin jumper next to each port picks pin 4 or pin 5 for receive audio.
 Use pin 4 if the node should decode CTCSS itself. COS inputs accept 0 to
 15 V logic. A radio without a data jack needs a cable from its accessory
-connector to a mini-DIN plug.
+connector to a mini-DIN plug. Which radios plug straight in is listed in
+[Radio compatibility](radio-compatibility.md); radios without a data jack
+need an [adapter cable](adapter-cables.md).
 
 ## 4. First-time setup
 
@@ -124,7 +126,7 @@ connector to a mini-DIN plug.
    *Hostname* under Settings > Network). Some Android phones and older
    Windows PCs don't support `.local` names; then find the node's address
    in your router's list of connected devices, or key **\*05** on the
-   radio and the node sends its IP address in CW.
+   radio and the node says its IP address (in CW without the word pack).
 6. Log in.
 7. On **Settings**, fill in at least:
    - *Node number* and *Node password* (from the AllStarLink portal),
@@ -140,15 +142,20 @@ for 3 minutes, or when you hold the button for 5 seconds.
 
 ## 5. The web interface
 
-The page has three tabs. On a phone they sit in a bar along the bottom.
+The page has four tabs. On a phone they sit in a bar along the bottom.
 
 | Tab | What's there |
 |---|---|
 | Dashboard | Tiles you choose: connect, send DTMF, quick command buttons, connected links, radio and front-panel lights and meters, node status, control operator switches, recent link activity |
+| Radio setup | A step-by-step check of one radio port: jumpers, receive level, transmit level with the 10 s test tone, then a summary. While it runs, the node is in radio test mode (see [section 6](#6-setting-up-the-radio-ports)) |
 | Settings | Every setting, in twelve sections (below), with a search box |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
 ![Dashboard](images/web-dashboard.png)
+
+**Help.** The *Help* button at the top open this guide in a new tab on the
+node. It needs a login. The node's copy shows this guide only: the pictures
+and the links to the how-to guides are on GitHub.
 
 **Listen.** The *Listen* button at the top right plays what the node's
 speaker plays (radio receive, links, tones, and the front-panel mic while
@@ -473,8 +480,9 @@ always go out.
 English prompts for digits, letters and numbers
 (recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases
 ("connected to", "node", ...; GPL-2.0). These recordings are not part of
-the firmware: download `words.pak` from the
-[latest release](https://github.com/jeepnjonny/esp32-allstar/releases/latest),
+the firmware, and a release holds only the firmware file: download
+`words.pak` from the **word-pack** artifact of a
+[build run](https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml),
 or build it with `python3 tools/voice/build_word_pack.py --download`
 (needs ffmpeg). Then in **Settings > Announcements and voice > Word
 pack**, choose the file and press *Upload*. *Hear the time* plays an
@@ -513,8 +521,9 @@ Step-by-step: [Set up voice announcements](how-to/voice-announcements.md).
 - *TX time-out* (default 120 s, 30 to 600 s): after this long keyed
   without a break, the transmitter stays off until whatever was keeping it
   up (a stuck carrier detect, a link that never stops talking, a held mic)
-  has been quiet for 1 second. Then the node sends **TOT** in CW and works
-  normally again. The dashboard shows *TX TIME-OUT* while it's holding.
+  has been quiet for 1 second. Then the node says "timeout" (in CW **TO**
+  without the word pack) and works normally again. The dashboard shows
+  *TX TIME-OUT* while it's holding.
 
 ### Scheduler
 
@@ -669,7 +678,7 @@ node a command named, so **\*10** disconnects it again.
 | \*A2 / \*A3 | Login check (the done tones) / log out |
 | \*01 / \*02 | Panel speaker off / on |
 | \*03 / \*04 | Front-panel mic off / on |
-| \*05 | Send the node's IP address in CW |
+| \*05 | Say the node's IP address (in CW without the word pack) |
 | \*61 *MMM\*kkk\*o* | Radio control: set frequency, for example \*61146\*52\*3 (see [Radio control](#radio-control-cat)) |
 | \*62 / \*63 *ttt\*t* | Radio control: CTCSS tone, for example \*62100\*0 |
 | \*640 / \*641 | Radio control: tone squelch off / on |
@@ -877,8 +886,8 @@ base does. Supported radios:
 
 1. Plug the radio in (above), turn it on and set its CAT or CI-V port and
    speed in its menu. For an Icom, turn *CI-V transceive* off.
-2. Settings > CAT port > *Detect radio*. The node tries both jacks at the
-   usual speeds for up to 15 seconds, then saves the radio, speed and
+2. Settings > CAT port > *Detect radio*. The node tries the 3.5 mm jack at
+   the usual speeds for up to 15 seconds, then saves the radio, speed and
    connection it found, the CI-V address it heard, and 8N1 for CI-V. Have
    the radio on a dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes as a command, so the
    node pads its probes for the other makes and ends with "PTT off", but a
@@ -957,8 +966,11 @@ the previous version by itself, and the Firmware box says what happened.
 **Switch back.** **Switch back to** *version* restarts the node on the
 previous version stored on it.
 
-**First-time flashing over USB.** Connect USB-C and use the ESP web flasher
-or esptool to write `esp32-allstar-full.bin` at address 0:
+**First-time flashing over USB.** Get `esp32-allstar-full.bin` from the
+**firmware** artifact of a
+[build run](https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml)
+or build it yourself. Connect USB-C and use the ESP web flasher or esptool
+to write it at address 0:
 
 ```sh
 esptool.py --chip esp32s3 write_flash 0x0 esp32-allstar-full.bin

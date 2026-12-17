@@ -42,7 +42,7 @@ to *Ethernet, with WiFi as backup*.
 | 11 and 21 | J1 / J3 | PTT2 request and readback | 1k between them |
 | 12 | J1 | I2S1 DIN (codec pair 2) | 10k to GND (no second pair fitted) |
 | 1, 2 | J3 | Speaker-mic sense (ADC) | 10k to 3V3 each (below 0.6 V reads as mic PTT) |
-| 8 | J1 | Supply sense (ADC) | 100k from 5V, 22k to GND (same divider as the PCB) |
+| 8 | J1 | Supply sense (ADC) | 100k from 5V, 12k to GND (same divider as the PCB) |
 | 43, 44 | J3 | USB-UART TX/RX | Leave free |
 | 38 | J3 | Panel speaker switch | Not used: the breadboard speaker is always on |
 | 0 | J3 | BOOT = CONFIG button | The board's own BOOT button |
@@ -50,7 +50,7 @@ to *Ethernet, with WiFi as backup*.
 | 41 | J3 | CAT RX (CI-V, one wire) | 4.7k to 3V3, then 1k to the G90 CAT ring (see below) |
 
 Not used on the breadboard: 10 (PTT heartbeat, feeds the PCB's PTT gates),
-13 (I2S1 DOUT, second codec pair), 46 (CAT RX from the DB9 or ring,
+13 (I2S1 DOUT, second codec pair), 46 (CAT RX from the ring,
 inverted: only used with the normal two-wire CAT setting), and 35, 36, 37
 (octal PSRAM on N8R8 / N16R8 modules: never use these).
 

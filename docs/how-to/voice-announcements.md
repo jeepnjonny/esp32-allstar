@@ -28,8 +28,9 @@ says.
 The recordings are not in the firmware or in this repository. Get the pack
 in one of two ways:
 
-- **Download** `words.pak` from the
-  [latest release](https://github.com/jeepnjonny/esp32-allstar/releases/latest).
+- **Download** the **word-pack** artifact of a
+  [build run](https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml).
+  The releases page carries only the firmware file.
 - **Build it** from the original sources:
 
   ```sh

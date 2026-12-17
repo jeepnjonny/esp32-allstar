@@ -13,7 +13,7 @@ or "data" pinout of the Japanese makers:
 | Mini-DIN pin | Signal | Direction on the node | Level |
 |---|---|---|---|
 | 1 | TX audio | Out | About 2 V rms full scale, then a 30 dB pad option and build-out |
-| 2 | Ground | — | — |
+| 2 | Ground | n/a | n/a |
 | 3 | PTT | Out, open drain to ground | 30 V, 500 mA MOSFET |
 | 4 | RX audio, flat (9600) | In | 100 to 500 mV p-p typical |
 | 5 | RX audio, de-emphasized (1200) | In | 100 to 300 mV p-p typical |
@@ -49,7 +49,7 @@ RX jumper to pin 4 (flat) or pin 5 (de-emphasized).
 | Radio | Bands | COR | Notes |
 |---|---|---|---|
 | Kenwood TM-V71A/E | 2 m / 70 cm | High | Both bands on the data jack, cross-band full duplex. A common AllStar radio |
-| Kenwood TM-D710A/E/G | 2 m / 70 cm | High | Both bands on the data jack. CAT also fits the node's DB9 port |
+| Kenwood TM-D710A/E/G | 2 m / 70 cm | High | Both bands on the data jack. CAT also works on the node's 3.5 mm CAT jack, through a TTL-to-RS232 adapter (hold RTS on) |
 | Kenwood TM-D700A | 2 m / 70 cm | High | Older APRS radio |
 | Kenwood TM-V7A, TM-V708A | 2 m / 70 cm | High | |
 | Kenwood TM-G707A, TM-733A | 2 m / 70 cm | High | |
