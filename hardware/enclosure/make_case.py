@@ -129,7 +129,7 @@ FRONT_CUTS = [
     ("rrect", 136.59, 1.65, 13.0, 7.0, 2.0),  # USB-C: shell 8.94 x 3.2, face 0.2 behind the plate; slot takes the plug overmould
     ("circle", 116.84, 2.50, 7.0),            # K1 3.5 mm jack (CUI model: nose 6.0, centre 2.5)
     ("circle", 105.34, 2.50, 7.0),            # K1 2.5 mm jack (SameSky model: front 4.5, centre 2.5)
-    ("circle", 53.34, 6.50, 7.0),            # volume pot: 6.0 shaft, 6.5 collar (Alps RK09K .wrl model)
+    ("circle", 53.34, 6.25, 7.4),            # volume pot, 6.0 shaft: fits Alps RK09K (centre 6.5) and Bourns PTV09A-4 (centre 6.0)
     ("circle", 28.09, 3.85, 3.3),             # green LED (light pipe)
     ("circle", 23.09, 3.85, 3.3),             # red LED (light pipe)
 ]

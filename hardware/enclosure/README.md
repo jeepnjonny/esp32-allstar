@@ -146,7 +146,7 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 | J1 | USB-C | 14.41 | 136.59 | 1.65 | Rounded slot 13.0 x 7.0, r 2.0 | HRO TYPE-C-31-M-12 model (LCSC C165948): shell 8.94 x 3.2, face 0.23 mm behind the plate inner face. The slot lets a plug overmould up to about 12.5 x 6.5 reach in |
 | J10 | K1 3.5 mm mic jack | 34.16 | 116.84 | 2.50 | Hole 7.0, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model: nose 6.0, centre 2.5 above PCB. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
 | J10 | K1 2.5 mm speaker jack | 45.66 | 105.34 | 2.50 | Hole 7.0 | SameSky SJ1-2503A 3D model: front 4.0 to 4.5, centre 2.5 above PCB |
-| RV1 | Volume pot | 97.66 | 53.34 | 6.50 | Hole 7.0, plus pocket 10.4 x 12.6 x 1.6 deep on the inner face (centre 6.0 above PCB) | Alps RK09K .wrl model: 6.0 shaft, 6.5 collar, centre 6.5 above PCB. The front frame (9.8 x 12.0) reaches 1.7 mm past the board edge, 1.4 mm into the plate; the pocket takes it and leaves 0.9 mm in front |
+| RV1 | Volume pot | 97.66 | 53.34 | 6.25 | Hole 7.4 (fits a 6 mm shaft at 6.0 or 6.5 above PCB: Alps RK09K or Bourns PTV09A-4), plus pocket 10.4 x 12.6 x 1.6 deep on the inner face (centre 6.0 above PCB) | Alps RK09K .wrl model: 6.0 shaft, 6.5 collar, centre 6.5 above PCB. The front frame (9.8 x 12.0) reaches 1.7 mm past the board edge, 1.4 mm into the plate; the pocket takes it and leaves 0.9 mm in front |
 | D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 | Hole 3.3 | SLP3.0-150F model built from the drawing (`hardware/tools/make_3d_models.py`): lens Ø3, centre 3.9 above PCB, lens end 0.2 mm behind the outer face |
 | D5 | Red LED (light pipe) | 127.91 | 23.09 | 3.85 * | Hole 3.3 | Same as D6 |
 
