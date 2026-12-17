@@ -4,8 +4,8 @@
 1U 19-inch rack ears. Every part prints flat with no supports.
 
 The board is held by two side rails in the tray. It slides in from the
-back, stops 1 mm behind the front plate, and the back plate locks it in
-place. This works with the current PCB: no mounting holes and no PCB
+back until it touches the front plate, and the back plate locks it in
+place (0.3 mm play front and back). This works with the current PCB: no mounting holes and no PCB
 changes. A second tray (`tray_mounting_holes.stl`) uses 4 screws instead;
 it needs 4 M3 holes added to the PCB (see "Mounting-hole option").
 
@@ -23,7 +23,7 @@ holes. The mounting-hole tray is kept only as a spare in case that changes.
 | `stl/tray_mounting_holes.stl` | Same tray with 4 screw standoffs instead of rails. Only for a PCB with the 4 holes |
 | `stl/lid.stl` | Top cover: 4 screws, vent slots |
 | `stl/panel_front.stl` | Front plate: USB-C, K1 3.5 mm and 2.5 mm jacks, volume pot, two LEDs |
-| `stl/panel_back.stl` | Back plate: DC jack, dual mini-DIN-6, CAT jack, CONFIG button, RJ45, two board stop tabs |
+| `stl/panel_back.stl` | Back plate: DC jack, dual mini-DIN-6, CAT jack, CONFIG button, RJ45 |
 | `stl/rack_ear.stl` | 1U rack ear. Print 2 (same part left and right) |
 | `preview/` | Rendered preview images (not needed for printing) |
 | `render/` | Scripts that make the preview images (three.js in headless Chromium) |
@@ -32,29 +32,31 @@ All STL files are in mm and lie flat on Z = 0 in print orientation.
 
 ## Design
 
-Assembled case: **160 x 100 x 42 mm** (W x D x H). Height 42 mm fits a 1U
-rack (44.45 mm) and leaves about 6 mm above the RJ45.
+Assembled case: **160 x 97.6 x 43.66 mm** (W x D x H). The height is the
+1U panel height (44.45 - 0.79 mm), the same as the rack ears, and leaves
+about 7.5 mm above the RJ45.
 
 | Part | Size (mm) | Notes |
 |---|---|---|
-| Tray | 160 x 94 x 39.5 | Floor 2.5, walls 2.5, bosses from the floor up, side rails along both walls |
-| Lid | 160 x 100 x 2.5 | Rests on walls, plates and bosses; top face at Z = 42 |
-| Front and back plates | 160 x 39.5 x 3.0 each | Flat plates, fit on from outside over the connectors. Back plate has two 0.7 mm stop tabs |
-| Rack ears (optional) | 161.3 x 43.66 x 26 each | Bolt to the side of the case, 2 screws each |
+| Tray | 160 x 92.6 x 41.16 | Floor 2.5, walls 2.5, bosses from the floor up, side rails along both walls |
+| Lid | 160 x 97.6 x 2.5 | Rests on walls, plates and bosses; top face at Z = 43.66 |
+| Front and back plates | 160 x 41.16 x 2.5 each | Flat plates, fit on from outside over the connectors. The front plate has a 1.6 mm pocket on its inner face for the pot frame |
+| Rack ears (optional) | 161.3 x 43.66 x 26 each (tapers to 8 deep) | Bolt to the side of the case, 2 screws each |
 
 Case coordinates: X runs left to right when you look at the front panel,
 Y runs front to back, Z is up.
 
-- **Board position:** 142 x 92 x 1.6 mm, spans X 9..151 and Y 4..96.
+- **Board position:** 142 x 92 x 1.6 mm, spans X 9..151 and Y 2.8..94.8.
   Board bottom at Z = 5.5, board top at Z = 7.1.
-  Board edges sit 1 mm behind the plate inner faces.
+  Board edges sit 0.3 mm behind the plate inner faces. With the 2.5 mm
+  plates this puts the connector faces at or near the panel face (see
+  "Connector depth" below).
 - **Side rails (how the board is held):** a rail runs the full depth of
   each side wall. Each rail has a slot at board height:
   - ledge under the board: 2.0 mm wide, top at Z = 5.5
   - lip over the board: 1.2 mm wide, 2 mm thick, 0.3 mm above the board top
   - slot bottom 0.7 mm beside the board edge (0.7 mm play each side)
-  - a stop block closes each slot at the front end (Y 3..3.8), so the
-    board stops 0.2 mm short of its nominal place, 1 mm behind the front plate
+  - the plates close both ends of the slots and stop the board in Y
   - the left lip is left out at Y 32..59, where the ESP32-S3 module
     reaches the board edge (the ledge stays)
 
@@ -63,11 +65,7 @@ Y runs front to back, Z is up.
   The board edges have no parts within 2 mm and no through-hole pins
   within 4 mm (checked against the current `allstar_node.kicad_pcb`),
   so nothing on the board touches the rails.
-- **Back plate stop tabs:** two tabs on the inner face of the back plate
-  (X 60..70 and 118..128) touch the board back edge below the board top
-  surface (Z 4..7). They push the board against the front stops, with
-  0.3 mm play for the PCB outline tolerance. They never meet a part.
-- **Corner bosses:** X 0..8 and 152..160, Y 3..21 (front) and 86..97
+- **Corner bosses:** X 0..8 and 152..160, Y 2.5..20 (front) and 84.1..95.1
   (back). They stand on the floor. The front bosses are deep enough for
   the rack-ear screws.
 - **Antenna:** the ESP32 antenna is at the left edge of the case when you
@@ -84,9 +82,8 @@ Y runs front to back, Z is up.
 3. Fit the front plate to the tray: 4 x M3 x 10 screws.
 4. Put the PCB in the rail slots at the open back end and slide it
    forward. The front connectors, the pot shaft and the light pipes go
-   into the front plate holes as the board reaches the stops.
-5. Fit the back plate over the back connectors. Its tabs touch the board
-   edge. Fit 4 x M3 x 10 screws.
+   into the front plate holes as the board reaches the front plate.
+5. Fit the back plate over the back connectors. Fit 4 x M3 x 10 screws.
 6. Fit the lid. Fit 4 x M3 x 10 screws.
 7. To remove the board: remove the back plate and slide the board out.
    The lid can stay on.
@@ -104,8 +101,8 @@ Y runs front to back, Z is up.
   - tray: floor down, open side up. The rail lips are the only overhang:
     1.9 mm wide, which prints clean without supports
   - lid: inner face down, vents and counterbores up
-  - plates: outer face down (stop tabs up on the back plate)
-  - rack ears: front face down, flanges and webs standing up 26 mm
+  - plates: outer face down (the pot pocket on the front plate faces up)
+  - rack ears: front face down, flanges and webs standing up 8 to 26 mm
 - The 8 horizontal pilot holes (2.5 mm) in the tray bosses and the 4
   ear-screw pilots may need a quick clean-up with a 2.5 mm drill bit.
 - Check the rail slots with a scrap of 1.6 mm PCB before you print the
@@ -149,7 +146,7 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 | J1 | USB-C | 14.41 | 136.59 | 1.60 * | Rounded slot 13.0 x 7.0, r 2.0 | No 3D model file in the KiCad library. Body 8.94 x 3.16 (HRO drawing); centre height assumed. Check the plug overmould |
 | J10 | K1 3.5 mm mic jack | 34.16 | 116.84 | 2.50 | Hole 7.0 | CUI SJ1-3523N 3D model: nose 6.0, centre 2.5 above PCB |
 | J10 | K1 2.5 mm speaker jack | 45.66 | 105.34 | 2.50 | Hole 7.0 | SameSky SJ1-2503A 3D model: front 4.0 to 4.5, centre 2.5 above PCB |
-| RV1 | Volume pot | 97.66 | 53.34 | 6.50 | Rounded slot 8.2 x 10.6, r 1.0 | Alps RK09K 3D model: shaft 6.0, centre 6.5 above PCB. The front bracket (7.4 x 9.8) reaches 2 mm past the board edge, so it comes 1 mm into the plate |
+| RV1 | Volume pot | 97.66 | 53.34 | 6.50 | Hole 7.0, plus pocket 10.4 x 12.6 x 1.6 deep on the inner face (centre 6.0 above PCB) | Alps RK09K .wrl model: 6.0 shaft, 6.5 collar, centre 6.5 above PCB. The front frame (9.8 x 12.0) reaches 1.7 mm past the board edge, 1.4 mm into the plate; the pocket takes it and leaves 0.9 mm in front |
 | D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 * | Hole 3.3 | No 3D model. Lens 3 mm, centre 3.85 above PCB (SLP3.0 footprint description). Check the pipe length |
 | D5 | Red LED (light pipe) | 127.91 | 23.09 | 3.85 * | Hole 3.3 | Same as D6 |
 
@@ -169,6 +166,27 @@ Green line: PCB edge (Z 5.5..7.1) as seen through the real front panel.
 
 ![Back panel](preview/back_panel.png)
 
+### Connector depth
+
+How far each connector face sits behind the outer face of its plate
+(2.5 mm plate, board edge 0.3 mm behind the plate). Negative = sticks out.
+
+| Ref | Part | Face behind panel face | Source |
+|---|---|---|---|
+| J10 | K1 3.5 mm jack | -0.5 (nose proud) | CUI SJ1-3523N STEP model |
+| J10 | K1 2.5 mm jack | -0.2 (nose proud) | SameSky SJ1-2503A STEP model |
+| RV1 | Volume pot | shaft 9.9 proud | Alps RK09K .wrl model |
+| J8 | CAT 3.5 mm jack | 0.35 | PJ-313D .wrl model and footprint courtyard |
+| J2 | DC jack | 1.4 to 3.0 * | DC-5520 .wrl model and courtyard disagree |
+| J1, D5/D6, J3, SW2 | USB-C, light pipes, mini-DIN, CONFIG | not known * | no 3D model in the project |
+
+**3D model warning:** the JLC STEP files for J8, J2 and RV1 do not line up
+with their footprints, but the .wrl files do. KiCad's 3D viewer uses the
+.wrl, so it looks right there. A STEP or GLB export (and the first
+previews) uses the STEP, which puts J8 3.35 mm too deep and the pot shaft
+6.5 mm too low. The previews here use corrected offsets for J8 and RV1
+(`render/`); J2 is still shown from its STEP file.
+
 ### Open items
 
 1. **No physical print or test fit has been done.** The script checks the
@@ -186,10 +204,13 @@ Green line: PCB edge (Z 5.5..7.1) as seen through the real front panel.
    that the plug barrel reaches through the Ø7.5 hole.
 5. The PCB was read from `hardware/kicad/allstar_node.kicad_pcb` with the
    PCB kept as-is. If the PCB layout moves, update the X/Y values in
-   `make_case.py` (case X = 151 - PCB x, case Y = 4 + PCB y), and
+   `make_case.py` (case X = 151 - PCB x, case Y = 2.8 + PCB y), and
    keep the 2 mm strip along both side edges free of parts (the rails sit
    there).
-6. Rail slot fit (0.3 mm over a 1.6 mm board) depends on the printer.
+6. Check the DC jack J2 face position on a real board (see "Connector
+   depth"). If its body reaches into the back plate, add a pocket for it
+   in `BACK_POCKETS`.
+7. Rail slot fit (0.3 mm over a 1.6 mm board) depends on the printer.
    Print a short test piece of the rail first if you want to be sure.
 
 
@@ -197,7 +218,8 @@ Green line: PCB edge (Z 5.5..7.1) as seen through the real front panel.
 
 The ears bolt to the **sides** of the case. Each ear is a stiff box
 channel: a 4 mm front face plus 3 mm top and bottom flanges, a middle web
-and an end web, all 26 mm deep. The side flange sits flat against the
+and an end web. The channel is 26 mm deep at the case and tapers to 8 mm
+at the rack end, which saves about 20 % filament and print time. The side flange sits flat against the
 case side wall and takes 2 M3 screws into the front boss.
 
 ![Rack ear, back view](preview/rack_ear.png)
@@ -207,7 +229,7 @@ case side wall and takes 2 M3 screws into the front boss.
 - Print `stl/rack_ear.stl` twice. The same part fits left and right: turn
   it over for the other side (all holes are symmetric top to bottom).
 - Installed: case + both ears = 482.6 mm (19 inch), ear height 43.66 mm
-  (1U panel), centred on the 42 mm case. The ear faces are flush with the
+  (1U panel), the same height as the case. The ear faces are flush with the
   front plate.
 - Rack slots: 2 per ear, 10 x 7 mm, horizontal, centres 8.75 mm from the
   outer end (465.1 mm apart) and 31.75 mm apart (EIA 1U hole spacing).
@@ -235,10 +257,10 @@ draft. Use it only if you add these holes to the PCB:
 
 | Hole | PCB x, y (mm from the board's top-left corner) | KiCad sheet x, y | Case X, Y |
 |---|---|---|---|
-| H1 | 4.0, 4.0 | 55.39, 31.70 | 147, 8 |
-| H2 | 138.0, 4.0 | 189.39, 31.70 | 13, 8 |
-| H3 | 17.0, 88.0 | 68.39, 115.70 | 134, 92 |
-| H4 | 138.0, 88.0 | 189.39, 115.70 | 13, 92 |
+| H1 | 4.0, 4.0 | 55.39, 31.70 | 147, 6.8 |
+| H2 | 138.0, 4.0 | 189.39, 31.70 | 13, 6.8 |
+| H3 | 17.0, 88.0 | 68.39, 115.70 | 134, 90.8 |
+| H4 | 138.0, 88.0 | 189.39, 115.70 | 13, 90.8 |
 
 - Footprint: `MountingHole:MountingHole_3.2mm_M3` (NPTH, no copper).
   Keep a 7 mm diameter area clear of copper on all layers for the screw
@@ -276,15 +298,15 @@ python hardware/enclosure/make_case.py
 ```
 
 The script writes the 6 STL files to `hardware/enclosure/stl/` and runs
-model checks. Expected output ends with `checks passed: 180`.
+model checks. Expected output ends with `checks passed: 181`.
 
 Checks in the script:
 
 - Each part is one manifold solid with the expected bounding box.
 - Assembled parts do not collide (both trays, lid, plates, both ears).
 - The PCB envelope is clear of every part.
-- Rails: the board cannot lift, drop, move sideways or move forward or
-  back; it slides in from the back; nothing in the tray is over the board
+- Rails and plates: the board cannot lift, drop, move sideways or move
+  more than 0.3 mm forward or back; it slides in from the back; nothing in the tray is over the board
   more than 2 mm in from its sides; no lip over the ESP32 module; the lip
   overhang is 2 mm or less.
 - Mounting-hole tray: the board drops straight in; standoff pilots are
@@ -301,7 +323,7 @@ Checks in the script:
 ## Preview images
 
 The 3D previews come from `render/`: `export_asm.py` writes the parts in
-their assembled places, `kicad-cli pcb export glb` gives the board, and
+their assembled places, `fix_step_offsets.py` + `kicad-cli pcb export glb` give the board, and
 `shoot.js` renders `shots.json` with three.js in headless Chromium.
 Parts without a 3D model (USB-C J1, dual mini-DIN J3, CONFIG button SW2,
 fuses) are missing from the board renders, and the plug-in WIZ850io
