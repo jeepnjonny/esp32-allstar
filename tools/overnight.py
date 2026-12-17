@@ -121,16 +121,22 @@ def safe_req(node, method, path, body=None, timeout=10):
 
 
 def hard_reset(com):
-    """Reset the board over the serial port (RTS pulses EN). The web API cannot reboot a node whose web server is hung."""
+    """Reset the board over the serial port (RTS pulses EN), for a node the web API cannot reboot.
+
+    The running phase holds the port for its console log, so ask it first (netwatch.request_reset);
+    open the port here only when no phase answered.
+    """
+    sys.path.insert(0, HERE)
+    import netwatch
+    if netwatch.request_reset():
+        return True
     try:
         import serial
         ser = serial.Serial()
         ser.port, ser.baudrate, ser.timeout = com, 115200, 0.5
         ser.dtr, ser.rts = False, False
         ser.open()
-        ser.rts = True
-        time.sleep(0.2)
-        ser.rts = False
+        netwatch.pulse(ser)
         ser.close()
         return True
     except Exception as e:                                  # noqa: BLE001  (any serial fault: report, keep watching)
