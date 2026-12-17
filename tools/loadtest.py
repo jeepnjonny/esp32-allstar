@@ -35,6 +35,7 @@ and uploads a junk OTA image. Only add that flag when you
 can reach the unit if it goes away: a pass there is not certain.
 """
 import argparse, atexit, base64, http.client, json, os, random, re, select, socket, statistics, sys, threading, time
+import netwatch
 
 BAD_LOG = re.compile(r"Failed to allocate|spi transmit failed|write frame failed|Guru Meditation|abort\(\)|Backtrace:|"
                      r"rst:0x|task_wdt|Task watchdog|out of memory|malloc failed|CORRUPT HEAP", re.I)
@@ -128,7 +129,7 @@ def sampler(nodes, samples, stop, want, pause=None):
                 j = n.status()
                 sy = j["sys"]
                 lk = [l for l in j.get("links", []) if l.get("node") in want]
-                samples.append(dict(t=t, host=n.host, ok=True, up=j["uptime"], rr=sy.get("reset_reason", ""),
+                samples.append(dict(t=t, host=n.host, ok=True, rssi=(j.get("net") or {}).get("rssi"), up=j["uptime"], rr=sy.get("reset_reason", ""),
                                     free=sy["heap_int"], low=sy["heap_int_min"], big=sy.get("heap_int_largest", 0),
                                     dma=sy.get("heap_dma_largest", 0), ovr=sy["audio_overruns"], psram=sy["heap_psram"],
                                     lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT),
@@ -578,6 +579,8 @@ def main():
             full = open("loadtest-console.log", "w", encoding="utf-8")      # everything the board printed, for a crash
             while not stop.is_set():
                 line = ser.readline().decode(errors="replace").strip()
+                if netwatch.serve_reset(ser):
+                    log("console: reset the board over RTS (asked by the watchdog)")
                 full.write(line + chr(10))
                 full.flush()
                 if BAD_LOG.search(line):
@@ -586,6 +589,7 @@ def main():
                     stall_lines.append(line)
         threading.Thread(target=watch, daemon=True).start()
 
+    probe = netwatch.Probe(main_node.host, stop)
     time.sleep(6)
     base = [s for s in samples if s["ok"] and s["host"] == main_node.host]
     if not base:
@@ -859,6 +863,7 @@ def main():
                 gap = max(gap, s["t"] - run0 + 2)
         check(f"longest outage on {h}", "PASS" if gap <= OUTAGE_MAX else "FAIL",
               f"{gap:.0f} s without a status answer (limit {OUTAGE_MAX} s)")
+    netwatch.report(log, probe, samples, main_node.host)
     for name, state, detail in abuse_out:
         check(name, state, detail)
     if a.com:

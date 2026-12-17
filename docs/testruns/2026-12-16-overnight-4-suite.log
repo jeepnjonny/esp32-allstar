@@ -1,0 +1,114 @@
+06:57:12 block release gate: test_otarelease.py
+   PASS no release: no release is published for o/r (a draft does not count)
+   PASS prerelease only: the newest release is a prerelease (tag v0.2.1); publish a normal release
+   PASS draft only: the newest release is a draft (tag v0.2.1); publish it, then run again
+   PASS tag not above: release tag v0.2.0 is not above the running 0.2.0
+   PASS wrong asset name: the release has no asset named esp32-allstar.bin (assets: ['esp32-allstar-full.bin'])
+   PASS extra asset: the release has 2 assets; it must have only esp32-allstar.bin (assets: ['esp32-allstar.bin', 'esp32-allstar-full.bin'])
+   PASS stale image version: the asset says version 0.2.0, but the tag is v0.2.1
+   PASS conforming: release v0.2.1 is normal, has one asset esp32-allstar.bin with version 0.2.1 (running 0.2.0)
+   PASS ver_cmp 0.2.0 vs 0.1.0
+   PASS ver_cmp v0.2.0 vs 0.2.0
+   PASS ver_cmp 0.10.0 vs 0.9.9
+   PASS ver_cmp 1.0 vs 1.0.0
+   PASS ver_cmp 0.2.0-rc1 vs 0.2.0
+   RESULT: PASS
+06:57:13 PASS release gate: exit 0 in 1 s
+06:57:24 PASS health gate: uptime [9171, 9176, 9181], reset ['restart (settings, update or reboot)'], internal RAM ['40.3 KB', '40.3 KB', '40.3 KB']
+06:57:24 block feature tests: featuretest.py --host 10.80.211.251 --audio-listen --sched --voice --ota
+   06:57:36 PASS audio listeners: 3 allowed, 4th busy: busy answers for 4 listeners [False, False, False, True]; after closing one, accepted=True
+   06:57:39 PASS OTA: both slots, update check, two junk uploads: 0.3.0 in ota_0, other slot ota_1 usable=True; latest 0.3.0 (running 0.3.0); two junk uploads -> [400, 400]; version after 0.3.0
+   07:00:03 PASS scheduler: preview, live run, refusals: 0 entries, clock 'ntp' set=True; next [1797516000, 1797602400, 1797688800] (all future=True, sorted=True); saved for 07:00; it ran (last=1797516000) with result 'ok' ; bad entry HTTP 400; 21 entries HTTP 400 {"error":"at most 20 entries"}; list unchanged=True
+   07:00:11 PASS voice: clip round trip and size limits: 1 s clip upload HTTP 200, listed=True; delete HTTP 200, gone=True; 10 s+1 name (1 KB sent) -> HTTP/1.1 400 Bad Request; 4 MB+1 pack (1 KB sent) -> HTTP/1.1 400 Bad Request; bad delete HTTP 400; names 0 -> 0, used 1531100 -> 1531100
+   07:00:11 PASS node stayed up: uptime 9349s, reset 'restart (settings, update or reboot)' (was 9182s, 'restart (settings, update or reboot)')
+   RESULT: PASS
+07:00:11 PASS feature tests: exit 0 in 168 s
+07:00:11 block misuse and load: loadtest.py --host 10.80.211.251 --quick --abuse --com COM28
+   07:00:46 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+   07:00:46 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+   07:00:49 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+   07:00:53 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.9s
+   07:01:05 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 3; status 200 in 0.1s
+   07:01:10 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 4 accepted, 16 refused, 0 closed by the node, 4 still open (cap 7); status after HTTP 200
+   07:01:14 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+   07:02:20 PASS no reboot: uptime 9355s -> 9476s
+   07:02:20 PASS internal RAM low-water mark: 34.8 KB (pass >= 8, fail < 4)
+   07:02:20 PASS largest DMA block: never below 29696 B (needs >= 2048)
+   07:02:20 PASS leak during soak: +0.7 KB vs level after connecting, trend -59 B/min over the 2nd half
+   07:02:20 PASS recovery after load: +0.3 KB vs baseline 15-30 s after
+   07:02:20 PASS audio overruns: 0 -> 0
+   07:02:20 PASS HTTP success: 562/563 ok (99.82%), p99 1.63s, errors {'ConnectionResetError': 1}
+   07:02:20 PASS flood recovery: status answered 0.2s after the sockets closed
+   07:02:20 PASS reachable on 10.80.211.251: 100.0% of samples
+   07:02:20 PASS longest outage on 10.80.211.251: 0 s without a status answer (limit 60 s)
+   07:02:20 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+   07:02:20 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+   07:02:20 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+   07:02:20 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.9s
+   07:02:20 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 3; status 200 in 0.1s
+   07:02:20 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 4 accepted, 16 refused, 0 closed by the node, 4 still open (cap 7); status after HTTP 200
+   07:02:20 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+   07:02:20 PASS console clean: 0 bad lines
+   07:02:20 PASS web server stalls: 0 queue-full or websocket-send lines (limit 50)
+   RESULT: PASS
+07:02:20 PASS misuse and load: exit 0 in 129 s
+07:02:35 cooldown before the soak: 15 s
+07:02:35 block 8-link audio soak: soak8.py --host 10.80.211.251 --minutes 10.0 --com COM28
+   07:02:42 PASS 8 links up: 8 of 8 up
+   07:13:09 PASS no reboot, uptime up: uptime 9525s -> 10125s (+600s in 600s of wall time, 0 drops), reset ['restart (settings, update or reboot)']
+   07:13:09 PASS links stayed up: 8 of 8 at the start, never under 7, weakest steady 1997 100.0 %; reconnecting 55553 up 97.2 % (1 redials)
+   07:13:09 PASS /api/status answered: 0 missed samples
+   07:13:09 PASS audio overruns: 0 -> 0
+   07:13:09 PASS internal RAM: low point 37.0 KB
+   07:13:09 PASS tones keyed and came back: 10/10 keyed, 10/10 came back with 8 s or more of unbroken audio
+   07:13:09 PASS audio continuity: shortest unbroken echo 17.2 s in 10 tones (needs 8 s, a pause over 2 s ends a run)
+   07:13:09 PASS audio loss: 0.6 % lost of 9033 played + 55 lost (limit 5 %)
+   07:13:09 PASS web server stalls: 0 queue-full or websocket-send lines (limit 50)
+   07:13:09 PASS console clean: 0 bad lines
+   07:13:09 PASS settings and links put back: max_links 6 (was 6), links left none
+   07:13:09 RESULT: PASS
+07:13:09 PASS 8-link audio soak: exit 0 in 634 s
+07:13:29 cooldown after the soak: 20 s
+07:13:29 block link and audio: loadtest.py --host 10.80.211.251 --quick --link 1997:T --audio
+   07:16:53 PASS no reboot: uptime 10152s -> 10350s
+   07:16:53 PASS internal RAM low-water mark: 34.8 KB (pass >= 8, fail < 4)
+   07:16:53 PASS largest DMA block: never below 29696 B (needs >= 2048)
+   07:16:53 PASS leak during soak: +0.0 KB vs level after connecting, trend +3534 B/min over the 2nd half
+   07:16:53 PASS recovery after load: +0.0 KB vs baseline 15-30 s after
+   07:16:53 PASS links stayed up: all 1 up in 100.0% of 54 samples; last 1 up; redials: 1997 x1
+   07:16:53 PASS tones transmitted: 5/5 keyed the link to 1997; 5 came back (an echo needs a parrot, so not required)
+   07:16:53 PASS audio overruns: 0 -> 0
+   07:16:53 PASS HTTP success: 850/852 ok (99.77%), p99 1.16s, errors {'ConnectionResetError': 2}
+   07:16:53 PASS flood recovery: status answered 0.3s after the sockets closed
+   07:16:53 FAIL reachable on 10.80.211.251: 97.8% of samples
+   07:16:53 PASS longest outage on 10.80.211.251: 2 s without a status answer (limit 60 s)
+   RESULT: FAIL
+07:16:53 FAIL link and audio: exit 1 in 204 s
+07:16:53 block link quality: linktest.py quality --host 10.80.211.251 --minutes 10 --link 1997 --link 634930
+   07:27:05 PASS node did not reset - uptime 10352 -> 10953
+   07:27:05 PASS internal RAM low-water mark - 34.8 KB (limit 8)
+   07:27:05 PASS no audio overruns added - 0 -> 0
+   07:27:05 PASS 1997 is up at the end - ends with a live link
+   07:27:05 PASS 634930 is up at the end - ends with a live link
+   07:27:05 PASS memory back after links dropped - 40.0 -> 40.1 KB
+   07:27:05 RESULT: PASS
+07:27:06 PASS link quality: exit 0 in 612 s
+07:27:06 block inbound calls: inboundtest.py --host 10.80.211.251
+   07:27:07 PASS unknown caller is refused: REJECT: Address does not match node registration
+   07:27:07 PASS wrong node number is refused: REJECT: No such node
+   07:27:07 PASS call with no caller number is refused: REJECT: Calling node number missing
+   07:27:07 PASS call with an unsupported codec is refused: REJECT: No compatible codec (ulaw required)
+   07:27:11 PASS node answers after the flood: uptime 10969s, reset 'restart (settings, update or reboot)'
+   07:27:11 PASS links back to 0 after the flood: 0 link(s) listed
+   07:27:11 PASS node stayed up: uptime 10969s, reset 'restart (settings, update or reboot)' (was 10964s, 'restart (settings, update or reboot)')
+   RESULT: PASS
+07:27:11 PASS inbound calls: exit 0 in 6 s
+07:27:11 summary:
+07:27:11   PASS release gate
+07:27:11   PASS health gate
+07:27:11   PASS feature tests
+07:27:11   PASS misuse and load
+07:27:11   PASS 8-link audio soak
+07:27:11   FAIL link and audio
+07:27:11   PASS link quality
+07:27:11   PASS inbound calls

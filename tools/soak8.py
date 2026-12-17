@@ -29,6 +29,7 @@ import argparse, http.client, json, os, re, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import netwatch                                      # noqa: E402
 from loadtest import Node, log, BAD_LOG, STALL_LOG, STALL_MAX              # noqa: E402
 from featuretest import ws_open                     # noqa: E402
 
@@ -151,7 +152,7 @@ def sample(node, parrot, links, tone=False):
     lm = link_map(st)
     run = lm.get(parrot) or {}
     gone = [n for n, _ in links if n not in lm or lm[n].get("state") != "up"]
-    return dict(t=time.time(), tone=tone, gone=gone,
+    return dict(t=time.time(), tone=tone, gone=gone, rssi=(st.get("net") or {}).get("rssi"),
                 up=sum(1 for n, _ in links if n in lm and lm[n].get("state") == "up"),
                 uptime=st.get("uptime", 0), rr=(st.get("sys") or {}).get("reset_reason", ""),
                 ovr=(st.get("sys") or {}).get("audio_overruns", 0),
@@ -213,6 +214,7 @@ def main():
         log("reconnecting links (expected hangup, redialed): %s" % ", ".join(sorted(soft)))
 
     stop = threading.Event()
+    probe = netwatch.Probe(a.host, stop)
     errs, socks, samples, tones, bad, stalls = [], [], [], [], [], []
     if a.com:
         import serial
@@ -225,6 +227,8 @@ def main():
             ser.open()
             while not stop.is_set():
                 line = ser.readline().decode(errors="replace").strip()
+                if netwatch.serve_reset(ser):
+                    log("console: reset the board over RTS (asked by the watchdog)")
                 clog.write(line + chr(10))
                 clog.flush()
                 if BAD_LOG.search(line):
@@ -363,6 +367,7 @@ def main():
     if soft:
         soft_note = "; reconnecting " + ", ".join("%s up %.1f %% (%d redials)"
                                                    % (n, 100 * per[n], dials[n]) for n in sorted(soft))
+    netwatch.report(log, probe, samples, a.host)
     check("links stayed up", bool(samples) and samples[0]["up"] == want and low >= want - 1
           and not last_down and weakest[1] >= 0.90,
           "%d of %d at the start, never under %d, weakest steady %s %.1f %%%s%s%s"

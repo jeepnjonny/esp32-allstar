@@ -1,0 +1,190 @@
+
+##### suite 2026-12-17 06:57:12 on 10.80.211.251 #####
+
+===== release gate (exit 0 in 1 s) =====
+PASS no release: no release is published for o/r (a draft does not count)
+PASS prerelease only: the newest release is a prerelease (tag v0.2.1); publish a normal release
+PASS draft only: the newest release is a draft (tag v0.2.1); publish it, then run again
+PASS tag not above: release tag v0.2.0 is not above the running 0.2.0
+PASS wrong asset name: the release has no asset named esp32-allstar.bin (assets: ['esp32-allstar-full.bin'])
+PASS extra asset: the release has 2 assets; it must have only esp32-allstar.bin (assets: ['esp32-allstar.bin', 'esp32-allstar-full.bin'])
+PASS stale image version: the asset says version 0.2.0, but the tag is v0.2.1
+PASS conforming: release v0.2.1 is normal, has one asset esp32-allstar.bin with version 0.2.1 (running 0.2.0)
+PASS ver_cmp 0.2.0 vs 0.1.0
+PASS ver_cmp v0.2.0 vs 0.2.0
+PASS ver_cmp 0.10.0 vs 0.9.9
+PASS ver_cmp 1.0 vs 1.0.0
+PASS ver_cmp 0.2.0-rc1 vs 0.2.0
+
+0 failure(s)
+RESULT: PASS
+gate: PASS uptime [9171, 9176, 9181], reset ['restart (settings, update or reboot)'], internal RAM ['40.3 KB', '40.3 KB', '40.3 KB']
+
+===== feature tests (exit 0 in 168 s) =====
+06:57:25 node 634936, uptime 9182s, reset 'restart (settings, update or reboot)'
+06:57:36 PASS audio listeners: 3 allowed, 4th busy: busy answers for 4 listeners [False, False, False, True]; after closing one, accepted=True
+06:57:39 PASS OTA: both slots, update check, two junk uploads: 0.3.0 in ota_0, other slot ota_1 usable=True; latest 0.3.0 (running 0.3.0); two junk uploads -> [400, 400]; version after 0.3.0
+07:00:03 PASS scheduler: preview, live run, refusals: 0 entries, clock 'ntp' set=True; next [1797516000, 1797602400, 1797688800] (all future=True, sorted=True); saved for 07:00; it ran (last=1797516000) with result 'ok' ; bad entry HTTP 400; 21 entries HTTP 400 {"error":"at most 20 entries"}; list unchanged=True
+07:00:11 PASS voice: clip round trip and size limits: 1 s clip upload HTTP 200, listed=True; delete HTTP 200, gone=True; 10 s+1 name (1 KB sent) -> HTTP/1.1 400 Bad Request; 4 MB+1 pack (1 KB sent) -> HTTP/1.1 400 Bad Request; bad delete HTTP 400; names 0 -> 0, used 1531100 -> 1531100
+07:00:11 PASS node stayed up: uptime 9349s, reset 'restart (settings, update or reboot)' (was 9182s, 'restart (settings, update or reboot)')
+
+RESULT: PASS
+
+===== misuse and load (exit 0 in 129 s) =====
+07:00:18 baseline: internal free 40.2 KB, largest block 30.0 KB, uptime 9355s, reset 'restart (settings, update or reboot)'
+07:00:18 phase: 1. HTTP, 3 clients
+07:00:27 phase: 2. HTTP, 2 clients + 3 websockets
+07:00:35 phase: 3. idle-connection flood (30 sockets)
+07:00:42 phase: 4. settings write churn
+07:00:44 phase: 9. abuse traffic (one phase, opt-in)
+07:00:46 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+07:00:46 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+07:00:49 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+07:00:53 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.9s
+07:01:05 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 3; status 200 in 0.1s
+07:01:10 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 4 accepted, 16 refused, 0 closed by the node, 4 still open (cap 7); status after HTTP 200
+07:01:14 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+07:01:14 9h. abuse: junk OTA image skipped (--abuse-danger)
+07:01:19 phase: soak 0.5 min: 3 HTTP clients + 2 websockets
+07:01:50   HTTP errors in this phase: {'ConnectionResetError': 1}
+07:01:50 cooldown 30 s
+07:02:20 PASS no reboot: uptime 9355s -> 9476s
+07:02:20 PASS internal RAM low-water mark: 34.8 KB (pass >= 8, fail < 4)
+07:02:20 PASS largest DMA block: never below 29696 B (needs >= 2048)
+07:02:20 PASS leak during soak: +0.7 KB vs level after connecting, trend -59 B/min over the 2nd half
+07:02:20 PASS recovery after load: +0.3 KB vs baseline 15-30 s after
+07:02:20 PASS audio overruns: 0 -> 0
+07:02:20 PASS HTTP success: 562/563 ok (99.82%), p99 1.63s, errors {'ConnectionResetError': 1}
+07:02:20 info: the node dropped this login session 1 time(s); logged in again each time
+07:02:20 PASS flood recovery: status answered 0.2s after the sockets closed
+07:02:20 PASS reachable on 10.80.211.251: 100.0% of samples
+07:02:20 PASS longest outage on 10.80.211.251: 0 s without a status answer (limit 60 s)
+07:02:20 PASS 9a. abuse: bad and oversized JSON: 10 bad bodies -> HTTP [200, 400]; node answers after
+07:02:20 PASS 9b. abuse: privileged calls without a login: 8 calls without a login -> HTTP [401]; reboot, factory_reset and the OTA actions were not tried (--abuse-danger)
+07:02:20 PASS 9c. abuse: 3 wrong passwords: 3 wrong passwords -> HTTP [403, 403, 403]
+07:02:20 PASS 9d. abuse: 5 more logins (node keeps 4): 5 more logins, then status HTTP 200 after 3.9s
+07:02:20 PASS 9e. abuse: 3 clients that stop reading: 8 readers stopped reading, node closed 3; status 200 in 0.1s
+07:02:20 PASS 9f. abuse: 20 websocket handshakes: 20 handshakes: 4 accepted, 16 refused, 0 closed by the node, 4 still open (cap 7); status after HTTP 200
+07:02:20 PASS 9g. abuse: link refusal after a name resolves: 1997 refused by the link code: no free link (limit is 1); 1997 resolves: it came up with a free slot; status after HTTP 200
+07:02:20 PASS console clean: 0 bad lines
+07:02:20 PASS web server stalls: 0 queue-full or websocket-send lines (limit 50)
+
+RESULT: PASS
+
+===== 8-link audio soak (exit 0 in 634 s) =====
+07:02:36 node 634936, uptime 9494s, want 8 links (1997:T carries the tone), max_links 6 -> 8
+07:02:36 reconnecting links (expected hangup, redialed): 55553
+07:02:42 PASS 8 links up: 8 of 8 up
+07:03:07 connect telemetry quiet after 26 s (played 615)
+07:03:08       0s in: links 8/8, uptime 9525s, heap 39.7 KB, played 615, lost 13
+07:04:00   tone 1: HTTP 200, keyed, played +862 (17.2 s), longest unbroken 17.2 s, jb 200 ms
+07:04:03      55s in: links 8/8, uptime 9580s, heap 39.5 KB, played 1477, lost 23
+07:04:56   tone 2: HTTP 200, keyed, played +873 (17.5 s), longest unbroken 17.5 s, jb 260 ms
+07:05:06     117s in: links 8/8, uptime 9644s, heap 39.5 KB, played 2350, lost 31
+07:05:55   tone 3: HTTP 200, keyed, played +869 (17.4 s), longest unbroken 17.4 s, jb 260 ms
+07:06:07     179s in: links 8/8, uptime 9704s, heap 39.6 KB, played 3219, lost 35
+07:06:55   tone 4: HTTP 200, keyed, played +875 (17.5 s), longest unbroken 17.5 s, jb 260 ms
+07:06:55     227s in: links 8/8, uptime 9753s, heap 39.7 KB, played 4094, lost 39
+07:07:07     239s in: links 8/8, uptime 9765s, heap 39.7 KB, played 4094, lost 39
+07:07:52   tone 5: HTTP 200, keyed, played +877 (17.5 s), longest unbroken 17.5 s, jb 260 ms
+07:07:52     285s in: links 8/8, uptime 9810s, heap 39.6 KB, played 4971, lost 43
+07:08:04     297s in: links 8/8, uptime 9822s, heap 39.7 KB, played 4971, lost 43
+07:08:57   tone 6: HTTP 200, keyed, played +1038 (20.8 s), longest unbroken 20.8 s, jb 240 ms
+07:09:06     358s in: links 8/8, uptime 9883s, heap 39.6 KB, played 6009, lost 47
+07:09:55   tone 7: HTTP 200, keyed, played +867 (17.3 s), longest unbroken 17.3 s, jb 240 ms
+07:10:03     416s in: links 8/8, uptime 9941s, heap 39.7 KB, played 6876, lost 51
+07:10:56   tone 8: HTTP 200, keyed, played +872 (17.4 s), longest unbroken 17.4 s, jb 240 ms
+07:11:03     475s in: links 8/8, uptime 10000s, heap 39.9 KB, played 7748, lost 55
+07:11:15     487s in: links 8/8, uptime 10012s, heap 39.7 KB, played 7748, lost 55
+07:11:56   tone 9: HTTP 200, keyed, played +864 (17.3 s), longest unbroken 17.3 s, jb 240 ms
+07:12:00     532s in: links 8/8, uptime 10058s, heap 39.7 KB, played 8767, lost 59
+07:12:12     544s in: links 8/8, uptime 10070s, heap 39.7 KB, played 8777, lost 63
+07:13:00   tone 10: HTTP 200, keyed, played +871 (17.4 s), longest unbroken 17.4 s, jb 280 ms
+07:13:00   redial 55553 (it left the link, 1) [expected]
+07:13:00     592s in: links 7/8, uptime 10118s, heap 39.8 KB, played 9648, lost 68
+07:13:09 PASS no reboot, uptime up: uptime 9525s -> 10125s (+600s in 600s of wall time, 0 drops), reset ['restart (settings, update or reboot)']
+07:13:09 PASS links stayed up: 8 of 8 at the start, never under 7, weakest steady 1997 100.0 %; reconnecting 55553 up 97.2 % (1 redials)
+07:13:09 PASS /api/status answered: 0 missed samples
+07:13:09 PASS audio overruns: 0 -> 0
+07:13:09 PASS internal RAM: low point 37.0 KB
+07:13:09 PASS tones keyed and came back: 10/10 keyed, 10/10 came back with 8 s or more of unbroken audio
+07:13:09 PASS audio continuity: shortest unbroken echo 17.2 s in 10 tones (needs 8 s, a pause over 2 s ends a run)
+07:13:09 PASS audio loss: 0.6 % lost of 9033 played + 55 lost (limit 5 %)
+07:13:09 PASS web server stalls: 0 queue-full or websocket-send lines (limit 50)
+07:13:09 PASS console clean: 0 bad lines
+07:13:09 PASS settings and links put back: max_links 6 (was 6), links left none
+07:13:09 RESULT: PASS
+
+===== link and audio (exit 1 in 204 s) =====
+07:13:36 baseline: internal free 40.0 KB, largest block 30.0 KB, uptime 10152s, reset 'restart (settings, update or reboot)'
+07:13:36 phase: 0. connect 1 node(s) in mode M
+07:13:46 links up: 1/1; internal free with links 40.0 KB (0.0 KB used by the links)
+07:13:46 phase: 1. HTTP, 3 clients
+07:13:54 phase: 2. HTTP, 2 clients + 3 websockets
+07:14:02   HTTP errors in this phase: {'ConnectionResetError': 1}
+07:14:02 phase: 3. idle-connection flood (30 sockets)
+07:14:09 phase: 4. settings write churn
+07:14:11 phase: 5b. tone round trips to the parrot, idle
+07:14:48 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+07:15:15 phase: soak 0.5 min: 3 HTTP clients + 2 websockets
+07:16:22   HTTP errors in this phase: {'ConnectionResetError': 1}
+07:16:22 cooldown 30 s
+07:16:23 reconnecting 1997
+07:16:53 PASS no reboot: uptime 10152s -> 10350s
+07:16:53 PASS internal RAM low-water mark: 34.8 KB (pass >= 8, fail < 4)
+07:16:53 PASS largest DMA block: never below 29696 B (needs >= 2048)
+07:16:53 PASS leak during soak: +0.0 KB vs level after connecting, trend +3534 B/min over the 2nd half
+07:16:53 PASS recovery after load: +0.0 KB vs baseline 15-30 s after
+07:16:53 PASS links stayed up: all 1 up in 100.0% of 54 samples; last 1 up; redials: 1997 x1
+07:16:53 info: audio was arriving from a link in 11 of 54 samples (~22 s)
+07:16:53 PASS tones transmitted: 5/5 keyed the link to 1997; 5 came back (an echo needs a parrot, so not required)
+07:16:53 PASS audio overruns: 0 -> 0
+07:16:53 PASS HTTP success: 850/852 ok (99.77%), p99 1.16s, errors {'ConnectionResetError': 2}
+07:16:53 PASS flood recovery: status answered 0.3s after the sockets closed
+07:16:53 FAIL reachable on 10.80.211.251: 97.8% of samples
+07:16:53 PASS longest outage on 10.80.211.251: 2 s without a status answer (limit 60 s)
+
+RESULT: FAIL
+
+===== link quality (exit 0 in 612 s) =====
+07:16:54 start: uptime 10352 links already up: []
+07:26:55 
+07:26:55     link   up% drops longest redial  rtt p50/p95/max  jit p95/max   jbuf ms   heard  lost%  late%
+07:26:55     1997 100.0     0      0s      0    11/  24/  32     3/   9  60-180     420   2.78   0.71
+07:26:55   634930 100.0     0      0s      0    11/  25/  37     7/3377  60-300   29763   0.15   0.47
+07:27:05 PASS node did not reset - uptime 10352 -> 10953
+07:27:05 PASS internal RAM low-water mark - 34.8 KB (limit 8)
+07:27:05 PASS no audio overruns added - 0 -> 0
+07:27:05 PASS 1997 is up at the end - ends with a live link
+07:27:05 PASS 634930 is up at the end - ends with a live link
+07:27:05 PASS memory back after links dropped - 40.0 -> 40.1 KB
+07:27:05 RESULT: PASS
+
+===== inbound calls (exit 0 in 6 s) =====
+07:27:06 node 634936, uptime 10964s, reset 'restart (settings, update or reboot)', 0 link(s) up
+07:27:06 note: no --phone-user, so the MD5 login and the 5-try limit cannot be tested
+07:27:06   the node asked for a call token; sending NEW again with it
+07:27:07 PASS unknown caller is refused: REJECT: Address does not match node registration
+07:27:07   the node asked for a call token; sending NEW again with it
+07:27:07 PASS wrong node number is refused: REJECT: No such node
+07:27:07   the node asked for a call token; sending NEW again with it
+07:27:07 PASS call with no caller number is refused: REJECT: Calling node number missing
+07:27:07   the node asked for a call token; sending NEW again with it
+07:27:07 PASS call with an unsupported codec is refused: REJECT: No compatible codec (ulaw required)
+07:27:07 SKIP phone logs in with MD5: needs --phone-user and --phone-pass
+07:27:07 flood: 300 bogus packets at about 200/s
+07:27:11 flood: sent 300, answers {'REJECT': 88}
+07:27:11 PASS node answers after the flood: uptime 10969s, reset 'restart (settings, update or reboot)'
+07:27:11 PASS links back to 0 after the flood: 0 link(s) listed
+07:27:11 SKIP 5 wrong passwords then the limit: needs --phone-user and --phone-pass
+07:27:11 PASS node stayed up: uptime 10969s, reset 'restart (settings, update or reboot)' (was 10964s, 'restart (settings, update or reboot)')
+
+RESULT: PASS
+summary: PASS release gate
+summary: PASS health gate
+summary: PASS feature tests
+summary: PASS misuse and load
+summary: PASS 8-link audio soak
+summary: FAIL link and audio
+summary: PASS link quality
+summary: PASS inbound calls
