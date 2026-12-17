@@ -3,6 +3,7 @@ import { listenButton } from "../features/listen.js";
 
 const PAGES = [
   ["dashboard", "Dashboard"],
+  ["radio", "Radio setup"],
   ["settings", "Settings"],
   ["system", "System"],
 ];

@@ -2,6 +2,7 @@ import { api } from "../core/api.js";
 import { state } from "../core/state.js";
 import { showLoginPage } from "../core/commands.js";
 import { renderDashboardLive } from "../pages/dashboard/live.js";
+import { renderSetupLive } from "../pages/radio-setup.js";
 import { listenRefused } from "./listen.js";
 import { dispatchListenAudio, resendListenRequest } from "./listen-stream.js";
 
@@ -45,6 +46,7 @@ export function connectSocket() {
 
       state.status = status;
       if (state.page === "dashboard") renderDashboardLive();
+      else if (state.page === "radio") renderSetupLive();
     } catch {
       // The next close/reconnect cycle will try again.
     }
@@ -67,6 +69,7 @@ export function connectSocket() {
     else if (state.status) unpackMeters(message);
 
     if (state.page === "dashboard") renderDashboardLive(isFullStatus);
+    else if (state.page === "radio") renderSetupLive();
   };
 
   socket.onclose = () => {
@@ -109,4 +112,7 @@ function unpackMeters(message) {
     });
   });
   status.mic_ptt = !!(message.f >> 20 & 1);
+  // raw radio COS lines, before polarity (radio setup wizard)
+  ports[0].cos_raw = !!(message.f >> 21 & 1);
+  ports[1].cos_raw = !!(message.f >> 22 & 1);
 }

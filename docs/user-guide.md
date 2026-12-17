@@ -327,6 +327,29 @@ transmitting on the same band as the repeater's receiver will desense it.
 
 Step-by-step: [Set up port 2 as a link radio](how-to/port-2-link-radio.md).
 
+### Radio setup wizard
+
+**Radio setup** in the menu steps through setting up one radio port. Choose
+the port and what is connected (*Port*), check the audio and gain jumpers
+and the TX pad switch (*Jumpers*), set the receive level and carrier detect
+(*Receive*), set the transmit level with the 10 s PTT test tone (*Transmit*),
+then see the results (*Finish*). The wizard shows live RX and TX meters, the
+raw COS pin state and the PTT readback. Each step saves the settings you
+change. Run the wizard again at any time to check your settings or change
+radios.
+
+While the wizard runs, the node is in **setup mode**: links drop, repeating
+and ID stop, DTMF commands are ignored, and scheduled runs wait. The meters,
+raw COS pins and PTT test still work. Safety features stay on: the TX
+time-out, PTT readback and heartbeat gate are not changed.
+
+Setup mode ends when you press **Finish and leave setup mode**, press
+**Leave setup mode**, or open another page. If you open another page, the
+node leaves setup mode by itself. If the page closes or loses the network,
+the page stops its keep-alive message and the node leaves setup mode after
+30 seconds. A test tone in progress stops too. Permanent links and the port
+2 link come back when setup mode ends.
+
 ## 7. Front-panel mic and speaker
 
 Under **Settings > Front panel**:

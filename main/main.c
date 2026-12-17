@@ -19,6 +19,7 @@
 #include "eth.h"
 #include "ota.h"
 #include "web.h"
+#include "setup_mode.h"
 #include "mdns_lite.h"
 #include "asl_http.h"
 #include "logbuf.h"
@@ -151,6 +152,7 @@ void app_main(void)
         ota_health_tick();
         config_tick();
         repeater_timeout_poll();
+        setup_mode_tick();
         // events raised in the audio task, logged here so the real-time path never logs
         static uint32_t seen_timeouts;
         if (g_state.timeouts != seen_timeouts) {

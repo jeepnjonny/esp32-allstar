@@ -12,6 +12,7 @@
 #include "cat_proto.h"
 #include "dtmf_cmd.h"
 #include "dash_stats.h"
+#include "setup_mode.h"
 #include "esp_app_desc.h"
 #include <string.h>
 #include <stdio.h>
@@ -65,6 +66,8 @@ const char *commands_help(void)
 
 void commands_submit(const char *cmd, cmd_src_t src)
 {
+    if (setup_mode_active())
+        return;  // radio setup pauses all commands
     cmdmsg_t m = { .src = src };
     strncpy(m.cmd, cmd, sizeof(m.cmd) - 1);
     if (s_q)
@@ -634,6 +637,8 @@ static bool run_cat_action(int act, const char *arg)
 
 static void execute(const char *c, cmd_src_t src, int depth)
 {
+    if (setup_mode_active())
+        return;  // queued just before setup mode started
     g_state.cmds++;
     // timed telemetry: the reply to a command is heard, and what follows it
     // for 2 minutes (app_rpt rpt_telem_select)

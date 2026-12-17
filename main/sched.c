@@ -10,6 +10,7 @@
 #include "logbuf.h"
 #include "node_state.h"
 #include "voice.h"
+#include "setup_mode.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -540,6 +541,10 @@ static bool channel_clear(void)
 
 static void start_run(int i)
 {
+    if (setup_mode_active()) {
+        result_set(i, "refused", "radio setup in progress");
+        return;
+    }
     sched_entry_t e;
     LOCK();
     e = s_list[i];
@@ -688,6 +693,8 @@ static void reapply(time_t now)
 
 static void tick(void)
 {
+    if (setup_mode_active())
+        return;  // radio setup pauses the scheduler
     time_t now = time(NULL);
     bool valid = sched_clock_valid();
     bool running = sched_running();

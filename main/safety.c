@@ -33,7 +33,7 @@ void safety_ptt_test(int port, int seconds)
         return;
     if (seconds > 10)
         seconds = 10;
-    g_state.port[port].ptt_test_ms = seconds * 1000;
+    __atomic_store_n(&g_state.port[port].ptt_test_ms, seconds * 1000, __ATOMIC_RELAXED);
     audio_test_tone(port, seconds);
 }
 
@@ -63,9 +63,12 @@ static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
     int tx_max_s = p ? g_cfg.p2_tx_max_s : g_cfg.tx_max_s;
     bool on = p ? g_cfg.p2_role != P2_OFF : g_cfg.p1_role != 0;
     bool want = ps->ptt_want && audio_ok && on;
-    if (ps->ptt_test_ms > 0) {
-        ps->ptt_test_ms -= TICK_MS;
-        want = audio_ok;
+    if (__atomic_load_n(&ps->ptt_test_ms, __ATOMIC_RELAXED) > 0) {
+        // Atomic subtract: a concurrent stop (store 0) is never overwritten
+        // by a late decrement from this task.
+        int left = __atomic_sub_fetch(&ps->ptt_test_ms, TICK_MS, __ATOMIC_RELAXED);
+        if (left >= 0)
+            want = audio_ok;
     }
     if (g_state.ota_busy)
         want = false;  // flash writes stall audio: never TX during an update

@@ -4,10 +4,12 @@ import { confirmLeave, logOut, renderApp, showLoginPage } from "./commands.js";
 import { renderNav } from "../ui/nav.js";
 
 const pageRenderers = new Map();
+const pageCleanups = new Map();
 
 /** Pages register themselves once; the router never imports them. */
-export function registerPage(id, renderPage) {
+export function registerPage(id, renderPage, cleanup) {
   pageRenderers.set(id, renderPage);
+  if (cleanup) pageCleanups.set(id, cleanup);
 }
 
 /** Draw the header, navigation and the open page. */
@@ -39,6 +41,7 @@ function openPage(id) {
   if (state.page === id && (id !== "settings" || (!state.section && !state.query))) return;
   if (!confirmLeave()) return;
 
+  if (state.page !== id) pageCleanups.get(state.page)?.();
   state.page = id;
   state.section = null;
   state.query = "";
