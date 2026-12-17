@@ -51,6 +51,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "voice.h"
+#include "setup_mode.h"
 #include <time.h>
 
 static const char *TAG = "web";
@@ -339,6 +340,7 @@ static void add_ports_json(cJSON *j)
         cJSON_AddStringToObject(p, "label", i ? g_cfg.p2_label : g_cfg.p1_label);
         cJSON_AddBoolToObject(p, "on", pc.on);
         cJSON_AddBoolToObject(p, "cos", ps->cos);
+        cJSON_AddBoolToObject(p, "cos_raw", ps->cos_raw);  // radio COS line before polarity (setup wizard)
         // VOX and CTCSS run on the RX audio all the time; report them only when they
         // are part of carrier detect, so input noise does not light them idle
         bool use_ctcss = pc.cos_src == COS_CTCSS || pc.ctcss_and_cos;
@@ -432,6 +434,7 @@ static void add_sys_json(cJSON *j)
     cJSON_AddBoolToObject(s, "usb_only", g_state.usb_only);
     cJSON_AddStringToObject(s, "reset_reason", g_state.reset_reason ? g_state.reset_reason : "");
     cJSON_AddBoolToObject(s, "panel_spk", g_cfg.panel_spk);
+    cJSON_AddBoolToObject(s, "setup_mode", g_state.setup_mode);
     struct in_addr ca = { .s_addr = serial_bridge_client() };
     char cip[16] = "";
     if (ca.s_addr)
@@ -921,6 +924,8 @@ static esp_err_t h_secrets(httpd_req_t *r)
 static esp_err_t h_connect(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
+    if (setup_mode_active())
+        return send_err(r, "409 Conflict", "radio setup mode is on");
     cJSON *j = read_json(r);
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     const char *mode = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "mode")) : NULL;
@@ -999,6 +1004,8 @@ static esp_err_t h_link_dtmf(httpd_req_t *r)
 static esp_err_t h_dtmf(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
+    if (setup_mode_active())
+        return send_err(r, "409 Conflict", "radio setup mode is on");
     cJSON *j = read_json(r);
     const char *c = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "cmd")) : NULL;
     if (!c || c[0] != '*') {
@@ -1133,22 +1140,65 @@ static esp_err_t h_link_test(httpd_req_t *r)
     return send_ok(r);
 }
 
-// POST {"port":1|2} (default 1): key that port for 10 s with a 1 kHz tone
+// POST {"port":1|2,"seconds":0..10} (default port 1, 10 s): key that port with a 1 kHz tone
 static esp_err_t h_ptt_test(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
-    int port = 0;
+    int port = 0, sec = 10;
+    bool bad_sec = false;
     cJSON *j = read_json(r);
     if (j) {
         const cJSON *v = cJSON_GetObjectItem(j, "port");
         if (cJSON_IsNumber(v))
             port = (int)v->valuedouble - 1;
+        const cJSON *s = cJSON_GetObjectItem(j, "seconds");
+        if (s) {
+            if (cJSON_IsNumber(s)) {
+                sec = (int)s->valuedouble;
+                bad_sec = sec < 0 || sec > 10;
+            } else
+                bad_sec = true;
+        }
         cJSON_Delete(j);
     }
     if (port < 0 || port >= NPORTS)
         return send_err(r, "400 Bad Request", "port must be 1 or 2");
-    safety_ptt_test(port, 10);
+    if (bad_sec)
+        return send_err(r, "400 Bad Request", "seconds must be 0 to 10");
+    safety_ptt_test(port, sec);
     return send_ok(r);
+}
+
+// POST {"on": true|false} or {"alive": true}: radio setup (config) mode.
+// On: drop links and pause repeating. alive: keepalive, normal operation
+// returns by itself 30 s after the last call.
+static esp_err_t h_radio_setup(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = read_json(r);
+    if (!j)
+        return send_err(r, "400 Bad Request", "bad JSON");
+    const cJSON *v = cJSON_GetObjectItem(j, "on");
+    if (v) {
+        if (!cJSON_IsBool(v)) {
+            cJSON_Delete(j);
+            return send_err(r, "400 Bad Request", "on must be true or false");
+        }
+        if (cJSON_IsTrue(v))
+            setup_mode_enter();
+        else
+            setup_mode_leave();
+    } else if (cJSON_IsTrue(cJSON_GetObjectItem(j, "alive"))) {
+        setup_mode_touch();
+    } else {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "expected {\"on\": true|false} or {\"alive\": true}");
+    }
+    cJSON_Delete(j);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddBoolToObject(o, "ok", true);
+    cJSON_AddBoolToObject(o, "on", setup_mode_active());
+    return send_json(r, o);
 }
 
 #if CONFIG_ALLSTAR_AUDIO_DIAG
@@ -1741,7 +1791,8 @@ static unsigned port_bits(int i)
 // the JSON object form. The page keeps everything else from the last full status.
 static void meters_msg(char *b, size_t n)
 {
-    unsigned f = port_bits(0) | port_bits(1) << 10 | (unsigned)(g_cfg.kmic_enable && g_state.mic_ptt) << 20;
+    unsigned f = port_bits(0) | port_bits(1) << 10 | (unsigned)(g_cfg.kmic_enable && g_state.mic_ptt) << 20 |
+                 (unsigned)g_state.port[0].cos_raw << 21 | (unsigned)g_state.port[1].cos_raw << 22;
     snprintf(b,
              n,
              "{\"t\":\"m\",\"m\":[%d,%d,%d,%d,%d,%d],\"f\":%u}",
@@ -2020,6 +2071,7 @@ void web_start(void)
         { "/api/dtmf", HTTP_POST, h_dtmf },
         { "/api/link_dtmf", HTTP_POST, h_link_dtmf },
         { "/api/ptt_test", HTTP_POST, h_ptt_test },
+        { "/api/radio_setup", HTTP_POST, h_radio_setup },
         { "/api/link_test", HTTP_POST, h_link_test },
         { "/api/cat", HTTP_POST, h_cat },
         { "/api/cat/detect", HTTP_POST, h_cat_detect },

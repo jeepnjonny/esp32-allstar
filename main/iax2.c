@@ -9,6 +9,7 @@
 #include "commands.h"
 #include "control.h"
 #include "authlimit.h"
+#include "setup_mode.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -576,6 +577,10 @@ static void handle_new(const struct sockaddr_in *a, const iax_frame_t *f)
         return;
     }
 
+    if (setup_mode_active()) {
+        reject_new(a, f, "Node is in radio setup");
+        return;
+    }
     const cfg_phone_t *ph = find_phone(ie.username);
     if (ph && authlimit_blocked(a->sin_addr.s_addr)) {
         reject_new(a, f, "Too many attempts, wait 5 minutes");

@@ -20,3 +20,5 @@ void portlink_connect(link_mode_t mode, bool quiet);
 void portlink_disconnect(bool quiet);
 void portlink_save_and_drop(void);  // *6: remembered for *16
 void portlink_restore(void);        // *16
+void portlink_suspend(void);        // radio setup: drop, remember for resume
+void portlink_resume(void);         // radio setup ended: restore if it was up

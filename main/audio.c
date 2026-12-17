@@ -23,6 +23,7 @@
 #include "repeater.h"
 #include "commands.h"
 #include "ulaw.h"
+#include "setup_mode.h"
 #include <string.h>
 #include <stdlib.h>
 #include "driver/i2s_std.h"
@@ -230,7 +231,7 @@ void audio_link_tone(int seconds)
 void audio_test_tone(int port, int seconds)
 {
     if (port >= 0 && port < NPORTS)
-        A.p[port].test_frames = seconds * 50;
+        __atomic_store_n(&A.p[port].test_frames, seconds * 50, __ATOMIC_RELAXED);
 }
 
 // Called at start and after every settings change (including *90/*91 and
@@ -358,9 +359,11 @@ static bool cos_input(int p, const port_cfg_t *pc, float *rx8k_raw, float *rx8k_
         ctcss_fw = ctcss_process(&d->ctcss, rx8k_raw, FRAME_N);
     bool vox = vox_run(&d->vox, rx8k_hpf, FRAME_N);
     bool cos = false;
+    bool pin = board_cos(p);  // raw radio COS line, before polarity: setup wizard shows it
+    ps->cos_raw = pin;
     switch (pc->cos_src) {
     case COS_PIN:
-        cos = board_cos(p) == pc->cos_active_high;
+        cos = pin == pc->cos_active_high;
         break;
     case COS_VOX:
         cos = vox;
@@ -415,7 +418,7 @@ static bool port_rx(int p, const port_cfg_t *pc, float *rx_raw, float *rx, uint3
     g_state.port[p].rx_dbfs = block_dbfs(rx, FRAME_N);
 
     bool tone = false;
-    if (cos) {
+    if (cos && !setup_mode_active()) {
         char dg = dtmf_process(&d->dtmf, rx, FRAME_N, &tone);
         bool accept = p == 0 ? g_cfg.dtmf_rf : g_cfg.p2_dtmf != P2_DTMF_OFF;
         if (dg && accept)
@@ -440,9 +443,11 @@ static bool port_rx(int p, const port_cfg_t *pc, float *rx_raw, float *rx, uint3
 static void port_tx(int p, const port_cfg_t *pc, float *tx, const float *tones, const rpt_out_t *ro)
 {
     port_dsp_t *d = &A.p[p];
-    if (d->test_frames > 0) {
-        d->test_frames--;
-        tone_key(&d->test, true);
+    bool test_on = false;
+    if (__atomic_load_n(&d->test_frames, __ATOMIC_RELAXED) > 0) {
+        int left = __atomic_sub_fetch(&d->test_frames, 1, __ATOMIC_RELAXED);
+        test_on = left >= 0;  // a concurrent stop sets 0 and wins
+        tone_key(&d->test, test_on);
     } else
         tone_key(&d->test, false);
     tone_mix(&d->test, tx, FRAME_N);
@@ -457,7 +462,7 @@ static void port_tx(int p, const port_cfg_t *pc, float *tx, const float *tones, 
     bool pl = g_state.port[p].ptt_out && !ro->ctcss_mute;
     tone_key(&d->ctcss_enc, pl && pc->ctcss_tx_hz > 0);
     tone_mix(&d->ctcss_enc, tx, FRAME_N);  // after HPF/limiter: sub-audible
-    g_state.port[p].ptt_want = ro->ptt || d->test_frames > 0;
+    g_state.port[p].ptt_want = ro->ptt || test_on;
     g_state.port[p].tx_dbfs = block_dbfs(tx, FRAME_N);
     if (!pc->on)
         memset(tx, 0, sizeof(float) * FRAME_N);
@@ -527,6 +532,8 @@ static void audio_task(void *arg)
             s_reload = false;
             apply_config();
         }
+        repeater_reset_apply();  // radio setup mode clears old timers and queues
+        bool setup = setup_mode_active();
         uint32_t t = now_ms();
         port_cfg_t pc[NPORTS];
         for (int p = 0; p < NPORTS; p++)
@@ -564,7 +571,7 @@ static void audio_task(void *arg)
             memset(mic, 0, sizeof(mic));
         }
         g_state.mic_dbfs = block_dbfs(mic, FRAME_N);
-        if (mic_ptt) {
+        if (mic_ptt && !setup_mode_active()) {
             bool tone_mic = false;
             char dg = dtmf_process(&A.dtmf_mic, mic, FRAME_N, &tone_mic);
             if (dg && g_cfg.dtmf_mic)
@@ -573,8 +580,8 @@ static void audio_task(void *arg)
                 memset(mic, 0, sizeof(mic));
         }
         bool mic_p[NPORTS] = {
-            mic_ptt && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P1),
-            mic_ptt && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P2),
+            mic_ptt && !setup && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P1),
+            mic_ptt && !setup && (g_cfg.con_mic_to == MIC_ALL || g_cfg.con_mic_to == MIC_NET_P2),
         };
 
         // --- network audio
@@ -609,7 +616,11 @@ static void audio_task(void *arg)
                 .other_rx = other,
             };
             memset(tones[p], 0, sizeof(tones[p]));
-            repeater_frame(p, &ri, &ro[p], tones[p]);
+            if (setup) {  // radio setup: no repeat, tones, ID or time-outs; carrier shows on RX
+                ro[p] = (rpt_out_t){ .ptt = false, .repeat_rx = false, .rx_valid = cos[p], .timed_out = false };
+            } else {
+                repeater_frame(p, &ri, &ro[p], tones[p]);
+            }
             g_state.port[p].rx_active = ro[p].rx_valid;
             g_state.port[p].rx_timed_out = ro[p].timed_out;
         }
@@ -623,13 +634,13 @@ static void audio_task(void *arg)
             memset(tx[p], 0, sizeof(tx[p]));
             if (ro[p].repeat_rx)
                 add(tx[p], rx[p]);
-            if (other_ok[p])
+            if (!setup && other_ok[p])
                 add(tx[p], rx[o]);
             if (mic_p[p])
                 add(tx[p], mic);
-            if (any_net && (p == 0 || p2_net))
+            if (!setup && any_net && (p == 0 || p2_net))
                 add(tx[p], netsum);
-            g_state.port[p].tx_audio = ro[p].repeat_rx || other_ok[p] || mic_p[p] || (any_net && (p == 0 || p2_net));
+            g_state.port[p].tx_audio = !setup && (ro[p].repeat_rx || other_ok[p] || mic_p[p] || (any_net && (p == 0 || p2_net)));
             port_tx(p, &pc[p], tx[p], tones[p], &ro[p]);
         }
 
@@ -679,7 +690,7 @@ static void audio_task(void *arg)
         for (int k = 0; k < MAX_LINKS_HARD; k++) {
             link_t *l = &g_links[k];
             bool send = false;
-            if (l->state == LS_UP && l->mode == LM_TRANSCEIVE) {
+            if (l->state == LS_UP && l->mode == LM_TRANSCEIVE && !setup) {
                 memset(mix, 0, sizeof(mix));
                 if (ro[0].rx_valid) {
                     send = true;

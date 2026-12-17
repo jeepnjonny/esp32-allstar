@@ -6,6 +6,7 @@
 #include "cw.h"
 #include "control.h"
 #include "voice.h"
+#include "setup_mode.h"
 #include "ulaw.h"
 #include <string.h>
 #include <stdlib.h>
@@ -103,7 +104,7 @@ static volatile uint32_t s_to_due;
 // Spoken ("rpt/timeout", AllStarLink's word) when the word pack is loaded and Announce in is voice, else CW.
 void repeater_timeout_poll(void)
 {
-    if (!s_to_due)
+    if (!s_to_due || setup_mode_active())
         return;
     uint32_t due = __atomic_exchange_n(&s_to_due, 0, __ATOMIC_ACQ_REL);
     bool said = false;
@@ -174,6 +175,38 @@ static void vp_stop(vplay_t *v)
 static bool vp_active(const vplay_t *v)
 {
     return v->p != NULL;
+}
+
+// Radio setup mode pauses the controller: clear the per-port timers, hang,
+// pending tones, CW and queued announcements so nothing pops out on resume.
+// The audio task applies it, since it owns s_rpt and the voice buffers.
+static volatile bool s_reset_req;
+
+void repeater_reset_request(void)
+{
+    s_reset_req = true;
+}
+
+void repeater_reset_apply(void)
+{
+    if (!s_reset_req)
+        return;
+    s_reset_req = false;
+    for (int p = 0; p < NPORTS; p++) {
+        rpt_t *R = &s_rpt[p];
+        if (R->vp.p)
+            vp_stop(&R->vp);
+        if (R->telem_held && R->held.voice)
+            free(R->held.voice);  // queued announcement not dispatched yet
+        tone_key(&R->ct.tone, false);
+        cwmsg_t m;
+        while (R->cwq && xQueueReceive(R->cwq, &m, 0) == pdTRUE)
+            free(m.voice);
+        QueueHandle_t q = R->cwq;
+        memset(R, 0, sizeof(*R));
+        R->cwq = q;
+    }
+    __atomic_store_n(&s_to_due, 0, __ATOMIC_RELEASE);
 }
 
 // adds one frame into out; ends (and frees) the message at its last sample

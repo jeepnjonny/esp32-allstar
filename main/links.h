@@ -100,6 +100,7 @@ void linkmgr_disconnect(const char *node);  // permanent links too (web page)
 // DTMF ilink,1 (perm_ok false: a permanent link is left alone) and ilink,11
 void linkmgr_disconnect_cmd(const char *node, bool perm_ok);
 void linkmgr_disconnect_all(void);          // remembered for linkmgr_reconnect()
+void linkmgr_suspend_all(void);             // radio setup: drop links, keep permanent links
 void linkmgr_reconnect(void);               // ilink,16
 void linkmgr_stop_retry(const char *node);  // the peer sent !!DISCONNECT!!
 void linkmgr_inbound_check(int idx);        // ask for IP verification

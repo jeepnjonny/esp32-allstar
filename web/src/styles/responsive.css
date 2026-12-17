@@ -59,7 +59,8 @@
   button.b,
   select,
   input:not([type=checkbox]):not([type=file]),
-  button.net { min-height: 44px; }
+  button.net,
+  .steps button { min-height: 44px; }
 
   .vol input[type=range] { height: 44px; }
   #logout, #listen { min-height: 36px; }

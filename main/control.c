@@ -5,6 +5,7 @@
 #include "repeater.h"
 #include "commands.h"
 #include "voice.h"
+#include "setup_mode.h"
 #include <string.h>
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -196,6 +197,23 @@ int control_lat_left_s(void)
 
 void control_tick(void)
 {
+    // Radio setup pauses the link activity timer. Shift the stored stamps on
+    // resume so the paused time does not count as inactivity.
+    static uint32_t pause_start;
+    uint32_t now = now_ms();
+    if (setup_mode_active()) {
+        if (!pause_start)
+            pause_start = now ? now : 1;
+        return;
+    }
+    if (pause_start) {
+        uint32_t dt = now - pause_start;
+        if (s_lat_flag && (int32_t)(s_lat_start - pause_start) < 0)
+            s_lat_start += dt;
+        if (s_keyup_ms && (int32_t)(s_keyup_ms - pause_start) < 0)
+            s_keyup_ms += dt;
+        pause_start = 0;
+    }
     static uint32_t last_keyup;
     if (s_keyup_ms != last_keyup) {
         last_keyup = s_keyup_ms;

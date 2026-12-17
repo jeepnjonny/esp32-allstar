@@ -2,6 +2,7 @@
 #include "portlink.h"
 #include "config.h"
 #include "control.h"
+#include "setup_mode.h"
 #include <stdio.h>
 #include <string.h>
 #include "esp_log.h"
@@ -20,6 +21,8 @@ bool portlink_is_node(const char *node)
 // REMALREADY, REMDISC), so port 2 sounds like any other linked node.
 void portlink_connect(link_mode_t mode, bool quiet)
 {
+    if (setup_mode_active())
+        return;  // radio setup keeps port 2 unlinked
     char t[24], v[112];
     if (g_cfg.p2_role == P2_OFF) {
         if (!quiet)
@@ -74,6 +77,24 @@ void portlink_restore(void)
 {
     if (s_saved_up && !g_portlink.up)
         portlink_connect(s_saved_mode, true);
+}
+
+static bool s_susp_up;
+static link_mode_t s_susp_mode;
+
+void portlink_suspend(void)
+{
+    s_susp_up = g_portlink.up;
+    s_susp_mode = g_portlink.mode;
+    if (g_portlink.up)
+        portlink_disconnect(true);
+}
+
+void portlink_resume(void)
+{
+    if (s_susp_up && !g_portlink.up)
+        portlink_connect(s_susp_mode, true);
+    s_susp_up = false;
 }
 
 void portlink_start(void)

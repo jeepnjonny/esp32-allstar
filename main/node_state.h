@@ -10,6 +10,7 @@
 typedef struct {
     // receive side (owner: audio task)
     volatile bool cos, ctcss, vox;  // raw detectors
+    volatile bool cos_raw;          // radio COS line after its buffer, before polarity
     volatile bool rx_active, rx_timed_out;
     volatile bool cos_locked;  // stuck-COS lockout: port ignored until COS drops
     volatile float rx_dbfs, tx_dbfs;
@@ -30,6 +31,7 @@ typedef struct {
     volatile int mic_sense_mv, ptt_sense_mv, vin_mv;
     volatile bool ptt_out;                        // either port is keyed (owner: safety task)
     volatile bool ota_busy;                       // firmware is being written: TX locked out
+    volatile bool setup_mode;                     // web radio setup wizard is running
     volatile bool req_portal, req_factory_reset;  // button actions, run by the main loop
     volatile bool usb_only, supply_low;           // DC input absent / too low
     volatile uint32_t safety_last_ms;             // now_ms() of the safety task's last tick

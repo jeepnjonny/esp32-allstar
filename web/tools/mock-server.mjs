@@ -115,12 +115,12 @@ const status = {
   uptime: 3725,
   ports: [
     {
-      label: "2 m repeater", on: true, cos: false, ctcss: true, vox: false, rx: false, ptt: false,
+      label: "2 m repeater", on: true, cos: false, cos_raw: false, ctcss: true, vox: false, rx: false, ptt: false,
       timeout: false, ptt_fault: false, forced_drop: false, cos_locked: false,
       cos_src: 1, ctcss_and_cos: false,
     },
     {
-      label: "Link to Mt. Ord", on: true, cos: false, ctcss: false, vox: false, rx: false, ptt: false,
+      label: "Link to Mt. Ord", on: true, cos: false, cos_raw: false, ctcss: false, vox: false, rx: false, ptt: false,
       timeout: false, ptt_fault: false, forced_drop: false, cos_locked: false,
       cos_src: 1, ctcss_and_cos: false, node: "1999", link: "transceive", codec_ok: true,
     },
@@ -140,7 +140,7 @@ const status = {
   sys: {
     heap_int: 142000, heap_int_min: 120000, heap_psram: 3200000,
     heap_int_total: 327680, heap_psram_total: 8388608,
-    panel_spk: true, supply_low: false, supply_mv: 12000,
+    panel_spk: true, setup_mode: false, supply_low: false, supply_mv: 12000,
     usb_only: false, mic_sense_mv: 1200, ptt_sense_mv: 3300,
     audio_overruns: 0, reset_reason: "power on", ptt_faults: 0,
     keyups: 14, tx_s: 320, timeouts: 0, cpu: [18, 6],
@@ -173,6 +173,10 @@ const status = {
     lat_left_s: -1, lat_enabled: false,
   },
 };
+
+// Radio setup wizard: PTT test tone and setup mode.
+const pttTest = { port: -1, until: 0 };
+let setupOn = false;
 
 const ota = {
   running: { version: "v1.4.2", date: "2026-11-20", pending: false },
@@ -302,7 +306,24 @@ async function handleApi(req, res, url) {
   if (route === "/api/peer_check") {
     return json(res, { reachable: true, rtt_ms: 42, ip: "10.0.0.20" });
   }
-  if (route === "/api/ct_test" || route === "/api/ptt_test") return json(res, { ok: true });
+  if (route === "/api/ct_test") return json(res, { ok: true });
+  if (route === "/api/ptt_test") {
+    const port = body.port === 2 ? 1 : 0;
+    const seconds = Number.isFinite(body.seconds) ? Math.max(0, Math.min(10, body.seconds)) : 10;
+    pttTest.port = seconds > 0 ? port : -1;
+    pttTest.until = seconds > 0 ? Date.now() + seconds * 1000 : 0;
+    return json(res, { ok: true });
+  }
+  if (route === "/api/radio_setup") {
+    if (body.alive) return json(res, { ok: true, on: setupOn });
+    setupOn = !!body.on;
+    status.sys.setup_mode = setupOn;
+    if (!setupOn) {  // leaving setup stops any PTT test tone
+      pttTest.port = -1;
+      pttTest.until = 0;
+    }
+    return json(res, { ok: true, on: setupOn });
+  }
   if (route === "/api/dtmf" || route === "/api/link_dtmf") {
     logDtmf(route === "/api/dtmf" ? "web" : "link", body.cmd || body.digits || "");
     return json(res, { ok: true });
@@ -559,6 +580,17 @@ function tickDashboard() {
   status.ports[1].tot_left = -1;
   status.ports[1].tx_left = portKeyed ? 120 - phase * 5 : -1;
 
+  // setup wizard sample state: raw COS lines, carrier, PTT test keying
+  const testing = now < pttTest.until;
+  for (const index of [0, 1]) {
+    const keyed = testing && pttTest.port === index;
+    status.ports[index].ptt = keyed;
+    status.ports[index].ptt_sense = keyed;
+    status.ports[index].cos_raw = index === 0 ? phase <= 1 : phase === 2;
+    status.ports[index].cos = status.ports[index].cos_raw;
+    status.ports[index].rx = (index === 0 ? phase <= 1 : phase === 2) && !keyed;
+  }
+
   status.sys.cpu = [Math.round(18 + wobble(now, 7, 9)), Math.round(6 + wobble(now, 11, 3))];
   status.sys.heap_int = Math.round((139 + wobble(now, 1200, 6)) * 1024);
 
@@ -656,9 +688,17 @@ sockets.on("connection", socket => {
     const phase = Math.floor(Date.now() / 1000) % 8;
     const ptt = phase > 5;
     // per port (port 2 shifted by 10): cos, ctcss, vox, rx, timeout, ptt,
-    // ptt_sense, ptt_fault, forced_drop, cos_locked; bit 20 mic_ptt.
+    // ptt_sense, ptt_fault, forced_drop, cos_locked; bit 20 mic_ptt,
+    // bits 21/22 raw COS lines.
     // Port 1 hears someone, port 2 (the link radio) transmits it.
-    return (ptt ? 1 << 5 : 0) | (ptt ? 0 : 1 << 3 | 1) | (ptt ? 0 : 1 << 15);
+    let f = (ptt ? 1 << 5 : 0) | (ptt ? 0 : 1 << 3 | 1) | (ptt ? 0 : 1 << 15);
+    f |= (phase <= 1 ? 1 << 21 : 0) | (phase === 2 ? 1 << 22 : 0);
+    if (Date.now() < pttTest.until) {  // setup PTT test: only the tested port keys
+      f &= ~((1 << 5) | (1 << 6) | (1 << 15) | (1 << 16));
+      const base = pttTest.port === 0 ? 0 : 10;
+      f |= (1 << (base + 5)) | (1 << (base + 6));
+    }
+    return f;
   };
 
   const sendMeters = () => {
@@ -668,11 +708,11 @@ sockets.on("connection", socket => {
       t: "m",
       m: [
         Number(level(false).toFixed(1)),
-        Number(level(flags() & 32).toFixed(1)),
+        Number((Date.now() < pttTest.until && pttTest.port === 0 ? -19 : level(flags() & 32)).toFixed(1)),
         -70,
         -24,
         -80,
-        Number(level(!(flags() & 32)).toFixed(1)),
+        Number((Date.now() < pttTest.until && pttTest.port === 1 ? -19 : level(!(flags() & 32))).toFixed(1)),
       ],
       f: flags(),
     }));

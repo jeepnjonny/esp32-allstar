@@ -6,6 +6,7 @@
 #include "node_lookup.h"
 #include "ulaw.h"
 #include "control.h"
+#include "setup_mode.h"
 #include <string.h>
 #include <math.h>
 #include <stdarg.h>
@@ -280,6 +281,7 @@ typedef enum {
     RQ_DISCONNECT,
     RQ_DISCONNECT_CMD,
     RQ_DISCONNECT_ALL,
+    RQ_SUSPEND_ALL,
     RQ_RECONNECT,
     RQ_INBOUND,
     RQ_DROPPED,
@@ -397,6 +399,10 @@ static bool linked_behind(const char *node)
 // quiet: a retry or the boot auto-connect, which nobody asked for just now
 static void do_connect(const char *node, link_mode_t mode, bool permanent, bool quiet)
 {
+    if (setup_mode_active()) {
+        link_event(node, false, "radio setup in progress");
+        return;
+    }
     if (strcmp(node, g_cfg.node) == 0) {
         ESP_LOGW(TAG, "refusing to link to ourselves");
         link_event(node, false, "that is this node's own number");
@@ -519,7 +525,8 @@ static void linkmgr_task(void *arg)
         if (xQueueReceive(s_req, &r, pdMS_TO_TICKS(500)) == pdTRUE) {
             switch (r.kind) {
             case RQ_CONNECT:
-                do_connect(r.node, r.mode, r.permanent, false);
+                if (!setup_mode_active())
+                    do_connect(r.node, r.mode, r.permanent, false);
                 break;
             case RQ_INBOUND:
                 do_inbound(r.idx);
@@ -577,7 +584,30 @@ static void linkmgr_task(void *arg)
                     s_perm[i].node[0] = 0;
                 break;
             }
+            case RQ_SUSPEND_ALL: {
+                // Radio setup: drop every link quietly but keep permanent links
+                // so they reconnect after setup ends. Free form the manual
+                // "disconnect all" (ilink,6) saved list untouched.
+                links_lock();
+                for (int i = 0; i < MAX_LINKS_HARD; i++) {
+                    link_t *l = &g_links[i];
+                    if (l->state == LS_FREE)
+                        continue;
+                    l->silent_drop = true;
+                    iax2_hangup(i, "Radio setup");
+                }
+                links_unlock();
+                uint32_t t = now_ms();
+                for (int i = 0; i < MAX_PERM; i++)
+                    if (s_perm[i].node[0]) {
+                        s_perm[i].retry_ms = t + 2000;
+                        s_perm[i].backoff_s = 5;
+                    }
+                break;
+            }
             case RQ_RECONNECT:
+                if (setup_mode_active())
+                    break;
                 for (int i = 0; i < MAX_LINKS_HARD; i++)
                     if (s_saved[i].node[0])
                         do_connect(s_saved[i].node, s_saved[i].mode, s_saved[i].perm, false);
@@ -597,7 +627,7 @@ static void linkmgr_task(void *arg)
         }
         control_tick();  // link activity timer
         uint32_t t = now_ms();
-        if (!boot_done && (int32_t)(t - boot_connect_at) >= 0 && (g_state.net_up)) {
+        if (!boot_done && (int32_t)(t - boot_connect_at) >= 0 && (g_state.net_up) && !setup_mode_active()) {
             boot_done = true;
             if (g_cfg.autoconnect[0]) {
                 ESP_LOGI(TAG, "auto-connecting %s", g_cfg.autoconnect);
@@ -605,7 +635,7 @@ static void linkmgr_task(void *arg)
             }
         }
         // permanent links: reconnect when dropped
-        for (int i = 0; i < MAX_PERM; i++) {
+        for (int i = 0; i < MAX_PERM && !setup_mode_active(); i++) {
             if (!s_perm[i].node[0] || !g_state.net_up)
                 continue;
             links_lock();
@@ -672,6 +702,11 @@ void linkmgr_stop_retry(const char *node)
 void linkmgr_disconnect_all(void)
 {
     rq_t r = { .kind = RQ_DISCONNECT_ALL };
+    post(&r);
+}
+void linkmgr_suspend_all(void)
+{
+    rq_t r = { .kind = RQ_SUSPEND_ALL };
     post(&r);
 }
 void linkmgr_reconnect(void)

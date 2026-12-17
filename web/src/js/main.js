@@ -6,11 +6,13 @@ import { confirmLeave, installUnloadGuard } from "./pages/settings/dirty.js";
 import { pageDashboard } from "./pages/dashboard/index.js";
 import { pageSettings } from "./pages/settings/index.js";
 import { pageSystem } from "./pages/system.js";
+import { pageRadioSetup, leaveRadioSetup } from "./pages/radio-setup.js";
 
 // Wire the cross-module actions once, then let each module stay independent.
 registerHandlers({ render, confirmLeave });
 
 registerPage("dashboard", pageDashboard);
+registerPage("radio", pageRadioSetup, leaveRadioSetup);
 registerPage("settings", pageSettings);
 registerPage("system", pageSystem);
 
