@@ -45,4 +45,9 @@
 	(pad "SH" thru_hole circle (at -6.75 15.5) (size 3.4 3.4) (drill 2.3) (layers "*.Cu" "*.Mask") (uuid "29a3c31e-e351-4901-aca4-989096ebff0e"))
 	(pad "SH" thru_hole circle (at 6.75 15.5) (size 3.4 3.4) (drill 2.3) (layers "*.Cu" "*.Mask") (uuid "9932fb5f-6145-4976-aee6-d22b3d965630"))
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/allstar.3dshapes/Kycon_KMDGX-6S_6S-S4N1_approx.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

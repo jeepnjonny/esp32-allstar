@@ -143,28 +143,41 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 
 | Ref | Part | PCB x | Case X | Height above PCB | Cutout | Basis |
 |---|---|---|---|---|---|---|
-| J1 | USB-C | 14.41 | 136.59 | 1.60 * | Rounded slot 13.0 x 7.0, r 2.0 | No 3D model file in the KiCad library. Body 8.94 x 3.16 (HRO drawing); centre height assumed. Check the plug overmould |
-| J10 | K1 3.5 mm mic jack | 34.16 | 116.84 | 2.50 | Hole 7.0 | CUI SJ1-3523N 3D model: nose 6.0, centre 2.5 above PCB |
+| J1 | USB-C | 14.41 | 136.59 | 1.65 | Rounded slot 13.0 x 7.0, r 2.0 | HRO TYPE-C-31-M-12 model (LCSC C165948): shell 8.94 x 3.2, face 0.23 mm behind the plate inner face. The slot lets a plug overmould up to about 12.5 x 6.5 reach in |
+| J10 | K1 3.5 mm mic jack | 34.16 | 116.84 | 2.50 | Hole 7.0, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model: nose 6.0, centre 2.5 above PCB. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
 | J10 | K1 2.5 mm speaker jack | 45.66 | 105.34 | 2.50 | Hole 7.0 | SameSky SJ1-2503A 3D model: front 4.0 to 4.5, centre 2.5 above PCB |
 | RV1 | Volume pot | 97.66 | 53.34 | 6.50 | Hole 7.0, plus pocket 10.4 x 12.6 x 1.6 deep on the inner face (centre 6.0 above PCB) | Alps RK09K .wrl model: 6.0 shaft, 6.5 collar, centre 6.5 above PCB. The front frame (9.8 x 12.0) reaches 1.7 mm past the board edge, 1.4 mm into the plate; the pocket takes it and leaves 0.9 mm in front |
-| D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 * | Hole 3.3 | No 3D model. Lens 3 mm, centre 3.85 above PCB (SLP3.0 footprint description). Check the pipe length |
+| D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 | Hole 3.3 | SLP3.0-150F model built from the drawing (`hardware/tools/make_3d_models.py`): lens Ø3, centre 3.9 above PCB, lens end 0.2 mm behind the outer face |
 | D5 | Red LED (light pipe) | 127.91 | 23.09 | 3.85 * | Hole 3.3 | Same as D6 |
 
 ![Front panel](preview/front_panel.png)
 
-Green line: PCB edge (Z 5.5..7.1) as seen through the real front panel.
+![Front plate from inside](preview/front_closeup.png)
+
+### Front speaker
+
+The speaker is the RTB-1 one: 25 mm round, 8 ohm 1 W, 4.4 mm thick,
+80 mm leads to a 1.25 mm 2-pin plug. It sits on the back of the front plate,
+centred at case X 80 (plate centre) and Z 23 (bottom edge 3.4 mm above the
+board top), behind a Ø18 honeycomb grille (31 hex holes, 2.2 mm across
+flats, 0.7 mm walls). Three ribs (3 mm tall) locate its rim; fix it with the
+ring of double-sided tape on its front. The grille prints fine face-down:
+the holes go straight through. The lead runs about 48 mm to the speaker
+header J11 (case X ~35-38, Y ~14-20), well within the 80 mm leads. The BOM
+still says "40 mm on top panel"; that note is out of date.
+
 
 ### Back plate
 
 | Ref | Part | PCB x | Case X | Height above PCB | Cutout | Basis |
 |---|---|---|---|---|---|---|
 | J2 | DC jack 5.5 x 2.1 mm | 11.20 | 139.80 | 5.50 | Hole 7.5 | DC-5520 3D model: centre 5.5 above PCB. Note: the model jack face is at case Y 91.8, 5.2 mm behind the plate inner face (Y 97) |
-| J3 | Dual mini-DIN-6 (Kycon KMDGX) | 38.64 | 112.36 | 14.20 * | Rounded slot 14.6 x 28.0, r 2.0 (spans 0.2..28.2 above PCB) | No 3D model. Body 14 mm wide (Kycon drawing); height assumed |
+| J3 | Dual mini-DIN-6 (Kycon KMDGX) | 38.64 | 112.36 | 14.00 * | Rounded slot 14.6 x 28.4, r 0.5 (spans -0.2..28.2 above PCB) | Approximate model built from the Kycon drawing (14 x 27.5, face 1.55 mm behind the outer face). Check the height on a real part |
 | J8 | CAT 3.5 mm jack (PJ-313D) | 95.16 | 55.84 | 2.50 | Hole 6.5 | PJ-313D 3D model: nose 5.0, centre 2.55 above PCB (model face at Y 98.5, 1.5 mm into the plate) |
-| SW2 | CONFIG button | 111.41 | 39.59 | 3.50 * | Hole 4.6 | No 3D model. README: button 4 to 4.5 mm, about 3.5 above PCB |
+| SW2 | CONFIG button | 109.11 | 41.89 | 4.00 | Hole 4.6 | ALPS SKHH right-angle model (LCSC C139764): actuator 3.3 square, centre 2.25 mm from the footprint origin (the old hole at the origin missed it), face 1.76 mm behind the outer face, so a fingertip or pen reaches it |
 | J12/J13 | RJ45 on WIZ850io | ~127.4 | 23.60 | 16.94 * | Rounded slot 16.2 x 14.0, r 1.2 | Plug-in module (not on the PCB). WIZnet drawing: opening 14 high, centre 16.9 above PCB; module centre X assumed halfway between the socket rows |
 
-![Back panel](preview/back_panel.png)
+![Back plate from inside](preview/back_closeup.png)
 
 ### Connector depth
 
@@ -175,10 +188,17 @@ How far each connector face sits behind the outer face of its plate
 |---|---|---|---|
 | J10 | K1 3.5 mm jack | -0.5 (nose proud) | CUI SJ1-3523N STEP model |
 | J10 | K1 2.5 mm jack | -0.2 (nose proud) | SameSky SJ1-2503A STEP model |
-| RV1 | Volume pot | shaft 9.9 proud | Alps RK09K .wrl model |
+| RV1 | Volume pot | shaft 8.1 proud | Alps RK09K .wrl model |
 | J8 | CAT 3.5 mm jack | 0.35 | PJ-313D .wrl model and footprint courtyard |
-| J2 | DC jack | 1.4 to 3.0 * | DC-5520 .wrl model and courtyard disagree |
-| J1, D5/D6, J3, SW2 | USB-C, light pipes, mini-DIN, CONFIG | not known * | no 3D model in the project |
+| J2 | DC jack | 1.4 to 5.0 * | .wrl model, STEP model and courtyard disagree |
+| J1 | USB-C | 2.73 (0.23 behind the inner face) | LCSC C165948 STEP model |
+| D5/D6 | Light pipes | 0.19 | SLP3.0-150F model (L 3.81) |
+| J3 | Dual mini-DIN | 1.55 * | approximate Kycon model |
+| SW2 | CONFIG button | 1.76 | LCSC C139764 STEP model |
+
+No board vertex lies inside either plate with these models (checked on the
+GLB export).
+
 
 **3D model warning:** the JLC STEP files for J8, J2 and RV1 do not line up
 with their footprints, but the .wrl files do. KiCad's 3D viewer uses the
@@ -194,10 +214,9 @@ previews) uses the STEP, which puts J8 3.35 mm too deep and the pot shaft
 2. The K1, volume pot and CAT cutouts were changed to match the 3D models
    in the project. The earlier trial values (K1 centre 4.5 mm, pot hole
    Ø6.8) did not fit those models.
-3. Check these cutouts with real samples: USB-C centre height and plug
-   overmould (J1); mini-DIN window height (J3); CONFIG button height
-   (SW2); LED light pipe length (D5, D6); RJ45 window position on the
-   real WIZ850io module.
+3. Check these cutouts with real samples: the USB-C plug overmould (J1);
+   the mini-DIN window height (J3, approximate model); the RJ45 window
+   position on the real WIZ850io module.
 4. DC jack J2: the project 3D model sits 5.2 mm behind the back plate
    inner face (jack face at case Y 91.8). The footprint and the 3D model
    do not agree. Check the real jack position on the board, and check
@@ -283,12 +302,7 @@ on the mini-DIN and RJ45. Either tray takes the same lid, plates and ears.
 
 | | |
 |---|---|
-| ![Tray with rails](preview/tray.png) | ![Lid](preview/lid.png) |
-| ![Rear view](preview/assembly_back.png) | ![Closed case, front](preview/assembly.png) |
-
-`assembly.png`, `assembly_back.png`, `lid.png`, `front_panel.png` and
-`back_panel.png` are from the first draft; the outside of the case did not
-change.
+| ![Tray with rails](preview/tray.png) | ![Board on standoffs](preview/pcb_on_standoffs.png) |
 
 ## Rebuild the STL files
 
@@ -298,7 +312,7 @@ python hardware/enclosure/make_case.py
 ```
 
 The script writes the 6 STL files to `hardware/enclosure/stl/` and runs
-model checks. Expected output ends with `checks passed: 181`.
+model checks. Expected output ends with `checks passed: 199`.
 
 Checks in the script:
 
@@ -318,14 +332,22 @@ Checks in the script:
   nothing behind the face in the rack rail zone, the turned-over ear lines
   up with the right-side pilots.
 - No bosses or screws in the antenna zone.
+- Speaker: the ribs touch its rim, it clears every cutout and pocket, and it
+  is centred; the grille has 20 or more holes.
+- Plate pockets are open and keep at least 0.8 mm of plate in front.
 - Each STL is flat on Z = 0 and keeps its volume.
+
+Before this version the `cyl_y` helper put every Y-axis cylinder at Z 0,
+so the plate screw holes and the tray's plate pilot holes were missing from
+the STLs, and the checks for them passed without testing anything. The
+helper is fixed and checked first.
 
 ## Preview images
 
 The 3D previews come from `render/`: `export_asm.py` writes the parts in
 their assembled places, `fix_step_offsets.py` + `kicad-cli pcb export glb` give the board, and
 `shoot.js` renders `shots.json` with three.js in headless Chromium.
-Parts without a 3D model (USB-C J1, dual mini-DIN J3, CONFIG button SW2,
-fuses) are missing from the board renders, and the plug-in WIZ850io
+The board render uses the project models in `hardware/kicad/allstar.3dshapes`
+(set with `hardware/tools/set_3d_models.py`); the plug-in WIZ850io
 module is not shown. The renders show geometry only; they are not a fit
 test.

@@ -126,7 +126,7 @@ VENTS = (
 # Shapes: ("circle", x, z, d) or ("rrect", x, z, w, h, r)
 # PROVISIONAL values are marked; check them with real parts before final print.
 FRONT_CUTS = [
-    ("rrect", 136.59, 1.60, 13.0, 7.0, 2.0),  # USB-C (body 8.94 x 3.16, room for plug)
+    ("rrect", 136.59, 1.65, 13.0, 7.0, 2.0),  # USB-C: shell 8.94 x 3.2, face 0.2 behind the plate; slot takes the plug overmould
     ("circle", 116.84, 2.50, 7.0),            # K1 3.5 mm jack (CUI model: nose 6.0, centre 2.5)
     ("circle", 105.34, 2.50, 7.0),            # K1 2.5 mm jack (SameSky model: front 4.5, centre 2.5)
     ("circle", 53.34, 6.50, 7.0),            # volume pot: 6.0 shaft, 6.5 collar (Alps RK09K .wrl model)
@@ -137,9 +137,9 @@ FRONT_CUTS = [
 # Back panel cutouts (same format)
 BACK_CUTS = [
     ("circle", 139.80, 5.50, 7.5),            # DC jack (height PROVISIONAL)
-    ("rrect", 112.36, 14.20, 14.6, 28.0, 2.0),# dual mini-DIN stacked window (PROVISIONAL)
+    ("rrect", 112.36, 14.00, 14.6, 28.4, 0.5),# dual mini-DIN stacked window (approx. model: 14 x 27.5 from the PCB up)
     ("circle", 55.84, 2.50, 6.5),             # CAT / 3.5 mm jack (PROVISIONAL)
-    ("circle", 39.59, 3.50, 4.6),             # CONFIG button (PROVISIONAL)
+    ("circle", 41.89, 4.00, 4.6),             # CONFIG button: SKHH actuator 3.3 sq, 2.25 mm from the footprint origin (LCSC C139764 model)
     ("rrect", 23.60, 16.94, 16.2, 14.0, 1.2), # RJ45 on WIZ850io (PROVISIONAL)
 ]
 
@@ -148,8 +148,23 @@ BACK_CUTS = [
 # ("pocket", x, z above PCB top, w, h, depth from the inner face)
 FRONT_POCKETS = [
     ("pocket", 53.34, 6.00, 10.4, 12.6, 1.6),  # pot front frame 9.8 x 12.0 reaches 1.7 past the board edge
+    ("pocket", 116.84, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
 ]
 BACK_POCKETS = []
+
+# Front speaker (Jonny 2026-12-17): same part as the RTB-1, a 25 mm round
+# speaker (8 ohm, 1 W, 4.4 mm thick, 80 mm leads to a 1.25 mm 2-pin plug, ring
+# of double-sided tape on its front rim).  It is taped to the back of the front
+# plate behind a honeycomb grille, about centred, and located by three ribs.
+SPK_D, SPK_T = 25.0, 4.4
+SPK_X = 80.0                       # case X of the centre (plate centre)
+SPK_Z = 23.0                       # case Z of the centre: bottom 3.4 mm above the board top
+SPK_FIT = 0.2                      # radial gap to the ribs
+SPK_RIB_L, SPK_RIB_W, SPK_RIB_H = 7.0, 1.2, 3.0   # rib length along the rim, thickness, height off the plate
+SPK_RIB_ANG = (90.0, 210.0, 330.0) # where each rib touches the rim (degrees, 0 = right, 90 = up)
+GRILLE_D = 18.0                    # honeycomb holes inside this circle
+GRILLE_HEX = 2.2                   # hexagon across flats
+GRILLE_WALL = 0.7                  # wall between hexagons
 
 # 1U 19-inch rack ear: a stiff channel (front face + top and bottom flanges +
 # two webs) that bolts to the SIDE of the case, not to the front plate.
@@ -186,10 +201,10 @@ def box(x0, y0, z0, x1, y1, z1):
 
 def cyl_y(cx, cz, r, y0, y1, quality=64):
     """Cylinder with axis along Y, centered at (cx, *, cz), from y0 to y1."""
+    # rotate -90 about X turns the +Z axis into +Y: (x, y, z) -> (x, z, -y)
     return (M.cylinder(height=(y1 - y0), radius_low=r, quality=quality)
-            .translate([cx, 0.0, cz])
-            .rotate([90.0, 0.0, 0.0])
-            .translate([0.0, y1, 0.0]))
+            .rotate([-90.0, 0.0, 0.0])
+            .translate([cx, y0, cz]))
 
 
 def circle_cs(cx, cy, r, quality=64):
@@ -357,14 +372,65 @@ def build_lid():
     return lid
 
 
+def grille_cs():
+    """Honeycomb holes (whole hexagons inside GRILLE_D) in the plate's (X, Z) frame."""
+    pitch = GRILLE_HEX + GRILLE_WALL
+    r_hex = GRILLE_HEX / math.sqrt(3.0)          # circumradius of a hexagon with flats GRILLE_HEX
+    hexes = []
+    n = int(GRILLE_D / pitch) + 2
+    for j in range(-n, n + 1):
+        zc = SPK_Z + j * pitch * math.sqrt(3.0) / 2.0
+        for i in range(-n, n + 1):
+            xc = SPK_X + (i + 0.5 * (j % 2)) * pitch
+            if math.hypot(xc - SPK_X, zc - SPK_Z) + r_hex > GRILLE_D / 2.0:
+                continue
+            pts = [(xc + r_hex * math.cos(math.radians(30 + 60 * k)),
+                    zc + r_hex * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+            hexes.append(CS([pts]))
+    out = hexes[0]
+    for h in hexes[1:]:
+        out = out + h
+    return out, len(hexes)
+
+
+def speaker_ribs():
+    """The three locating ribs as boxes on the back of the front plate."""
+    ribs = []
+    R = SPK_D / 2.0 + SPK_FIT
+    for a in SPK_RIB_ANG:
+        u = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+        t = (-u[1], u[0])
+        c = (SPK_X + u[0] * R, SPK_Z + u[1] * R)
+        pts = [(c[0] - t[0] * SPK_RIB_L / 2, c[1] - t[1] * SPK_RIB_L / 2),
+               (c[0] + t[0] * SPK_RIB_L / 2, c[1] + t[1] * SPK_RIB_L / 2),
+               (c[0] + t[0] * SPK_RIB_L / 2 + u[0] * SPK_RIB_W, c[1] + t[1] * SPK_RIB_L / 2 + u[1] * SPK_RIB_W),
+               (c[0] - t[0] * SPK_RIB_L / 2 + u[0] * SPK_RIB_W, c[1] - t[1] * SPK_RIB_L / 2 + u[1] * SPK_RIB_W)]
+        area = sum(pts[i][0] * pts[(i + 1) % 4][1] - pts[(i + 1) % 4][0] * pts[i][1] for i in range(4))
+        if area < 0:
+            pts = pts[::-1]                                  # counter-clockwise for CrossSection
+        rib = M.extrude(CS([pts]), SPK_RIB_H + 0.01).rotate([90.0, 0.0, 0.0])   # Y -(H)..0
+        ribs.append(rib.translate([0.0, PLATE_T + SPK_RIB_H, 0.0]))
+    return ribs
+
+
+def speaker_envelope():
+    """The speaker itself, taped to the back of the front plate (for checks and renders)."""
+    return cyl_y(SPK_X, SPK_Z, SPK_D / 2.0, PLATE_T, PLATE_T + SPK_T)
+
+
 def build_panel(front=True):
     cs = CS.square([W, PLATE_H])
     for cut in (FRONT_CUTS if front else BACK_CUTS):
         cs = cs - cut_to_cs(cut)
+    if front:
+        cs = cs - grille_cs()[0]
     # profile is in (X, Z); front plate Y 0..PLATE_T, back plate Y D-PLATE_T..D
     y0 = 0.0 if front else D - PLATE_T
     panel = M.extrude(cs, PLATE_T).rotate([90.0, 0.0, 0.0]).translate([0.0, y0 + PLATE_T, 0.0])
     inner = PLATE_T if front else D - PLATE_T          # Y of the inner face
+    if front:
+        for rib in speaker_ribs():
+            panel = panel + rib
     cuts = []
     for (_, x, zab, w, h, depth) in (FRONT_POCKETS if front else BACK_POCKETS):
         prof = rrect_cs(x, PCB_TOP + zab, w, h, 0.5)
@@ -460,6 +526,10 @@ def hits(a, b):
 
 
 def run_checks(parts):
+    # helper sanity: a Y cylinder must land where it is asked to
+    bb = cyl_y(10.0, 20.0, 1.0, 3.0, 7.0).bounding_box()
+    check(all(abs(a - b) < 1e-6 for a, b in zip(bb, (9.0, 3.0, 19.0, 11.0, 7.0, 21.0))),
+          "cyl_y helper places its cylinder correctly", [])
     tray, tray_h, lid, front, back, ear = (parts[k] for k in
                                            ("tray", "tray_mounting_holes", "lid",
                                             "panel_front", "panel_back", "rack_ear"))
@@ -475,7 +545,7 @@ def run_checks(parts):
         "tray": (tray, (0.0, TRAY_Y0, 0.0, W, TRAY_Y1, PLATE_H)),
         "tray_mounting_holes": (tray_h, (0.0, TRAY_Y0, 0.0, W, TRAY_Y1, PLATE_H)),
         "lid": (lid, (0.0, 0.0, PLATE_H, W, D, H)),
-        "panel_front": (front, (0.0, 0.0, 0.0, W, PLATE_T, PLATE_H)),
+        "panel_front": (front, (0.0, 0.0, 0.0, W, PLATE_T + SPK_RIB_H, PLATE_H)),
         "panel_back": (back, (0.0, D - PLATE_T, 0.0, W, D, PLATE_H)),
         "rack_ear": (ear, (-EAR_SPAN, 0.0, EAR_Z0, 0.0, EAR_DEPTH, EAR_Z0 + EAR_H)),
     }
@@ -552,6 +622,31 @@ def run_checks(parts):
             margin = min(x - hw, W - (x + hw), z - hh, PLATE_H - (z + hh))
             check(margin >= 2.0, "%s cutout at x=%.2f keeps >= 2 mm to plate edge (%.2f)" %
                   (label, x, margin), ok)
+
+    # front speaker: grille open, ribs hold it, clear of the board, the tray and the cutouts
+    spk = speaker_envelope()
+    check(not hits(front, spk), "speaker fits between its ribs, against the front plate", ok)
+    for name, m in (("tray", tray), ("tray_mounting_holes", tray_h), ("lid", lid)):
+        check(not hits(m, spk), "speaker clears the %s" % name, ok)
+    check(not hits(spk, board) and SPK_Z - SPK_D / 2.0 - PCB_TOP >= 3.0,
+          "speaker sits %.1f mm above the board top" % (SPK_Z - SPK_D / 2.0 - PCB_TOP), ok)
+    for r in (SPK_D / 2.0 + SPK_FIT + 0.4,):
+        for k in range(12):
+            a = math.radians(30 * k)
+            probe = cyl_y(SPK_X + r * math.cos(a), SPK_Z + r * math.sin(a), 0.1, PLATE_T + 0.1, PLATE_T + SPK_T)
+            if hits(front, probe):
+                break
+        else:
+            raise SystemExit("FAIL: no rib around the speaker")
+    ok.append("ribs touch the speaker rim")
+    g, n_hex = grille_cs()
+    check(n_hex >= 20, "speaker grille has %d holes" % n_hex, ok)
+    for cut in FRONT_CUTS + FRONT_POCKETS:
+        x, zab = cut[1], cut[2]
+        half = cut[3] / 2.0
+        check(abs(x - SPK_X) - half >= SPK_D / 2.0 + 1.0,
+              "speaker keeps >= 1 mm from the cutout at x=%.2f" % x, ok)
+    check(abs(SPK_X - W / 2.0) <= 5.0, "speaker is about centred on the front plate", ok)
 
     # plate pockets: open on the inner face, outer skin kept
     for label, m, pockets, inner, sgn in (("front", front, FRONT_POCKETS, PLATE_T, -1.0),
@@ -659,7 +754,7 @@ def main():
         "tray": (0.0, TRAY_Y0, 0.0, W, TRAY_Y1, PLATE_H),
         "tray_mounting_holes": (0.0, TRAY_Y0, 0.0, W, TRAY_Y1, PLATE_H),
         "lid": (0.0, 0.0, 0.0, W, D, LID_T),
-        "panel_front": (0.0, 0.0, 0.0, W, PLATE_H, PLATE_T),
+        "panel_front": (0.0, 0.0, 0.0, W, PLATE_H, PLATE_T + SPK_RIB_H),
         "panel_back": (0.0, 0.0, 0.0, W, PLATE_H, PLATE_T),
         "rack_ear": (0.0, 0.0, 0.0, EAR_SPAN, EAR_H, EAR_DEPTH),
     }

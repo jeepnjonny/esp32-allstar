@@ -4,6 +4,7 @@ import make_case as mc
 out = sys.argv[2]; os.makedirs(out, exist_ok=True)
 p = mc.build_all()
 p["rack_ear_r"] = mc.ear_right(p["rack_ear"])
+p["speaker"] = mc.speaker_envelope()
 for k, m in p.items():
     mc.stl_write(os.path.join(out, k + ".stl"), m)
 # PCB slab for renders when no GLB
