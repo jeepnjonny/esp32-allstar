@@ -146,7 +146,7 @@ def main():
                 return False
         return True
 
-    feature = ["featuretest.py", "--host", host, "--audio-listen", "--sched", "--voice", "--ota"]
+    feature = ["featuretest.py", "--host", host, "--audio-listen", "--sched", "--voice", "--ota", "--help-page"]
     load = ["loadtest.py", "--host", host, "--quick", "--abuse"] + (["--com", a.com] if a.com else [])
     soak = ["soak8.py", "--host", host, "--minutes", str(a.soak_minutes)] + (["--com", a.com] if a.com else [])
     inbound = ["inboundtest.py", "--host", host]

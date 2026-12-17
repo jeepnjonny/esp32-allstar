@@ -28,7 +28,7 @@ jobs:
           npm ci
           npm test
           npm run build
-          git diff --exit-code -- dist/index.html || { echo "::error::web/dist/index.html is out of date: run npm run build in web/ and commit it"; exit 1; }
+          git diff --exit-code -- dist/index.html dist/help.html || { echo "::error::web/dist is out of date: run npm run build in web/ and commit it"; exit 1; }
 
   firmware:
     runs-on: ubuntu-latest

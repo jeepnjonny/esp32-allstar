@@ -33,7 +33,7 @@ No phase runs unless you ask for it. What each one does:
 Every phase ends with a status read, and the script says whether the node stayed
 up. Exits 1 if a check fails.
 """
-import argparse, base64, http.client, json, os, socket, sys, threading, time
+import argparse, base64, gzip, http.client, json, os, socket, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loadtest import Node, log
@@ -193,6 +193,26 @@ def phase_audio(node):
 
 
 # ---- 2. OTA ------------------------------------------------------------------
+def phase_help(node):
+    """/help is the user guide: a redirect to the sign-in page without a login, a gzip page with one."""
+    c = http.client.HTTPConnection(node.host, HTTP_PORT, timeout=10)
+    try:
+        c.request("GET", "/help")                                   # no cookie
+        r = c.getresponse()
+        r.read()
+        if r.status != 302 or r.getheader("Location") != "/":
+            return "FAIL", "without a login /help answered HTTP %d, not a redirect to /" % r.status
+    finally:
+        c.close()
+    s, body, hdr = req_raw(node, "GET", "/help")
+    if s != 200 or hdr.get("content-encoding") != "gzip":
+        return "FAIL", "with a login /help answered HTTP %d, encoding %r" % (s, hdr.get("content-encoding"))
+    text = gzip.decompress(body).decode("utf-8", "replace")
+    if "<h1" not in text or "esp32-allstar user guide" not in text:
+        return "FAIL", "the page does not look like the user guide (%d bytes)" % len(text)
+    return "PASS", "302 to / without a login; with one, %d bytes gzip, %d bytes of page" % (len(body), len(text))
+
+
 def ota_version(node):
     err = ""
     for _ in range(3):
@@ -486,8 +506,9 @@ def main():
     ap.add_argument("--ota-switch", action="store_true", help="with --ota-install: boot the other slot again")
     ap.add_argument("--sched", action="store_true", help="schedule reads, refusals, and one live run 3 minutes out")
     ap.add_argument("--voice", action="store_true", help="add and remove one test clip, size limits")
+    ap.add_argument("--help-page", action="store_true", help="/help needs a login and serves the user guide")
     a = ap.parse_args()
-    if not (a.audio_listen or a.ota or a.ota_install or a.sched or a.voice):
+    if not (a.audio_listen or a.ota or a.ota_install or a.sched or a.voice or a.help_page):
         ap.error("choose at least one phase")
     if a.ota_switch and not a.ota_install:
         ap.error("--ota-switch goes with --ota-install")
@@ -517,6 +538,8 @@ def main():
             state, detail = "FAIL", "%s: %s" % (type(e).__name__, e)
         check(name, state, detail)
 
+    if a.help_page:
+        go("help page: login only", lambda: phase_help(node))
     if a.audio_listen:
         go("audio listeners: 3 allowed, 4th busy", lambda: phase_audio(node))
     if a.ota_install:

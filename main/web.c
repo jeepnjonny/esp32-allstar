@@ -58,6 +58,8 @@ static httpd_handle_t s_srv;
 
 extern const uint8_t index_gz_start[] asm("_binary_index_html_gz_start");
 extern const uint8_t index_gz_end[] asm("_binary_index_html_gz_end");
+extern const uint8_t help_gz_start[] asm("_binary_help_html_gz_start");
+extern const uint8_t help_gz_end[] asm("_binary_help_html_gz_end");
 
 // ---- auth --------------------------------------------------------------------
 
@@ -567,7 +569,7 @@ static cJSON *status_json(bool meters_only)
 // The page is served gzip-compressed (about a third of its size) with an
 // ETag from the firmware build, so a browser that already has it gets a
 // 304 and nothing is sent. Every browser in use accepts gzip.
-static esp_err_t h_index(httpd_req_t *r)
+static esp_err_t send_gz_page(httpd_req_t *r, const uint8_t *gz, size_t len)
 {
     static char etag[20];
     if (!etag[0]) {
@@ -576,7 +578,7 @@ static esp_err_t h_index(httpd_req_t *r)
         snprintf(etag, sizeof(etag), "\"%s\"", sha);
     }
     char inm[24];
-    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");  // always check, but reuse if unchanged
+    httpd_resp_set_hdr(r, "Cache-Control", "private, no-cache");  // always check, but reuse if unchanged
     httpd_resp_set_hdr(r, "ETag", etag);
     if (httpd_req_get_hdr_value_str(r, "If-None-Match", inm, sizeof(inm)) == ESP_OK && strcmp(inm, etag) == 0) {
         httpd_resp_set_status(r, "304 Not Modified");
@@ -584,7 +586,24 @@ static esp_err_t h_index(httpd_req_t *r)
     }
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
-    return httpd_resp_send(r, (const char *)index_gz_start, index_gz_end - index_gz_start);
+    return httpd_resp_send(r, (const char *)gz, len);
+}
+
+static esp_err_t h_index(httpd_req_t *r)
+{
+    return send_gz_page(r, index_gz_start, index_gz_end - index_gz_start);
+}
+
+// The user guide, rendered at build time (web/tools/build-help.mjs). Only with a login: a browser
+// without a session goes back to the sign-in page.
+static esp_err_t h_help_page(httpd_req_t *r)
+{
+    if (!authed(r)) {
+        httpd_resp_set_status(r, "302 Found");
+        httpd_resp_set_hdr(r, "Location", "/");
+        return httpd_resp_send(r, NULL, 0);
+    }
+    return send_gz_page(r, help_gz_start, help_gz_end - help_gz_start);
 }
 
 static esp_err_t h_captive(httpd_req_t *r, httpd_err_code_t e)
@@ -1984,6 +2003,7 @@ void web_start(void)
 
     const httpd_uri_t uris[] = {
         { "/", HTTP_GET, h_index },
+        { "/help", HTTP_GET, h_help_page },
         { "/api/session", HTTP_GET, h_session },
         { "/api/status", HTTP_GET, h_status },
         { "/api/dash", HTTP_GET, h_dash },
