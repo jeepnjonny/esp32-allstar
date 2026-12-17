@@ -42,6 +42,7 @@ function openPage(id) {
   if (!confirmLeave()) return;
 
   if (state.page !== id) pageCleanups.get(state.page)?.();
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   state.page = id;
   state.section = null;
   state.query = "";

@@ -2,7 +2,7 @@ import { api } from "../core/api.js";
 import { state } from "../core/state.js";
 import { showLoginPage } from "../core/commands.js";
 import { renderDashboardLive } from "../pages/dashboard/live.js";
-import { renderSetupLive } from "../pages/radio-setup.js";
+import { renderSetupLive, updateSetupLock } from "../pages/radio-setup.js";
 import { listenRefused } from "./listen.js";
 import { dispatchListenAudio, resendListenRequest } from "./listen-stream.js";
 
@@ -45,6 +45,7 @@ export function connectSocket() {
       if (state.status && status.version !== state.status.version) return location.reload();
 
       state.status = status;
+      updateSetupLock();
       if (state.page === "dashboard") renderDashboardLive();
       else if (state.page === "radio") renderSetupLive();
     } catch {
@@ -68,6 +69,7 @@ export function connectSocket() {
     if (isFullStatus) state.status = message;
     else if (state.status) unpackMeters(message);
 
+    if (isFullStatus) updateSetupLock();
     if (state.page === "dashboard") renderDashboardLive(isFullStatus);
     else if (state.page === "radio") renderSetupLive();
   };

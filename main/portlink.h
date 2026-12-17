@@ -21,4 +21,5 @@ void portlink_disconnect(bool quiet);
 void portlink_save_and_drop(void);  // *6: remembered for *16
 void portlink_restore(void);        // *16
 void portlink_suspend(void);        // radio setup: drop, remember for resume
-void portlink_resume(void);         // radio setup ended: restore if it was up
+void portlink_resume(void);
+void portlink_config_changed(int old_role, int old_connect);  // settings saved: apply port 2 role / start-up link now         // radio setup ended: restore if it was up

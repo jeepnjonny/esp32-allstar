@@ -446,8 +446,10 @@ static void port_tx(int p, const port_cfg_t *pc, float *tx, const float *tones, 
     bool test_on = false;
     if (__atomic_load_n(&d->test_frames, __ATOMIC_RELAXED) > 0) {
         int left = __atomic_sub_fetch(&d->test_frames, 1, __ATOMIC_RELAXED);
-        test_on = left >= 0;  // a concurrent stop sets 0 and wins
+        test_on = left >= 0 && pc->on;  // a concurrent stop sets 0 and wins; an off port never keys
         tone_key(&d->test, test_on);
+        if (test_on)
+            repeater_note_test_tx(p);  // a test transmission owes the station ID too
     } else
         tone_key(&d->test, false);
     tone_mix(&d->test, tx, FRAME_N);

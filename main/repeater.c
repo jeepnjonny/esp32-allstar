@@ -202,11 +202,35 @@ void repeater_reset_apply(void)
         cwmsg_t m;
         while (R->cwq && xQueueReceive(R->cwq, &m, 0) == pdTRUE)
             free(m.voice);
+        // Keep the station ID bookkeeping: an ID owed for traffic (or test
+        // tones) before or during setup still goes out afterwards.
         QueueHandle_t q = R->cwq;
+        uint32_t last_id = R->last_id_ms, act_ms = R->activity_ms;
+        bool act = R->activity_since_id, ever = R->ever_id, force = R->force_id;
         memset(R, 0, sizeof(*R));
         R->cwq = q;
+        R->last_id_ms = last_id;
+        R->activity_ms = act_ms;
+        R->activity_since_id = act;
+        R->ever_id = ever;
+        R->force_id = force;
     }
     __atomic_store_n(&s_to_due, 0, __ATOMIC_RELEASE);
+}
+
+// The audio task keyed this port for the PTT test tone: a transmission like
+// any other, so the station ID is owed (FCC 97.119; ID at the end and every
+// 10 minutes). Outside setup mode the controller sends it as usual; in setup
+// mode it goes out once setup ends.
+void repeater_note_test_tx(int port)
+{
+    if (port < 0 || port >= NPORTS)
+        return;
+    rpt_t *R = &s_rpt[port];
+    if (!R->activity_since_id) {
+        R->activity_since_id = true;
+        R->activity_ms = now_ms();
+    }
 }
 
 // adds one frame into out; ends (and frees) the message at its last sample

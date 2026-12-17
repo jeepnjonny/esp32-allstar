@@ -22,6 +22,7 @@ export async function boot() {
     ]);
   }
 
+  if (!state.session.authed) state.page = "dashboard";  // #radio needs a login
   state.status = await api("/api/status");
   await autoSetClock();
   connectSocket();
@@ -120,7 +121,16 @@ function showSetupDone(app) {
     h("p", { style: "font-size:18px;font-weight:600" },
       h("a", { href: "http://allstar-node.local/", style: "color:var(--acc)" }, "http://allstar-node.local/")),
     h("p", { class: "muted" }, "If that name doesn't open (some Android phones and older Windows PCs don't support it), use the node's address from your router, or key *05 on the radio to hear it spoken (in CW if the voice word pack isn't loaded)."),
-    h("button", { class: "b", onclick: () => location.reload() }, "Log in here")));
+    h("p", {}, "Next, set up your radio: the Radio setup page walks through the jumpers, receive and transmit levels, carrier detect and PTT."),
+    h("div", { class: "row" },
+      h("button", {
+        class: "b",
+        onclick: () => {
+          location.hash = "radio";  // the page opens Radio setup after you log in
+          location.reload();
+        },
+      }, "Log in and set up a radio"),
+      h("button", { class: "b sec", onclick: () => location.reload() }, "Log in here"))));
 }
 
 async function logOut() {

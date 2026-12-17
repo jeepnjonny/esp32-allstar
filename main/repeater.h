@@ -27,6 +27,7 @@ void repeater_init(void);
 void repeater_reload(void);                                                       // after config change
 void repeater_reset_request(void);                                                // clear timers, queued messages (radio setup)
 void repeater_reset_apply(void);                                                  // audio task: apply a queued reset
+void repeater_note_test_tx(int port);                                             // audio task: PTT test tone keyed, ID owed
 void repeater_frame(int port, const rpt_in_t *in, rpt_out_t *out, float *tones);  // tones added into tones
 #define REPEATER_CW_MAX 64                                                        // longest CW message, with its NUL
 void repeater_send_cw(const char *text);            // queue a CW message (thread-safe), on the announcement ports

@@ -338,17 +338,35 @@ raw COS pin state and the PTT readback. Each step saves the settings you
 change. Run the wizard again at any time to check your settings or change
 radios.
 
-While the wizard runs, the node is in **setup mode**: links drop, repeating
-and ID stop, DTMF commands are ignored, and scheduled runs wait. The meters,
-raw COS pins and PTT test still work. Safety features stay on: the TX
-time-out, PTT readback and heartbeat gate are not changed.
+While the wizard runs, the node is in **radio test mode**: links drop, repeating
+and ID stop, DTMF commands are ignored, and scheduled runs that fall due are
+skipped (a pause of a minute or so may still catch up). The meters, raw COS
+pins and PTT test still work. Safety features stay on: the TX time-out, PTT
+readback and heartbeat gate are not changed. The PTT test refuses a port
+that is off. A station ID owed for traffic before setup, or for the test
+tones, still goes out once radio test mode ends.
 
-Setup mode ends when you press **Finish and leave setup mode**, press
-**Leave setup mode**, or open another page. If you open another page, the
-node leaves setup mode by itself. If the page closes or loses the network,
-the page stops its keep-alive message and the node leaves setup mode after
-30 seconds. A test tone in progress stops too. Permanent links and the port
-2 link come back when setup mode ends.
+Only the browser window that started radio test mode can change or end it. Other
+windows and other logged-in browsers see a banner and are read-only (they
+can look, but saving settings or using controls is refused) until setup
+mode ends.
+
+Each step saves your changes when you move to another step (Next, Back or
+the step buttons). The TX gain buttons (-3, -1, +1, +3 dB) apply at once,
+also while the test tone plays.
+
+Radio test mode ends when you press **Finish and leave test mode**, press
+**Leave test mode**, or open another page. If the page closes, the phone
+sleeps or the network drops, the page stops its keep-alive message and the
+node leaves radio test mode after 3 minutes. A test tone in progress stops too.
+Permanent links and the port 2 link come back when radio test mode ends.
+
+Port 2 follows its settings at once (from the wizard or Settings): turning
+it off drops its link, and turning it on or changing **At start-up** links
+it in that mode (after radio test mode ends, if it is on). **Stay
+disconnected** leaves a link made by hand alone.
+
+After the first-run setup, **Log in and set up a radio** opens this wizard.
 
 ## 7. Front-panel mic and speaker
 
