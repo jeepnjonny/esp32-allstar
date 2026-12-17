@@ -2,11 +2,14 @@
 """ESP32 AllStar node case: 3D-printable parts generator.
 
 Parts (all in mm, STL files lie flat on Z = 0 in print orientation):
-  tray.stl          floor + side walls + corner bosses + PCB corner cradles
-  lid.stl           top cover with 4 screws and vent slots
-  panel_front.stl   front plate (USB-C, K1 jacks, volume pot, LEDs)
-  panel_back.stl    back plate  (DC jack, dual mini-DIN, CAT, CONFIG, RJ45)
-  rack_ear.stl      1U 19-inch rack ear (print 2x; same part for left and right)
+  tray.stl                 floor + side walls + corner bosses + PCB side rails
+                           (holds the current PCB, no mounting holes needed)
+  tray_mounting_holes.stl  same tray with 4 screw standoffs instead of rails
+                           (only for a PCB with the 4 M3 holes listed below)
+  lid.stl                  top cover with 4 screws and vent slots
+  panel_front.stl          front plate (USB-C, K1 jacks, volume pot, LEDs)
+  panel_back.stl           back plate  (DC jack, dual mini-DIN, CAT, CONFIG, RJ45)
+  rack_ear.stl             1U 19-inch rack ear (print 2x; same part left and right)
 
 Case coordinates (right-handed, mm):
   X 0..160  left -> right (case X = 151 - PCB x, see note below)
@@ -17,9 +20,12 @@ Note: KiCad uses X right / Y down on screen, which is a left-handed 2D frame.
 Using case X = 151 - PCB x and case Y = 4 + PCB y gives a true (not mirrored)
 right-handed 3D copy of the board.  All positions below are in case X/Y/Z.
 
-Assembly: the bosses sit fully beside the board (gap between boss faces is
-144 mm for the 142 mm board), so the PCB drops straight down onto the four
-corner cradles.  The plates then slide on over the connectors.
+How the board is held (tray.stl): a rail runs along the inside of each side
+wall.  Each rail has a slot at board height: a ledge under the board edge and
+a lip over it.  The board slides in from the back (back plate off) until it
+touches the stop at the front end of the slots.  The back plate then pushes
+it forward with two small tabs.  The board is held in X, Y and Z with no
+screws and no PCB changes.
 
 Needs manifold3d:  python -m pip install manifold3d
 Run from any folder:  python make_case.py
@@ -55,15 +61,16 @@ PCB_X0 = 9.0       # PCB left edge (X); PCB is 142 x 92, spans X 9..151
 PCB_Y0 = 4.0       # PCB front edge (Y); 1 mm behind plate inner face
 PCB_W = 142.0
 PCB_D = 92.0
-PCB_Z = 5.5        # PCB bottom (top of corner cradles)
+PCB_Z = 5.5        # PCB bottom
 PCB_T = 1.6        # PCB thickness
 PCB_TOP = PCB_Z + PCB_T          # 7.1
 
-# Corner bosses (hold plate screws and lid screws)
-BOSS_Z0 = 10.5     # bottom of bosses (3.4 mm above PCB top)
+# Corner bosses (hold plate screws, lid screws and rack-ear screws).
+# They stand on the floor (no overhang to print) and sit fully beside the board.
+BOSS_Z0 = 0.0
 BOSS_XL0, BOSS_XL1 = 0.0, 8.0      # left bosses: fully outside the board (X <= 8)
 BOSS_XR0, BOSS_XR1 = 152.0, 160.0  # right bosses: fully outside the board (X >= 152)
-BOSS_YF0, BOSS_YF1 = 3.0, 14.0     # front bosses
+BOSS_YF0, BOSS_YF1 = 3.0, 21.0     # front bosses (deep enough for the ear screws)
 BOSS_YB0, BOSS_YB1 = 86.0, 97.0    # back bosses
 
 # Screws (all M3 self-tapping into 2.5 mm pilot holes)
@@ -77,18 +84,38 @@ CB_R = 3.0                         # 6.0 mm counterbore for M3 pan head
 PLATE_CB_DEPTH = 1.8               # counterbore depth in 3 mm plate
 LID_CB_DEPTH = 1.6                 # counterbore depth in 2.5 mm lid
 
-# PCB corner cradles (ledge under the board corners)
-CRADLE_Z0, CRADLE_Z1 = 2.0, PCB_Z
-CRADLE_L_IN = 11.0                 # left cradle inner edge (2.0 mm under board)
-CRADLE_R_IN = 149.0                # right cradle inner edge (2.0 mm under board)
-CRADLE_YF = (3.0, 14.0)            # front cradles
-CRADLE_YB = (86.0, 97.0)           # back cradles
+# PCB side rails (tray.stl).  Cross-section of the left rail, looking from the front:
+#
+#        wall | body |  lip  (over board top, Z 7.4..9.4)
+#             |      |=======
+#             |      |   <- slot: board edge goes here (Z 5.5..7.4, X 8.3..)
+#             |      |=======  ledge (under board, top at Z 5.5)
+#        floor ---------------
+RAIL_X_IN = 1.5                    # rails overlap the wall so the union is solid
+RAIL_BODY_X = 8.3                  # slot bottom: 0.7 mm beside the board edge (X 9)
+RAIL_LEDGE_X = 11.0                # ledge reaches 2.0 mm under the board
+RAIL_LIP_X = 10.2                  # lip reaches 1.2 mm over the board top
+RAIL_SLOT_Z1 = 7.4                 # slot top: 0.3 mm above the board top
+RAIL_TOP_Z = 9.4                   # top of rail and lip (lip 2 mm thick)
+RAIL_STOP_Y = 3.8                  # stop block at the front end of each slot (Y 3..3.8)
+# Lip gap over the ESP32-S3 module: the module reaches the left board edge
+# at case Y 36.4..54.4 and stands 3.1 mm tall.  No lip there (the ledge stays).
+RAIL_LIP_GAP_LEFT_Y = (32.0, 59.0)
 
-# Clamp pads on the plate inner faces (hold board edges down, 0.2 mm above PCB)
-PAD_Z0, PAD_Z1 = 7.3, 8.5
-PAD_DEPTH = 2.4                    # how far the pad reaches over the board
-FRONT_PADS_X = [(37.0, 43.0), (84.0, 90.0)]
-BACK_PADS_X = [(47.8, 50.2), (85.0, 91.0)]
+# Optional mounting-hole tray (tray_mounting_holes.stl): 4 x M3 holes in the PCB.
+# PCB coordinates (mm from the board's top-left corner in KiCad, board origin
+# 51.39, 27.7 on the sheet).  All four spots have no footprint courtyard and no
+# track within 3.5 mm on the current layout.
+PCB_HOLES = [(4.0, 4.0), (138.0, 4.0), (17.0, 88.0), (138.0, 88.0)]
+STANDOFF_R = 3.5                   # 7 mm standoff under the board
+STANDOFF_PILOT_DEPTH = 4.5         # M3 x 6 self-tapping screw: 4.4 mm in plastic
+
+# Back plate stop tabs: touch the board back edge below the board top surface,
+# so they never meet parts on the board.  Board back edge at Y 96.
+BACK_TABS_X = [(60.0, 70.0), (118.0, 128.0)]
+TAB_Z0, TAB_Z1 = 4.0, 7.0
+TAB_Y_FACE = 96.3                  # 0.3 mm play for PCB outline tolerance
+
 
 # Lid vent slots (rounded slots, all the way through)  (center X, center Y, width, length)
 VENTS = (
@@ -120,18 +147,29 @@ BACK_CUTS = [
     ("rrect", 23.60, 16.94, 16.2, 14.0, 1.2), # RJ45 on WIZ850io (PROVISIONAL)
 ]
 
-# 1U 19-inch rack ear (printed flat, print 2x, same part left and right)
-RACK_EAR_L = 169.8       # ear length along X
-RACK_EAR_H = 43.66       # 1U faceplate height
-RACK_EAR_T = 4.0         # ear thickness (in front of front plate)
-RACK_HOLE_D = 7.4        # rack cage nut / screw hole
-RACK_HOLE_U = 8.75       # rack holes, distance from outer end
-RACK_HOLE_V = [5.95, 21.83, 37.70]   # rack holes, height from ear bottom
-EAR_SCREW_U = 165.8      # case screw holes, distance from outer end
-EAR_SCREW_V = [14.33, 35.33]         # case screws: Z 13.5 and 34.5 in case
+# 1U 19-inch rack ear: a stiff channel (front face + top and bottom flanges +
+# two webs) that bolts to the SIDE of the case, not to the front plate.
+# Print face-down: the flanges and webs stand straight up, so no supports.
+# One part fits both sides (it is symmetric top to bottom; turn it over).
+RACK_W = 482.6                     # 19 inch
+RACK_OPENING = 450.0               # clear width between the rack rails
+EAR_SPAN = (RACK_W - W) / 2.0      # 161.3: case side to outer end of the ear
+EAR_H = 43.66                      # 1U panel height (44.45 - 0.79)
+EAR_Z0 = (H - EAR_H) / 2.0         # -0.83: centred on the case height
+EAR_FACE_T = 4.0                   # front face, flush with the front plate face (Y 0..4)
+EAR_DEPTH = 26.0                   # flanges and webs reach back to Y 26
+EAR_FLANGE_T = 3.0                 # top/bottom flange, webs and side flange thickness
+EAR_RAIL_X = -(RACK_OPENING - W) / 2.0 + 2.0   # -143: flanges stop 2 mm short of the rack rail
+EAR_MID_WEB_X = -72.0              # middle stiffening web (left ear coordinates)
+EAR_SCREW_Y = 17.0                 # case screws through the side flange into the front boss
+EAR_SCREW_Z = [H / 2.0 - 10.5, H / 2.0 + 10.5]   # 10.5 and 31.5: symmetric, so one part fits both sides
+RACK_HOLE_U = 8.75                 # rack hole centre from the outer end (465.1 mm centres)
+RACK_HOLE_Z = [EAR_Z0 + 5.95, EAR_Z0 + 37.71]   # EIA 1U holes (6.35 and 38.1 above the U)
+RACK_SLOT_W, RACK_SLOT_H = 10.0, 7.0            # horizontal slot, fits M5/M6/10-32 rack screws
 
 STL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stl")
 
+# ----------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------
 # Helpers
@@ -212,10 +250,28 @@ def stl_write(path, man):
                                 float(c[0]), float(c[1]), float(c[2]), 0))
 
 
+
+def cyl_x(cy, cz, r, x0, x1, quality=48):
+    """Cylinder with axis along X, centered at (*, cy, cz), from x0 to x1."""
+    return (M.cylinder(height=(x1 - x0), radius_low=r, quality=quality)
+            .rotate([0.0, 90.0, 0.0])
+            .translate([x0, cy, cz]))
+
+
+def mirror_x(m):
+    """Mirror a part about the case centre plane X = W / 2."""
+    return m.mirror([1.0, 0.0, 0.0]).translate([W, 0.0, 0.0])
+
+
+def pcb_to_case(px, py):
+    return (PCB_X0 + PCB_W - px, PCB_Y0 + py)
+
+
 # ----------------------------------------------------------------------------
 # Parts
 # ----------------------------------------------------------------------------
-def build_tray():
+def build_tray_shell():
+    """Floor, side walls, corner bosses and all screw pilots (shared by both trays)."""
     floor = box(0.0, 3.0, 0.0, W, 97.0, FLOOR)
     walls = (box(0.0, 3.0, 0.0, WALL, 97.0, PLATE_H) +
              box(W - WALL, 3.0, 0.0, W, 97.0, PLATE_H))
@@ -223,14 +279,11 @@ def build_tray():
               box(BOSS_XL0, BOSS_YB0, BOSS_Z0, BOSS_XL1, BOSS_YB1, PLATE_H) +
               box(BOSS_XR0, BOSS_YF0, BOSS_Z0, BOSS_XR1, BOSS_YF1, PLATE_H) +
               box(BOSS_XR0, BOSS_YB0, BOSS_Z0, BOSS_XR1, BOSS_YB1, PLATE_H))
-    # cradles overlap wall (X) and floor (Z) so the union is solid
-    cradles = (box(1.5, CRADLE_YF[0], CRADLE_Z0, CRADLE_L_IN, CRADLE_YF[1], CRADLE_Z1) +
-               box(1.5, CRADLE_YB[0], CRADLE_Z0, CRADLE_L_IN, CRADLE_YB[1], CRADLE_Z1) +
-               box(CRADLE_R_IN, CRADLE_YF[0], CRADLE_Z0, W - 1.5, CRADLE_YF[1], CRADLE_Z1) +
-               box(CRADLE_R_IN, CRADLE_YB[0], CRADLE_Z0, W - 1.5, CRADLE_YB[1], CRADLE_Z1))
-    tray = floor + walls + bosses + cradles
+    return floor + walls + bosses
 
-    # remove: 8 plate-screw pilots (along Y) and 4 lid-screw pilots (along Z)
+
+def tray_pilots():
+    """8 plate-screw pilots (along Y), 4 lid-screw pilots (along Z), 4 ear pilots (along X)."""
     cuts = []
     for x in SCREW_X:
         for z in PLATE_SCREW_Z:
@@ -239,6 +292,45 @@ def build_tray():
         for y in LID_SCREW_Y:
             cuts.append(M.cylinder(height=PILOT_DEPTH + 1.0, radius_low=PILOT_R, quality=48)
                         .translate([x, y, PLATE_H - PILOT_DEPTH]))
+    for z in EAR_SCREW_Z:
+        cuts.append(cyl_x(EAR_SCREW_Y, z, PILOT_R, -1.0, PILOT_DEPTH))            # left side
+        cuts.append(cyl_x(EAR_SCREW_Y, z, PILOT_R, W - PILOT_DEPTH, W + 1.0))     # right side
+    return cuts
+
+
+def build_rail_left():
+    """Left PCB rail with its slot; the right rail is its mirror image."""
+    body = box(RAIL_X_IN, 3.0, FLOOR - 0.5, RAIL_BODY_X, 97.0, RAIL_TOP_Z)
+    ledge = box(RAIL_X_IN, 3.0, FLOOR - 0.5, RAIL_LEDGE_X, 97.0, PCB_Z)
+    lip = box(RAIL_X_IN, 3.0, RAIL_SLOT_Z1, RAIL_LIP_X, 97.0, RAIL_TOP_Z)
+    stop = box(RAIL_X_IN, 3.0, FLOOR - 0.5, RAIL_LIP_X, RAIL_STOP_Y, RAIL_TOP_Z)
+    return body + ledge + lip + stop
+
+
+def build_tray():
+    """Tray with PCB side rails: holds the current PCB, no mounting holes needed."""
+    left = build_rail_left()
+    gap = box(RAIL_BODY_X + 0.01, RAIL_LIP_GAP_LEFT_Y[0], RAIL_SLOT_Z1 - 0.01,
+              RAIL_LIP_X + 1.0, RAIL_LIP_GAP_LEFT_Y[1], RAIL_TOP_Z + 1.0)
+    left = left - gap                      # no lip over the ESP32 module (left side only)
+    tray = build_tray_shell() + left + mirror_x(build_rail_left())
+    for c in tray_pilots():
+        tray = tray - c
+    return tray
+
+
+def build_tray_holes():
+    """Tray with 4 screw standoffs: needs the 4 M3 holes (PCB_HOLES) in the PCB."""
+    tray = build_tray_shell()
+    for (px, py) in PCB_HOLES:
+        x, y = pcb_to_case(px, py)
+        tray = tray + (M.cylinder(height=PCB_Z - 0.5, radius_low=STANDOFF_R, quality=48)
+                       .translate([x, y, 0.5]))
+    cuts = tray_pilots()
+    for (px, py) in PCB_HOLES:
+        x, y = pcb_to_case(px, py)
+        cuts.append(M.cylinder(height=STANDOFF_PILOT_DEPTH + 1.0, radius_low=PILOT_R, quality=48)
+                    .translate([x, y, PCB_Z - STANDOFF_PILOT_DEPTH]))
     for c in cuts:
         tray = tray - c
     return tray
@@ -265,13 +357,10 @@ def build_panel(front=True):
     cs = CS.square([W, PLATE_H])
     for cut in (FRONT_CUTS if front else BACK_CUTS):
         cs = cs - cut_to_cs(cut)
+    cuts = []
     if front:
         # profile is in (X, Z); extrude to Y 0..PLATE_T
         panel = M.extrude(cs, PLATE_T).rotate([90.0, 0.0, 0.0]).translate([0.0, PLATE_T, 0.0])
-        # clamp pads on inner face, overlap the plate by 0.5 mm
-        for (x0, x1) in FRONT_PADS_X:
-            panel = panel + box(x0, 2.5, PAD_Z0, x1, PLATE_T + PAD_DEPTH, PAD_Z1)
-        cuts = []
         for x in SCREW_X:
             for z in PLATE_SCREW_Z:
                 cuts.append(cyl_y(x, z, PLATE_HOLE_R, -1.0, PLATE_T + 1.0))          # through
@@ -279,9 +368,9 @@ def build_panel(front=True):
     else:
         # extrude to Y 97..100
         panel = M.extrude(cs, PLATE_T).rotate([90.0, 0.0, 0.0]).translate([0.0, D, 0.0])
-        for (x0, x1) in BACK_PADS_X:
-            panel = panel + box(x0, D - PLATE_T - PAD_DEPTH, PAD_Z0, x1, D - 2.5, PAD_Z1)
-        cuts = []
+        # stop tabs: push the board forward against the rail stops (overlap plate by 0.5)
+        for (x0, x1) in BACK_TABS_X:
+            panel = panel + box(x0, TAB_Y_FACE, TAB_Z0, x1, D - PLATE_T + 0.5, TAB_Z1)
         for x in SCREW_X:
             for z in PLATE_SCREW_Z:
                 cuts.append(cyl_y(x, z, PLATE_HOLE_R, D - PLATE_T - 1.0, D + 1.0))   # through
@@ -292,34 +381,56 @@ def build_panel(front=True):
 
 
 def build_ear():
-    cs = CS.square([RACK_EAR_L, RACK_EAR_H])
-    for v in RACK_HOLE_V:
-        cs = cs - circle_cs(RACK_HOLE_U, v, RACK_HOLE_D / 2.0)
-    for v in EAR_SCREW_V:
-        cs = cs - circle_cs(EAR_SCREW_U, v, PLATE_HOLE_R)
-    return M.extrude(cs, RACK_EAR_T)          # print flat, Z 0..4
+    """Left rack ear, in its installed place (case coordinates, X -161.3..0).
+
+    Front face (Y 0..4) spans the full 1U height and carries the two rack
+    slots.  Top and bottom flanges plus two webs form a stiff channel behind
+    it.  The side flange (X -3..0) sits against the case side wall and takes
+    two M3 screws into the front boss.  Nothing is behind the rack rail zone
+    (X < -143) except the face itself.
+    """
+    z0, z1 = EAR_Z0, EAR_Z0 + EAR_H
+    t = EAR_FLANGE_T
+    face = box(-EAR_SPAN, 0.0, z0, 0.0, EAR_FACE_T, z1)
+    flanges = (box(EAR_RAIL_X, 0.0, z0, 0.0, EAR_DEPTH, z0 + t) +
+               box(EAR_RAIL_X, 0.0, z1 - t, 0.0, EAR_DEPTH, z1))
+    webs = (box(EAR_RAIL_X, 0.0, z0, EAR_RAIL_X + t, EAR_DEPTH, z1) +
+            box(EAR_MID_WEB_X, 0.0, z0, EAR_MID_WEB_X + t, EAR_DEPTH, z1) +
+            box(-t, 0.0, z0, 0.0, EAR_DEPTH, z1))            # side flange against the case
+    ear = face + flanges + webs
+    cuts = []
+    for z in EAR_SCREW_Z:
+        cuts.append(cyl_x(EAR_SCREW_Y, z, PLATE_HOLE_R, -t - 1.0, 1.0))
+    for z in RACK_HOLE_Z:
+        slot = rrect_cs(-EAR_SPAN + RACK_HOLE_U, z, RACK_SLOT_W, RACK_SLOT_H, RACK_SLOT_H / 2.0)
+        cuts.append(M.extrude(slot, EAR_FACE_T + 2.0).rotate([90.0, 0.0, 0.0])
+                    .translate([0.0, EAR_FACE_T + 1.0, 0.0]))
+    for c in cuts:
+        ear = ear - c
+    return ear
 
 
-def ear_installed_left(ear):
-    """Ear in its place on the left front corner: Y -4..0, case X, case Z."""
-    # print (u, v, w) -> (u - 161.3, -w, v - 0.83); outer end at X = -161.3
-    return (ear.rotate([90.0, 0.0, 0.0])
-            .translate([-161.3, 0.0, -0.83]))
+def ear_right(ear_left):
+    """The same part turned over (180 degrees about Y) fits the right side."""
+    return ear_left.rotate([0.0, 180.0, 0.0]).translate([W, 0.0, H])
 
 
 def print_ready(parts):
     """Turn the assembled parts flat on Z = 0 for printing (proper rotations only)."""
     return {
         "tray": parts["tray"],
+        "tray_mounting_holes": parts["tray_mounting_holes"],
         # lid: inner face on the bed, outer face and counterbores up
         "lid": parts["lid"].translate([0.0, 0.0, -(H - LID_T)]),
-        # front plate: outer face on the bed, clamp pads up
+        # front plate: outer face on the bed
         "panel_front": (parts["panel_front"].rotate([90.0, 0.0, 0.0])
                         .translate([0.0, PLATE_H, 0.0])),
-        # back plate: outer face on the bed, clamp pads up
+        # back plate: outer face on the bed, stop tabs up
         "panel_back": (parts["panel_back"].rotate([-90.0, 0.0, 0.0])
                        .translate([0.0, 0.0, D])),
-        "rack_ear": parts["rack_ear"],
+        # rack ear: front face on the bed, flanges and webs standing up
+        "rack_ear": (parts["rack_ear"].rotate([90.0, 0.0, 0.0])
+                     .translate([EAR_SPAN, EAR_Z0 + EAR_H, 0.0])),
     }
 
 
@@ -334,9 +445,15 @@ def check(cond, msg, ok_list):
         raise SystemExit(1)
 
 
+def hits(a, b):
+    return (a ^ b).volume() > 1e-3
+
+
 def run_checks(parts):
-    tray, lid, front, back, ear = (parts[k] for k in
-                                   ("tray", "lid", "panel_front", "panel_back", "rack_ear"))
+    tray, tray_h, lid, front, back, ear = (parts[k] for k in
+                                           ("tray", "tray_mounting_holes", "lid",
+                                            "panel_front", "panel_back", "rack_ear"))
+    ear_r = ear_right(ear)
     ok = []
     tol = 1e-3
 
@@ -346,10 +463,11 @@ def run_checks(parts):
 
     specs = {
         "tray": (tray, (0.0, 3.0, 0.0, 160.0, 97.0, 39.5)),
+        "tray_mounting_holes": (tray_h, (0.0, 3.0, 0.0, 160.0, 97.0, 39.5)),
         "lid": (lid, (0.0, 0.0, 39.5, 160.0, 100.0, 42.0)),
-        "panel_front": (front, (0.0, 0.0, 0.0, 160.0, 5.4, 39.5)),
-        "panel_back": (back, (0.0, 94.6, 0.0, 160.0, 100.0, 39.5)),
-        "rack_ear": (ear, (0.0, 0.0, 0.0, 169.8, 43.66, 4.0)),
+        "panel_front": (front, (0.0, 0.0, 0.0, 160.0, 3.0, 39.5)),
+        "panel_back": (back, (0.0, TAB_Y_FACE, 0.0, 160.0, 100.0, 39.5)),
+        "rack_ear": (ear, (-EAR_SPAN, 0.0, EAR_Z0, 0.0, EAR_DEPTH, EAR_Z0 + EAR_H)),
     }
     for name, (m, exp) in specs.items():
         check(m.status() == mf.Error.NoError, name + " manifold status OK", ok)
@@ -357,30 +475,53 @@ def run_checks(parts):
         check(len(m.decompose()) == 1, name + " is one solid", ok)
         check(same_bbox(m, exp), name + " bbox matches spec (%s)" % (m.bounding_box(),), ok)
 
-    # assembled interference checks
-    pairs = [("tray", tray, "front", front), ("tray", tray, "back", back),
-             ("tray", tray, "lid", lid), ("front", front, "back", back),
-             ("front", front, "lid", lid), ("back", back, "lid", lid),
-             ("front", front, "ear", ear_installed_left(ear)),
-             ("tray", tray, "ear", ear_installed_left(ear)),
-             ("lid", lid, "ear", ear_installed_left(ear))]
-    for n1, a, n2, b in pairs:
-        v = (a ^ b).volume()
-        check(v < 1e-3, "%s and %s do not collide (%.4f mm3)" % (n1, n2, v), ok)
+    # assembled interference checks (both trays, both ears)
+    for tname, t in (("tray", tray), ("tray_mounting_holes", tray_h)):
+        for n2, b in (("front", front), ("back", back), ("lid", lid),
+                      ("left ear", ear), ("right ear", ear_r)):
+            check(not hits(t, b), "%s and %s do not collide" % (tname, n2), ok)
+    for n1, a, n2, b in (("front", front, "back", back), ("front", front, "lid", lid),
+                         ("back", back, "lid", lid), ("front", front, "left ear", ear),
+                         ("front", front, "right ear", ear_r), ("lid", lid, "left ear", ear),
+                         ("lid", lid, "right ear", ear_r), ("back", back, "left ear", ear)):
+        check(not hits(a, b), "%s and %s do not collide" % (n1, n2), ok)
 
-    # PCB and keep-out checks (board is a box; components are not modelled)
+    # PCB envelope (board is a box; components are not modelled)
     board = box(PCB_X0, PCB_Y0, PCB_Z, PCB_X0 + PCB_W, PCB_Y0 + PCB_D, PCB_TOP)
-    for name, m in (("tray", tray), ("lid", lid), ("panel_front", front), ("panel_back", back)):
-        v = (m ^ board).volume()
-        check(v < 1e-3, name + " does not hit PCB envelope (%.4f mm3)" % v, ok)
+    for name, m in (("tray", tray), ("tray_mounting_holes", tray_h), ("lid", lid),
+                    ("panel_front", front), ("panel_back", back)):
+        check(not hits(m, board), name + " does not hit PCB envelope", ok)
 
-    # assembly: the board drops straight down between the bosses onto the cradles
-    check(BOSS_XR0 - BOSS_XL1 - PCB_W >= 2.0,
-          "boss gap %.1f mm leaves >= 1 mm each side of the %.0f mm board" %
-          (BOSS_XR0 - BOSS_XL1, PCB_W), ok)
-    drop_path = box(PCB_X0, PCB_Y0, BOSS_Z0 + 0.1, PCB_X0 + PCB_W, PCB_Y0 + PCB_D, H)
-    v = (tray ^ drop_path).volume()
-    check(v < 1e-3, "vertical board drop-in path between bosses is clear (%.4f mm3)" % v, ok)
+    # rails: the board is captured in X, Y and Z, and slides in from the back
+    def moved(dx, dy, dz):
+        return board.translate([dx, dy, dz])
+    check(hits(tray, moved(0, 0, 0.5)), "rail lips stop the board lifting 0.5 mm", ok)
+    check(hits(tray, moved(0, 0, -0.1)), "rail ledges carry the board", ok)
+    check(hits(tray, moved(1.0, 0, 0)) and hits(tray, moved(-1.0, 0, 0)),
+          "rails stop the board moving 1 mm sideways", ok)
+    check(hits(tray, moved(0, -0.5, 0)), "slot stops hold the board 1 mm behind the front plate", ok)
+    check(hits(back, moved(0, 0.6, 0)), "back plate tabs stop the board moving back", ok)
+    slide = box(PCB_X0, PCB_Y0, PCB_Z, PCB_X0 + PCB_W, 200.0, PCB_TOP)
+    check(not hits(tray, slide), "board slides in from the back along the slots", ok)
+    above = box(PCB_X0 + 2.0, PCB_Y0, PCB_TOP, PCB_X0 + PCB_W - 2.0, PCB_Y0 + PCB_D, H)
+    check(not hits(tray, above), "nothing in the tray over the board (2 mm in from its sides)", ok)
+    check(RAIL_TOP_Z - RAIL_SLOT_Z1 >= 2.0 and RAIL_LIP_X - RAIL_BODY_X <= 2.0,
+          "rail lip is >= 2 mm thick and overhangs <= 2 mm (prints without supports)", ok)
+    gap_probe = box(PCB_X0, RAIL_LIP_GAP_LEFT_Y[0] + 0.5, PCB_TOP + 0.01,
+                    PCB_X0 + 1.5, RAIL_LIP_GAP_LEFT_Y[1] - 0.5, RAIL_TOP_Z + 1.0)
+    check(not hits(tray, gap_probe), "no rail lip over the ESP32 module edge", ok)
+
+    # mounting-hole tray: board drops in from the top onto the 4 standoffs
+    drop_path = box(PCB_X0, PCB_Y0, PCB_Z + 0.01, PCB_X0 + PCB_W, PCB_Y0 + PCB_D, H)
+    check(not hits(tray_h, drop_path), "mounting-hole tray: board drops straight in", ok)
+    for (px, py) in PCB_HOLES:
+        x, y = pcb_to_case(px, py)
+        check(hits(tray_h, moved(0, 0, -0.1)), "standoffs carry the board", ok)
+        probe = M.cylinder(height=STANDOFF_PILOT_DEPTH - 0.1, radius_low=PILOT_R - 0.25,
+                           quality=32).translate([x, y, PCB_Z - STANDOFF_PILOT_DEPTH + 0.05])
+        check(not hits(tray_h, probe), "standoff pilot at PCB (%.0f, %.0f) open" % (px, py), ok)
+        check(PCB_X0 + 3.0 <= x <= PCB_X0 + PCB_W - 3.0 and PCB_Y0 + 3.0 <= y <= PCB_Y0 + PCB_D - 3.0,
+              "PCB hole (%.0f, %.0f) is >= 3 mm from the board edge" % (px, py), ok)
 
     # every cutout is open through its panel
     for label, m, cuts, y0, y1 in (("front", front, FRONT_CUTS, -1.0, 6.0),
@@ -393,9 +534,7 @@ def run_checks(parts):
             else:
                 r = min(cut[3], cut[4]) / 2.0 - 0.6
             probe = cyl_y(x, z, r, y0, y1)
-            v = (m ^ probe).volume()
-            check(v < 1e-3, "%s cutout %s at (%.2f, %.2f) is open" % (label, cut[0], x, z), ok)
-            # margin to plate edge
+            check(not hits(m, probe), "%s cutout %s at (%.2f, %.2f) is open" % (label, cut[0], x, z), ok)
             if cut[0] == "circle":
                 hw, hh = cut[3] / 2.0, cut[3] / 2.0
             else:
@@ -405,53 +544,71 @@ def run_checks(parts):
                   (label, x, margin), ok)
 
     # screw holes are open in every part, and pilot holes line up
+    for t_name, t in (("tray", tray), ("tray_mounting_holes", tray_h)):
+        for x in SCREW_X:
+            for z in PLATE_SCREW_Z:
+                check(not hits(t, cyl_y(x, z, PILOT_R - 0.25, 3.01, 3.0 + PILOT_DEPTH - 0.01)),
+                      "%s front boss pilot at (%.1f, %.1f) open" % (t_name, x, z), ok)
+                check(not hits(t, cyl_y(x, z, PILOT_R - 0.25, 97.0 - PILOT_DEPTH + 0.01, 96.99)),
+                      "%s back boss pilot at (%.1f, %.1f) open" % (t_name, x, z), ok)
+            for y in LID_SCREW_Y:
+                check(not hits(t, M.cylinder(height=PILOT_DEPTH - 0.5, radius_low=PILOT_R - 0.25,
+                                             quality=48).translate([x, y, PLATE_H - PILOT_DEPTH + 0.01])),
+                      "%s lid boss pilot at (%.1f, %.1f) open" % (t_name, x, y), ok)
+        for z in EAR_SCREW_Z:
+            check(not hits(t, cyl_x(EAR_SCREW_Y, z, PILOT_R - 0.25, 0.01, PILOT_DEPTH - 0.01)),
+                  "%s left ear pilot at Z %.1f open" % (t_name, z), ok)
+            check(not hits(t, cyl_x(EAR_SCREW_Y, z, PILOT_R - 0.25, W - PILOT_DEPTH + 0.01, W - 0.01)),
+                  "%s right ear pilot at Z %.1f open" % (t_name, z), ok)
     for x in SCREW_X:
         for z in PLATE_SCREW_Z:
-            check((front ^ cyl_y(x, z, PLATE_HOLE_R - 0.2, 0.01, PLATE_T - 0.01)).volume() < 1e-3,
+            check(not hits(front, cyl_y(x, z, PLATE_HOLE_R - 0.2, 0.01, PLATE_T - 0.01)),
                   "front plate screw hole at (%.1f, %.1f) open" % (x, z), ok)
-            check((back ^ cyl_y(x, z, PLATE_HOLE_R - 0.2, D - PLATE_T, D)).volume() < 1e-3,
+            check(not hits(back, cyl_y(x, z, PLATE_HOLE_R - 0.2, D - PLATE_T, D)),
                   "back plate screw hole at (%.1f, %.1f) open" % (x, z), ok)
-            check((tray ^ cyl_y(x, z, PILOT_R - 0.25, 3.01, 3.0 + PILOT_DEPTH - 0.01)).volume() < 1e-3,
-                  "front boss pilot at (%.1f, %.1f) open" % (x, z), ok)
-            check((tray ^ cyl_y(x, z, PILOT_R - 0.25, 97.0 - PILOT_DEPTH + 0.01, 96.99)).volume() < 1e-3,
-                  "back boss pilot at (%.1f, %.1f) open" % (x, z), ok)
         for y in LID_SCREW_Y:
-            check((lid ^ M.cylinder(height=LID_T, radius_low=PLATE_HOLE_R - 0.2, quality=48)
-                   .translate([x, y, H - LID_T + 0.01])).volume() < 1e-3,
+            check(not hits(lid, M.cylinder(height=LID_T, radius_low=PLATE_HOLE_R - 0.2, quality=48)
+                           .translate([x, y, H - LID_T + 0.01])),
                   "lid screw hole at (%.1f, %.1f) open" % (x, y), ok)
-            check((tray ^ M.cylinder(height=PILOT_DEPTH - 0.5, radius_low=PILOT_R - 0.25, quality=48)
-                   .translate([x, y, PLATE_H - PILOT_DEPTH + 0.01])).volume() < 1e-3,
-                  "lid boss pilot at (%.1f, %.1f) open" % (x, y), ok)
 
-    # rack ear holes and alignment with the front plate screws
-    for v in RACK_HOLE_V:
-        check((ear ^ M.cylinder(height=RACK_EAR_T + 1.0, radius_low=RACK_HOLE_D / 2.0 - 0.3, quality=48)
-               .translate([RACK_HOLE_U, v, -0.5])).volume() < 1e-3,
-              "rack ear rack hole at v=%.2f open" % v, ok)
-    for v in EAR_SCREW_V:
-        check((ear ^ M.cylinder(height=RACK_EAR_T + 1.0, radius_low=PLATE_HOLE_R - 0.2, quality=48)
-               .translate([EAR_SCREW_U, v, -0.5])).volume() < 1e-3,
-              "rack ear case-screw hole at v=%.2f open" % v, ok)
-    ear_left = ear_installed_left(ear)
-    for x in SCREW_X[:1]:
-        for z in PLATE_SCREW_Z:
-            # hole in ear at (x, z) should be open
-            probe = cyl_y(x, z, PLATE_HOLE_R - 0.2, -4.01, -0.01)
-            check((ear_left ^ probe).volume() < 1e-3,
-                  "installed ear hole lines up with front plate screw at (%.1f, %.1f)" % (x, z), ok)
+    # rack ears: 19 inch overall, rack holes on 465.1 mm centres, clear of the rails
+    bb_l, bb_r = ear.bounding_box(), ear_r.bounding_box()
+    check(abs((bb_r[3] - bb_l[0]) - RACK_W) < tol, "case + ears = %.1f mm (19 inch)" % (bb_r[3] - bb_l[0]), ok)
+    check(abs(bb_l[5] - bb_l[2] - EAR_H) < tol, "ear height is 1U panel (%.2f mm)" % EAR_H, ok)
+    hole_x_l = -EAR_SPAN + RACK_HOLE_U
+    check(abs((W / 2.0 - hole_x_l) * 2.0 - 465.1) < 0.1,
+          "rack hole centres 465.1 mm apart", ok)
+    check(abs((RACK_HOLE_Z[1] - RACK_HOLE_Z[0]) - 31.75) < 0.05, "rack holes 31.75 mm apart (EIA 1U)", ok)
+    for z in RACK_HOLE_Z:
+        for e, xs in ((ear, hole_x_l), (ear_r, W - hole_x_l)):
+            probe = cyl_y(xs, z, RACK_SLOT_H / 2.0 - 0.3, -1.0, EAR_FACE_T + 1.0)
+            check(not hits(e, probe), "rack slot at X %.2f, Z %.2f open" % (xs, z), ok)
+    rail_zone_l = box(-EAR_SPAN - 1.0, EAR_FACE_T + 0.01, -10.0, -(RACK_OPENING - W) / 2.0, 60.0, 60.0)
+    check(not hits(ear, rail_zone_l), "nothing behind the ear face where the rack rail sits", ok)
+    for z in EAR_SCREW_Z:
+        check(not hits(ear, cyl_x(EAR_SCREW_Y, z, PLATE_HOLE_R - 0.2, -EAR_FLANGE_T - 0.5, 0.5)),
+              "ear side-flange hole at Z %.1f open" % z, ok)
+        check(not hits(ear_r, cyl_x(EAR_SCREW_Y, z, PLATE_HOLE_R - 0.2, W - 0.5, W + EAR_FLANGE_T + 0.5)),
+              "turned-over ear hole lines up with right pilot at Z %.1f" % z, ok)
+    check(abs(sum(EAR_SCREW_Z) / 2.0 - H / 2.0) < tol and abs(sum(RACK_HOLE_Z) / 2.0 - H / 2.0) < tol,
+          "ear holes symmetric top to bottom: one part fits both sides", ok)
 
     # antenna keep-out: antenna is on the case left edge (case X ~9) at board
     # y 17.4..65.5 -> case Y 21.4..69.5.  It must stay plastic only (no metal).
     check(BOSS_YF1 <= PCB_Y0 + 17.4 and BOSS_YB0 >= PCB_Y0 + 65.5,
-          "front and back bosses stay out of antenna zone (case Y 21.4..69.5)", ok)
+          "front and back bosses (and their screws) stay out of antenna zone", ok)
     check(all(not (PCB_Y0 + 17.4 <= y <= PCB_Y0 + 65.5) for y in LID_SCREW_Y),
           "lid screws stay out of antenna zone", ok)
+    for (px, py) in PCB_HOLES:
+        x, y = pcb_to_case(px, py)
+        check(not (x < 40 and PCB_Y0 + 17.4 - 5 <= y <= PCB_Y0 + 65.5 + 5),
+              "PCB hole (%.0f, %.0f) is away from the antenna" % (px, py), ok)
 
     # vent slots open
     for (cx, cy, w, l) in VENTS:
         probe = M.extrude(rrect_cs(cx, cy, w - 0.8, l - 0.8, (w - 0.8) / 2.0), LID_T + 2.0) \
                  .translate([0, 0, H - LID_T - 1.0])
-        check((lid ^ probe).volume() < 1e-3, "vent slot at (%.1f, %.1f) open" % (cx, cy), ok)
+        check(not hits(lid, probe), "vent slot at (%.1f, %.1f) open" % (cx, cy), ok)
 
     return ok
 
@@ -459,31 +616,37 @@ def run_checks(parts):
 # ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
-def main():
-    os.makedirs(STL_DIR, exist_ok=True)
-    parts = {
+def build_all():
+    return {
         "tray": build_tray(),
+        "tray_mounting_holes": build_tray_holes(),
         "lid": build_lid(),
         "panel_front": build_panel(front=True),
         "panel_back": build_panel(front=False),
         "rack_ear": build_ear(),
     }
+
+
+def main():
+    os.makedirs(STL_DIR, exist_ok=True)
+    parts = build_all()
     ok = run_checks(parts)
 
     # all STL files are exported flat on Z = 0 in print orientation
     printable = print_ready(parts)
     exp_print = {
         "tray": (0.0, 3.0, 0.0, 160.0, 97.0, 39.5),
+        "tray_mounting_holes": (0.0, 3.0, 0.0, 160.0, 97.0, 39.5),
         "lid": (0.0, 0.0, 0.0, 160.0, 100.0, 2.5),
-        "panel_front": (0.0, 0.0, 0.0, 160.0, 39.5, 5.4),
-        "panel_back": (0.0, 0.0, 0.0, 160.0, 39.5, 5.4),
-        "rack_ear": (0.0, 0.0, 0.0, 169.8, 43.66, 4.0),
+        "panel_front": (0.0, 0.0, 0.0, 160.0, 39.5, 3.0),
+        "panel_back": (0.0, 0.0, 0.0, 160.0, 39.5, D - TAB_Y_FACE),
+        "rack_ear": (0.0, 0.0, 0.0, EAR_SPAN, EAR_H, EAR_DEPTH),
     }
     for name, m in printable.items():
         path = os.path.join(STL_DIR, name + ".stl")
         stl_write(path, m)
         bb = tuple(round(v, 2) for v in m.bounding_box())
-        print("wrote %-12s tris=%5d volume=%8.1f mm3 print bbox=%s" %
+        print("wrote %-24s tris=%5d volume=%8.1f mm3 print bbox=%s" %
               (name + ".stl", m.num_tri(), m.volume(), bb))
         check(abs(m.bounding_box()[2]) < 1e-3 and
               all(abs(a - b) < 1e-3 for a, b in zip(m.bounding_box(), exp_print[name])),

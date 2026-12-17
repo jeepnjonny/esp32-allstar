@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><style>body{margin:0;background:#f3f5f8}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const P = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const W=P.w||1600,H=P.h||1000;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(W,H); r.setPixelRatio(1); r.localClippingEnabled=true;
+document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0xf3f5f8);
+s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,1.6); dl.position.set(-300,-500,700); s.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.6); dl2.position.set(400,300,200); s.add(dl2);
+const clip = P.clip ? [new THREE.Plane(new THREE.Vector3(...P.clip.n), P.clip.d)] : [];
+const stl=new STLLoader(), gl=new GLTFLoader();
+async function add(it){
+  let obj;
+  if(it.glb){
+    const g=await gl.loadAsync(it.glb); obj=g.scene;
+    obj.traverse(o=>{if(o.isMesh){o.material.clippingPlanes=clip; o.material.side=THREE.DoubleSide;}});
+    // KiCad glb: metres, Y up, board coords x right, -z = kicad y? apply given matrix
+    const m=new THREE.Matrix4().fromArray(it.m); obj.applyMatrix4(m);
+  } else {
+    const g=await stl.loadAsync(it.f); g.computeVertexNormals();
+    const mat=new THREE.MeshStandardMaterial({color:it.c||'#888',roughness:.75,metalness:0,
+      clippingPlanes:clip,side:THREE.DoubleSide,transparent:!!it.o,opacity:it.o||1,flatShading:true});
+    obj=new THREE.Mesh(g,mat);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,30),new THREE.LineBasicMaterial({color:0x222a33,transparent:true,opacity:.35,clippingPlanes:clip}));
+    obj.add(e);
+  }
+  if(it.t) obj.position.set(...it.t);
+  if(it.rz) obj.rotation.z=it.rz;
+  s.add(obj);
+}
+for(const it of P.items) await add(it);
+let cam;
+const tg=new THREE.Vector3(...P.target);
+if(P.ortho){const a=W/H,h=P.ortho; cam=new THREE.OrthographicCamera(-h*a,h*a,h,-h,-5000,5000);}
+else cam=new THREE.PerspectiveCamera(P.fov||30,W/H,1,10000);
+cam.up.set(0,0,1); cam.position.set(...P.eye); cam.lookAt(tg);
+r.render(s,cam); window.DONE=true;
+</script></body></html>
