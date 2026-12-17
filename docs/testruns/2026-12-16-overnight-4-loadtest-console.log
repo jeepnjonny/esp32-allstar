@@ -1,0 +1,285 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (9373834) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (9373854) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+I (9377840) esp-x509-crt-bundle: Certificate validated
+
+
+I (9379230) asl: registration: 634936 successfully registered @160.2.107.149:4569.
+
+
+
+
+I (9381441) config: saved (ok)
+I (9381539) sched: saved (ok)
+I (9381936) config: saved (ok)
+I (9382062) sched: saved (ok)
+I (9382352) config: saved (ok)
+I (9382569) sched: saved (ok)
+I (9382790) config: saved (ok)
+I (9383073) sched: saved (ok)
+I (9383223) config: saved (ok)
+I (9383574) sched: saved (ok)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (9404008) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404048) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404090) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404135) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404201) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404276) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404349) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404471) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404502) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404577) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404710) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9404929) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9405029) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9405094) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9405131) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+W (9405151) httpd_uri: httpd_uri: ws_pre_handshake_cb failed
+
+
+
+
+
+
+W (9408398) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (9408407) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (9408418) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+W (9408432) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+I (9410355) iax2: calling 4932 at 10.101.136.163:4569
+I (9410480) iax2: link 4932 up (out, monitor)
+W (9410501) voice: "N4932 rpt/connected-to N634936": 13 words not in the word pack
+
+I (9411277) config: saved (ok)
+W (9411515) links: no free link for 1997
+W (9411526) voice: "N1997 rpt/connection_failed": 6 words not in the word pack
+I (9411922) config: saved (ok)
+I (9412023) iax2: calling 1997 at 10.80.211.245:4570
+I (9412170) iax2: link 1997 up (out, monitor)
+W (9412206) voice: "N1997 rpt/connected-to N634936": 13 words not in the word pack
+
+I (9412778) iax2: link 1997 closed: Disconnected
+W (9412789) voice: "N1997 rpt/remote_disc": 6 words not in the word pack
+I (9413071) config: saved (ok)
+I (9413172) iax2: link 4932 closed: Disconnected
+W (9413182) voice: "N4932 rpt/remote_disc": 6 words not in the word pack
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (9448656) httpd_ws: httpd_ws_get_frame_type: Failed to read header byte (socket FD invalid), closing socket now
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

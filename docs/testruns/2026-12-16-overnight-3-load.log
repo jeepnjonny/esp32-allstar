@@ -1,0 +1,59 @@
+00:09:25 baseline: internal free 39.9 KB, largest block 31.0 KB, uptime 56253s, reset 'USB'
+00:09:25 phase: 0. connect 2 node(s) in mode M
+00:09:35 links up: 2/2; internal free with links 40.0 KB (-0.1 KB used by the links)
+00:09:35 phase: 1. HTTP, 3 clients
+00:10:21 phase: 2. HTTP, 2 clients + 3 websockets
+00:11:06 phase: 3. idle-connection flood (30 sockets)
+00:11:13 phase: 4. settings write churn
+00:11:21 phase: 5b. tone round trips to the parrot, idle
+00:12:58 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+00:14:47 phase: 6. PTT test on each port under HTTP load
+00:15:07 phase: soak 401 min: 3 HTTP clients + 2 websockets
+01:55:04 tone round trip failed: timed out
+03:03:31 tone round trip failed: timed out
+04:14:17 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+04:15:30 tone round trip failed: timed out
+04:16:34 tone round trip failed: timed out
+04:17:19 reconnecting 634930
+04:17:39 tone round trip failed: timed out
+04:18:42 tone round trip failed: timed out
+04:19:45 tone round trip failed: timed out
+04:20:49 tone round trip failed: timed out
+04:23:04 tone round trip failed: timed out
+04:23:45 reconnecting 1997
+04:24:07 tone round trip failed: timed out
+04:24:48 reconnecting 1997
+04:24:49 reconnecting 634930
+04:25:21 tone round trip failed: timed out
+04:26:39 tone round trip failed: timed out
+04:32:27 tone round trip failed: timed out
+04:33:32 tone round trip failed: timed out
+04:41:25 tone round trip failed: timed out
+04:42:37 tone round trip failed: timed out
+04:43:55 tone round trip failed: timed out
+04:46:20 tone round trip failed: timed out
+06:38:56 tone round trip failed: timed out
+06:39:59 tone round trip failed: timed out
+06:42:12 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+06:56:37   HTTP errors in this phase: {'ConnectionResetError': 13, 'TimeoutError': 291, 'ConnectionAbortedError': 2, 'IncompleteRead': 28, 'RemoteDisconnected': 2}
+06:56:37 cooldown 30 s
+06:56:48 reconnecting 1997
+06:56:48 reconnecting 634930
+06:57:08 FAIL no reboot: uptime 56253s -> 9165s
+06:57:08 PASS internal RAM low-water mark: 36.1 KB (pass >= 8, fail < 4)
+06:57:08 PASS largest DMA block: never below 28672 B (needs >= 2048)
+06:57:08 PASS leak during soak: +0.2 KB vs level after connecting, trend +0 B/min over the 2nd half
+06:57:08 PASS recovery after load: -0.3 KB vs baseline 15-30 s after
+06:57:08 PASS links stayed up: all 2 up in 100.0% of 9561 samples; last 2 up; redials: 1997 x3, 634930 x3
+06:57:08 info: audio was arriving from a link in 1309 of 9561 samples (~2618 s)
+06:57:08 FAIL tones transmitted: 325/369 keyed the link to 1997; 344 came back (an echo needs a parrot, so not required)
+06:57:08 PASS audio overruns: 0 -> 0
+06:57:08 PASS HTTP success: 277302/277638 ok (99.88%), p99 1.68s, errors {'ConnectionResetError': 13, 'TimeoutError': 291, 'ConnectionAbortedError': 2, 'IncompleteRead': 28, 'RemoteDisconnected': 2}
+06:57:08 info: the node dropped this login session 1 time(s); logged in again each time
+06:57:08 PASS flood recovery: status answered 0.1s after the sockets closed
+06:57:08 PASS reachable on 10.80.211.251: 99.1% of samples
+06:57:08 FAIL longest outage on 10.80.211.251: 162 s without a status answer (limit 60 s)
+06:57:08 FAIL console clean: 1 bad lines: rst:0xc (RTC_SW_CPU_RST),boot:0x2b (SPI_FAST_FLASH_BOOT)
+06:57:08 PASS web server stalls: 24 queue-full or websocket-send lines (limit 50): W (66687244) httpd_ws: httpd_ws_send_frame_async: Failed to send WS header
+
+RESULT: FAIL
