@@ -68,7 +68,7 @@ static void ptt_tick(int p, ptt_ctl_t *c, uint32_t t, bool audio_ok)
         // by a late decrement from this task.
         int left = __atomic_sub_fetch(&ps->ptt_test_ms, TICK_MS, __ATOMIC_RELAXED);
         if (left >= 0)
-            want = audio_ok;
+            want = audio_ok && on;  // never key a port that is off
     }
     if (g_state.ota_busy)
         want = false;  // flash writes stall audio: never TX during an update

@@ -339,16 +339,27 @@ change. Run the wizard again at any time to check your settings or change
 radios.
 
 While the wizard runs, the node is in **setup mode**: links drop, repeating
-and ID stop, DTMF commands are ignored, and scheduled runs wait. The meters,
-raw COS pins and PTT test still work. Safety features stay on: the TX
-time-out, PTT readback and heartbeat gate are not changed.
+and ID stop, DTMF commands are ignored, and scheduled runs that fall due are
+skipped (a pause of a minute or so may still catch up). The meters, raw COS
+pins and PTT test still work. Safety features stay on: the TX time-out, PTT
+readback and heartbeat gate are not changed. The PTT test refuses a port
+that is off. A station ID owed for traffic before setup, or for the test
+tones, still goes out once setup mode ends.
+
+Only the browser window that started setup mode can change or end it. Other
+windows and other logged-in browsers see a banner and are read-only (they
+can look, but saving settings or using controls is refused) until setup
+mode ends.
+
+Each step saves your changes when you move to another step (Next, Back or
+the step buttons). The TX gain buttons (-3, -1, +1, +3 dB) apply at once,
+also while the test tone plays.
 
 Setup mode ends when you press **Finish and leave setup mode**, press
-**Leave setup mode**, or open another page. If you open another page, the
-node leaves setup mode by itself. If the page closes or loses the network,
-the page stops its keep-alive message and the node leaves setup mode after
-30 seconds. A test tone in progress stops too. Permanent links and the port
-2 link come back when setup mode ends.
+**Leave setup mode**, or open another page. If the page closes, the phone
+sleeps or the network drops, the page stops its keep-alive message and the
+node leaves setup mode after 3 minutes. A test tone in progress stops too.
+Permanent links and the port 2 link come back when setup mode ends.
 
 ## 7. Front-panel mic and speaker
 

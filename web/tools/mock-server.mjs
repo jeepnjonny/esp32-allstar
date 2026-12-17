@@ -177,6 +177,9 @@ const status = {
 // Radio setup wizard: PTT test tone and setup mode.
 const pttTest = { port: -1, until: 0 };
 let setupOn = false;
+let setupOwner = "";   // the wizard page id that owns setup mode (firmware also checks the session)
+let setupTouch = 0;
+const SETUP_TIMEOUT_MS = 180000;
 
 const ota = {
   running: { version: "v1.4.2", date: "2026-11-20", pending: false },
@@ -310,13 +313,24 @@ async function handleApi(req, res, url) {
   if (route === "/api/ptt_test") {
     const port = body.port === 2 ? 1 : 0;
     const seconds = Number.isFinite(body.seconds) ? Math.max(0, Math.min(10, body.seconds)) : 10;
+    const on = port ? config.p2_role !== 0 : config.p1_role !== 0;
+    if (!on && seconds > 0) return json(res, { error: "this port is off: choose what is connected first" }, 409);
     pttTest.port = seconds > 0 ? port : -1;
     pttTest.until = seconds > 0 ? Date.now() + seconds * 1000 : 0;
     return json(res, { ok: true });
   }
   if (route === "/api/radio_setup") {
-    if (body.alive) return json(res, { ok: true, on: setupOn });
+    if (!body.id) return json(res, { error: "id (the wizard page's id) is required" }, 400);
+    if (setupOn && Date.now() - setupTouch > SETUP_TIMEOUT_MS) setupOn = false;
+    const mine = setupOn && body.id === setupOwner;
+    if (body.alive) {
+      if (mine) setupTouch = Date.now();
+      return json(res, { ok: true, on: mine });
+    }
+    if (setupOn && !mine) return json(res, { error: "radio setup is open in another window or session" }, 409);
     setupOn = !!body.on;
+    setupOwner = setupOn ? body.id : "";
+    setupTouch = Date.now();
     status.sys.setup_mode = setupOn;
     if (!setupOn) {  // leaving setup stops any PTT test tone
       pttTest.port = -1;

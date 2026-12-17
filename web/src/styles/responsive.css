@@ -53,6 +53,11 @@
   .czr button { min-height: 44px; }
 
   body { padding-bottom: 64px; }
+
+  /* Wizard steps: number only, except the open step, so they fit one row */
+  .steps { flex-wrap: nowrap; }
+  .steps button:not(.on) span { display: none; }
+  .setup-top button.b { flex: 1 1 100%; }
   #toast { bottom: 72px; }
 
   /* 44 px touch targets */

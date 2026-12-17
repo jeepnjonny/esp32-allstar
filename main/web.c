@@ -313,10 +313,23 @@ static cJSON *read_json(httpd_req_t *r)
     return j;
 }
 
+// While the radio setup wizard runs, only its session may change the node:
+// every other session is read-only (GETs work) until setup mode ends.
+static bool setup_blocks(httpd_req_t *r)
+{
+    if (r->method == HTTP_GET || !setup_mode_active() || strcmp(r->uri, "/api/radio_setup") == 0)
+        return false;
+    char tok[33];
+    req_token(r, tok);
+    return !setup_mode_session_ok(tok);
+}
+
 #define REQUIRE_AUTH(r)                                                                                                \
     do {                                                                                                               \
         if (!authed(r))                                                                                                \
             return send_err(r, "401 Unauthorized", "login required");                                                  \
+        if (setup_blocks(r))                                                                                           \
+            return send_err(r, "409 Conflict", "radio setup is running in another session");                          \
     } while (0)
 
 // ---- status --------------------------------------------------------------------
@@ -1165,36 +1178,54 @@ static esp_err_t h_ptt_test(httpd_req_t *r)
         return send_err(r, "400 Bad Request", "port must be 1 or 2");
     if (bad_sec)
         return send_err(r, "400 Bad Request", "seconds must be 0 to 10");
+    bool on = port ? g_cfg.p2_role != P2_OFF : g_cfg.p1_role != 0;
+    if (!on && sec > 0)
+        return send_err(r, "409 Conflict", "this port is off: choose what is connected first");
     safety_ptt_test(port, sec);
     return send_ok(r);
 }
 
-// POST {"on": true|false} or {"alive": true}: radio setup (config) mode.
+// POST {"id":"<page id>", "on": true|false} or {"id":..., "alive": true}: radio setup mode.
+// Only the session and page that turned it on may keep it alive or end it.
 // On: drop links and pause repeating. alive: keepalive, normal operation
-// returns by itself 30 s after the last call.
+// returns by itself 3 minutes after the last call.
 static esp_err_t h_radio_setup(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
     cJSON *j = read_json(r);
     if (!j)
         return send_err(r, "400 Bad Request", "bad JSON");
+    char tok[33];
+    req_token(r, tok);
+    const char *id = cJSON_GetStringValue(cJSON_GetObjectItem(j, "id"));
+    if (!id || !id[0] || strlen(id) > 32) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "id (the wizard page's id) is required");
+    }
+    bool ok;
     const cJSON *v = cJSON_GetObjectItem(j, "on");
     if (v) {
         if (!cJSON_IsBool(v)) {
             cJSON_Delete(j);
             return send_err(r, "400 Bad Request", "on must be true or false");
         }
-        if (cJSON_IsTrue(v))
-            setup_mode_enter();
-        else
-            setup_mode_leave();
+        ok = cJSON_IsTrue(v) ? setup_mode_enter(tok, id) : setup_mode_leave(tok, id);
     } else if (cJSON_IsTrue(cJSON_GetObjectItem(j, "alive"))) {
-        setup_mode_touch();
+        // not the owner (setup ended, or another window took it after a
+        // timeout): reply on false so this page stops
+        bool mine = setup_mode_touch(tok, id);
+        cJSON_Delete(j);
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddBoolToObject(o, "ok", true);
+        cJSON_AddBoolToObject(o, "on", mine);
+        return send_json(r, o);
     } else {
         cJSON_Delete(j);
         return send_err(r, "400 Bad Request", "expected {\"on\": true|false} or {\"alive\": true}");
     }
     cJSON_Delete(j);
+    if (!ok)
+        return send_err(r, "409 Conflict", "radio setup is open in another window or session");
     cJSON *o = cJSON_CreateObject();
     cJSON_AddBoolToObject(o, "ok", true);
     cJSON_AddBoolToObject(o, "on", setup_mode_active());
