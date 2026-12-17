@@ -3,7 +3,7 @@ import { listenButton } from "../features/listen.js";
 
 const PAGES = [
   ["dashboard", "Dashboard"],
-  ["radio", "Radio setup"],
+  ["radio", "Radio setup", "Radio"],  // short label on phones
   ["settings", "Settings"],
   ["system", "System"],
 ];
@@ -23,12 +23,12 @@ export function renderNav({ authed, active, onSelect, onLogin, onLogout }) {
     return;
   }
 
-  for (const [id, label] of PAGES) {
+  for (const [id, label, short] of PAGES) {
     nav.append(h("button", {
       class: active === id ? "on" : "",
       "aria-current": active === id ? "page" : false,
       onclick: () => onSelect(id),
-    }, label));
+    }, short ? [h("span", { class: "long" }, label), h("span", { class: "short" }, short)] : label));
   }
 
   nav.append(h("button", { onclick: () => window.open("/help", "_blank", "noopener") }, "Help"));

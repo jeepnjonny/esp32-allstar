@@ -9,7 +9,7 @@ export const state = {
   schema: null,    // /api/schema: the settings definitions
   actions: null,   // /api/actions: DTMF actions for the command editor
 
-  page: "dashboard",
+  page: globalThis.location?.hash === "#radio" ? "radio" : "dashboard",  // #radio: first-run link to Radio setup
   section: null,   // open settings section, null on a phone shows the list
   query: "",       // settings search text
   tileEdit: null,  // tile id list while the dashboard is being customised

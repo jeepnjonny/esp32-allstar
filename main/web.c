@@ -789,6 +789,7 @@ static esp_err_t h_config_post(httpd_req_t *r)
     char old_tz[64];
     strcpy(old_tz, g_cfg.tz);
     int old_port = g_cfg.iax_port, old_mode = g_cfg.net_mode;
+    int old_p2_role = g_cfg.p2_role, old_p2_connect = g_cfg.p2_connect;
     // network interface settings are applied at boot
     char old_net[512];
     snprintf(old_net,
@@ -819,6 +820,7 @@ static esp_err_t h_config_post(httpd_req_t *r)
     config_save();
     audio_reload();
     board_set_panel_spk(g_cfg.panel_spk);
+    portlink_config_changed(old_p2_role, old_p2_connect);  // port 2 link follows its settings now
     if (strcmp(old_node, g_cfg.node) != 0 || old_mode != g_cfg.net_mode)
         asl_http_kick();
     cJSON *o = cJSON_CreateObject();
@@ -938,7 +940,7 @@ static esp_err_t h_connect(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
     if (setup_mode_active())
-        return send_err(r, "409 Conflict", "radio setup mode is on");
+        return send_err(r, "409 Conflict", "radio test mode is on (radio setup)");
     cJSON *j = read_json(r);
     const char *node = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "node")) : NULL;
     const char *mode = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "mode")) : NULL;
@@ -1018,7 +1020,7 @@ static esp_err_t h_dtmf(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
     if (setup_mode_active())
-        return send_err(r, "409 Conflict", "radio setup mode is on");
+        return send_err(r, "409 Conflict", "radio test mode is on (radio setup)");
     cJSON *j = read_json(r);
     const char *c = j ? cJSON_GetStringValue(cJSON_GetObjectItem(j, "cmd")) : NULL;
     if (!c || c[0] != '*') {

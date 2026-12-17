@@ -54,10 +54,37 @@
 
   body { padding-bottom: 64px; }
 
-  /* Wizard steps: number only, except the open step, so they fit one row */
-  .steps { flex-wrap: nowrap; }
+  /* Short tab labels so all five tabs fit a phone */
+  nav button { padding: 0 8px; }
+  nav .long, .setup-top .long, .wiz-actions .long { display: none; }
+  nav .short, .setup-top .short, .wiz-actions .short { display: inline; }
+
+  /* Radio setup wizard on a phone */
+  .steps { flex-wrap: nowrap; justify-content: space-between; }
+  .steps button { flex: 0 0 auto; justify-content: center; min-width: 44px; padding: 6px 10px; }
+  .steps button.on { flex: 1 1 auto; }
   .steps button:not(.on) span { display: none; }
-  .setup-top button.b { flex: 1 1 100%; }
+  .setup-top { flex-wrap: nowrap; }
+  .setup-top .banner { flex: 1 1 auto; font-size: 13px; padding: 8px 10px; }
+  .setup-top button.b { flex: 0 0 auto; }
+  #setup-step .row:not(.chk) > button.b { flex: 1 1 auto; }
+  .tone-row button.b { flex: 1 1 100%; }
+  .tx-step button.b { flex: 1 1 0; padding: 0 4px; }
+  .tx-step .muted { flex-basis: 100%; }
+  button.b.wide { width: 100%; }
+  #setup-lock { margin: 10px 16px 0; font-size: 13px; }
+
+  /* Back / Next stay in reach above the tab bar */
+  .wiz-actions {
+    position: sticky;
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    z-index: 4;
+    background: var(--bg);
+    padding: 8px 0 14px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .wiz-actions button.b { flex: 1 1 0; }
   #toast { bottom: 72px; }
 
   /* 44 px touch targets */

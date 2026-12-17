@@ -23,7 +23,7 @@ const FALL_DB_PER_S = 10;
 const SIGNAL_DB = -45;      // a level above this counts as a receive signal seen
 const KEEPALIVE_MS = 10000;
 const SETUP_TIMEOUT_MIN = 3;  // firmware setup_mode.c: SETUP_TIMEOUT_MS
-const PAUSED = "Setup mode is on: links are dropped, repeating is paused, DTMF commands are ignored, and scheduled runs are skipped.";
+const PAUSED = "Radio test mode is on: links are dropped, repeating is paused, DTMF commands are ignored, and scheduled runs are skipped.";
 
 /**
  * This page's own id. The node lets only the session and page that started
@@ -83,7 +83,7 @@ function endLocal() {
 async function startSetup() {
   try {
     const reply = await setupApi({ on: true });
-    if (!reply.on) throw new Error("setup mode did not start");
+    if (!reply.on) throw new Error("radio test mode did not start");
   } catch (error) {
     showToast(error.message, true);
     return;
@@ -110,7 +110,7 @@ async function exitSetup(message) {
   }
   if (ok) {
     if (state.status?.sys) state.status.sys.setup_mode = false;
-    if (message) showToast("Setup mode is off");
+    if (message) showToast("Radio test mode is off");
   }
   clearDirty();
   updateSetupLock();
@@ -123,7 +123,7 @@ async function finishSetup() {
     return;
   }
   wiz.finished = true;
-  showToast("Setup finished. Setup mode is off.");
+  showToast("Setup finished. Radio test mode is off.");
   renderApp();
 }
 
@@ -180,7 +180,7 @@ async function keepalive() {
     if (!reply.on && wiz.active) {
       endLocal();
       clearDirty();
-      showToast("Setup mode ended on the node", true);
+      showToast("Radio test mode ended on the node", true);
       renderApp();
     }
   } catch {
@@ -341,7 +341,7 @@ export function renderSetupLive() {
   // status message that was already in flight just after Start.
   if (status.sys && status.sys.setup_mode === false && Date.now() - wiz.startedAt > 3000) {
     endLocal();
-    showToast("Setup mode ended on the node", true);
+    showToast("Radio test mode ended on the node", true);
     renderApp();
     return;
   }
@@ -634,16 +634,16 @@ function stepTransmit() {
   return [h("div", { class: "card" },
     h("h2", { tabindex: "-1" }, "4. Transmit level"),
     h("p", { class: "muted" }, "Press Play test tone and watch the TX bar and your radio. The node keys the radio with a 1 kHz tone for up to 10 seconds. Set the radio's deviation as your channel and licence need using TX gain."),
-    h("div", { class: "row" }, testBtn, stopBtn),
+    h("div", { class: "row tone-row" }, testBtn, stopBtn),
     row.el,
-    h("p", { class: "muted" }, "With the default -6 dB TX gain the tone reads about -19 dBFS. Each 6 dB doubles or halves the level. The bar turns red at -3 dBFS (clipping)."),
     h("div", { class: "row" }, indPtt, indFault),
-    h("p", { class: "muted" }, "If the radio over-deviates or distorts with TX gain at -40 dB, move the TX pad switch to the 30 dB pad. If PTT FAULT shows, the node could not see its PTT output: check the radio cable and power."),
     gainRow,
-    h("div", { class: "row tx-step", role: "group", "aria-label": "Change TX gain now" },
+    h("div", { class: "tx-step", role: "group", "aria-label": "Change TX gain now" },
       ...[-3, -1, 1, 3].map(step => h("button", { class: "b sec", onclick: () => nudgeGain(step) },
         `${step > 0 ? "+" : "\u2212"}${Math.abs(step)} dB`)),
       h("span", { class: "muted" }, "Applies at once, also while the tone plays.")),
+    h("p", { class: "muted" }, "With the default -6 dB TX gain the tone reads about -19 dBFS. Each 6 dB doubles or halves the level. The bar turns red at -3 dBFS (clipping)."),
+    h("p", { class: "muted" }, "If the radio over-deviates or distorts with TX gain at -40 dB, move the TX pad switch to the 30 dB pad. If PTT FAULT shows, the node could not see its PTT output: check the radio cable and power."),
     settingRow(k.tx_preemph),
     h("p", { class: "muted" }, cfg(k.rx_deemph)
       ? "You chose flat RX audio (pin 4), so the radio is probably in 9600 mode: its data input is flat too, so turn on Pre-emphasize TX audio."
@@ -726,7 +726,7 @@ function stepFinish(go) {
     h("p", { class: "muted" }, "These results use the runs you just made. Recheck an item to go back to its step."),
     ...rows.map(row => h("div", { class: "field" },
       h("div", { class: "lbl" }, h("b", {}, row.name), h("span", { class: "hint" }, row.hint)),
-      h("div", { class: "row", style: "justify-content:flex-end" },
+      h("div", { class: "row chk" },
         h("span", { class: row.cls }, row.text),
         h("button", { class: "b sec", onclick: () => go(row.step) }, "Recheck")))),
     h("p", { class: "muted" }, "The node cannot check that your radio transmits on frequency or that other stations hear you. Listen on a second radio if you can."),
@@ -787,7 +787,8 @@ function paint() {
     h("button", { class: "b sec", disabled: wiz.step === 0, onclick: () => go(wiz.step - 1) }, "Back"),
     wiz.step < STEPS.length - 1
       ? h("button", { class: "b", onclick: next }, "Next")
-      : h("button", { class: "b", onclick: finishSetup }, "Finish and leave setup mode"));
+      : h("button", { class: "b", onclick: finishSetup },
+        h("span", { class: "long" }, "Finish and leave test mode"), h("span", { class: "short" }, "Finish")));
   renderSetupLive();
 }
 
@@ -798,7 +799,8 @@ function renderWizard(app) {
   frame = { steps, body, footer };
   app.append(
     h("div", { class: "setup-top" },
-      h("div", { class: "banner" }, PAUSED),
+      h("div", { class: "banner" },
+        h("b", {}, "Radio test mode is on. "), h("span", { class: "long" }, "Links are dropped, repeating is paused, DTMF commands are ignored, and scheduled runs are skipped.")),
       h("button", {
         class: "b sec",
         onclick: async () => {
@@ -806,7 +808,7 @@ function renderWizard(app) {
           await exitSetup(true);
           renderApp();
         },
-      }, "Leave setup mode")),
+      }, h("span", { class: "long" }, "Leave test mode"), h("span", { class: "short" }, "Leave"))),
     steps, body, footer);
   paint();
 }
@@ -814,9 +816,9 @@ function renderWizard(app) {
 function renderStart(app) {
   app.append(h("div", { class: "card" },
     h("h2", {}, "Radio setup"),
-    wiz.finished ? h("p", { class: "okt" }, "Setup finished. Setup mode is off.") : "",
+    wiz.finished ? h("p", { class: "okt" }, "Setup finished. Radio test mode is off.") : "",
     h("p", {}, "This wizard sets up a radio on port 1 or port 2. It steps through the receive and transmit levels and the jumpers and switches, then checks that carrier detect and PTT work."),
-    h("p", { class: "muted" }, `While you run it, the node enters setup mode: links drop, repeating and ID stop, DTMF commands are ignored, scheduled runs due meanwhile are skipped, and other browsers can only look. Permanent links come back when setup ends. If this page closes, the node returns to normal after ${SETUP_TIMEOUT_MIN} minutes.`),
+    h("p", { class: "muted" }, `While you run it, the node enters radio test mode: links drop, repeating and ID stop, DTMF commands are ignored, scheduled runs due meanwhile are skipped, and other browsers can only look. Permanent links come back when test mode ends. If this page closes, the node returns to normal after ${SETUP_TIMEOUT_MIN} minutes.`),
     h("details", {},
       h("summary", {}, "Before you start"),
       h("ul", { class: "wiz-list" },
@@ -824,14 +826,14 @@ function renderStart(app) {
         h("li", {}, "The transmit test keys the radio with a 1 kHz tone. Use a dummy load or a quiet frequency."),
         h("li", {}, "A deviation meter is optional; it makes setting TX gain easier."))),
     h("div", { class: "row", style: "margin-top:10px" },
-      h("button", { class: "b", onclick: startSetup }, "Start radio setup"))));
+      h("button", { class: "b wide", onclick: startSetup }, "Start radio setup"))));
 }
 
 function renderBusy(app) {
   app.append(h("div", { class: "card" },
     h("h2", {}, "Radio setup"),
-    h("p", {}, "Radio setup is already running in another window or browser. Only that window can change or end it."),
-    h("p", { class: "muted" }, `If that window was closed or the phone went to sleep, the node returns to normal within ${SETUP_TIMEOUT_MIN} minutes of its last check-in. Then you can start setup here.`),
+    h("p", {}, "Radio setup is already running in another window or browser. Only that window can change it or end radio test mode."),
+    h("p", { class: "muted" }, `If that window was closed or the phone went to sleep, the node returns to normal within ${SETUP_TIMEOUT_MIN} minutes of its last check-in. Then you can start radio setup here.`),
     h("div", { class: "row" },
       h("button", { class: "b sec", onclick: () => renderApp() }, "Check again"))));
 }

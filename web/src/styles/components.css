@@ -405,7 +405,9 @@ button.b.sec.on { background: var(--acc); color: #04111f; }
 
 .setup-top .banner { margin: 0; flex: 1 1 280px; }
 .steps button:disabled { opacity: .45; cursor: not-allowed; }
-.tx-step { align-items: center; margin: -4px 0 8px; }
+.tx-step { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 8px; }
+.short { display: none; }
+.chk { justify-content: flex-end; flex-wrap: nowrap; }
 #setup-lock { margin: 10px auto 0; max-width: 1100px; }
 
 .wiz-list { margin: 8px 0; padding-left: 20px; }

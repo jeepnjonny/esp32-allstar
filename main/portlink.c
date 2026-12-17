@@ -97,6 +97,33 @@ void portlink_resume(void)
     s_susp_up = false;
 }
 
+// Settings changed (web page or wizard): apply port 2's role and start-up
+// link now instead of at the next boot. Turning the port off drops its
+// link; turning it on, or changing "At start-up", links it in the start-up
+// mode. "Stay disconnected" leaves a link someone made by hand alone. In
+// radio setup mode the change is remembered and applied when setup ends.
+void portlink_config_changed(int old_role, int old_connect)
+{
+    if (g_cfg.p2_role == old_role && g_cfg.p2_connect == old_connect)
+        return;
+    if (g_cfg.p2_role == P2_OFF) {
+        s_susp_up = false;
+        if (g_portlink.up)
+            portlink_disconnect(true);
+        return;
+    }
+    if (!g_cfg.p2_connect)
+        return;
+    link_mode_t mode = g_cfg.p2_connect == 2 ? LM_MONITOR : LM_TRANSCEIVE;
+    if (setup_mode_active()) {
+        s_susp_up = true;
+        s_susp_mode = mode;
+        return;
+    }
+    if (!g_portlink.up || g_portlink.mode != mode)
+        portlink_connect(mode, true);
+}
+
 void portlink_start(void)
 {
     if (g_cfg.p2_role == P2_OFF || !g_cfg.p2_connect)
