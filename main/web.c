@@ -10,6 +10,7 @@
 #include "serial_bridge.h"
 #include "cat.h"
 #include "cat_proto.h"
+#include "radio_profiles.h"
 #include "wifi.h"
 #include "audio.h"
 #include "dsp.h"
@@ -1118,6 +1119,178 @@ static esp_err_t h_cat(httpd_req_t *r)
     return send_ok(r);
 }
 
+static const char *profile_proto_name(uint8_t proto)
+{
+    switch (proto) {
+    case CATP_KENWOOD:
+        return "kenwood";
+    case CATP_KENWOOD_FM:
+        return "kenwood_fm";
+    case CATP_YAESU:
+        return "yaesu";
+    case CATP_YAESU5:
+        return "yaesu5";
+    case CATP_CIV:
+        return "civ";
+    default:
+        return "none";
+    }
+}
+
+static const char *override_state_name(rp_override_state_t state)
+{
+    switch (state) {
+    case RP_OVERRIDE_NONE:
+        return "none";
+    case RP_OVERRIDE_ACTIVE:
+        return "active";
+    case RP_OVERRIDE_ERROR:
+        return "error";
+    default:
+        return "not_ready";
+    }
+}
+
+static void add_profile_error_json(cJSON *a, int line, const char *message)
+{
+    cJSON *e = cJSON_CreateObject();
+    cJSON_AddItemToArray(a, e);
+    cJSON_AddNumberToObject(e, "line", line);
+    cJSON_AddStringToObject(e, "message", message);
+}
+
+// GET /api/cat/profiles: active profiles plus override file status.
+static esp_err_t h_cat_profiles(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    cJSON *j = cJSON_CreateObject();
+    cJSON *pa = cJSON_AddArrayToObject(j, "profiles");
+    int n = radio_profiles_count();
+    for (int i = 0; i < n; i++) {
+        rp_profile_copy_t cp;
+        if (!radio_profiles_copy_idx(i, &cp))
+            continue;
+        const radio_profile_t *p = &cp.p;
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddItemToArray(pa, o);
+        cJSON_AddStringToObject(o, "id", p->id);
+        cJSON_AddStringToObject(o, "label", p->label);
+        cJSON_AddStringToObject(o, "source", p->builtin ? "builtin" : "file");
+        cJSON_AddStringToObject(o, "proto", profile_proto_name(p->proto));
+        cJSON_AddNumberToObject(o, "civ", p->civ);
+        uint8_t caps = radio_profile_caps(p);
+        cJSON *ca = cJSON_AddArrayToObject(o, "caps");
+        if (caps & CATCAP_SSB)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("ssb"));
+        if (caps & CATCAP_SHIFT)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("shift"));
+        if (caps & CATCAP_TONE)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("tone"));
+        if (caps & CATCAP_POWER)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("power"));
+        if (caps & CATCAP_MEM)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("mem"));
+        if (caps & CATCAP_DIG)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("dig"));
+        cJSON_AddNumberToObject(o, "max_w", p->max_w);
+        cJSON_AddBoolToObject(o, "any_band", p->nbands == 0);
+        cJSON *ba = cJSON_AddArrayToObject(o, "bands");
+        for (int b = 0; b < p->nbands; b++) {
+            cJSON *bo = cJSON_CreateObject();
+            cJSON_AddItemToArray(ba, bo);
+            cJSON_AddNumberToObject(bo, "low_hz", p->bands[b].low_hz);
+            cJSON_AddNumberToObject(bo, "high_hz", p->bands[b].high_hz);
+        }
+    }
+    rp_override_status_t st;
+    radio_profiles_status(&st);
+    cJSON *ov = cJSON_AddObjectToObject(j, "override");
+    cJSON_AddStringToObject(ov, "state", override_state_name(st.state));
+    cJSON_AddNumberToObject(ov, "count", st.count);
+    cJSON *ea = cJSON_AddArrayToObject(ov, "errors");
+    for (int i = 0; i < st.nerrors; i++)
+        add_profile_error_json(ea, st.errors[i].line, st.errors[i].message);
+    return send_json(r, j);
+}
+
+// GET /api/cat/profiles/file: current override text (empty when none).
+static esp_err_t h_cat_profiles_file_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    char *buf = malloc(RP_FILE_MAX + 1);
+    if (!buf)
+        return send_err(r, "500 Internal Server Error", "no memory");
+    buf[0] = '\0';
+    int len = radio_profiles_text(buf, RP_FILE_MAX + 1);
+    if (len > RP_FILE_MAX)
+        len = RP_FILE_MAX;
+    httpd_resp_set_type(r, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    esp_err_t e = httpd_resp_send(r, buf, len);
+    free(buf);
+    return e;
+}
+
+// POST /api/cat/profiles/file {"text": "..."}: validate and save the override.
+static esp_err_t h_cat_profiles_file_post(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    if (g_state.ptt_out)
+        return send_err(r, "409 Conflict", "transmitting");
+    if (r->content_len > 16384)
+        return send_err(r, "413 Payload Too Large", "profile file is larger than 4096 bytes");
+    if (r->content_len <= 0)
+        return send_err(r, "400 Bad Request", "bad JSON");
+    cJSON *j = read_json(r);
+    if (!j)
+        return send_err(r, "400 Bad Request", "bad JSON");
+    const cJSON *v = cJSON_GetObjectItem(j, "text");
+    if (!cJSON_IsString(v)) {
+        cJSON_Delete(j);
+        return send_err(r, "400 Bad Request", "text is required");
+    }
+    rp_error_t errors[RP_MAX_ERRORS] = { 0 };
+    int count = 0;
+    char err[64] = "";
+    bool ok = radio_profiles_save_file(
+        v->valuestring, (int)strlen(v->valuestring), errors, RP_MAX_ERRORS, &count, err, sizeof(err));
+    cJSON_Delete(j);
+    if (ok) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddBoolToObject(o, "ok", true);
+        cJSON_AddNumberToObject(o, "profiles", count);
+        cJSON_AddItemToObject(o, "errors", cJSON_CreateArray());
+        return send_json(r, o);
+    }
+    if (count > 0) {
+        httpd_resp_set_status(r, "400 Bad Request");
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "error", "profile file rejected");
+        cJSON *ea = cJSON_AddArrayToObject(o, "errors");
+        int nerr = count < RP_MAX_ERRORS ? count : RP_MAX_ERRORS;
+        for (int i = 0; i < nerr; i++)
+            add_profile_error_json(ea, errors[i].line, errors[i].message);
+        return send_json(r, o);
+    }
+    return send_err(r, "409 Conflict", err[0] ? err : "can't save the override file");
+}
+
+// POST /api/cat/profiles/clear {}: delete the override and use built-ins.
+static esp_err_t h_cat_profiles_clear(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    if (g_state.ptt_out)
+        return send_err(r, "409 Conflict", "transmitting");
+    cJSON *j = read_json(r);
+    if (!j)
+        return send_err(r, "400 Bad Request", "JSON body required");
+    cJSON_Delete(j);
+    char err[64] = "";
+    if (!radio_profiles_clear_file(err, sizeof(err)))
+        return send_err(r, "409 Conflict", err[0] ? err : "can't delete the override file");
+    return send_ok(r);
+}
+
 // POST: start Detect radio (a few seconds; poll GET for the result)
 static esp_err_t h_cat_detect(httpd_req_t *r)
 {
@@ -2073,7 +2246,7 @@ void web_start(void)
     c.core_id = 1;  // core 0 carries Wi-Fi/lwIP; six clients on core 0 starved IDLE0 and tripped the watchdog
     c.task_priority = 5;
     c.stack_size = 8192;
-    c.max_uri_handlers = 48;
+    c.max_uri_handlers = 56;
     // keep this below CONFIG_LWIP_MAX_SOCKETS minus the other sockets (see
     // sdkconfig.defaults) so httpd hits its own limit first and LRU purge works
     c.max_open_sockets = 7;
@@ -2107,6 +2280,10 @@ void web_start(void)
         { "/api/radio_setup", HTTP_POST, h_radio_setup },
         { "/api/link_test", HTTP_POST, h_link_test },
         { "/api/cat", HTTP_POST, h_cat },
+        { "/api/cat/profiles", HTTP_GET, h_cat_profiles },
+        { "/api/cat/profiles/file", HTTP_GET, h_cat_profiles_file_get },
+        { "/api/cat/profiles/file", HTTP_POST, h_cat_profiles_file_post },
+        { "/api/cat/profiles/clear", HTTP_POST, h_cat_profiles_clear },
         { "/api/cat/detect", HTTP_POST, h_cat_detect },
         { "/api/cat/detect", HTTP_GET, h_cat_detect_get },
         { "/api/ct_test", HTTP_POST, h_ct_test },

@@ -30,12 +30,16 @@ const repoRoot = path.resolve(webRoot, "..");
 const TYPES = { S: "string", B: "bool", I: "int", F: "float", E: "enum" };
 
 function readSchema(header) {
+  const defines = {};
+  for (const [, name, value] of header.matchAll(/^#define\s+(\w+)\s+([-\d.]+)\b/gm))
+    defines[name] = Number(value);
+  const bound = token => (Object.hasOwn(defines, token) ? defines[token] : Number(token));
   const fields = [];
   const defaults = {};
-  const row = /X\((\w+),\s*([SBIFE]),\s*\w+,\s*("[^"]*"|[-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)"\)/g;
+  const row = /X\((\w+),\s*([SBIFE]),\s*\w+,\s*("[^"]*"|[-\d.]+),\s*([-\d.]+|\w+),\s*([-\d.]+|\w+),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)"\)/g;
   for (const [, key, code, value, min, max, group, label, options] of header.matchAll(row)) {
     const type = TYPES[code];
-    const field = { key, type, group, label, min: Number(min), max: Number(max) };
+    const field = { key, type, group, label, min: bound(min), max: bound(max) };
     if (options) field.options = options;
     fields.push(field);
     defaults[key] = type === "string" ? JSON.parse(value)
@@ -68,6 +72,7 @@ const config = {
   ...defaults,
   node: "42424",
   callsign: "N0CALL",
+  cat_profile: "ic7300",
   autoconnect: "2000",
   dash_tiles: "connect,cat,dtmf,links,radio,radio2,panel,node",
   p1_label: "2 m repeater",
@@ -199,6 +204,213 @@ const voice = {
   msgs: [8.5, 0, 0, 0, 0, 0, 0, 0],
 };
 
+// Sample of the built-in table in main/radio_profiles.c for the offline
+// preview. Bands, limits and effective caps match the firmware.
+const bands = rows => rows.map(([low, high]) => ({ low_hz: low, high_hz: high }));
+const HF_LOW = [[1800000, 2000000], [3500000, 4000000]];
+const HF_HIGH = [
+  [7000000, 7300000], [10100000, 10150000], [14000000, 14350000],
+  [18068000, 18168000], [21000000, 21450000], [24890000, 24990000], [28000000, 29700000],
+];
+const baseProfiles = [
+  {
+    id: "ic7300", label: "Icom IC-7300", source: "builtin", proto: "civ", civ: 0x94,
+    caps: ["ssb", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH, [50000000, 54000000]]),
+  },
+  {
+    id: "ic7100", label: "Icom IC-7100", source: "builtin", proto: "civ", civ: 0x88,
+    caps: ["ssb", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    bands: bands([...HF_LOW, [5255000, 5405000], ...HF_HIGH, [50000000, 54000000],
+      [144000000, 148000000], [430000000, 450000000], [1240000000, 1320000000]]),
+  },
+  {
+    id: "g90", label: "Xiegu G90", source: "builtin", proto: "civ", civ: 0x88,
+    caps: ["ssb", "mem"], max_w: 20, any_band: false,
+    bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH]),
+  },
+  {
+    id: "ts480", label: "Kenwood TS-480", source: "builtin", proto: "kenwood", civ: 0,
+    caps: ["ssb", "power"], max_w: 100, any_band: false,
+    bands: bands([...HF_LOW, [5250000, 5450000], ...HF_HIGH, [50000000, 52000000]]),
+  },
+];
+
+let overrideText = "";
+let overrideProfiles = [];
+let override = { state: "none", count: 0, errors: [] };
+
+const MOCK_PROTOCOLS = new Set(["kenwood", "kenwood_fm", "yaesu", "yaesu5", "civ"]);
+const MOCK_CAPS = new Set(["ssb", "shift", "tone", "power", "mem", "dig"]);
+
+function mockMhz(text) {
+  const match = /^(\d+)(?:\.(\d{1,6}))?$/.exec(text);
+  if (!match) return null;
+  const hz = Number(match[1]) * 1000000 + Number((match[2] || "").padEnd(6, "0"));
+  return hz >= 100000 && hz <= 2000000000 ? hz : null;
+}
+
+function mockCiv(text) {
+  let value;
+  if (/^0x[0-9a-f]+$/i.test(text)) value = parseInt(text.slice(2), 16);
+  else if (/^\d+$/.test(text)) value = Number(text);
+  else return null;
+  return value >= 1 && value <= 0xDF ? value : null;
+}
+
+// Small copy of the firmware validator and parser contract, enough for the
+// preview to show the same acceptance and line errors as the node.
+function parseMockOverride(text) {
+  const errors = [];
+  const add = (line, message) => { if (errors.length < 8) errors.push({ line, message }); };
+  if (Buffer.byteLength(text, "utf8") > 4096)
+    return { ok: false, errors: [{ line: 0, message: "file is larger than 4096 bytes" }] };
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const out = [];
+  let block = null;
+  let skipping = false;
+
+  const finish = () => {
+    if (!block) return;
+    if (!block.seen.has("name")) add(block.header, `profile ${block.id}: missing name`);
+    if (!block.seen.has("proto")) add(block.header, `profile ${block.id}: missing proto`);
+    else if (block.civLine && block.proto !== "civ") add(block.civLine, "civ is only for CI-V profiles");
+    if (!block.bandSeen) add(block.header, `profile ${block.id}: missing band`);
+    block = null;
+  };
+
+  const lines = text.split(/\r\n|\n|\r/);
+  for (let i = 0; i < lines.length; i++) {
+    const lineNo = i + 1;
+    const raw = lines[i];
+    if (raw.length > 96) {
+      add(lineNo, `line is longer than 96 chars`);
+      continue;
+    }
+    const line = raw.trim();
+    if (!line || line[0] === "#" || line[0] === ";") continue;
+    if (/^profile(?:\s|$)/.test(line)) {
+      finish();
+      skipping = false;
+      const id = line.slice(7).trim();
+      if (!id) { add(lineNo, "missing profile id"); skipping = true; continue; }
+      if (!/^[a-z0-9_-]{1,11}$/.test(id)) { add(lineNo, `bad profile id '${id}'`); skipping = true; continue; }
+      if (out.some(profile => profile.id === id)) {
+        add(lineNo, `duplicate profile id '${id}'`);
+        skipping = true;
+        continue;
+      }
+      if (out.length >= 8) { add(lineNo, "more than 8 override profiles"); skipping = true; continue; }
+      block = {
+        id, header: lineNo, seen: new Set(), keys: new Set(), name: "", proto: "", civ: 0, civLine: 0,
+        caps: [], maxW: 0, bands: [], bandSeen: false, bandAny: false, bandLines: 0,
+      };
+      out.push(block);
+      continue;
+    }
+    if (skipping) continue;
+    if (!block) { add(lineNo, "key outside a profile block"); continue; }
+    const eq = line.indexOf("=");
+    if (eq < 0) { add(lineNo, "expected key = value"); continue; }
+    const key = line.slice(0, eq).trim();
+    const value = line.slice(eq + 1).trim();
+    if (!key) { add(lineNo, "missing key"); continue; }
+    if (key === "name" || key === "proto" || key === "civ" || key === "caps" || key === "max_w") {
+      if (block.keys.has(key)) { add(lineNo, `duplicate key '${key}'`); continue; }
+      block.keys.add(key);
+    }
+    if (key === "name") {
+      block.seen.add("name");
+      if (!value) { add(lineNo, "name is empty"); continue; }
+      if (value.length > 63) { add(lineNo, "name is longer than 63 chars"); continue; }
+      block.name = value;
+    } else if (key === "proto") {
+      block.seen.add("proto");
+      if (!MOCK_PROTOCOLS.has(value)) { add(lineNo, `bad proto '${value}'`); continue; }
+      block.proto = value;
+    } else if (key === "civ") {
+      const addr = mockCiv(value);
+      if (addr === null) { add(lineNo, "civ must be 0x01 to 0xDF"); continue; }
+      block.civ = addr;
+      block.civLine = lineNo;
+    } else if (key === "caps") {
+      const items = value ? value.split(",").map(item => item.trim()) : [];
+      if (items.some(item => !item)) { add(lineNo, "empty cap in list"); continue; }
+      const bad = items.find(item => !MOCK_CAPS.has(item));
+      if (bad) { add(lineNo, `bad cap '${bad}'`); continue; }
+      block.caps = items;
+    } else if (key === "max_w") {
+      if (!/^\d+$/.test(value) || Number(value) > 65535) { add(lineNo, "max_w must be 0 to 65535"); continue; }
+      block.maxW = Number(value);
+    } else if (key === "band") {
+      block.bandSeen = true;
+      if (value === "any") {
+        if (block.bandAny) { add(lineNo, "duplicate band = any"); continue; }
+        if (block.bands.length) { add(lineNo, "band = any cannot be combined with ranges"); continue; }
+        block.bandAny = true;
+        continue;
+      }
+      if (block.bandAny) { add(lineNo, "band = any cannot be combined with ranges"); continue; }
+      if (block.bandLines >= 16) { add(lineNo, "more than 16 bands"); continue; }
+      block.bandLines++;
+      const dash = value.indexOf("-");
+      if (dash < 0) { add(lineNo, "bad band range"); continue; }
+      const low = mockMhz(value.slice(0, dash).trim());
+      const high = mockMhz(value.slice(dash + 1).trim());
+      if (low === null || high === null) { add(lineNo, "bad band range"); continue; }
+      if (low >= high) { add(lineNo, "band low must be below high"); continue; }
+      block.bands.push({ low_hz: low, high_hz: high });
+    } else {
+      add(lineNo, `unknown key '${key}'`);
+    }
+  }
+  finish();
+  if (errors.length) return { ok: false, errors };
+  const profiles = out.map(profile => ({
+    id: profile.id, label: profile.name, source: "file", proto: profile.proto, civ: profile.civ,
+    caps: profile.maxW === 0 ? profile.caps.filter(cap => cap !== "power") : profile.caps,
+    max_w: profile.maxW, any_band: profile.bandAny, bands: profile.bandAny ? [] : profile.bands,
+  }));
+  return { ok: true, profiles };
+}
+
+function mockProfiles() {
+  const byId = new Map(overrideProfiles.map(profile => [profile.id, profile]));
+  const list = baseProfiles.map(profile => byId.get(profile.id) || profile);
+  for (const profile of overrideProfiles) {
+    if (!baseProfiles.some(base => base.id === profile.id)) list.push(profile);
+  }
+  return list;
+}
+
+const MOCK_CAP_BITS = { ssb: 1, shift: 2, tone: 4, power: 8, mem: 16, dig: 32 };
+
+function syncMockCat() {
+  if (!config.cat_profile) {
+    delete status.cat;
+    return;
+  }
+  const profile = mockProfiles().find(item => item.id === config.cat_profile);
+  if (!profile) {
+    status.cat = { radio: config.cat_profile, ok: false, paused: false, freq: 0, mode: "", caps: 0, tone: 0, tone_mode: 0, err: "saved radio profile is missing" };
+    return;
+  }
+  if (!status.cat) status.cat = { radio: profile.label, ok: true, paused: false, freq: 146520000, mode: "FM", caps: 0, tone: 100, tone_mode: 1, err: "" };
+  status.cat.radio = profile.label;
+  status.cat.caps = profile.caps.reduce((mask, cap) => mask | (MOCK_CAP_BITS[cap] || 0), 0);
+}
+
+function saveMockOverride(text) {
+  const parsed = parseMockOverride(text);
+  if (!parsed.ok) return parsed;
+  overrideText = text;
+  overrideProfiles = parsed.profiles;
+  override = overrideProfiles.length
+    ? { state: "active", count: overrideProfiles.length, errors: [] }
+    : { state: "none", count: 0, errors: [] };
+  return { ok: true, profiles: overrideProfiles.length, errors: [] };
+}
+
 const wifiNetworks = [
   { ssid: "HomeNet", rssi: -48, secure: true },
   { ssid: "HomeNet-5G", rssi: -61, secure: true },
@@ -244,6 +456,7 @@ async function handleApi(req, res, url) {
     if (req.method === "POST") {
       const patch = JSON.parse((await readBody(req)).toString() || "{}");
       Object.assign(config, patch);
+      syncMockCat();
       return json(res, { saved: true, reboot_needed: false });
     }
     return json(res, config);
@@ -281,6 +494,11 @@ async function handleApi(req, res, url) {
   }
   if (route === "/api/dash") return json(res, dashJson(url.searchParams.get("k")));
   if (route === "/api/cat/detect" && req.method === "GET") return json(res, catDetectState());
+  if (route === "/api/cat/profiles" && req.method === "GET") return json(res, { profiles: mockProfiles(), override });
+  if (route === "/api/cat/profiles/file" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(overrideText);
+  }
   if (route === "/api/wifi/scan") return json(res, wifiNetworks);
   if (route === "/api/help") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
@@ -346,8 +564,33 @@ async function handleApi(req, res, url) {
     catDetect.started = Date.now();
     return json(res, { ok: true });
   }
+  if (route === "/api/cat/profiles/file") {
+    if (typeof body.text !== "string") return json(res, { error: "text is required" }, 400);
+    const result = saveMockOverride(body.text);
+    if (result.ok) {
+      syncMockCat();
+      return json(res, result);
+    }
+    return json(res, { error: "profile file rejected", errors: result.errors }, 400);
+  }
+  if (route === "/api/cat/profiles/clear") {
+    overrideText = "";
+    overrideProfiles = [];
+    override = { state: "none", count: 0, errors: [] };
+    syncMockCat();
+    return json(res, { ok: true });
+  }
   if (route === "/api/cat") {
-    if (body.freq) status.cat.freq = body.freq;
+    if (!status.cat) return json(res, { error: "radio control is off" }, 409);
+    if (body.freq) {
+      const hz = Number(body.freq);
+      if (!Number.isInteger(hz) || hz < 100000 || hz > 2000000000)
+        return json(res, { error: "frequency out of range" }, 400);
+      const profile = mockProfiles().find(item => item.id === config.cat_profile);
+      if (profile && !profile.any_band && !profile.bands.some(band => hz >= band.low_hz && hz <= band.high_hz))
+        return json(res, { error: "frequency is outside this radio's bands" }, 409);
+      status.cat.freq = hz;
+    }
     if (body.mode) status.cat.mode = body.mode;
     if (body.tone) status.cat.tone = body.tone;
     if (body.tone_mode) status.cat.tone_mode = { off: 0, enc: 1, tsql: 2 }[body.tone_mode];
@@ -369,6 +612,7 @@ function catDetectState() {
   if (s < 1.5) return { running: true, found: false, msg: "Looking for an Icom on the 3.5 mm jack (CI-V)" };
   if (s < 3) return { running: true, found: false, msg: "Looking for a Kenwood or Yaesu" };
   Object.assign(config, { cat_profile: "ic7100", ser_baud: 4, ser_line: 0, cat_civ_addr: "" });
+  syncMockCat();
   return { running: false, found: true, msg: "Found Icom IC-7100 (CI-V 88) at 19200 baud on the 3.5 mm jack. Saved." };
 }
 

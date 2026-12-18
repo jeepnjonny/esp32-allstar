@@ -334,6 +334,20 @@ details.adv summary {
 /* Radio control tile */
 .cat-freq { font: 600 1.9rem/1.2 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0 10px; letter-spacing: .02em; }
 .cat-label { min-width: 58px; }
+
+/* Radio profiles override editor */
+.profile-text {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  min-height: 180px;
+  margin-top: 8px;
+  resize: vertical;
+  tab-size: 2;
+}
+.profile-actions { margin-top: 8px; }
+.profile-note { margin: 8px 0 0; }
+.cat-bands { font-size: 12px; margin: -4px 0 8px; }
 #cat-controls .row { align-items: center; margin-top: 8px; }
 #cat-controls select { width: auto; }
 button.b.sec.on { background: var(--acc); color: #04111f; }

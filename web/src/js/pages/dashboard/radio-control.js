@@ -1,4 +1,5 @@
 import { api } from "../../core/api.js";
+import { catBandHint, currentCatProfile, loadCatProfiles } from "../../core/cat-profiles.js";
 import { h } from "../../core/dom.js";
 import { state } from "../../core/state.js";
 import { indicator } from "../../ui/indicator.js";
@@ -38,14 +39,27 @@ export function parseFrequency(text) {
 
 function send(body, label) {
   return api("/api/cat", body)
-    .then(() => showToast(label))
-    .catch(error => showToast(error.message, true));
+    .then(() => { showToast(label); return true; })
+    .catch(error => { showToast(error.message, true); return false; });
+}
+
+let profilesLoading = false;
+
+/** Ask for the shared profile list when a status shows a radio and there is no cache. */
+function ensureProfiles() {
+  if (state.catProfiles || profilesLoading) return;
+  profilesLoading = true;
+  loadCatProfiles()
+    .then(() => renderRadioControl(state.status?.cat))
+    .catch(() => {})
+    .finally(() => { profilesLoading = false; });
 }
 
 export function buildRadioControl(card) {
   const status = h("div", { id: "cat-state" });
   const reading = h("div", { class: "cat-freq", id: "cat-freq" }, "---.---");
   const controls = h("div", { id: "cat-controls" });
+  const bandHint = h("div", { class: "muted cat-bands", id: "cat-bands", hidden: true });
 
   const freqInput = h("input", {
     placeholder: "MHz, e.g. 146.52",
@@ -56,7 +70,7 @@ export function buildRadioControl(card) {
   const setFrequency = () => {
     const hz = parseFrequency(freqInput.value);
     if (!hz) { showToast("Enter a frequency in MHz", true); return; }
-    send({ freq: hz }, "Frequency set").then(() => { freqInput.value = ""; });
+    send({ freq: hz }, "Frequency set").then(ok => { if (ok) freqInput.value = ""; });
   };
   freqInput.addEventListener("keydown", event => { if (event.key === "Enter") setFrequency(); });
 
@@ -84,6 +98,7 @@ export function buildRadioControl(card) {
 
   controls.append(
     h("div", { class: "dtrow" }, freqInput, h("button", { class: "b", onclick: setFrequency }, "Set")),
+    bandHint,
     modeRow,
     h("div", { class: "row", "data-need": CAP.SHIFT },
       h("span", { class: "muted cat-label" }, "Shift"),
@@ -132,6 +147,15 @@ export function renderRadioControl(cat) {
 
   const text = `${formatFrequency(cat.freq)}${cat.mode ? " " + cat.mode : ""}`;
   if (byId("cat-freq").textContent !== text) byId("cat-freq").textContent = text;
+
+  const bandHint = byId("cat-bands");
+  if (bandHint) {
+    if (authed) ensureProfiles();
+    const profile = authed ? currentCatProfile(cat) : null;
+    const hint = catBandHint(profile);
+    if (bandHint.textContent !== hint) bandHint.textContent = hint;
+    bandHint.hidden = !hint;
+  }
 
   status.replaceChildren(
     h("div", { class: "muted" }, cat.radio),

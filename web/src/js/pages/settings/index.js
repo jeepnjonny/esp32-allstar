@@ -11,6 +11,7 @@ import {
   sectionOf, VISIBILITY,
 } from "./schema.js";
 import { addCatDetect } from "./sections/cat-detect.js";
+import { addRadioProfiles } from "./sections/radio-profiles.js";
 import { pagePeers } from "./sections/peers.js";
 import { pageTones } from "./sections/tones.js";
 import { pageVoice } from "./sections/voice.js";
@@ -177,7 +178,10 @@ function showSection(body, sections, show) {
   if (id === "dtmf") pageDtmf(body);
   if (id === "sched") pageScheduler(body);
   if (id === "access") pagePeers(body);
-  if (id === "serial") addCatDetect(body);
+  if (id === "serial") {
+    addCatDetect(body);
+    addRadioProfiles(body);
+  }
 }
 
 /**
