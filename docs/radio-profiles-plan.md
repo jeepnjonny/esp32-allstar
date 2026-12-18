@@ -1,6 +1,6 @@
 # Radio profiles: implementation plan
 
-Status: plan, not started. Date: 2026-12-16.
+Status: implemented; real G90 bench checks pending. Date: 2026-12-16.
 
 ## 1. Goal
 

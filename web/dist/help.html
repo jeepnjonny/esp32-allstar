@@ -166,7 +166,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <p><strong>Dashboard tiles.</strong> Press <em>Customize dashboard</em> at the bottom of the dashboard to choose the tiles and their order: switch a tile on or off and move it with the arrows, then <em>Save layout</em>. The layout is stored on the node, so every browser sees the same dashboard. A new node shows Connect, Send DTMF, Connected nodes, Port 1, Port 2, Front panel and Node. The tiles that control the node need a login.</p>
 <table><thead><tr><th>Tile</th><th>What it does</th></tr></thead><tbody><tr><td>Connect</td><td>Link to a node (transceive, monitor or permanent), or drop all links. The list above the field holds your last eight connects (kept in that browser) and your static peers, by name.</td></tr><tr><td>Send DTMF</td><td>Run a command on this node, or send digits to a connected node. Your last five sends are buttons, to send again with one tap (kept in that browser).</td></tr><tr><td>Quick commands</td><td>Your own one-tap buttons (up to 6), such as <em>Parrot test</em>. Set them in Settings &gt; DTMF commands &gt; <em>Dashboard buttons</em>.</td></tr><tr><td>Connected nodes</td><td>Each link with its mode, direction, time connected, RX/TX lights, network stats and a Disconnect button</td></tr><tr><td>Port 1, Port 2</td><td>The port's name (and port 2's link), activity lights (COS, CTCSS or VOX, RX, PTT, faults, stuck COS) and RX/TX meters</td></tr><tr><td>Front panel</td><td>Mic PTT, panel speaker, mic and speaker meters</td></tr><tr><td>Node</td><td>Uptime, firmware, network, registration, free RAM</td></tr></tbody></table>
 <p>These tiles are off until you add them:</p>
-<table><thead><tr><th>Tile</th><th>What it does</th></tr></thead><tbody><tr><td>Control operator</td><td>The *9xx switches, DTMF login and link activity timer; red when not at the usual setting</td></tr><tr><td>Recent link activity</td><td>The last link connects, drops and refusals</td></tr><tr><td>Audio spectrum</td><td>(login) A live spectrum and waterfall of the node's audio, worked out in your browser from the Listen stream, so the node does no extra work. Pick the speaker mix, or port 1 or port 2 RX <em>before filters</em> (after RX level and de-emphasis, before the 300 Hz high-pass), so CTCSS tones and hum show. Views: 0 to 4 kHz (voice), 0 to 1 kHz (hum), 0 to 300 Hz (CTCSS, with the nearest standard tone). The audio is 8 kHz, so 4 kHz is the top. While the spectrum shows a port, <em>Listen</em> plays that port too, in every browser listening.</td></tr><tr><td>Audio levels</td><td>Port, mic and speaker levels in dBFS with a peak hold; red from -3 dBFS, with a count of clips since the tile opened</td></tr><tr><td>Link quality</td><td>For each connected node: round trip, jitter, packet loss (last minute and total), buffer, and a round-trip graph</td></tr><tr><td>Activity</td><td>Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out</td></tr><tr><td>Node health</td><td>Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour</td></tr><tr><td>DTMF log</td><td>(login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x.</td></tr><tr><td>Radio control</td><td>(login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. Buttons the radio has no CAT command for are hidden.</td></tr><tr><td>Scheduler</td><td>(login) The next three scheduled runs, and a note when the scheduler is off until a restart</td></tr></tbody></table>
+<table><thead><tr><th>Tile</th><th>What it does</th></tr></thead><tbody><tr><td>Control operator</td><td>The *9xx switches, DTMF login and link activity timer; red when not at the usual setting</td></tr><tr><td>Recent link activity</td><td>The last link connects, drops and refusals</td></tr><tr><td>Audio spectrum</td><td>(login) A live spectrum and waterfall of the node's audio, worked out in your browser from the Listen stream, so the node does no extra work. Pick the speaker mix, or port 1 or port 2 RX <em>before filters</em> (after RX level and de-emphasis, before the 300 Hz high-pass), so CTCSS tones and hum show. Views: 0 to 4 kHz (voice), 0 to 1 kHz (hum), 0 to 300 Hz (CTCSS, with the nearest standard tone). The audio is 8 kHz, so 4 kHz is the top. While the spectrum shows a port, <em>Listen</em> plays that port too, in every browser listening.</td></tr><tr><td>Audio levels</td><td>Port, mic and speaker levels in dBFS with a peak hold; red from -3 dBFS, with a count of clips since the tile opened</td></tr><tr><td>Link quality</td><td>For each connected node: round trip, jitter, packet loss (last minute and total), buffer, and a round-trip graph</td></tr><tr><td>Activity</td><td>Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out</td></tr><tr><td>Node health</td><td>Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour</td></tr><tr><td>DTMF log</td><td>(login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x.</td></tr><tr><td>Radio control</td><td>(login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden.</td></tr><tr><td>Scheduler</td><td>(login) The next three scheduled runs, and a note when the scheduler is off until a restart</td></tr></tbody></table>
 <p></p>
 <p><strong>Settings</strong> are in twelve sections: <em>AllStar node</em>, <em>Network</em>, <em>Port 1</em>, <em>Port 2</em>, <em>Repeater and ID</em>, <em>Announcements and voice</em>, <em>Courtesy tones</em>, <em>Front panel</em>, <em>DTMF commands</em>, <em>Scheduler</em>, <em>Peers and access</em> and <em>CAT port</em>. On a computer they are a list down the left side; on a phone the list opens each section on its own. Settings most people never change are folded under <em>Advanced</em> at the bottom of their section. Type in <em>Search settings</em> to find a setting by name from any section. Grey hints under each setting explain it, and settings that don't apply to your choices are hidden.</p>
 <p>When you change anything in a section, a bar appears with <em>Save</em> and <em>Discard</em>; it saves everything in the section at once, lists and passwords included. Leaving with unsaved changes asks first. Changes to the network settings take effect after a restart, and the page tells you when one is needed. If a value is out of range, the setting is marked in red and nothing is saved.</p>
@@ -412,31 +412,39 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 </li></ol>
 <p>One computer can use the port at a time; a new connection replaces the old one. The socket has no password, so by default only addresses on the local network (home ranges and AREDN 10.x) may connect. Choose <em>Any address</em> only when the node is behind a VPN or a firewall rule, and never forward the port on your router.</p>
 <h3 id="radio-control-cat">Radio control (CAT)</h3>
-<p>The node can also control a radio on the CAT port itself: read its frequency and mode, and change frequency, mode, repeater shift, CTCSS tone, power and memory channel from the dashboard or by DTMF, the way an AllStarLink remote base does. Supported radios:</p>
-<table><thead><tr><th>Setting</th><th>Radios</th><th>Notes</th></tr></thead><tbody><tr><td>Kenwood TS</td><td>TS-480, TS-590, TS-890, TS-2000</td><td>Frequency, mode, power</td></tr><tr><td>Kenwood TM-D710 / TM-V71</td><td>TM-D710, TM-D710G, TM-V71</td><td>Band A, in VFO mode. Frequency, FM/AM, shift, tone, power</td></tr><tr><td>Yaesu FT-991A family</td><td>FT-991A, FT-891, FT-710, FTDX10</td><td>Everything, memory channels too</td></tr><tr><td>Yaesu FT-817 family</td><td>FT-817, FT-818, FT-857, FT-897</td><td>No power or memory command on these radios</td></tr><tr><td>Icom</td><td>IC-7300, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address (IC-705 only over USB)</td><td>Frequency, mode, shift, tone, power, memory. No data mode</td></tr><tr><td>Xiegu</td><td>G90, X6100, X108G (CI-V on separate TX and RX)</td><td>Frequency, SSB/CW/AM modes, memory</td></tr></tbody></table>
+<p>The node can also control a radio on the CAT port itself: read its frequency and mode, and change frequency, mode, repeater shift, CTCSS tone, power and memory channel from the dashboard or by DTMF, the way an AllStarLink remote base does. Each exact model is a radio profile with its own TX bands, maximum power and controls. Choose the profile under **Settings &gt; CAT port &gt; *Radio to control***. The built-in profiles cover:</p>
+<table><thead><tr><th>Profile family</th><th>Radios</th><th>Notes</th></tr></thead><tbody><tr><td>Kenwood TS</td><td>TS-480, TS-590S/SG, TS-890S, TS-2000</td><td>LSB, USB, CW and power</td></tr><tr><td>Kenwood TM-D710 / TM-V71</td><td>TM-D710, TM-V71</td><td>Band A, in VFO mode. FM/AM, shift, tone, power</td></tr><tr><td>Yaesu FT-991A family</td><td>FT-991A, FT-891, FT-710, FTDX10</td><td>LSB, USB, CW, DIG, shift, tone, power, memory</td></tr><tr><td>Yaesu FT-817 family</td><td>FT-817, FT-818, FT-857, FT-897</td><td>LSB, USB, CW, DIG, shift, tone; no power or memory command</td></tr><tr><td>Icom</td><td>IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG</td><td>LSB, USB, CW, shift, tone, power, memory. No data mode</td></tr><tr><td>Icom, other</td><td>Any CI-V radio not in the list</td><td>Any band 0.1-2000 MHz, no power control; needs the CI-V address</td></tr><tr><td>Xiegu</td><td>G90, X6100, X108G</td><td>LSB, USB, CW, memory (CI-V on separate TX and RX where needed)</td></tr></tbody></table>
+<p>FM and AM work on every profile. The built-in bands use region 2 (USA) values; a few still need a check on a real radio, and the FT-991A, FT-891, FT-710, FTDX10 and X6100 profiles do not include 60 m yet. The full band table, the list of implemented and missing controls, and the override file format are in the how-to guide.</p>
 <ol>
 <li>Plug the radio in (above), turn it on and set its CAT or CI-V port and
  speed in its menu. For an Icom, turn <em>CI-V transceive</em> off.
 </li>
 <li>Settings &gt; CAT port &gt; <em>Detect radio</em>. The node tries the 3.5 mm jack at
- the usual speeds for up to 15 seconds, then saves the radio, speed and
- connection it found, the CI-V address it heard, and 8N1 for CI-V. Have
- the radio on a dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes as a command, so the
- node pads its probes for the other makes and ends with "PTT off", but a
- probe at the wrong speed can still reach it as noise. If it finds
- nothing, pick the radio under <em>Radio to control</em> and set <em>Baud rate</em> and
- <em>Radio connection</em> yourself (and the CI-V address, if you changed it from
- the radio's default). <em>Read the radio every (ms)</em>, under <em>Advanced</em>, sets
- how often the frequency is read: 1000 ms by default, 250 ms at the
- least. A Xiegu answers CI-V as the Icom it imitates, so Detect radio
- names that Icom (a G90 shows as an IC-7100): pick <em>Xiegu</em> under *Radio
- to control* yourself.
+ the usual speeds for up to 15 seconds, then saves the suggested profile,
+ speed and connection it found, the CI-V address it heard when that
+ differs from the profile default, and 8N1 for CI-V. Have the radio on a
+ dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes
+ as a command, so the node pads its probes for the other makes and ends
+ with "PTT off", but a probe at the wrong speed can still reach it as
+ noise. If it finds nothing, pick the radio under <em>Radio to control</em> and
+ set <em>Baud rate</em> and <em>Radio connection</em> yourself (and the CI-V address, if
+ you changed it from the radio's default). <em>Read the radio every (ms)</em>,
+ under <em>Advanced</em>, sets how often the frequency is read: 1000 ms by
+ default, 250 ms at the least. A Xiegu answers CI-V as the Icom it
+ imitates, so Detect radio names that Icom (a G90 shows as an IC-7100):
+ pick <em>Xiegu G90</em> under <em>Radio to control</em> yourself.
 </li>
 <li>Add the <em>Radio control</em> tile on the dashboard (<em>Customize dashboard</em>).
  It shows the frequency and mode about once a second, and its buttons
- change the radio. Buttons the radio has no CAT command for are hidden.
+ change the radio. The allowed TX bands show under the frequency field.
+ Buttons the profile has no CAT command for are hidden. A set outside the
+ profile bands or without a matching control is refused before anything
+ goes to the radio; the toast shows the server message and keeps your
+ frequency entry.
 </li></ol>
-<p>DTMF uses app_rpt's remote base codes after <strong>*6</strong> (ASL's *6 is the autopatch, which this node doesn't have), so <strong>*61146*52*3</strong> is 146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus; leave it off and the radio keeps the shift it has), <strong>*62100*0</strong> sets a 100.0 Hz tone and <strong>*65</strong> reads back the frequency. The commands that change the radio need a DTMF login once logins are set up. Each is a row in Settings &gt; DTMF commands, so you can move them.</p>
+<p>If a firmware update came from a version before radio profiles, <em>Radio to control</em> starts <em>Off</em>. Pick the profile again and save.</p>
+<p><strong>Radio profiles and override file.</strong> Settings &gt; CAT port has a <em>Radio profiles</em> card under the radio settings. It shows <em>Built-in profiles</em>, <em>Override active: N profiles</em>, or <em>Override rejected</em> with a line number for each error. Edit the plain text file in the box, or <strong>Upload .txt</strong>, then <strong>Save</strong>. <strong>Download</strong> saves the text to your computer, and <strong>Reset to built-in</strong> deletes the override file. A rejected file keeps the old profiles active. A block with a built-in profile ID replaces that profile; a new ID adds one. The file is up to 4096 bytes, uses <code>profile &lt;id&gt;</code> blocks with <code>name</code>, <code>proto</code>, <code>civ</code>, <code>caps</code>, <code>max_w</code> and <code>band</code> lines, and takes effect without a reboot. The settings backup does not include it; use <strong>Download</strong> to keep a copy. The override survives a firmware update, and a factory reset deletes it. On first boot, wait a minute or two if the card says storage is not ready yet. The full format and the profile table are in the how-to guide.</p>
+<p>DTMF uses app_rpt's remote base codes after <strong>*6</strong> (ASL's *6 is the autopatch, which this node doesn't have), so <strong>*61146*52*3</strong> is 146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus; leave it off and the radio keeps the shift it has), <strong>*62100*0</strong> sets a 100.0 Hz tone and <strong>*65</strong> reads back the frequency. A frequency outside the profile bands or a control the profile lacks answers <code>?</code>. The commands that change the radio need a DTMF login once logins are set up. Each is a row in Settings &gt; DTMF commands, so you can move them.</p>
 <p>The pass-through and radio control share the port. While a TCP client is connected the node stops talking to the radio (the dashboard tile says so), so CAT software on a computer always has the radio to itself. <em>Detect radio</em> and the DTMF radio commands are refused meanwhile, and polling starts again by itself when the client disconnects.</p>
 <p>Step-by-step: Control a radio on the CAT port.</p>
 <h2 id="13-aredn-mesh-mode">13. AREDN mesh mode</h2>
@@ -464,10 +472,14 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <p>On the <strong>System</strong> page:</p>
 <ul>
 <li><strong>Download backup</strong> saves all settings as a file. Passwords aren't
- included.
+ included. The radio profile override file is separate; use <strong>Download</strong> in
+ the Radio profiles card to keep a copy.
 </li>
 <li><strong>Restore</strong> loads a backup file and shows exactly what will change before
- you apply it.
+ you apply it. A backup from firmware before radio profiles has an old
+ <code>cat_model</code> key: the node refuses that unknown setting. Delete the
+ <code>cat_model</code> line from the backup file before you restore, then pick *Radio
+ to control* again under Settings &gt; CAT port.
 </li>
 <li><strong>Presets.</strong> <code>configs/presets</code> has ready-made files
  for common setups (radio-less node, simplex hotspot, repeater with a link
@@ -478,7 +490,8 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <li><strong>Reboot</strong> restarts the node.
 </li>
 <li><strong>Factory reset</strong> erases all settings and passwords (type RESET to
- confirm). The node then starts in setup mode.
+ confirm). It also deletes the radio profile override file and returns to
+ the built-in profiles. The node then starts in setup mode.
 </li></ul>
 <p>Holding the button for 15 seconds also does a factory reset.</p>
 <h2 id="16-status-lights-and-button">16. Status lights and button</h2>
@@ -495,6 +508,9 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <p><strong>Choppy audio on links.</strong> Check WiFi signal strength on the dashboard, or use Ethernet. The links table shows packet loss and late packets for each link.</p>
 <p><strong>The repeater doesn't key, or keys by itself.</strong> Check the <em>Carrier detect source</em> and <em>COS active high</em> setting. Watch the RX light on the dashboard while someone transmits.</p>
 <p><strong>The red light blinks fast (PTT fault).</strong> The node saw the transmitter in a state it didn't ask for, or its audio stopped. Check the radio cable, then restart. See <a href="#18-safety-features">section 18</a>.</p>
+<p><strong>The Radio control tile says "frequency is outside this radio's bands".</strong> Pick a frequency in the allowed bands shown under the frequency field, or choose the right radio profile under Settings &gt; CAT port. You can also edit the profile bands in the Radio profiles card.</p>
+<p><strong>The Radio control tile says "saved radio profile is missing".</strong> Choose a profile under <em>Radio to control</em> and save, or use <strong>Reset to built-in</strong> in the Radio profiles card.</p>
+<p><strong>The Radio profiles card says "Override rejected".</strong> Fix the line number shown under the card and save again. The old profiles stay active until the file is valid.</p>
 <p><strong>I forgot the admin password.</strong> Hold the button for 15 seconds for a factory reset, then set up again (restore your backup afterwards).</p>
 <p><strong>Logs.</strong> System &gt; Diagnostics &gt; <strong>Show log</strong> shows the node's recent log. The same log comes out of the USB-C port as a serial console.</p>
 <h2 id="18-safety-features">18. Safety features</h2>

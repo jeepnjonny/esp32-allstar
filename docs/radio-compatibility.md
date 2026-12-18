@@ -134,6 +134,29 @@ With a home-brew adapter cable these radios can still work on a radio port,
 with VOX or CTCSS decode instead of a COR pin. The radio list, the PTT types
 and the cable rules are in [Home-brew adapter cables](adapter-cables.md).
 
+## CAT control profiles
+
+The node's CAT control on the 3.5 mm jack has its own built-in profile for
+each exact model. The profile sets the TX band limits, maximum power and
+capability flags; it is separate from the 6-pin data port above. The built-in
+profiles cover:
+
+| Profile family | Radios |
+|---|---|
+| Kenwood TS | TS-480, TS-590S/SG, TS-890S, TS-2000 |
+| Kenwood TM-D710 / TM-V71 | TM-D710, TM-V71 (band A, VFO mode) |
+| Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 |
+| Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 |
+| Icom CI-V | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG, and `ic_other` for other CI-V radios |
+| Xiegu | G90, X6100, X108G |
+
+Built-ins use region 2 (USA) bands. An override file on the node can change
+bands or add a model without a firmware release. USB-only radios in the list
+(FT-891, FT-710 and IC-705) still have no serial CAT jack on the node. The
+full profile table with bands and controls, the implemented and missing
+control fields, and the override file format are in
+[Control a radio on the CAT port](how-to/radio-control-cat.md).
+
 ## Connector families
 
 | Connector | Typical use | Direct to the node? |

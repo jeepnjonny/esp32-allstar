@@ -195,7 +195,7 @@ These tiles are off until you add them:
 | Activity | Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out |
 | Node health | Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour |
 | DTMF log | (login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x. |
-| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. Buttons the radio has no CAT command for are hidden. |
+| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden. |
 | Scheduler | (login) The next three scheduled runs, and a note when the scheduler is off until a restart |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
@@ -873,43 +873,76 @@ on your router.
 The node can also control a radio on the CAT port itself: read its frequency and
 mode, and change frequency, mode, repeater shift, CTCSS tone, power and
 memory channel from the dashboard or by DTMF, the way an AllStarLink remote
-base does. Supported radios:
+base does. Each exact model is a radio profile with its own TX bands,
+maximum power and controls. Choose the profile under **Settings > CAT port >
+*Radio to control***. The built-in profiles cover:
 
-| Setting | Radios | Notes |
+| Profile family | Radios | Notes |
 |---|---|---|
-| Kenwood TS | TS-480, TS-590, TS-890, TS-2000 | Frequency, mode, power |
-| Kenwood TM-D710 / TM-V71 | TM-D710, TM-D710G, TM-V71 | Band A, in VFO mode. Frequency, FM/AM, shift, tone, power |
-| Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | Everything, memory channels too |
-| Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | No power or memory command on these radios |
-| Icom | IC-7300, IC-7100, IC-9700, IC-706MKIIG, others by CI-V address (IC-705 only over USB) | Frequency, mode, shift, tone, power, memory. No data mode |
-| Xiegu | G90, X6100, X108G (CI-V on separate TX and RX) | Frequency, SSB/CW/AM modes, memory |
+| Kenwood TS | TS-480, TS-590S/SG, TS-890S, TS-2000 | LSB, USB, CW and power |
+| Kenwood TM-D710 / TM-V71 | TM-D710, TM-V71 | Band A, in VFO mode. FM/AM, shift, tone, power |
+| Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | LSB, USB, CW, DIG, shift, tone, power, memory |
+| Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | LSB, USB, CW, DIG, shift, tone; no power or memory command |
+| Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG | LSB, USB, CW, shift, tone, power, memory. No data mode |
+| Icom, other | Any CI-V radio not in the list | Any band 0.1-2000 MHz, no power control; needs the CI-V address |
+| Xiegu | G90, X6100, X108G | LSB, USB, CW, memory (CI-V on separate TX and RX where needed) |
+
+FM and AM work on every profile. The built-in bands use region 2 (USA)
+values; a few still need a check on a real radio, and the FT-991A, FT-891,
+FT-710, FTDX10 and X6100 profiles do not include 60 m yet. The full band
+table, the list of implemented and missing controls, and the override file
+format are in the how-to guide.
 
 1. Plug the radio in (above), turn it on and set its CAT or CI-V port and
    speed in its menu. For an Icom, turn *CI-V transceive* off.
 2. Settings > CAT port > *Detect radio*. The node tries the 3.5 mm jack at
-   the usual speeds for up to 15 seconds, then saves the radio, speed and
-   connection it found, the CI-V address it heard, and 8N1 for CI-V. Have
-   the radio on a dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes as a command, so the
-   node pads its probes for the other makes and ends with "PTT off", but a
-   probe at the wrong speed can still reach it as noise. If it finds
-   nothing, pick the radio under *Radio to control* and set *Baud rate* and
-   *Radio connection* yourself (and the CI-V address, if you changed it from
-   the radio's default). *Read the radio every (ms)*, under *Advanced*, sets
-   how often the frequency is read: 1000 ms by default, 250 ms at the
-   least. A Xiegu answers CI-V as the Icom it imitates, so Detect radio
-   names that Icom (a G90 shows as an IC-7100): pick *Xiegu* under *Radio
-   to control* yourself.
+   the usual speeds for up to 15 seconds, then saves the suggested profile,
+   speed and connection it found, the CI-V address it heard when that
+   differs from the profile default, and 8N1 for CI-V. Have the radio on a
+   dummy load or a quiet frequency: an FT-817-family radio reads any 5 bytes
+   as a command, so the node pads its probes for the other makes and ends
+   with "PTT off", but a probe at the wrong speed can still reach it as
+   noise. If it finds nothing, pick the radio under *Radio to control* and
+   set *Baud rate* and *Radio connection* yourself (and the CI-V address, if
+   you changed it from the radio's default). *Read the radio every (ms)*,
+   under *Advanced*, sets how often the frequency is read: 1000 ms by
+   default, 250 ms at the least. A Xiegu answers CI-V as the Icom it
+   imitates, so Detect radio names that Icom (a G90 shows as an IC-7100):
+   pick *Xiegu G90* under *Radio to control* yourself.
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
-   change the radio. Buttons the radio has no CAT command for are hidden.
+   change the radio. The allowed TX bands show under the frequency field.
+   Buttons the profile has no CAT command for are hidden. A set outside the
+   profile bands or without a matching control is refused before anything
+   goes to the radio; the toast shows the server message and keeps your
+   frequency entry.
+
+If a firmware update came from a version before radio profiles, *Radio to
+control* starts *Off*. Pick the profile again and save.
+
+**Radio profiles and override file.** Settings > CAT port has a *Radio
+profiles* card under the radio settings. It shows *Built-in profiles*,
+*Override active: N profiles*, or *Override rejected* with a line number for
+each error. Edit the plain text file in the box, or **Upload .txt**, then
+**Save**. **Download** saves the text to your computer, and **Reset to
+built-in** deletes the override file. A rejected file keeps the old
+profiles active. A block with a built-in profile ID replaces that profile;
+a new ID adds one. The file is up to 4096 bytes, uses `profile <id>` blocks
+with `name`, `proto`, `civ`, `caps`, `max_w` and `band` lines, and takes
+effect without a reboot. The settings backup does not include it; use
+**Download** to keep a copy. The override survives a firmware update, and a
+factory reset deletes it. On first boot, wait a minute or two if the card
+says storage is not ready yet. The full format and the profile table are in
+the how-to guide.
 
 DTMF uses app_rpt's remote base codes after **\*6** (ASL's \*6 is the
 autopatch, which this node doesn't have), so **\*61146\*52\*3** is
 146.520 MHz with plus shift (shift digit 1 minus, 2 simplex, 3 plus; leave
 it off and the radio keeps the shift it has), **\*62100\*0** sets a 100.0 Hz
-tone and **\*65** reads back the frequency. The commands that change the radio need a DTMF login
-once logins are set up. Each is a row in Settings > DTMF commands, so you
-can move them.
+tone and **\*65** reads back the frequency. A frequency outside the profile
+bands or a control the profile lacks answers `?`. The commands that change
+the radio need a DTMF login once logins are set up. Each is a row in
+Settings > DTMF commands, so you can move them.
 
 The pass-through and radio control share the port. While a TCP client is
 connected the node stops talking to the radio (the dashboard tile says so),
@@ -981,9 +1014,13 @@ esptool.py --chip esp32s3 write_flash 0x0 esp32-allstar-full.bin
 On the **System** page:
 
 - **Download backup** saves all settings as a file. Passwords aren't
-  included.
+  included. The radio profile override file is separate; use **Download** in
+  the Radio profiles card to keep a copy.
 - **Restore** loads a backup file and shows exactly what will change before
-  you apply it.
+  you apply it. A backup from firmware before radio profiles has an old
+  `cat_model` key: the node refuses that unknown setting. Delete the
+  `cat_model` line from the backup file before you restore, then pick *Radio
+  to control* again under Settings > CAT port.
 - **Presets.** [`configs/presets`](../configs/presets) has ready-made files
   for common setups (radio-less node, simplex hotspot, repeater with a link
   radio, dual repeater, and more). Load one with *Restore* like a backup: it
@@ -991,7 +1028,8 @@ On the **System** page:
   your node number, callsign, network, peers and passwords.
 - **Reboot** restarts the node.
 - **Factory reset** erases all settings and passwords (type RESET to
-  confirm). The node then starts in setup mode.
+  confirm). It also deletes the radio profile override file and returns to
+  the built-in profiles. The node then starts in setup mode.
 
 Holding the button for 15 seconds also does a factory reset.
 
@@ -1044,6 +1082,19 @@ while someone transmits.
 **The red light blinks fast (PTT fault).** The node saw the transmitter in a state it
 didn't ask for, or its audio stopped. Check the radio cable, then restart.
 See [section 18](#18-safety-features).
+
+**The Radio control tile says "frequency is outside this radio's bands".**
+Pick a frequency in the allowed bands shown under the frequency field, or
+choose the right radio profile under Settings > CAT port. You can also edit
+the profile bands in the Radio profiles card.
+
+**The Radio control tile says "saved radio profile is missing".** Choose a
+profile under *Radio to control* and save, or use **Reset to built-in** in
+the Radio profiles card.
+
+**The Radio profiles card says "Override rejected".** Fix the line number
+shown under the card and save again. The old profiles stay active until the
+file is valid.
 
 **I forgot the admin password.** Hold the button for 15 seconds for a
 factory reset, then set up again (restore your backup afterwards).

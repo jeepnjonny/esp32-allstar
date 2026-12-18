@@ -219,13 +219,27 @@ Not in the block (check these by hand):
   connection* or swap tip and ring; the node must show no reply, not key the
   radio and recover when the setting or wiring is put back.
 - Memory recall: there is no readback, so the test does not send it.
+- Radio profile bands (G90): 14.074 MHz is accepted, 146.520 MHz is refused
+  with "frequency is outside this radio's bands", and the radio frequency
+  does not change. Check the allowed TX bands under the tile's frequency
+  field.
+- Radio profile override persistence: save a good override that limits the
+  G90 top band to 28-28.5 MHz; 29 MHz is refused without a reboot. A bad file
+  shows its line number and keeps the old profile active. Reboot: the
+  override is still active. Factory reset: the override is gone and built-ins
+  are active.
 - Radio profile override editing in Settings: the block tests the override
   file API and puts the original file back. Check a custom override by hand
   in Settings > CAT port: edit, save, reload the page, then Reset to built-in.
+- Built-in band edges and power against a real radio; mark the flagged rows
+  in `docs/radio-profiles-plan.md` section 6.2 as confirmed or fix them with
+  an override.
 - DTMF commands `*61`, `*66` and `*65`, and a password login when DTMF
-  logins are set up.
-- The tile shows the new frequency and mode after a change, and hides the
-  buttons the model has no command for.
+  logins are set up. Unsupported controls and out-of-band frequencies answer
+  `?`.
+- The tile shows the new frequency and mode after a change, hides the buttons
+  the profile has no command for, and shows the server message in the toast
+  on a refused set.
 - On an Icom, *CI-V transceive* is off (see the how-to).
 
 Run it alone:
@@ -262,12 +276,13 @@ check failed. Record the result and the log in `README.md`.
     install block needs a person watching the unit.
 11. For a CAT run: wire the radio to the CAT jack (G90 bench wiring in
     `docs/breadboard-full.md`), turn the radio on first, put it on a dummy load
-    or a quiet frequency, and set Settings > CAT port (for a G90: Xiegu G90,
-    19200, *3.5 mm, Icom CI-V (one wire)*). The test never keys the transmitter,
-    but it changes frequency, mode, and on some models power and tone. It also
-    turns radio control Off, sets wrong baud/CI-V settings briefly, and writes
-    a test override to the radio profile file before putting the original
-    back. Keep a person at the bench for the manual cable and power steps.
+    or a quiet frequency, and set Settings > CAT port (for a G90 on the
+    breadboard: Xiegu G90, 19200, *3.5 mm (TX and RX), inverted*, CI-V address
+    blank). The test never keys the transmitter, but it changes frequency,
+    mode, and on some models power and tone. It also turns radio control Off,
+    sets wrong baud/CI-V settings briefly, and writes a test override to the
+    radio profile file before putting the original back. Keep a person at the
+    bench for the manual cable and power steps.
 
 ## Timeline
 

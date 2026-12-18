@@ -231,7 +231,7 @@ export function addRadioProfiles(body) {
     textarea,
     h("div", { class: "row profile-actions" }, saveBtn, uploadBtn, downloadBtn, resetBtn, fileInput),
     h("p", { class: "muted profile-note" },
-      "Plain text, up to 4096 bytes. One profile block per radio; the format is in the user guide."));
+      "Plain text, up to 4096 bytes. One profile block per radio; the format is in the radio control how-to guide."));
 
   card.save = saveFile;
 

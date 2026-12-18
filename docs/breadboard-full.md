@@ -97,13 +97,14 @@ Settings after the flash:
 
 1. Turn the radio on before you plug in the CAT cord. The G90 manual warns
    that data at power-up can start its firmware-update mode.
-2. Open **Settings > CAT port**. Set *Radio to control* to *Xiegu G90 /
-   X6100 / X108G*, *Baud rate* to 19200 (the G90 default; match the
-   radio's CAT menu), *Radio connection* to *3.5 mm (TX and RX), inverted*,
-   and *CI-V address* blank (the G90 default is 0x88).
-3. Set the model by hand. *Detect radio* expects the PCB's inverters and
+2. Open **Settings > CAT port**. Set *Radio to control* to *Xiegu G90*,
+   *Baud rate* to 19200 (the G90 default; match the radio's CAT menu),
+   *Radio connection* to *3.5 mm (TX and RX), inverted*, and *CI-V address*
+   blank (the G90 default is 0x88).
+3. Set the profile by hand. *Detect radio* expects the PCB's inverters and
    fails on this wiring ("the tip is held low"); a G90 also answers like
-   the Icom it imitates, so Detect can name it IC-7100.
+   the Icom it imitates, so Detect can name it IC-7100. Choose *Xiegu G90*
+   under *Radio to control* instead.
 4. On the Radio control tile, set 14.074 USB. The radio follows. If nothing
    answers, check the connection setting above, then swap the tip and ring wires.
 
