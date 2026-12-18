@@ -16,6 +16,7 @@
 #include "ota_ver.h"
 #include "voice_phrase.h"
 #include "cat_proto.h"
+#include "radio_profiles.h"
 #include "sched_core.h"
 #include "dash_core.h"
 #include "http_date.h"
@@ -1078,12 +1079,356 @@ static void test_http_date(void)
     CHECK(!http_date_parse("", &t) && !http_date_parse(NULL, &t));
 }
 
+static void rp_bad(const char *text, int line)
+{
+    rp_error_t er[8];
+    int n = 0;
+    unsigned g = radio_profiles_generation();
+    CHECK(!radio_profiles_apply_file(text, (int)strlen(text), er, 8, &n));
+    CHECK(n >= 1 && er[0].line == line);
+    CHECK(radio_profiles_generation() == g);
+}
+
+static void test_radio_profiles(void)
+{
+    static const char *good =
+        "# override for the bench\n"
+        "profile g90\n"
+        "  name = Xiegu G90 (bench)\n"
+        "  proto = civ\n"
+        "  civ = 0x88\n"
+        "  caps = ssb, mem\n"
+        "  max_w = 20\n"
+        "  band = 1.8-2\n"
+        "  band = 3.5-4\n"
+        "  band = 5.3515-5.3665\n"
+        "  band = 7-7.3\n"
+        "  band = 10.1-10.15\n"
+        "  band = 14-14.35\n"
+        "  band = 18.068-18.168\n"
+        "  band = 21-21.45\n"
+        "  band = 24.89-24.99\n"
+        "  band = 28-29.7\n"
+        "\n"
+        "; second profile, new ID\n"
+        "profile benchvhf\n"
+        "  name = Bench VHF radio\n"
+        "  proto = kenwood_fm\n"
+        "  caps = shift, tone, power\n"
+        "  max_w = 50\n"
+        "  band = 144-148\n"
+        "  band = 430-450\n";
+    rp_error_t er[8];
+    int n = -1;
+    const uint8_t all_caps = CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG;
+
+    radio_profiles_init();
+    CHECK(RP_BUILTIN_COUNT == 23 && radio_profiles_count() == RP_BUILTIN_COUNT);
+    CHECK(radio_profiles_generation() == 0);
+    CHECK(radio_profiles_get(-1) == NULL && radio_profiles_get(RP_BUILTIN_COUNT) == NULL);
+    CHECK(radio_profiles_find_id("nope") == NULL && radio_profiles_find_id(NULL) == NULL);
+
+    // built-in table: unique valid IDs, valid fields, sorted non-overlapping bands
+    for (int i = 0; i < RP_BUILTIN_COUNT; i++) {
+        const radio_profile_t *p = radio_profiles_get(i);
+        CHECK(p != NULL && p->builtin);
+        CHECK(p->label != NULL && strlen(p->label) > 0 && strlen(p->label) <= RP_LABEL_MAX);
+        CHECK(strlen(p->id) >= 1 && strlen(p->id) <= RP_ID_MAX);
+        for (const char *c = p->id; *c; c++)
+            CHECK((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_' || *c == '-');
+        for (int j = 0; j < i; j++) CHECK(strcmp(p->id, radio_profiles_get(j)->id) != 0);
+        CHECK(p->proto >= CATP_KENWOOD && p->proto <= CATP_CIV);
+        CHECK((p->caps & ~all_caps) == 0);
+        if (p->proto == CATP_CIV) CHECK(p->civ <= 0xDF);
+        else CHECK(p->civ == 0);
+        CHECK(p->nbands <= RP_MAX_BANDS);
+        if (p->nbands == 0) CHECK(strcmp(p->id, "ic_other") == 0 && p->bands == NULL);
+        else CHECK(p->bands != NULL);
+        for (int b = 0; b < p->nbands; b++) {
+            CHECK(p->bands[b].low_hz < p->bands[b].high_hz);
+            CHECK(p->bands[b].low_hz >= 100000u && p->bands[b].high_hz <= 2000000000u);
+            if (b) CHECK(p->bands[b - 1].high_hz < p->bands[b].low_hz);
+        }
+    }
+
+    const radio_profile_t *p;
+    p = radio_profiles_find_id("g90");
+    CHECK(p != NULL && p->builtin && p->max_w == 20 && p->caps == (CATCAP_SSB | CATCAP_MEM));
+    CHECK(p->proto == CATP_CIV && p->civ == 0x88 && p->nbands == 10);
+    CHECK(radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 14000000) && radio_profile_freq_ok(p, 14350000));
+    CHECK(!radio_profile_freq_ok(p, 13999999) && !radio_profile_freq_ok(p, 14350001));
+    CHECK(!radio_profile_freq_ok(p, 146520000) && !radio_profile_freq_ok(p, 5000000));
+    CHECK(radio_profile_freq_ok(p, 5351500) && radio_profile_freq_ok(p, 5366500) && !radio_profile_freq_ok(p, 5351499));
+    CHECK(radio_profile_mode_ok(p, CAT_LSB) && radio_profile_mode_ok(p, CAT_USB) && radio_profile_mode_ok(p, CAT_CW));
+    CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM));
+    CHECK(!radio_profile_mode_ok(p, CAT_DIG) && !radio_profile_mode_ok(p, CAT_MODE_NONE) && !radio_profile_mode_ok(NULL, CAT_FM));
+
+    p = radio_profiles_find_id("ic9700");
+    CHECK(p != NULL && !radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 144100000) && radio_profile_freq_ok(p, 1296000000));
+    CHECK(!radio_profile_freq_ok(p, 1300000001u) && radio_profile_mode_ok(p, CAT_USB) && !radio_profile_mode_ok(p, CAT_DIG));
+    p = radio_profiles_find_id("ic_other");
+    CHECK(p != NULL && p->nbands == 0 && radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 123456));
+    p = radio_profiles_find_id("ts480");
+    CHECK(p != NULL && p->max_w == 100 && p->caps == (CATCAP_SSB | CATCAP_POWER));
+    CHECK(radio_profile_freq_ok(p, 51500000) && !radio_profile_freq_ok(p, 53000000));  // 6m stops at 52
+    CHECK(radio_profile_mode_ok(p, CAT_USB) && !radio_profile_mode_ok(p, CAT_DIG));
+    p = radio_profiles_find_id("tmd710");
+    CHECK(p != NULL && p->max_w == 50 && p->caps == (CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER));
+    CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM) && !radio_profile_mode_ok(p, CAT_USB));
+    CHECK(radio_profile_freq_ok(p, 146520000) && !radio_profile_freq_ok(p, 14074000));
+    p = radio_profiles_find_id("ft991a");
+    CHECK(p != NULL && p->max_w == 100 && p->caps == all_caps && !radio_profile_freq_ok(p, 5351500));
+    CHECK(radio_profile_freq_ok(p, 50100000));  // 60 m waits for a bench check
+    p = radio_profiles_find_id("ft818");
+    CHECK(p != NULL && p->max_w == 5 && radio_profile_freq_ok(p, 5351500) && !radio_profile_freq_ok(p, 70500000));
+    p = radio_profiles_find_id("ft817");
+    CHECK(p != NULL && p->max_w == 5 && p->caps == (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG));
+    CHECK(!radio_profile_freq_ok(p, 5351500) && radio_profile_freq_ok(p, 144100000));
+    p = radio_profiles_find_id("ft710");
+    CHECK(p != NULL && radio_profile_freq_ok(p, 70000000) && radio_profile_freq_ok(p, 70500000) && !radio_profile_freq_ok(p, 70500001));
+    p = radio_profiles_find_id("ic705");
+    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM));
+    CHECK(radio_profile_freq_ok(p, 5255000) && !radio_profile_freq_ok(p, 5254999) && !radio_profile_freq_ok(p, 5405001));
+    p = radio_profiles_find_id("x6100");
+    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_MEM) && !radio_profile_freq_ok(p, 5351500));
+
+    // CI-V address suggestion; 0x88 is the IC-7100 before the G90
+    int ci = radio_profiles_find_civ(0x94);
+    CHECK(ci >= 0 && strcmp(radio_profiles_get(ci)->id, "ic7300") == 0);
+    ci = radio_profiles_find_civ(0x88);
+    CHECK(ci >= 0 && strcmp(radio_profiles_get(ci)->id, "ic7100") == 0);
+    ci = radio_profiles_find_civ(0xA2);
+    CHECK(ci >= 0 && strcmp(radio_profiles_get(ci)->id, "ic9700") == 0);
+    CHECK(radio_profiles_find_civ(0x77) == -1 && radio_profiles_find_civ(0x00) == -1);
+
+    // valid override: replaces g90 and adds benchvhf
+    CHECK(radio_profiles_apply_file(good, (int)strlen(good), er, 8, &n));
+    CHECK(n == 2 && radio_profiles_generation() == 1);
+    CHECK(radio_profiles_count() == RP_BUILTIN_COUNT + 1);
+    const radio_profile_t *og = radio_profiles_find_id("g90");
+    CHECK(og != NULL && !og->builtin && strcmp(og->label, "Xiegu G90 (bench)") == 0);
+    CHECK(og->proto == CATP_CIV && og->civ == 0x88 && og->max_w == 20);
+    CHECK(og->caps == (CATCAP_SSB | CATCAP_MEM) && og->nbands == 10);
+    CHECK(og->bands[0].low_hz == 1800000u && og->bands[0].high_hz == 2000000u);
+    CHECK(og->bands[2].low_hz == 5351500u && og->bands[2].high_hz == 5366500u);
+    CHECK(og->bands[9].low_hz == 28000000u && og->bands[9].high_hz == 29700000u);
+    const radio_profile_t *ov = radio_profiles_find_id("benchvhf");
+    CHECK(ov != NULL && !ov->builtin && strcmp(ov->label, "Bench VHF radio") == 0);
+    CHECK(ov->proto == CATP_KENWOOD_FM && ov->civ == 0 && ov->max_w == 50);
+    CHECK(ov->caps == (CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER) && ov->nbands == 2);
+    CHECK(ov->bands[0].low_hz == 144000000u && ov->bands[0].high_hz == 148000000u);
+    CHECK(ov->bands[1].low_hz == 430000000u && ov->bands[1].high_hz == 450000000u);
+    CHECK(radio_profile_freq_ok(ov, 146520000) && !radio_profile_freq_ok(ov, 14074000));
+    int g90pos = -1;
+    bool tail = false;
+    for (int i = 0; i < radio_profiles_count(); i++) {
+        const radio_profile_t *q = radio_profiles_get(i);
+        CHECK(q != NULL);
+        if (strcmp(q->id, "g90") == 0) g90pos = i;
+        if (i == RP_BUILTIN_COUNT) tail = q != NULL && strcmp(q->id, "benchvhf") == 0;
+    }
+    CHECK(g90pos >= 0 && g90pos < RP_BUILTIN_COUNT && tail);
+    CHECK(radio_profiles_get(RP_BUILTIN_COUNT + 1) == NULL);
+    char text[RP_FILE_MAX + 1];
+    CHECK(radio_profiles_text(text, sizeof(text)) == (int)strlen(good) && strcmp(text, good) == 0);
+    char small[16];
+    CHECK(radio_profiles_text(small, sizeof(small)) == (int)strlen(good) && strlen(small) == 15);
+    ci = radio_profiles_find_civ(0x88);
+    CHECK(ci >= 0 && strcmp(radio_profiles_get(ci)->id, "ic7100") == 0);
+
+    // BOM, CRLF, comments, blank lines, tabs around =, empty caps, band = any
+    const char *bom =
+        "\xEF\xBB\xBF" "# comment\r\n"
+        "\r\n"
+        "  ; another comment\r\n"
+        "profile allband\r\n"
+        "  name   =   Any band rig   \r\n"
+        "  proto\t=\tciv\r\n"
+        "  caps =\r\n"
+        "  band = any\r\n";
+    CHECK(radio_profiles_apply_file(bom, (int)strlen(bom), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_generation() == 2 && radio_profiles_count() == RP_BUILTIN_COUNT + 1);
+    CHECK(radio_profiles_find_id("g90")->builtin && radio_profiles_find_id("benchvhf") == NULL);
+    const radio_profile_t *any = radio_profiles_find_id("allband");
+    CHECK(any != NULL && !any->builtin && strcmp(any->label, "Any band rig") == 0);
+    CHECK(any->proto == CATP_CIV && any->civ == 0 && any->caps == 0 && any->max_w == 0 && any->nbands == 0);
+    CHECK(radio_profile_freq_ok(any, 1) && radio_profile_freq_ok(any, 2000000000u));
+    CHECK(radio_profiles_text(text, sizeof(text)) == (int)strlen(bom) && strcmp(text, bom) == 0);
+
+    // CI-V address forms: 0x88, 88h and decimal 136
+    const char *hexciv = "profile hexciv\nname = Hex\nproto = civ\nciv = 88h\nband = 14-14.35\n";
+    CHECK(radio_profiles_apply_file(hexciv, (int)strlen(hexciv), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_find_id("hexciv") != NULL && radio_profiles_find_id("hexciv")->civ == 0x88);
+    const char *decciv = "profile decciv\nname = Dec\nproto = civ\nciv = 136\nband = 14-14.35\n";
+    CHECK(radio_profiles_apply_file(decciv, (int)strlen(decciv), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_find_id("decciv") != NULL && radio_profiles_find_id("decciv")->civ == 0x88);
+
+    // MHz to Hz without floating point, at the limits
+    const char *bands =
+        "profile edges\n"
+        "  name = Edge Radio\n"
+        "  proto = kenwood\n"
+        "  band = 0.1-0.100001\n"
+        "  band = 1999.999999-2000\n"
+        "  band = 14.074-14.074001\n";
+    CHECK(radio_profiles_apply_file(bands, (int)strlen(bands), er, 8, &n));
+    const radio_profile_t *edge = radio_profiles_find_id("edges");
+    CHECK(edge != NULL && edge->nbands == 3 && edge->proto == CATP_KENWOOD);
+    CHECK(edge->bands[0].low_hz == 100000u && edge->bands[0].high_hz == 100001u);
+    CHECK(edge->bands[1].low_hz == 1999999999u && edge->bands[1].high_hz == 2000000000u);
+    CHECK(edge->bands[2].low_hz == 14074000u && edge->bands[2].high_hz == 14074001u);
+    CHECK(radio_profile_freq_ok(edge, 100000u) && radio_profile_freq_ok(edge, 2000000000u));
+    CHECK(!radio_profile_freq_ok(edge, 99999u) && !radio_profile_freq_ok(edge, 2000000001u));
+    unsigned g = radio_profiles_generation();
+
+    // no trailing newline on the last line
+    const char *bare = "profile bare\nname = Bare\nproto = kenwood\nband = 14-14.35";
+    CHECK(radio_profiles_apply_file(bare, (int)strlen(bare), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_find_id("bare") != NULL && radio_profiles_generation() == g + 1);
+
+    // bad files are rejected whole; the previous state and generation stay
+    radio_profiles_init();
+    CHECK(radio_profiles_apply_file(bands, (int)strlen(bands), er, 8, &n));
+
+    rp_bad("profile x\n name = X\n proto = civ\n speed = 5\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = icom\n band = 14-14.35\n", 3);
+    rp_bad("profile x\n name = X\n proto = civ\n caps = ssb, wif\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n caps = ssb,\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n civ = 0x00\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n civ = 0xE0\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n civ = 0xZZ\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = kenwood\n civ = 0x88\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n max_w = 65536\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n max_w = -1\n band = 14-14.35\n", 4);
+    rp_bad("profile x\n name =\n proto = civ\n band = 14-14.35\n", 2);
+    rp_bad("profile x\n name = X\n name = Y\n proto = civ\n band = 14-14.35\n", 3);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14-14\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14-15-16\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 15-14\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 0.09-1\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 1-2000.001\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14.0000001-15\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = abc-def\n", 4);
+    rp_bad("profile x\n name = X\n proto = civ\n band = any\n band = 14-14.35\n", 5);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14-14.35\n band = any\n", 5);
+    rp_bad("profile x\n name = X\n proto = civ\n band = any\n band = any\n", 5);
+    rp_bad("profile x\n name = X\n proto = civ\n garbage\n band = 14-14.35\n", 4);
+    rp_bad("name = X\nprofile x\n name = X\n proto = civ\n band = 14-14.35\n", 1);
+    rp_bad("profile g90\n name = G90\n proto = civ\n", 1);      // replacement needs its own bands
+    rp_bad("profile G90\n name = X\n proto = civ\n band = 14-14.35\n", 1);
+    rp_bad("profile abcdefghijkl\n name = X\n proto = civ\n band = 14-14.35\n", 1);
+    rp_bad("profile x\n name = X\n proto = civ\n band = 14-14.35\nprofile x\n name = Y\n proto = civ\n band = 14-14.35\n", 5);
+
+    char longname[80];
+    memset(longname, 'x', 64);
+    longname[64] = 0;
+    char lf[512];
+    snprintf(lf, sizeof(lf), "profile x\n name = %s\n proto = civ\n band = 14-14.35\n", longname);
+    rp_bad(lf, 2);
+    char longline[100];
+    memset(longline, 'x', 90);
+    longline[90] = 0;
+    snprintf(lf, sizeof(lf), "profile x\n name = X\n proto = civ\n band = %s\n", longline);
+    rp_bad(lf, 4);
+
+    char many[1024] = "";
+    for (int i = 0; i < 9; i++) {
+        char blk[96];
+        snprintf(blk, sizeof(blk), "profile p%d\nname = P%d\nproto = kenwood\nband = 14-14.35\n", i, i);
+        strcat(many, blk);
+    }
+    rp_bad(many, 33);
+
+    char nb[1024] = "profile b\nname = B\nproto = kenwood\n";
+    for (int i = 0; i < 17; i++) strcat(nb, "band = 14-14.35\n");
+    rp_bad(nb, 20);
+
+    // file over the size limit
+    char big[RP_FILE_MAX + 2];
+    memset(big, '#', sizeof(big));
+    CHECK(!radio_profiles_apply_file(big, RP_FILE_MAX + 1, er, 8, &n));
+    CHECK(n == 1 && er[0].line == 0);
+
+    // error list capped at max_errors; *count still gives the total
+    rp_error_t one[1];
+    int total = 0;
+    const char *twobad = "profile x\nband = 14-14.35\n";
+    CHECK(!radio_profiles_apply_file(twobad, (int)strlen(twobad), one, 1, &total));
+    CHECK(total == 2 && one[0].line == 1 && strstr(one[0].message, "missing name") != NULL);
+    CHECK(!radio_profiles_apply_file(twobad, (int)strlen(twobad), NULL, 0, NULL));
+
+    // previous override is still active after all the rejected files
+    const radio_profile_t *still = radio_profiles_find_id("edges");
+    CHECK(still != NULL && still->nbands == 3 && radio_profiles_generation() == 1);
+    CHECK(radio_profiles_text(text, sizeof(text)) == (int)strlen(bands) && strcmp(text, bands) == 0);
+
+    // empty and comment-only files are valid: no overrides
+    CHECK(radio_profiles_apply_file("", 0, er, 8, &n));
+    CHECK(n == 0 && radio_profiles_count() == RP_BUILTIN_COUNT && radio_profiles_find_id("edges") == NULL);
+    CHECK(radio_profiles_generation() == 2 && radio_profiles_text(text, sizeof(text)) == 0 && text[0] == 0);
+    CHECK(radio_profiles_apply_file("# only a comment\n", 17, er, 8, &n));
+    CHECK(n == 0 && radio_profiles_generation() == 3);
+    CHECK(radio_profiles_text(text, sizeof(text)) == 17 && strcmp(text, "# only a comment\n") == 0);
+    CHECK(radio_profiles_clear() && radio_profiles_generation() == 4 && radio_profiles_text(text, sizeof(text)) == 0);
+    CHECK(radio_profiles_clear() && radio_profiles_generation() == 4);   // nothing to remove
+
+    // accepted limits: 8 profiles, 16 bands, 96-char line, 4096-byte file
+    CHECK(RP_MAX_PROFILES == RP_BUILTIN_COUNT + RP_MAX_OVERRIDE);
+    char eight[1024] = "";
+    for (int i = 0; i < 8; i++) {
+        char blk[96];
+        snprintf(blk, sizeof(blk), "profile q%d\nname = Q%d\nproto = kenwood\nband = 14-14.35\n", i, i);
+        strcat(eight, blk);
+    }
+    CHECK(radio_profiles_apply_file(eight, (int)strlen(eight), er, 8, &n));
+    CHECK(n == 8 && radio_profiles_count() == RP_BUILTIN_COUNT + 8);
+
+    char s16[1024] = "profile sixteen\nname = Sixteen\nproto = kenwood\n";
+    for (int i = 0; i < 16; i++) strcat(s16, "band = 14-14.35\n");
+    CHECK(radio_profiles_apply_file(s16, (int)strlen(s16), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_find_id("sixteen") != NULL && radio_profiles_find_id("sixteen")->nbands == 16);
+
+    char l96[200];
+    l96[0] = '#';
+    memset(l96 + 1, 'x', 95);
+    l96[96] = '\n';
+    l96[97] = 0;
+    char f96[512];
+    snprintf(f96, sizeof(f96), "%sprofile lineok\nname = Line ok\nproto = kenwood\nband = 14-14.35\n", l96);
+    CHECK(radio_profiles_apply_file(f96, (int)strlen(f96), er, 8, &n));
+    CHECK(n == 1 && radio_profiles_find_id("lineok") != NULL);
+
+    char l97[200];
+    l97[0] = '#';
+    memset(l97 + 1, 'x', 96);
+    l97[97] = '\n';
+    l97[98] = 0;
+    char f97[512];
+    snprintf(f97, sizeof(f97), "%sprofile linebad\nname = Line bad\nproto = kenwood\nband = 14-14.35\n", l97);
+    rp_bad(f97, 1);
+
+    static char exact[RP_FILE_MAX];
+    memset(exact, '\n', sizeof(exact));
+    CHECK(radio_profiles_apply_file(exact, RP_FILE_MAX, er, 8, &n));
+    CHECK(n == 0 && radio_profiles_count() == RP_BUILTIN_COUNT);
+
+    // text copy with small caps
+    CHECK(radio_profiles_apply_file("# ab\n", 5, er, 8, &n));
+    char t1[2] = { 'z', 'z' };
+    CHECK(radio_profiles_text(t1, 1) == 5 && t1[0] == 0);
+    CHECK(radio_profiles_text(NULL, 0) == 5 && radio_profiles_text(small, 0) == 5);
+
+    radio_profiles_init();
+    CHECK(radio_profiles_count() == RP_BUILTIN_COUNT && radio_profiles_generation() == 0);
+}
+
 int main(void)
 {
     srand(1);
     test_ulaw(); test_link_dtmf(); test_dtmf(); test_ctcss(); test_cw(); test_resamp();
     test_hpf(); test_emph(); test_jitter(); test_iax(); test_cmd(); test_cmd_table(); test_totp(); test_ver();
-    test_voice_phrase(); test_cat(); test_cat_probe(); test_cat_dtmf(); test_sched(); test_sched_say(); test_macro_split(); test_http_date();
+    test_voice_phrase(); test_cat(); test_radio_profiles(); test_cat_probe(); test_cat_dtmf(); test_sched(); test_sched_say(); test_macro_split(); test_http_date();
     test_jb_arrival(); test_dash_act(); test_dash_dlog(); test_dash_health();
     printf(fails ? "%d FAILED\n" : "all host tests passed\n", fails);
     return fails ? 1 : 0;
