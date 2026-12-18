@@ -1,8 +1,68 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "radio_profiles.h"
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+
+#ifndef RP_FILE_PATH
+#define RP_FILE_PATH "/v/radio-profiles.txt"
+#endif
+#ifndef RP_TMP_PATH
+#define RP_TMP_PATH "/v/radio-profiles.new"
+#endif
+#ifndef RP_BAK_PATH
+#define RP_BAK_PATH "/v/radio-profiles.bak"
+#endif
+
+#ifdef ESP_PLATFORM
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+// s_lock protects RAM state and is held only for short sections. s_io_lock
+// serializes storage operations and the spare parse buffer, never the state.
+static StaticSemaphore_t s_lock_buf, s_io_lock_buf;
+static SemaphoreHandle_t s_lock, s_io_lock;
+static void rp_mutex_init(void)
+{
+    if (!s_lock)
+        s_lock = xSemaphoreCreateRecursiveMutexStatic(&s_lock_buf);
+    if (!s_io_lock)
+        s_io_lock = xSemaphoreCreateMutexStatic(&s_io_lock_buf);
+}
+static void rp_lock(void)
+{
+    rp_mutex_init();
+    if (s_lock)
+        xSemaphoreTakeRecursive(s_lock, portMAX_DELAY);
+}
+static void rp_unlock(void)
+{
+    if (s_lock)
+        xSemaphoreGiveRecursive(s_lock);
+}
+static void rp_io_lock(void)
+{
+    rp_mutex_init();
+    if (s_io_lock)
+        xSemaphoreTake(s_io_lock, portMAX_DELAY);
+}
+static void rp_io_unlock(void)
+{
+    if (s_io_lock)
+        xSemaphoreGive(s_io_lock);
+}
+#else
+#define rp_lock()     do { } while (0)
+#define rp_unlock()   do { } while (0)
+#define rp_io_lock()  do { } while (0)
+#define rp_io_unlock() do { } while (0)
+#endif
+
+static void set_err(char *err, int err_cap, const char *msg)
+{
+    if (err && err_cap > 0)
+        snprintf(err, err_cap, "%s", msg);
+}
 
 /* ---------- built-in table ---------- */
 
@@ -114,15 +174,45 @@ static rp_override_t *s_spare = &s_ov[1];
 static char s_text[RP_FILE_MAX + 1];
 static int s_text_len;
 static unsigned s_gen;
+static bool s_storage_ready;
+static rp_override_state_t s_state = RP_OVERRIDE_NOT_READY;
+static rp_error_t s_errors[RP_MAX_ERRORS];
+static int s_nerrors;
+// Storage read buffer, protected by s_io_lock only so file read/write does not
+// hold the state lock that cat and the web page need.
+static char s_io_text[RP_FILE_MAX + 1];
+
+static void clear_locked(void)
+{
+    if (s_active->count > 0 || s_text_len > 0) {
+        memset(s_active, 0, sizeof(*s_active));
+        s_text[0] = 0;
+        s_text_len = 0;
+        s_gen++;
+    }
+}
+
+static void clear_errors_locked(void)
+{
+    memset(s_errors, 0, sizeof(s_errors));
+    s_nerrors = 0;
+}
 
 void radio_profiles_init(void)
 {
+    rp_io_lock();
+    rp_lock();
     memset(s_ov, 0, sizeof(s_ov));
     s_active = &s_ov[0];
     s_spare = &s_ov[1];
     s_text[0] = 0;
     s_text_len = 0;
     s_gen = 0;
+    s_storage_ready = false;
+    s_state = RP_OVERRIDE_NOT_READY;
+    clear_errors_locked();
+    rp_unlock();
+    rp_io_unlock();
 }
 
 static const radio_profile_t *override_find(const char *id)
@@ -141,7 +231,8 @@ static bool builtin_id(const char *id)
     return false;
 }
 
-int radio_profiles_count(void)
+// lock held
+static int count_locked(void)
 {
     int n = RP_BUILTIN_COUNT;
     for (int i = 0; i < s_active->count; i++)
@@ -150,7 +241,8 @@ int radio_profiles_count(void)
     return n;
 }
 
-const radio_profile_t *radio_profiles_get(int idx)
+// lock held; idx < 0 returns NULL
+static const radio_profile_t *get_locked(int idx)
 {
     if (idx < 0)
         return NULL;
@@ -169,7 +261,8 @@ const radio_profile_t *radio_profiles_get(int idx)
     return NULL;
 }
 
-const radio_profile_t *radio_profiles_find_id(const char *id)
+// lock held
+static const radio_profile_t *find_locked(const char *id)
 {
     if (!id)
         return NULL;
@@ -182,17 +275,108 @@ const radio_profile_t *radio_profiles_find_id(const char *id)
     return NULL;
 }
 
+static void fill_copy(const radio_profile_t *src, rp_profile_copy_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    memcpy(out->p.id, src->id, sizeof(out->p.id));
+    if (src->label) {
+        size_t n = strlen(src->label);
+        if (n > RP_LABEL_MAX)
+            n = RP_LABEL_MAX;
+        memcpy(out->label, src->label, n);
+    }
+    out->p.label = out->label;
+    int nb = src->nbands > RP_MAX_BANDS ? RP_MAX_BANDS : src->nbands;
+    if (src->bands && nb > 0)
+        memcpy(out->bands, src->bands, sizeof(rp_band_t) * (size_t)nb);
+    out->p.bands = nb > 0 ? out->bands : NULL;
+    out->p.nbands = (uint8_t)nb;
+    out->p.proto = src->proto;
+    out->p.civ = src->civ;
+    out->p.caps = src->caps;
+    out->p.max_w = src->max_w;
+    out->p.builtin = src->builtin;
+}
+
+int radio_profiles_count(void)
+{
+    rp_lock();
+    int n = count_locked();
+    rp_unlock();
+    return n;
+}
+
+const radio_profile_t *radio_profiles_get(int idx)
+{
+    rp_lock();
+    const radio_profile_t *res = get_locked(idx);
+    rp_unlock();
+    return res;
+}
+
+const radio_profile_t *radio_profiles_find_id(const char *id)
+{
+    rp_lock();
+    const radio_profile_t *res = find_locked(id);
+    rp_unlock();
+    return res;
+}
+
+bool radio_profiles_copy_idx(int idx, rp_profile_copy_t *out)
+{
+    if (!out)
+        return false;
+    rp_lock();
+    const radio_profile_t *p = get_locked(idx);
+    bool found = p != NULL;
+    if (found)
+        fill_copy(p, out);
+    rp_unlock();
+    return found;
+}
+
+bool radio_profiles_copy_id(const char *id, rp_profile_copy_t *out)
+{
+    if (!id || !out)
+        return false;
+    rp_lock();
+    const radio_profile_t *p = find_locked(id);
+    bool found = p != NULL;
+    if (found)
+        fill_copy(p, out);
+    rp_unlock();
+    return found;
+}
+
+bool radio_profiles_copy_id_gen(const char *id, rp_profile_copy_t *out, unsigned *generation)
+{
+    rp_lock();
+    if (generation)
+        *generation = s_gen;
+    const radio_profile_t *p = (id && id[0] && out) ? find_locked(id) : NULL;
+    bool found = p != NULL;
+    if (found)
+        fill_copy(p, out);
+    rp_unlock();
+    return found;
+}
+
 int radio_profiles_find_civ(uint8_t civ)
 {
     if (!civ)
         return -1;
-    int n = radio_profiles_count();
+    rp_lock();
+    int res = -1;
+    int n = count_locked();
     for (int i = 0; i < n; i++) {
-        const radio_profile_t *p = radio_profiles_get(i);
-        if (p && p->proto == CATP_CIV && p->civ == civ)
-            return i;
+        const radio_profile_t *p = get_locked(i);
+        if (p && p->proto == CATP_CIV && p->civ == civ) {
+            res = i;
+            break;
+        }
     }
-    return -1;
+    rp_unlock();
+    return res;
 }
 
 bool radio_profile_freq_ok(const radio_profile_t *p, uint32_t hz)
@@ -243,27 +427,32 @@ bool radio_profile_civ_filter(const radio_profile_t *p)
 
 unsigned radio_profiles_generation(void)
 {
-    return s_gen;
+    rp_lock();
+    unsigned gen = s_gen;
+    rp_unlock();
+    return gen;
 }
 
 int radio_profiles_text(char *out, int cap)
 {
+    rp_lock();
     if (out && cap > 0) {
         int n = s_text_len < cap - 1 ? s_text_len : cap - 1;
         memcpy(out, s_text, (size_t)n);
         out[n] = 0;
     }
-    return s_text_len;
+    int len = s_text_len;
+    rp_unlock();
+    return len;
 }
 
 bool radio_profiles_clear(void)
 {
-    if (s_active->count > 0 || s_text_len > 0) {
-        memset(s_active, 0, sizeof(*s_active));
-        s_text[0] = 0;
-        s_text_len = 0;
-        s_gen++;
-    }
+    rp_io_lock();
+    rp_lock();
+    clear_locked();
+    rp_unlock();
+    rp_io_unlock();
     return true;
 }
 
@@ -458,7 +647,8 @@ static void finish_block(rp_override_t *out, rp_block_t *b, rp_errs_t *e)
     b->active = false;
 }
 
-bool radio_profiles_apply_file(const char *text, int len, rp_error_t *errors, int max_errors, int *count)
+static bool rp_parse(const char *text, int len, rp_override_t *out, rp_error_t *errors, int max_errors,
+                     int *count)
 {
     rp_errs_t e = { errors, max_errors, 0 };
     if (count)
@@ -476,7 +666,6 @@ bool radio_profiles_apply_file(const char *text, int len, rp_error_t *errors, in
         return false;
     }
 
-    rp_override_t *out = s_spare;
     memset(out, 0, sizeof(*out));
     rp_block_t b;
     memset(&b, 0, sizeof(b));
@@ -766,15 +955,305 @@ bool radio_profiles_apply_file(const char *text, int len, rp_error_t *errors, in
         return false;
     }
 
+    if (count)
+        *count = out->count;
+    return true;
+}
+
+static void commit_override(const char *text, int len)
+{
     rp_override_t *old = s_active;
-    s_active = out;
+    s_active = s_spare;
     s_spare = old;
-    if (len > 0)
-        memcpy(s_text, text, (size_t)len);
-    s_text[len] = 0;
+    if (text != s_text) {
+        if (len > 0)
+            memcpy(s_text, text, (size_t)len);
+        s_text[len] = 0;
+    }
     s_text_len = len;
     s_gen++;
+}
+
+bool radio_profiles_apply_file(const char *text, int len, rp_error_t *errors, int max_errors, int *count)
+{
+    rp_io_lock();
+    rp_lock();
+    bool ok = rp_parse(text, len, s_spare, errors, max_errors, count);
+    if (ok)
+        commit_override(text, len);
+    rp_unlock();
+    rp_io_unlock();
+    return ok;
+}
+
+static void set_single_error_locked(int line, const char *msg)
+{
+    memset(s_errors, 0, sizeof(s_errors));
+    s_errors[0].line = line;
+    snprintf(s_errors[0].message, sizeof(s_errors[0].message), "%s", msg);
+    s_nerrors = 1;
+}
+
+void radio_profiles_storage_ready(void)
+{
+    rp_io_lock();
+    rp_lock();
+    if (s_storage_ready) {
+        rp_unlock();
+        rp_io_unlock();
+        return;
+    }
+    s_storage_ready = true;
+    s_state = RP_OVERRIDE_NONE;
+    clear_errors_locked();
+    rp_unlock();
+
+    remove(RP_TMP_PATH);  // stale temp from an interrupted save
+    errno = 0;
+    FILE *f = fopen(RP_FILE_PATH, "rb");
+    int open_err = f ? 0 : errno;
+    if (!f && open_err == ENOENT) {
+        // finish a save interrupted between old -> .bak and temp -> old
+        errno = 0;
+        FILE *bf = fopen(RP_BAK_PATH, "rb");
+        if (bf) {
+            fclose(bf);
+            if (rename(RP_BAK_PATH, RP_FILE_PATH) == 0) {
+                errno = 0;
+                f = fopen(RP_FILE_PATH, "rb");
+                open_err = f ? 0 : errno;
+            } else {
+                open_err = errno;
+            }
+        }
+    }
+    if (!f) {
+        rp_lock();
+        clear_locked();
+        clear_errors_locked();
+        if (open_err == ENOENT) {
+            s_state = RP_OVERRIDE_NONE;
+        } else {
+            set_single_error_locked(0, "can't read the override file");
+            s_state = RP_OVERRIDE_ERROR;
+        }
+        rp_unlock();
+        rp_io_unlock();
+        return;
+    }
+    remove(RP_BAK_PATH);  // stale backup after a finished save
+    size_t n = fread(s_io_text, 1, RP_FILE_MAX + 1, f);
+    bool read_err = ferror(f) != 0;
+    fclose(f);
+    if (read_err || n > RP_FILE_MAX) {
+        rp_lock();
+        clear_locked();
+        clear_errors_locked();
+        set_single_error_locked(0, read_err ? "can't read the override file"
+                                            : "file is larger than 4096 bytes");
+        s_state = RP_OVERRIDE_ERROR;
+        rp_unlock();
+        rp_io_unlock();
+        return;
+    }
+    s_io_text[n] = 0;
+    int total = 0;
+    rp_lock();
+    clear_locked();
+    clear_errors_locked();
+    if (!rp_parse(s_io_text, (int)n, s_spare, s_errors, RP_MAX_ERRORS, &total)) {
+        s_nerrors = total < RP_MAX_ERRORS ? total : RP_MAX_ERRORS;
+        if (n > 0)
+            memcpy(s_text, s_io_text, n);
+        s_text[n] = 0;
+        s_text_len = (int)n;
+        s_state = RP_OVERRIDE_ERROR;
+    } else {
+        commit_override(s_io_text, (int)n);
+        s_state = s_active->count > 0 ? RP_OVERRIDE_ACTIVE : RP_OVERRIDE_NONE;
+    }
+    rp_unlock();
+    rp_io_unlock();
+}
+
+// The temp file must hold exactly the text that passed validation.
+static bool temp_matches(const char *text, int len)
+{
+    FILE *f = fopen(RP_TMP_PATH, "rb");
+    if (!f)
+        return false;
+    char buf[128];
+    int pos = 0;
+    bool ok = true;
+    for (;;) {
+        size_t n = fread(buf, 1, sizeof(buf), f);
+        if (n == 0)
+            break;
+        if (pos + (int)n > len || memcmp(buf, text + pos, n) != 0) {
+            ok = false;
+            break;
+        }
+        pos += (int)n;
+    }
+    if (ferror(f))
+        ok = false;
+    fclose(f);
+    return ok && pos == len;
+}
+
+static bool write_temp_verified(const char *text, int len, char *err, int err_cap)
+{
+    FILE *tf = fopen(RP_TMP_PATH, "wb");
+    if (!tf) {
+        set_err(err, err_cap, "storage is not ready");
+        return false;
+    }
+    size_t w = len > 0 ? fwrite(text, 1, (size_t)len, tf) : 0;
+    int ce = fclose(tf);
+    if (w != (size_t)len || ce != 0) {
+        remove(RP_TMP_PATH);
+        set_err(err, err_cap, "can't write to storage");
+        return false;
+    }
+    if (!temp_matches(text, len)) {
+        remove(RP_TMP_PATH);
+        set_err(err, err_cap, "can't verify the override file");
+        return false;
+    }
+    return true;
+}
+
+// Replace the old file with the verified temp file. The old file moves to
+// .bak first and returns if the temp install fails, so no error loses it.
+static bool install_temp(char *err, int err_cap)
+{
+    if (remove(RP_BAK_PATH) != 0 && errno != ENOENT) {
+        remove(RP_TMP_PATH);
+        set_err(err, err_cap, "can't replace the override file");
+        return false;
+    }
+    bool had_old = false;
+    if (rename(RP_FILE_PATH, RP_BAK_PATH) == 0) {
+        had_old = true;
+    } else if (errno != ENOENT) {
+        remove(RP_TMP_PATH);
+        set_err(err, err_cap, "can't replace the override file");
+        return false;
+    }
+    if (rename(RP_TMP_PATH, RP_FILE_PATH) != 0) {
+        if (had_old)
+            rename(RP_BAK_PATH, RP_FILE_PATH);  // boot recovery retries if this fails
+        remove(RP_TMP_PATH);
+        set_err(err, err_cap, "can't save the override file");
+        return false;
+    }
+    remove(RP_BAK_PATH);
+    return true;
+}
+
+bool radio_profiles_save_file(const char *text, int len, rp_error_t *errors, int max_errors,
+                              int *count, char *err, int err_cap)
+{
+    if (err && err_cap > 0)
+        err[0] = 0;
+    if (count)
+        *count = 0;
+    rp_io_lock();
+    rp_lock();
+    if (!s_storage_ready) {
+        rp_unlock();
+        set_err(err, err_cap, "storage is not ready");
+        rp_io_unlock();
+        return false;
+    }
+    int n = 0;
+    bool ok = rp_parse(text, len, s_spare, errors, max_errors, &n);
+    rp_unlock();
+    if (!ok) {
+        if (count)
+            *count = n;
+        rp_io_unlock();
+        return false;
+    }
+    if (!write_temp_verified(text, len, err, err_cap) || !install_temp(err, err_cap)) {
+        rp_io_unlock();
+        return false;
+    }
+    rp_lock();
+    commit_override(text, len);
+    clear_errors_locked();
+    s_state = s_active->count > 0 ? RP_OVERRIDE_ACTIVE : RP_OVERRIDE_NONE;
     if (count)
         *count = s_active->count;
+    rp_unlock();
+    rp_io_unlock();
     return true;
+}
+
+bool radio_profiles_clear_file(char *err, int err_cap)
+{
+    if (err && err_cap > 0)
+        err[0] = 0;
+    rp_io_lock();
+    rp_lock();
+    if (!s_storage_ready) {
+        rp_unlock();
+        set_err(err, err_cap, "storage is not ready");
+        rp_io_unlock();
+        return false;
+    }
+    rp_unlock();
+    if (remove(RP_FILE_PATH) != 0 && errno != ENOENT) {
+        set_err(err, err_cap, "can't delete the override file");
+        rp_io_unlock();
+        return false;
+    }
+    remove(RP_TMP_PATH);
+    remove(RP_BAK_PATH);
+    rp_lock();
+    clear_locked();
+    clear_errors_locked();
+    s_state = RP_OVERRIDE_NONE;
+    rp_unlock();
+    rp_io_unlock();
+    return true;
+}
+
+bool radio_profiles_factory_reset(void)
+{
+    rp_io_lock();
+    bool ok = true;
+    if (remove(RP_FILE_PATH) != 0 && errno != ENOENT)
+        ok = false;
+    if (remove(RP_TMP_PATH) != 0 && errno != ENOENT)
+        ok = false;
+    if (remove(RP_BAK_PATH) != 0 && errno != ENOENT)
+        ok = false;
+    rp_lock();
+    if (ok) {
+        clear_locked();
+        clear_errors_locked();
+        s_state = s_storage_ready ? RP_OVERRIDE_NONE : RP_OVERRIDE_NOT_READY;
+    } else {
+        clear_errors_locked();
+        set_single_error_locked(0, "can't delete the override file");
+        s_state = RP_OVERRIDE_ERROR;
+    }
+    rp_unlock();
+    rp_io_unlock();
+    return ok;
+}
+
+void radio_profiles_status(rp_override_status_t *st)
+{
+    if (!st)
+        return;
+    rp_lock();
+    memset(st, 0, sizeof(*st));
+    st->state = s_state;
+    st->count = s_state == RP_OVERRIDE_ACTIVE ? s_active->count : 0;
+    st->nerrors = s_nerrors;
+    if (s_nerrors > 0)
+        memcpy(st->errors, s_errors, sizeof(st->errors[0]) * (size_t)s_nerrors);
+    rp_unlock();
 }

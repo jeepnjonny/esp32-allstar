@@ -506,7 +506,7 @@ static void test_cat_probe(void)
 {
     uint8_t o[16], civ = 0;
     radio_profiles_init();
-    const char *pid = NULL;
+    char pid[RP_ID_MAX + 1] = "";
     // every probe but the two FT-817 family ones is safe for that radio
     for (int p = CATPR_ID; p <= CATPR_CIV; p++) {
         int n = cat_probe_frame(p, 0x94, o, sizeof(o));
@@ -519,34 +519,34 @@ static void test_cat_probe(void)
     CHECK(n == 10 && o[2] == 0xA2 && o[3] == 0xE0 && o[4] == 0x19 && o[6] == 0xFD);
 
     // Kenwood HF, Yaesu, TM-D710 (with "?;" from the padding)
-    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;?;ID020;", 10, NULL, &pid) == CATP_KENWOOD && pid && strcmp(pid, "ts480") == 0);
-    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;ID0670;", 9, NULL, &pid) == CATP_YAESU && pid && strcmp(pid, "ft991a") == 0);
-    pid = "stale";
-    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;", 2, NULL, &pid) == CATP_NONE && pid == NULL);
-    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"ID02", 4, NULL, &pid) == CATP_NONE);
-    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"?\r?\rID TM-D710\r", 16, NULL, &pid) == CATP_KENWOOD_FM && pid && strcmp(pid, "tmd710") == 0);
-    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"ID TH-D72\r", 10, NULL, &pid) == CATP_NONE);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;?;ID020;", 10, NULL, pid, sizeof(pid)) == CATP_KENWOOD && strcmp(pid, "ts480") == 0);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;ID0670;", 9, NULL, pid, sizeof(pid)) == CATP_YAESU && strcmp(pid, "ft991a") == 0);
+    strcpy(pid, "stale");
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"?;", 2, NULL, pid, sizeof(pid)) == CATP_NONE && pid[0] == 0);
+    CHECK(cat_probe_match(CATPR_ID, (const uint8_t *)"ID02", 4, NULL, pid, sizeof(pid)) == CATP_NONE);
+    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"?\r?\rID TM-D710\r", 16, NULL, pid, sizeof(pid)) == CATP_KENWOOD_FM && strcmp(pid, "tmd710") == 0);
+    CHECK(cat_probe_match(CATPR_ID_CR, (const uint8_t *)"ID TH-D72\r", 10, NULL, pid, sizeof(pid)) == CATP_NONE);
 
     // FT-817 family: 146.520 MHz FM
     const uint8_t y5[] = { 0x14, 0x65, 0x20, 0x00, 0x08 };
-    CHECK(cat_probe_match(CATPR_Y5, y5, 5, NULL, &pid) == CATP_YAESU5 && pid && strcmp(pid, "ft817") == 0);
+    CHECK(cat_probe_match(CATPR_Y5, y5, 5, NULL, pid, sizeof(pid)) == CATP_YAESU5 && strcmp(pid, "ft817") == 0);
     const uint8_t y5bad[] = { 0x14, 0x6A, 0x20, 0x00, 0x08 };
-    CHECK(cat_probe_match(CATPR_Y5, y5bad, 5, NULL, NULL) == CATP_NONE);
-    CHECK(cat_probe_match(CATPR_Y5, (const uint8_t *)"?;", 2, NULL, NULL) == CATP_NONE);
+    CHECK(cat_probe_match(CATPR_Y5, y5bad, 5, NULL, NULL, 0) == CATP_NONE);
+    CHECK(cat_probe_match(CATPR_Y5, (const uint8_t *)"?;", 2, NULL, NULL, 0) == CATP_NONE);
 
     // CI-V on the tip: our echo, then the IC-7300's answer
     const uint8_t ic[] = { 0xFE, 0xFE, 0x94, 0xE0, 0x19, 0x00, 0xFD, 0xFD, 0xFD, 0xFD,
                            0xFE, 0xFE, 0xE0, 0x94, 0x19, 0x00, 0x94, 0xFD };
-    CHECK(cat_probe_match(CATPR_CIV, ic, sizeof(ic), &civ, &pid) == CATP_CIV && civ == 0x94 && pid && strcmp(pid, "ic7300") == 0);
-    CHECK(cat_probe_match(CATPR_CIV, ic, 10, &civ, &pid) == CATP_NONE);  // echo only
+    CHECK(cat_probe_match(CATPR_CIV, ic, sizeof(ic), &civ, pid, sizeof(pid)) == CATP_CIV && civ == 0x94 && strcmp(pid, "ic7300") == 0);
+    CHECK(cat_probe_match(CATPR_CIV, ic, 10, &civ, pid, sizeof(pid)) == CATP_NONE);  // echo only
     // address 0x88 is the IC-7100, never guessed as a Xiegu G90
     const uint8_t g90[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x19, 0x00, 0x88, 0xFD };
-    CHECK(cat_probe_match(CATPR_CIV, g90, sizeof(g90), &civ, &pid) == CATP_CIV && civ == 0x88 && pid && strcmp(pid, "ic7100") == 0);
+    CHECK(cat_probe_match(CATPR_CIV, g90, sizeof(g90), &civ, pid, sizeof(pid)) == CATP_CIV && civ == 0x88 && strcmp(pid, "ic7100") == 0);
     // an older Icom says "not supported" (FA) from its address
     const uint8_t old[] = { 0xFE, 0xFE, 0xE0, 0x58, 0xFA, 0xFD };
-    CHECK(cat_probe_match(CATPR_CIV, old, sizeof(old), &civ, &pid) == CATP_CIV && civ == 0x58 && pid && strcmp(pid, "ic706mkiig") == 0);
+    CHECK(cat_probe_match(CATPR_CIV, old, sizeof(old), &civ, pid, sizeof(pid)) == CATP_CIV && civ == 0x58 && strcmp(pid, "ic706mkiig") == 0);
     const uint8_t other[] = { 0xFE, 0xFE, 0xE0, 0x6E, 0x19, 0x00, 0x6E, 0xFD };
-    CHECK(cat_probe_match(CATPR_CIV, other, sizeof(other), &civ, &pid) == CATP_CIV && civ == 0x6E && pid && strcmp(pid, "ic_other") == 0);
+    CHECK(cat_probe_match(CATPR_CIV, other, sizeof(other), &civ, pid, sizeof(pid)) == CATP_CIV && civ == 0x6E && strcmp(pid, "ic_other") == 0);
 }
 
 static void test_cat_dtmf(void)
@@ -1434,6 +1434,41 @@ static void test_radio_profiles(void)
 
     radio_profiles_init();
     CHECK(radio_profiles_count() == RP_BUILTIN_COUNT && radio_profiles_generation() == 0);
+
+    // storage starts not ready; save and clear report it without changing RAM
+    rp_override_status_t st;
+    radio_profiles_status(&st);
+    CHECK(st.state == RP_OVERRIDE_NOT_READY && st.count == 0 && st.nerrors == 0);
+    const char *save_txt = "profile x\nname = X\nproto = kenwood\nband = 14-14.35\n";
+    char serr[64] = "";
+    int scount = -1;
+    CHECK(!radio_profiles_save_file(save_txt, (int)strlen(save_txt), NULL, 0, &scount, serr, sizeof(serr)));
+    CHECK(scount == 0 && strstr(serr, "storage is not ready") != NULL);
+    CHECK(!radio_profiles_clear_file(serr, sizeof(serr)) && strstr(serr, "storage is not ready") != NULL);
+    CHECK(radio_profiles_find_id("x") == NULL && radio_profiles_generation() == 0);
+
+    // owned copies keep their own data when the active table changes
+    radio_profiles_init();
+    const radio_profile_t *orig = radio_profiles_find_id("g90");
+    char old_label[RP_LABEL_MAX + 1];
+    snprintf(old_label, sizeof(old_label), "%s", orig->label);
+    int old_bands = orig->nbands;
+    uint32_t old_low = orig->bands[0].low_hz;
+    rp_profile_copy_t cp;
+    CHECK(radio_profiles_copy_id("g90", &cp));
+    CHECK(strcmp(cp.p.id, "g90") == 0 && strcmp(cp.p.label, old_label) == 0);
+    CHECK(cp.p.label == cp.label && cp.p.bands == cp.bands && cp.p.nbands == old_bands);
+    CHECK(cp.p.bands[0].low_hz == old_low && cp.p.builtin == true);
+    unsigned cg = 99;
+    CHECK(radio_profiles_copy_id_gen("g90", &cp, &cg) && cg == radio_profiles_generation());
+    CHECK(!radio_profiles_copy_id_gen("nope", &cp, &cg) && cg == radio_profiles_generation());
+    CHECK(radio_profiles_apply_file(good, (int)strlen(good), er, 8, &n));
+    CHECK(strcmp(cp.p.label, old_label) == 0 && cp.p.nbands == old_bands && cp.p.bands[0].low_hz == old_low);
+    CHECK(strcmp(radio_profiles_find_id("g90")->label, "Xiegu G90 (bench)") == 0);
+    rp_profile_copy_t cp2;
+    CHECK(!radio_profiles_copy_idx(-1, &cp2) && !radio_profiles_copy_idx(radio_profiles_count(), &cp2));
+    CHECK(!radio_profiles_copy_id(NULL, &cp2) && !radio_profiles_copy_id("g90", NULL));
+    CHECK(radio_profiles_copy_idx(0, &cp2) && strcmp(cp2.p.id, radio_profiles_get(0)->id) == 0);
 }
 
 int main(void)

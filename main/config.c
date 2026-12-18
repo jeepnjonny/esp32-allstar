@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config.h"
 #include "node_state.h"
+#include "radio_profiles.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -801,5 +802,7 @@ void config_factory_reset(void)
         nvs_commit(h);
         nvs_close(h);
     }
+    if (!radio_profiles_factory_reset())
+        ESP_LOGW(TAG, "radio profile override file was not deleted");
     ESP_LOGW(TAG, "factory reset done");
 }

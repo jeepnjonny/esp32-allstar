@@ -109,9 +109,9 @@ typedef enum { CATPR_Y5, CATPR_ID, CATPR_ID_CR, CATPR_CIV, CATPR_Y5_PTT_OFF } ca
 // FT-817 family probes are 5-byte frames that radio ignores
 // (cat_probe_yaesu_safe), so they can't key it or write its memory.
 int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
-// The protocol family a reply to probe shows (CATP_NONE if none), and a
-// suggested profile ID from the active profile list (NULL if none).
-// For CI-V, *civ gets the radio's address.
-int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ, const char **profile_id);
+// The protocol family a reply to probe shows (CATP_NONE if none). Writes a
+// suggested profile ID from the active list into profile_id (empty when none;
+// profile_id may be NULL). For CI-V, *civ gets the radio's address.
+int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ, char *profile_id, int profile_cap);
 // n is whole 5-byte frames, none of them ending in an FT-817 family command.
 bool cat_probe_yaesu_safe(const uint8_t *b, int n);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "voice.h"
 #include "voice_phrase.h"
+#include "radio_profiles.h"
 #include "repeater.h"
 #include "ulaw.h"
 #include <stdio.h>
@@ -411,6 +412,7 @@ static void voice_task(void *arg)
         vTaskDelete(NULL);
         return;
     }
+    radio_profiles_storage_ready();  // the override file is on this partition
     char err[96];
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_mounted = true;

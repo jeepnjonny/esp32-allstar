@@ -34,6 +34,7 @@ static void publish(void)
 }
 static bool s_resolved;
 static char s_id[CFG_CAT_PROFILE_MAX + 1];
+static rp_profile_copy_t s_profile;  // owned copy: valid until next resolve
 static unsigned s_gen;
 static int s_civ = -1, s_fails;
 static bool s_tx_pl, s_rx_pl;
@@ -70,20 +71,23 @@ static void seterr(const char *e)
 static void config_follow(void)
 {
     int a = civ_setting();
-    unsigned gen = radio_profiles_generation();
     const char *id = g_cfg.cat_profile;
+    unsigned gen = 0;
+    bool found = id[0] && radio_profiles_copy_id_gen(id, &s_profile, &gen);
+    if (!id[0])
+        gen = radio_profiles_generation();
     if (s_resolved && strcmp(id, s_id) == 0 && a == s_civ && gen == s_gen)
         return;
     s_resolved = true;
     strlcpy(s_id, id, sizeof(s_id));
     s_civ = a;
     s_gen = gen;
-    const radio_profile_t *p = id[0] ? radio_profiles_find_id(id) : NULL;
-    cat_ctx_init(&s_ctx, p, a);
+    cat_ctx_init(&s_ctx, found ? &s_profile.p : NULL, a);
     memset(&s_st, 0, sizeof(s_st));
     s_fails = 0;
     s_tx_pl = s_rx_pl = false;
-    if (p) {
+    if (found) {
+        const radio_profile_t *p = &s_profile.p;
         s_st.on = true;
         strlcpy(s_st.label, p->label, sizeof(s_st.label));
         s_st.caps = radio_profile_caps(p);
@@ -282,7 +286,7 @@ static const uint8_t DET_CIV_RING[] = { 0x88, 0x70, 0xA4, 0x94, 0xA2, 0x58 };
 
 static bool det_done(const uint8_t *b, int n, void *ctx)
 {
-    return cat_probe_match(*(const int *)ctx, b, n, NULL, NULL) != CATP_NONE;
+    return cat_probe_match(*(const int *)ctx, b, n, NULL, NULL, 0) != CATP_NONE;
 }
 
 static void det_msg(const char *fmt, const char *a)
@@ -305,14 +309,14 @@ static int det_probe(int probe, uint8_t civ_ask, int line, det_found_t *f)
     int n = cat_probe_frame(probe, civ_ask, q, sizeof(q));
     int got = serial_detect_xfer(q, n, rx, sizeof(rx), DET_REPLY_MS, det_done, &probe);
     uint8_t civ = 0;
-    const char *pid = NULL;
-    int proto = got > 0 ? cat_probe_match(probe, rx, got, &civ, &pid) : CATP_NONE;
+    char pid[RP_ID_MAX + 1] = "";
+    int proto = got > 0 ? cat_probe_match(probe, rx, got, &civ, pid, sizeof(pid)) : CATP_NONE;
     if (proto != CATP_NONE) {
         f->proto = (uint8_t)proto;
         f->line = line;
         f->civ = civ;
         f->profile[0] = 0;
-        if (pid)
+        if (pid[0])
             strlcpy(f->profile, pid, sizeof(f->profile));
     }
     vTaskDelay(pdMS_TO_TICKS(20));  // a gap between frames, for the 5-byte Yaesus
@@ -405,14 +409,15 @@ static void detect_task(void *arg)
         for (int i = 0; i < (int)(sizeof(DET_BPS) / sizeof(DET_BPS[0])); i++)
             if (DET_BPS[i] == f.bps)
                 bi = i;
-        const radio_profile_t *p = radio_profiles_find_id(f.profile);
-        const char *label = p ? p->label : (f.profile[0] ? f.profile : "radio");
+        rp_profile_copy_t snap;
+        bool found = f.profile[0] && radio_profiles_copy_id(f.profile, &snap);
+        const char *label = found ? snap.p.label : (f.profile[0] ? f.profile : "radio");
         cJSON *j = cJSON_CreateObject();
         cJSON_AddStringToObject(j, "cat_profile", f.profile);
         cJSON_AddNumberToObject(j, "ser_baud", bi);
         cJSON_AddNumberToObject(j, "ser_line", f.line);
         char a[4] = "";
-        if (f.proto == CATP_CIV && (!p || f.civ != p->civ))
+        if (f.proto == CATP_CIV && (!found || f.civ != snap.p.civ))
             snprintf(a, sizeof(a), "%02X", f.civ);
         cJSON_AddStringToObject(j, "cat_civ_addr", a);
         if (f.proto == CATP_CIV)

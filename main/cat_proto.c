@@ -970,30 +970,61 @@ int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
     }
 }
 
-// First active profile with this protocol family, as a Detect suggestion.
-static const char *suggest_profile(uint8_t proto)
+static void copy_id_out(const char *id, char *out, int cap)
 {
+    if (!out || cap <= 0)
+        return;
+    if (!id) {
+        out[0] = 0;
+        return;
+    }
+    size_t n = strlen(id);
+    if (n > (size_t)cap - 1)
+        n = (size_t)cap - 1;
+    memcpy(out, id, n);
+    out[n] = 0;
+}
+
+// First active profile with this protocol family, as a Detect suggestion.
+static void suggest_profile(uint8_t proto, char *out, int cap)
+{
+    if (out && cap > 0)
+        out[0] = 0;
+    if (!out || cap <= 0)
+        return;
     int n = radio_profiles_count();
     for (int i = 0; i < n; i++) {
-        const radio_profile_t *p = radio_profiles_get(i);
-        if (p && p->proto == proto)
-            return p->id;
+        rp_profile_copy_t c;
+        if (!radio_profiles_copy_idx(i, &c))
+            continue;
+        if (c.p.proto == proto) {
+            copy_id_out(c.p.id, out, cap);
+            return;
+        }
     }
-    return NULL;
 }
 
 // Profile for a CI-V address: the Icom with that default address. A Xiegu
 // answers as the Icom it imitates (G90 = IC-7100); it is never guessed.
-static const char *suggest_civ(uint8_t a)
+static void suggest_civ(uint8_t a, char *out, int cap)
 {
-    int idx = radio_profiles_find_civ(a);
-    if (idx >= 0) {
-        const radio_profile_t *p = radio_profiles_get(idx);
-        if (p)
-            return p->id;
+    if (out && cap > 0)
+        out[0] = 0;
+    if (!out || cap <= 0)
+        return;
+    int n = radio_profiles_count();
+    for (int i = 0; i < n; i++) {
+        rp_profile_copy_t c;
+        if (!radio_profiles_copy_idx(i, &c))
+            continue;
+        if (c.p.proto == CATP_CIV && c.p.civ == a) {
+            copy_id_out(c.p.id, out, cap);
+            return;
+        }
     }
-    const radio_profile_t *other = radio_profiles_find_id("ic_other");
-    return other ? other->id : NULL;
+    rp_profile_copy_t c;
+    if (radio_profiles_copy_id("ic_other", &c))
+        copy_id_out(c.p.id, out, cap);
 }
 
 // "ID" followed by digits up to ';': the number of digits, or 0
@@ -1026,10 +1057,10 @@ static bool has_text(const uint8_t *b, int n, const char *t)
     return false;
 }
 
-int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, const char **profile_id)
+int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, char *profile_id, int profile_cap)
 {
-    if (profile_id)
-        *profile_id = NULL;
+    if (profile_id && profile_cap > 0)
+        profile_id[0] = 0;
     char num[8];
     switch (probe) {
     case CATPR_Y5: {
@@ -1042,8 +1073,8 @@ int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, const char
             return CATP_NONE;  // 100 kHz to 500 MHz
         for (size_t i = 0; i < sizeof(modes); i++)
             if (b[4] == modes[i]) {
-                if (profile_id)
-                    *profile_id = suggest_profile(CATP_YAESU5);
+                if (profile_id && profile_cap > 0)
+                    suggest_profile(CATP_YAESU5, profile_id, profile_cap);
                 return CATP_YAESU5;
             }
         return CATP_NONE;
@@ -1051,21 +1082,21 @@ int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, const char
     case CATPR_ID: {
         int d = id_digits(b, n, num, sizeof(num));
         if (d == 3) {  // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
-            if (profile_id)
-                *profile_id = suggest_profile(CATP_KENWOOD);
+            if (profile_id && profile_cap > 0)
+                suggest_profile(CATP_KENWOOD, profile_id, profile_cap);
             return CATP_KENWOOD;
         }
         if (d == 4) {  // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
-            if (profile_id)
-                *profile_id = suggest_profile(CATP_YAESU);
+            if (profile_id && profile_cap > 0)
+                suggest_profile(CATP_YAESU, profile_id, profile_cap);
             return CATP_YAESU;
         }
         return CATP_NONE;
     }
     case CATPR_ID_CR:
         if (has_text(b, n, "TM-D710") || has_text(b, n, "TM-V71")) {
-            if (profile_id)
-                *profile_id = suggest_profile(CATP_KENWOOD_FM);
+            if (profile_id && profile_cap > 0)
+                suggest_profile(CATP_KENWOOD_FM, profile_id, profile_cap);
             return CATP_KENWOOD_FM;
         }
         return CATP_NONE;
@@ -1079,8 +1110,8 @@ int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, const char
                 uint8_t a = (f[4] == 0x19 && len >= 8) ? f[6] : f[3];
                 if (civ)
                     *civ = f[3];
-                if (profile_id)
-                    *profile_id = suggest_civ(a);
+                if (profile_id && profile_cap > 0)
+                    suggest_civ(a, profile_id, profile_cap);
                 return CATP_CIV;
             }
         }

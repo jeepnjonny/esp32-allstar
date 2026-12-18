@@ -36,20 +36,60 @@ typedef struct radio_profile {
 #define RP_BUILTIN_COUNT 23
 #define RP_MAX_PROFILES  (RP_BUILTIN_COUNT + RP_MAX_OVERRIDE)
 
+// Owned copy of a profile for callers that keep it or use it in another task.
+// Use &out->p after the copy: p.bands and p.label point inside out. Do not copy
+// this struct itself after a copy, or the pointers break.
+typedef struct {
+    radio_profile_t p;
+    rp_band_t bands[RP_MAX_BANDS];
+    char label[RP_LABEL_MAX + 1];
+} rp_profile_copy_t;
+
 typedef struct {
     int  line;                      // 1-based line number; 0 = the whole file
     char message[RP_MSG_MAX];
 } rp_error_t;
 
+// State of the override file, for the API.
+typedef enum {
+    RP_OVERRIDE_NOT_READY,  // storage has not mounted yet
+    RP_OVERRIDE_NONE,       // no override file (built-ins active)
+    RP_OVERRIDE_ACTIVE,     // override file loaded and active
+    RP_OVERRIDE_ERROR,      // override file rejected; built-ins active
+} rp_override_state_t;
+
+#define RP_MAX_ERRORS 8
+
+typedef struct {
+    rp_override_state_t state;
+    int count;                      // override profiles in the active file
+    int nerrors;                    // errors stored below
+    rp_error_t errors[RP_MAX_ERRORS];
+} rp_override_status_t;
+
 // Replace the active set with the built-ins and no override. Generation
-// goes back to 0.
+// goes back to 0, and storage becomes not ready until storage_ready().
 void radio_profiles_init(void);
+
+// Load /v/radio-profiles.txt after the SPIFFS partition mounts. A missing
+// file means no override. A bad file keeps the built-ins active and records
+// its line errors in the status. Safe to call more than once.
+void radio_profiles_storage_ready(void);
+void radio_profiles_status(rp_override_status_t *st);
 
 // Active set: built-ins in table order (an overridden built-in shows the
 // override in its place), then new profiles from the file in file order.
 int  radio_profiles_count(void);
+// These pointers point into the active RAM table and stay valid only until
+// the next save, load, apply or clear. Use the copy functions across tasks.
 const radio_profile_t *radio_profiles_get(int idx);              // NULL when out of range
 const radio_profile_t *radio_profiles_find_id(const char *id);   // NULL if none
+// Copy a full profile (id, label, bands and fields) into caller storage.
+bool radio_profiles_copy_idx(int idx, rp_profile_copy_t *out);
+bool radio_profiles_copy_id(const char *id, rp_profile_copy_t *out);
+// Copy by ID and read the profile generation under the same lock.
+// generation is always set; returns false if the ID is empty or not found.
+bool radio_profiles_copy_id_gen(const char *id, rp_profile_copy_t *out, unsigned *generation);
 
 // Index (for radio_profiles_get) of the profile to suggest for a CI-V
 // address, -1 if none. Built-ins come first, so 0x88 suggests ic7100, not g90.
@@ -76,10 +116,26 @@ bool radio_profiles_apply_file(const char *text, int len, rp_error_t *errors,
 // Drop the active override and its text. Returns true.
 bool radio_profiles_clear(void);
 
-// Copy the active override text into out (NUL-terminated, cut to cap - 1) and
-// return its full length. Empty when there is no override.
+// Copy the current override text into out (NUL-terminated, cut to cap - 1) and
+// return its full length. Empty when there is no override; in an error state
+// this returns the rejected file text (when it could be read).
 int  radio_profiles_text(char *out, int cap);
 
-// Changes on every successful apply_file and every clear that removed an
-// override.
+// Validate, save to storage, and activate an override file. The temp file is
+// checked before it replaces the old file. On a bad file returns false with
+// *count > 0 and line errors; on a storage error returns false with *count = 0
+// and err set. The active set and old file stay on any error.
+bool radio_profiles_save_file(const char *text, int len, rp_error_t *errors, int max_errors,
+                              int *count, char *err, int err_cap);
+
+// Delete the override file and return to the built-ins. err gets a storage
+// error. The active set stays if the file cannot be deleted.
+bool radio_profiles_clear_file(char *err, int err_cap);
+
+// Factory reset: clear the override and delete its storage files. Returns
+// true when the files are gone; on failure the state reports an error.
+bool radio_profiles_factory_reset(void);
+
+// Changes on every successful apply_file, storage save/load, and every clear
+// that removed an override.
 unsigned radio_profiles_generation(void);
