@@ -537,7 +537,7 @@ def main():
                         state["sock"] = sock
                         c = wait_cat(node, lambda c: c.get("paused"), 3)
                         st = node.status() or {}
-                        cl = st.get("serial_client", "")
+                        cl = st.get("sys", {}).get("serial_client", "")
                         paused_ok = bool(c.get("paused")) and cl != ""
                         s1, b1, _ = node.req("POST", "/api/cat", {"freq": target})
                         r1 = s1 == 409 and "TCP client" in err_text(b1)
@@ -551,7 +551,7 @@ def main():
                         time.sleep(settle)
                         _, c2 = cat_of(node)
                         st2 = node.status() or {}
-                        resumed = bool(c2.get("ok")) and not c2.get("paused") and st2.get("serial_client", "") == ""
+                        resumed = bool(c2.get("ok")) and not c2.get("paused") and st2.get("sys", {}).get("serial_client", "") == ""
                         ok = paused_ok and r1 and r2 and q_ok and resumed
                         detail = ("paused=%s client '%s'; command 409=%s, detect 409=%s; query: %s; polling resumed=%s"
                                   % (bool(c.get("paused")), cl, r1, r2, q_detail, resumed))
@@ -743,7 +743,7 @@ def main():
                     c = wait_cat(node, lambda c: c.get("ok") and not c.get("paused"), 10)
                     st = node.status() or {}
                     resumed = (bool(c.get("ok")) and not c.get("paused")
-                               and st.get("serial_client", "") == ""
+                               and st.get("sys", {}).get("serial_client", "") == ""
                                and c.get("freq") == target and c.get("mode") == want_mode)
                     churn_ok = (ch_ok == 20 and not churn_fail and replace_ok and g_ok == len(g_bodies)
                                 and q_ok and resumed)
@@ -812,7 +812,10 @@ def main():
                     cur_addr = civ_addr_of(work_snap, model)
                     other_addr = 0x42 if cur_addr != 0x42 else 0x43
                     s, e = cfg_post({"cat_civ_addr": "%02X" % other_addr})
-                    if s != 200:
+                    if model == 11:     # a G90 answers a request sent to any address (checked on one): nothing to see
+                        log("info: wrong CI-V address skipped: the G90 answers any address")
+                        s, e = cfg_post({"cat_civ_addr": work_snap.get("cat_civ_addr")})
+                    elif s != 200:
                         fault_fail.append("address: config HTTP %d %s" % (s, e))
                     else:
                         c = wait_cat(node, lambda c: not c.get("ok") and "no reply" in str(c.get("err") or ""), unanswered_s)
@@ -825,7 +828,9 @@ def main():
                             fault_fail.append("wrong address: no reply=%s (%s), restore=%s"
                                               % (wrong_ok, c.get("err") or "no error", back_ok))
                     s, e = cfg_post({"cat_civ_addr": "GG"})
-                    if s != 200:
+                    if model in CIV_DEFAULT:    # unreadable text means the model's default address, not an error
+                        s, e = cfg_post({"cat_civ_addr": work_snap.get("cat_civ_addr")})
+                    elif s != 200:
                         fault_fail.append("invalid address: config HTTP %d %s" % (s, e))
                     else:
                         c = wait_cat(node, lambda c: not c.get("ok") and "CI-V address" in str(c.get("err") or ""), 8)

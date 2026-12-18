@@ -42,16 +42,16 @@ to *Ethernet, with WiFi as backup*.
 | 11 and 21 | J1 / J3 | PTT2 request and readback | 1k between them |
 | 12 | J1 | I2S1 DIN (codec pair 2) | 10k to GND (no second pair fitted) |
 | 1, 2 | J3 | Speaker-mic sense (ADC) | 10k to 3V3 each (below 0.6 V reads as mic PTT) |
-| 8 | J1 | Supply sense (ADC) | 100k from 5V, 12k to GND (same divider as the PCB) |
+| 8 | J1 | Supply sense (ADC) | 100k from 5V, 22k to GND (same divider as the PCB) |
 | 43, 44 | J3 | USB-UART TX/RX | Leave free |
 | 38 | J3 | Panel speaker switch | Not used: the breadboard speaker is always on |
 | 0 | J3 | BOOT = CONFIG button | The board's own BOOT button |
 | 45 | J3 | CAT TX to the radio | 10k to GND, then 1k to the G90 CAT tip (see below) |
-| 41 | J3 | CAT RX (CI-V, one wire) | 4.7k to 3V3, then 1k to the G90 CAT ring (see below) |
+| 46 | J1 | CAT RX from the radio | 4.7k to 3V3, then 1k to the G90 CAT ring (see below) |
 
 Not used on the breadboard: 10 (PTT heartbeat, feeds the PCB's PTT gates),
-13 (I2S1 DOUT, second codec pair), 46 (CAT RX from the ring,
-inverted: only used with the normal two-wire CAT setting), and 35, 36, 37
+13 (I2S1 DOUT, second codec pair), 41 (CAT tip read-back, only used with
+the one-wire CI-V setting on the PCB), and 35, 36, 37
 (octal PSRAM on N8R8 / N16R8 modules: never use these).
 
 ## Module straps
@@ -74,17 +74,24 @@ inverted: only used with the normal two-wire CAT setting), and 35, 36, 37
 To test the CAT features with a Xiegu G90, use its front-left User jack (a
 3.5 mm stereo jack at 3.3 V TTL: tip = data into the radio, ring = data
 from the radio, sleeve = ground). This is 3 wires; the DB9, MAX3232 and
-buffers are not needed. Use the one-wire CI-V setting so UART RX moves to
-GPIO41, which does not invert the data.
+buffers are not needed.
+
+The PCB drives and reads this jack through MOSFET inverters, and the
+firmware inverts the UART to match. The breadboard wires the pins straight
+to the jack, so it needs the setting that turns the inversion off (*3.5 mm
+(TX and RX), inverted*), which reads the radio on GPIO46. The other two
+connection settings send inverted bytes and the G90 never answers.
 
 | Wire | From | To |
 |---|---|---|
 | Ground | GND rail | G90 sleeve |
 | TX | GPIO45 | 10k to GND, then 1k in series to G90 tip |
-| RX | GPIO41 | 4.7k to 3V3, then 1k in series to G90 ring |
+| RX | GPIO46 (J1, between GPIO3 and GPIO9) | 4.7k to 3V3, then 1k in series to G90 ring |
 
 The 10k on GPIO45 is the strap pull-down the board wants at boot. It is
-the same value as the PCB. Leave GPIO46 open.
+the same value as the PCB. GPIO45 and GPIO46 are strapping pins: plug the
+CAT cord in after the node has booted. With the right setting GPIO45 idles
+high (about 3.3 V) once the node is running.
 
 Settings after the flash:
 
@@ -92,12 +99,13 @@ Settings after the flash:
    that data at power-up can start its firmware-update mode.
 2. Open **Settings > CAT port**. Set *Radio to control* to *Xiegu G90 /
    X6100 / X108G*, *Baud rate* to 19200 (the G90 default; match the
-   radio's CAT menu), *Radio connection* to *3.5 mm, Icom CI-V (one wire)*,
+   radio's CAT menu), *Radio connection* to *3.5 mm (TX and RX), inverted*,
    and *CI-V address* blank (the G90 default is 0x88).
-3. Press *Detect radio*, or set the model by hand. A G90 answers like the
-   Icom it imitates, so Detect can name it IC-7100. Choose Xiegu by hand.
+3. Set the model by hand. *Detect radio* expects the PCB's inverters and
+   fails on this wiring ("the tip is held low"); a G90 also answers like
+   the Icom it imitates, so Detect can name it IC-7100.
 4. On the Radio control tile, set 14.074 USB. The radio follows. If nothing
-   answers, swap the tip and ring wires.
+   answers, check the connection setting above, then swap the tip and ring wires.
 
 ## LM386 speaker amplifier (same values as the PCB)
 
@@ -134,9 +142,9 @@ little current from 3.3 V through 1k: use 100 to 220 Ω for that one.
   GPIO38 (v1.1 boards, panel speaker switch). The firmware turns it off at
   boot; on a v1.0 board it may flicker with Ethernet traffic. Cosmetic only.
 - **GPIO3 is a strapping pin** (JTAG source). The 10k pull-up on CS is
-  what it wants anyway. GPIO0, 45 and 46 are the other straps: leave 46
-  unconnected on the breadboard, and give GPIO45 the 10k pull-down shown
-  in the G90 CAT section.
+  what it wants anyway. GPIO0, 45 and 46 are the other straps: GPIO46
+  carries the G90 CAT receive line (plug the cord in after boot), and
+  GPIO45 gets the 10k pull-down shown in the G90 CAT section.
 - **The red TX LED is on GPIO39**, not GPIO16 as in draft 3: GPIO16 is MCLK
   since the codec pins moved to the Radio Test Box layout.
 - **GPIO21 is now the port 2 PTT readback** (it was CTCSS detect). An old

@@ -706,7 +706,11 @@ def main():
     def run(name, fn):
         log("phase:", name)
         before = dict(http_stats.errs)
-        fn()
+        try:
+            fn()
+        except Exception as e:      # one dropped request must not end a multi-hour soak
+            k = type(e).__name__; http_stats.errs[k] = http_stats.errs.get(k, 0) + 1
+            log(f"  phase {name} stopped early: {type(e).__name__}: {e}")
         new = {k: v - before.get(k, 0) for k, v in http_stats.errs.items() if v > before.get(k, 0)}
         if new:
             log("  HTTP errors in this phase:", new)
