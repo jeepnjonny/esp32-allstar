@@ -421,8 +421,7 @@ bool radio_profile_civ_filter(const radio_profile_t *p)
 {
     if (!p)
         return false;
-    return strcmp(p->id, "g90") == 0 || strcmp(p->id, "x6100") == 0 || strcmp(p->id, "x108g") == 0 ||
-           (p->label && strncmp(p->label, "Xiegu", 5) == 0);
+    return p->label && strncmp(p->label, "Xiegu", 5) == 0;
 }
 
 unsigned radio_profiles_generation(void)

@@ -385,6 +385,16 @@ static void test_cat(void)
     CHECK(enc(&c, CATOP_FREQ, 14074000, 1, o) == 0);
     n = enc(&c, CATOP_MODE, CAT_USB, 0, o); CHECK(STR(o, n, "MD2;"));
     n = enc(&c, CATOP_POWER, CAT_PWR_LOW, 0, o); CHECK(STR(o, n, "PC010;"));
+    {   // a 2 W radio: the 5 W floor must not go above the profile maximum
+        const char *qrp = "profile qrp2w\nname = QRP\nproto = kenwood\ncaps = ssb, power\nmax_w = 2\nband = 14-14.35\n";
+        CHECK(radio_profiles_apply_file(qrp, (int)strlen(qrp), NULL, 0, NULL));
+        cat_ctx_t q;
+        cat_ctx_init(&q, radio_profiles_find_id("qrp2w"), 0);
+        n = enc(&q, CATOP_POWER, CAT_PWR_HIGH, 0, o); CHECK(STR(o, n, "PC002;"));
+        n = enc(&q, CATOP_POWER, CAT_PWR_LOW, 0, o); CHECK(STR(o, n, "PC002;"));
+        radio_profiles_clear();
+        cat_ctx_init(&c, radio_profiles_find_id("ts480"), 0);
+    }
     CHECK(enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o) == -1 && enc(&c, CATOP_MODE, CAT_DIG, 0, o) == -1);
     n = cat_poll_query(&c, 0, o, sizeof(o)); CHECK(STR(o, n, "FA;"));
     CHECK(cat_poll_query(&c, 2, o, sizeof(o)) == 0);
@@ -1167,6 +1177,14 @@ static void test_radio_profiles(void)
     CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM));
     CHECK(!radio_profile_mode_ok(p, CAT_DIG) && !radio_profile_mode_ok(p, CAT_MODE_NONE) && !radio_profile_mode_ok(NULL, CAT_FM));
     CHECK(radio_profile_civ_filter(p) && !radio_profile_civ_filter(radio_profiles_find_id("ic7300")) && !radio_profile_civ_filter(NULL));
+    {   // the filter byte follows the name, not the ID
+        const char *xf = "profile myx\nname = Xiegu bench\nproto = civ\nciv = 0x70\nband = any\n"
+                         "profile g90\nname = G90 renamed\nproto = civ\nband = 14-14.35\n";
+        CHECK(radio_profiles_apply_file(xf, (int)strlen(xf), NULL, 0, NULL));
+        CHECK(radio_profile_civ_filter(radio_profiles_find_id("myx")) && !radio_profile_civ_filter(radio_profiles_find_id("g90")));
+        radio_profiles_init();  // back to a fresh state: later checks count generations
+        p = radio_profiles_find_id("g90");
+    }
 
     p = radio_profiles_find_id("ic9700");
     CHECK(p != NULL && !radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 144100000) && radio_profile_freq_ok(p, 1296000000));

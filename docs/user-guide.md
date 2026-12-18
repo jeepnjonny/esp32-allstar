@@ -929,7 +929,8 @@ built-in** deletes the override file. A rejected file keeps the old
 profiles active. A block with a built-in profile ID replaces that profile;
 a new ID adds one. The file is up to 4096 bytes, uses `profile <id>` blocks
 with `name`, `proto`, `civ`, `caps`, `max_w` and `band` lines, and takes
-effect without a reboot. The settings backup does not include it; use
+effect without a reboot. Start the `name` of a Xiegu radio with `Xiegu`
+(capital X), or the node will not send the mode filter byte the radio needs. The settings backup does not include it; use
 **Download** to keep a copy. The override survives a firmware update, and a
 factory reset deletes it. On first boot, wait a minute or two if the card
 says storage is not ready yet. The full format and the profile table are in

@@ -135,7 +135,7 @@ Notes:
 - `ic_other` has no band limit, so it accepts any frequency in the global
   0.1-2000 MHz range, but it has no power control and needs a CI-V address.
 - `max_w` drives the low, medium and high power choices for ASCII protocols
-  (10, 50 and 100 % of `max_w`, with a 5 W floor). CI-V radios send their
+  (10, 50 and 100 % of `max_w`, with a 5 W floor that never goes above `max_w`). CI-V radios send their
   three fixed power levels. On profiles with no power control, the Max W
   value is not used.
 - The FT-891, FT-710 and IC-705 profiles are present because they share a
@@ -151,7 +151,7 @@ Notes:
 | Repeater shift | `-`, simplex, `+`; DTMF shift digit 1, 2, 3 | `shift` | `{"shift":"-|s|+"}`; tile; DTMF `*61` |
 | Tone mode | `off`, `enc`, `tsql` | `tone` | `{"tone_mode":"..."}`; tile; DTMF `*640`-`*643` |
 | CTCSS tone | 50 standard tones; TM-D710/V71 leaves out 8 tones | `tone` | `{"tone":Hz}`; tile; DTMF `*62`/`*63` |
-| Power | `low`, `med`, `high`; ASCII protocols use 10/50/100 % of `max_w` (floor 5 W); CI-V sends its 3 fixed levels | `power` and `max_w > 0` | `{"power":"..."}`; tile; DTMF `*644`-`*646` |
+| Power | `low`, `med`, `high`; ASCII protocols use 10/50/100 % of `max_w` (floor 5 W, never above `max_w`); CI-V sends its 3 fixed levels | `power` and `max_w > 0` | `{"power":"..."}`; tile; DTMF `*644`-`*646` |
 | Memory recall | API 0-9999; Yaesu ASCII 1-999; CI-V 0-9999 | `mem` | `{"mem":N}`; tile; DTMF `*60` |
 | Detect radio | Sends probes, matches a reply, saves suggested profile, baud, line, CI-V address | `proto`, `civ` | Settings button; `/api/cat/detect` |
 | TCP pass-through | Pauses polling and refuses CAT operations while a client is connected | Not a profile field | Serial bridge; `/api/cat` returns 409 |
@@ -246,6 +246,11 @@ Format rules:
   `0xDF` hex or decimal, CI-V profiles only), `caps` (optional comma list of
   `ssb`, `shift`, `tone`, `power`, `mem`, `dig`), `max_w` (optional 0 to
   65535 watts), `band` (`lo-hi` MHz with up to 6 decimals, or `any`).
+- A Xiegu radio needs the mode filter byte on every mode change. The node
+  sends it when the profile name starts with `Xiegu`, with a capital X and
+  the rest in lowercase. The ID does not matter. Name a custom Xiegu profile
+  `Xiegu ...`, for example `name = Xiegu G90 (bench)`. Any other name sends
+  the Icom form and the radio refuses mode changes.
 - Limits: 8 override profiles, 16 bands per profile, file 4096 bytes, band
   ends 0.1 to 2000 MHz, band low below high, no duplicate keys or IDs, no
   unknown keys.

@@ -120,16 +120,16 @@ export function addRadioProfiles(body) {
     try {
       textarea.value = await apiText("/api/cat/profiles/file");
       savedText = textarea.value;
+      loaded = true;
     } catch (error) {
-      savedText = "";
-      showToast(error.message, true);
+      // Stay unloaded: an empty editor must not be saved over a file we could not read.
+      showToast("Could not read the profile file: " + error.message, true);
     }
-    loaded = true;
   };
 
   const saveFile = async () => {
     if (!loaded) {
-      showToast("Profiles are still loading", true);
+      showToast("The profile file has not loaded; reload the page", true);
       return false;
     }
     if (textarea.value === savedText) {
@@ -241,7 +241,6 @@ export function addRadioProfiles(body) {
 
   setBusy(true);
   Promise.all([loadProfiles(), loadFile()]).finally(() => {
-    loaded = true;
     setBusy(false);
     syncDirty();
   });

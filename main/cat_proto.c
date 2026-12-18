@@ -153,7 +153,9 @@ static int power_pct(int p)
 static int power_watts(const cat_ctx_t *c, int p)
 {
     int w = c->p->max_w * power_pct(p) / 100;
-    return w < 5 ? 5 : w;
+    if (w >= 5)
+        return w;
+    return c->p->max_w < 5 ? c->p->max_w : 5;  // radios take 5 W at least; never above the profile's maximum
 }
 
 /* ---------- Icom CI-V ---------- */
