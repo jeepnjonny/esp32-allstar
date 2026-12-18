@@ -9,8 +9,10 @@ docs/breadboard-full.md) and Settings > CAT port already set to it. If *Radio
 to control* is Off, the script runs Detect radio first. Put the radio on a
 dummy load or a quiet frequency: the test changes frequency and mode, sends
 low power and simplex where the model supports them, never keys the
-transmitter, and puts the frequency, mode and node settings back at the end.
-The radio's own band limits apply: pick --freq inside a band the radio tunes.
+transmitter, and puts the frequency, mode, node settings and override file
+back at the end. The radio profile is read from /api/cat/profiles. Without
+--freq the test uses a calling frequency inside the profile bands; --freq
+outside the profile bands stops with the band list.
 
 What it checks:
 - the radio answers: /api/status has cat.ok, a frequency and a mode;
@@ -18,6 +20,12 @@ What it checks:
   values back from the radio;
 - operations the model does not support (caps in /api/status): HTTP 409
   "not supported by this radio"; the ones it supports are sent and accepted;
+- the profile matches /api/cat/profiles: label and capability flags;
+- out-of-band frequency: a frequency outside the profile bands gets 409
+  "frequency is outside this radio's bands" and the radio does not change;
+- override file: a bad file gets 400 with a line number and the old profile
+  stays active; a good file that narrows one band excludes a frequency that
+  was inside the old band; the original override is put back;
 - boundary values: bad API values just outside the limits, malformed, deeply
   nested and oversized bodies, and out-of-range settings; valid poll limits
   are accepted and put back;
@@ -49,14 +57,16 @@ import argparse, json, os, socket, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loadtest import Node, log, raw_http
 
-SNAP_KEYS = ("cat_model", "cat_civ_addr", "cat_poll_ms", "ser_enable", "ser_tcp_port",
+SNAP_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_enable", "ser_tcp_port",
              "ser_baud", "ser_line", "ser_format")
-CAT_CFG_KEYS = ("cat_model", "cat_civ_addr", "cat_poll_ms", "ser_baud", "ser_line", "ser_format")
+CAT_CFG_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_baud", "ser_line", "ser_format")
 BAUDS = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
-LINES = ("DB9/ring", "3.5 mm tip CI-V", "ring inverted")
-CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM = 1, 2, 4, 8, 16
-CIV_MODELS = (5, 6, 7, 8, 9, 10, 11)
-CIV_DEFAULT = {5: 0x94, 6: 0xA4, 7: 0x88, 8: 0xA2, 9: 0x58, 11: 0x88}
+LINES = ("3.5 mm", "3.5 mm CI-V", "3.5 mm inverted")
+CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM, CAP_DIG = 1, 2, 4, 8, 16, 32
+CAP_BITS = {"ssb": CAP_SSB, "shift": CAP_SHIFT, "tone": CAP_TONE,
+            "power": CAP_POWER, "mem": CAP_MEM, "dig": CAP_DIG}
+CALLING_HZ = (14074000, 146520000)
+XIE_ANY_ADDR = ("g90", "x6100", "x108g")
 
 
 def get_cfg(node):
@@ -96,7 +106,131 @@ def fmt_hz(hz):
     return "%.6f MHz" % (int(hz) / 1e6) if hz else "none"
 
 
-def civ_addr_of(cfg, model):
+def get_profiles(node):
+    """GET /api/cat/profiles, or None when the node did not answer it."""
+    s, b, _ = node.req("GET", "/api/cat/profiles")
+    if s != 200:
+        return None
+    try:
+        return json.loads(b)
+    except ValueError:
+        return None
+
+
+def find_profile(data, profile_id):
+    for profile in (data or {}).get("profiles") or []:
+        if profile.get("id") == profile_id:
+            return profile
+    return None
+
+
+def caps_mask(caps):
+    return sum(CAP_BITS.get(cap, 0) for cap in (caps or []))
+
+
+def profile_freq_ok(profile, hz):
+    if profile.get("any_band"):
+        return True
+    return any(int(b.get("low_hz", 0)) <= hz <= int(b.get("high_hz", 0))
+               for b in profile.get("bands") or [])
+
+
+def mhz_text(hz):
+    hz = int(hz)
+    return ("%d.%06d" % (hz // 1000000, hz % 1000000)).rstrip("0").rstrip(".") or "0"
+
+
+def bands_text(profile):
+    if profile.get("any_band"):
+        return "any band"
+    parts = ["%s-%s MHz" % (mhz_text(b.get("low_hz", 0)), mhz_text(b.get("high_hz", 0)))
+             for b in profile.get("bands") or []]
+    return ", ".join(parts) or "no bands"
+
+
+def default_freq(profile):
+    """A calling frequency inside the profile bands (MHz)."""
+    if profile.get("any_band"):
+        return 14.074
+    for hz in CALLING_HZ:
+        if profile_freq_ok(profile, hz):
+            return hz / 1e6
+    bands = profile.get("bands") or []
+    if bands:
+        lo, hi = int(bands[0].get("low_hz", 0)), int(bands[0].get("high_hz", 0))
+        return ((lo + hi) / 2.0) / 1e6
+    return 14.074
+
+
+def outside_freq(profile):
+    """A legal global frequency that is outside the profile bands, or None."""
+    if profile.get("any_band"):
+        return None
+    for hz in (146520000, 14074000, 28500000, 50200000, 440000000,
+               1245000000, 100000, 1999000000):
+        if not profile_freq_ok(profile, hz):
+            return hz
+    return None
+
+
+def override_block(profile, bands):
+    """A valid override block that replaces one profile with the given bands."""
+    lines = ["profile %s" % profile["id"],
+             "  name = %s" % profile.get("label", profile["id"]),
+             "  proto = %s" % profile.get("proto", "kenwood")]
+    if profile.get("proto") == "civ" and int(profile.get("civ") or 0) > 0:
+        lines.append("  civ = 0x%02X" % int(profile["civ"]))
+    caps = [cap for cap in profile.get("caps") or [] if cap in CAP_BITS]
+    if caps:
+        lines.append("  caps = " + ", ".join(caps))
+    lines.append("  max_w = %d" % int(profile.get("max_w") or 0))
+    for lo, hi in bands:
+        lines.append("  band = %s-%s" % (mhz_text(lo), mhz_text(hi)))
+    return "\n".join(lines) + "\n"
+
+
+def narrow_override(profile, target_hz):
+    """Build a good override with one band narrowed around target_hz.
+
+    Returns (text, probe_hz, narrowed_bands): probe_hz was inside the old band
+    and is outside the narrowed one.
+    """
+    if profile.get("any_band") or not profile.get("bands"):
+        lo = max(100000, target_hz - 50000)
+        hi = min(2000000000, target_hz + 50000)
+        if lo >= target_hz:
+            lo = max(100000, target_hz - 1000)
+        if hi <= target_hz:
+            hi = min(2000000000, target_hz + 1000)
+        probe = None
+        for cand in (target_hz + 200000, target_hz - 200000,
+                     target_hz + 1000000, target_hz - 1000000):
+            if 100000 <= cand <= 2000000000 and not lo <= cand <= hi:
+                probe = cand
+                break
+        if probe is None:
+            raise ValueError("no frequency outside the narrowed band")
+        bands = [(lo, hi)]
+        return override_block(profile, bands), probe, bands
+    bands = [(int(b["low_hz"]), int(b["high_hz"])) for b in profile.get("bands") or []]
+    for i, (lo, hi) in enumerate(bands):
+        if not lo <= target_hz <= hi or hi - lo < 4:
+            continue
+        if hi - target_hz >= 2:
+            new_hi = target_hz + (hi - target_hz) // 2
+            probe, narrowed = hi, (lo, new_hi)
+        elif target_hz - lo >= 2:
+            new_lo = target_hz - (target_hz - lo) // 2
+            probe, narrowed = lo, (new_lo, hi)
+        else:
+            continue
+        updated = list(bands)
+        updated[i] = narrowed
+        return override_block(profile, updated), probe, updated
+    raise ValueError("no profile band can be narrowed around the test frequency")
+
+
+def civ_addr_of(cfg, profile):
     s = str(cfg.get("cat_civ_addr") or "").strip()
     if s:
         try:
@@ -105,7 +239,7 @@ def civ_addr_of(cfg, model):
                 return v
         except ValueError:
             pass
-    return CIV_DEFAULT.get(model, 0)
+    return int(profile.get("civ") or 0) if profile.get("proto") == "civ" else 0
 
 
 def detect_radio(node, timeout=40):
@@ -149,36 +283,38 @@ def drain(sock):
             break
 
 
-def garbage_frames(model, addr):
+def garbage_frames(profile, addr):
     """Bytes that cannot key the transmitter or change a memory, for churn tests."""
-    if model in CIV_MODELS:
+    proto = str(profile.get("proto") or "")
+    if proto == "civ":
         pre = bytes([0xfe, 0xfe, addr]) if addr else b"\xfe\xfe"
         # no FE FE <addr> E0 <cmd> ... FD frame is completed: no FD follows the command
         return [b"\x00\x55\xaa\xff" * 64, b"\xfe" * 64, pre + b"\xe0" + b"\x00" * 32, b"\xfd\x00\x55"]
-    if model == 4:
+    if proto == "yaesu5":
         # 5-byte Yaesu: last byte 0x55 is not a command; short frames are ignored
         return [bytes([0x55]) * 65, b"\x00\x00", bytes([0x00]) * 7]
-    if model == 2:
+    if proto == "kenwood_fm":
         return [b"\x00\x55\xaa\xff" * 64, b"\xfe" * 64 + b"\r", b"ZZ\r"]
     return [b"\x00\x55\xaa\xff" * 64, b"\xfe" * 64 + b";", b"ZZ;"]
 
 
-def tcp_query(sock, model, addr):
+def tcp_query(sock, profile, addr):
     """Send one poll query over the pass-through and look for the radio's reply."""
-    if model in CIV_MODELS:
+    proto = str(profile.get("proto") or "")
+    if proto == "civ":
         if not addr:
             return False, "CI-V address is not set: no query frame"
         tx = bytes([0xFE, 0xFE, addr, 0xE0, 0x03, 0xFD])
         want = bytes([0xFE, 0xFE, 0xE0, addr, 0x03])
         need = 0
-    elif model in (1, 3):
+    elif proto in ("kenwood", "yaesu"):
         tx, want, need = b"FA;", b"FA", 0
-    elif model == 2:
+    elif proto == "kenwood_fm":
         tx, want, need = b"FO 0\r", b"FO ", 0
-    elif model == 4:
+    elif proto == "yaesu5":
         tx, want, need = bytes([0, 0, 0, 0, 0x03]), None, 5
     else:
-        return False, "no query frame for this model"
+        return False, "no query frame for this profile"
     drain(sock)
     sock.sendall(tx)
     data = b""
@@ -207,15 +343,15 @@ def main():
     ap = argparse.ArgumentParser(description="CAT radio control and pass-through test")
     ap.add_argument("--host", required=True)
     ap.add_argument("--password", default=os.environ.get("NODE_PW", ""))
-    ap.add_argument("--freq", type=float, default=14.074,
-                    help="test frequency in MHz, inside a band the radio tunes (default 14.074)")
+    ap.add_argument("--freq", type=float, default=None,
+                    help="test frequency in MHz inside the profile bands (default: a calling frequency for the profile)")
     ap.add_argument("--no-detect", action="store_true", help="skip the Detect radio check")
     ap.add_argument("--soak-minutes", type=float, default=1.0,
                     help="minutes of CAT soak at the end (default 1; 0 skips it)")
     a = ap.parse_args()
     if not a.password:
         ap.error("--password is needed: the test uses a login")
-    if not 0.1 <= a.freq <= 2000:
+    if a.freq is not None and not 0.1 <= a.freq <= 2000:
         ap.error("--freq must be 0.1 to 2000 MHz")
     if a.soak_minutes < 0:
         ap.error("--soak-minutes must be 0 or more")
@@ -240,10 +376,12 @@ def main():
     snap = {k: cfg.get(k) for k in SNAP_KEYS}
     cat0 = st0.get("cat") or {}
     orig = {"freq": cat0.get("freq", 0), "mode": cat0.get("mode", ""),
-            "on": bool(cat0), "radio": cat0.get("radio", ""), "model": int(snap.get("cat_model") or 0)}
-    target = int(round(a.freq * 1e6))
-    state = {"sock": None, "ser_changed": False, "detect_done": False}
+            "on": bool(cat0), "radio": cat0.get("radio", ""),
+            "profile": str(snap.get("cat_profile") or "")}
+    target = 0
+    state = {"sock": None, "ser_changed": False, "detect_done": False, "radio_tested": False}
     restore = {"tried": False, "ok": False, "why": ""}
+    override_snap = {"attempted": False, "text": "", "changed": False, "ok": False, "why": "not tested"}
     work_snap = dict(snap)                 # working settings after any auto-Detect
     radio_home = {"freq": orig["freq"], "mode": orig["mode"]}
 
@@ -273,10 +411,28 @@ def main():
         """Put the CAT settings and pass-through back as they were found at start."""
         return restore_to(snap)
 
+    def restore_override():
+        """Put the override file back as it was before the override test."""
+        if not override_snap["changed"]:
+            return True, "no change"
+        if override_snap["text"]:
+            s, b, _ = node.req("POST", "/api/cat/profiles/file", {"text": override_snap["text"]})
+            if s == 200:
+                override_snap["changed"] = False
+                return True, "override text put back"
+            return False, "override restore HTTP %d %s" % (s, err_text(b))
+        s, b, _ = node.req("POST", "/api/cat/profiles/clear", {})
+        if s == 200:
+            override_snap["changed"] = False
+            return True, "override cleared again"
+        return False, "override clear HTTP %d %s" % (s, err_text(b))
+
     def restore_radio():
         """Put the radio's frequency and mode back. Numeric values only."""
+        if not state["radio_tested"]:
+            return
         restore["tried"] = True
-        if not (radio_home["freq"] and radio_home["mode"] and int(work_snap.get("cat_model") or 0)):
+        if not (radio_home["freq"] and radio_home["mode"] and str(work_snap.get("cat_profile") or "")):
             restore["ok"], restore["why"] = True, "radio state was not known"
             return
         cur = wait_cat(node, lambda c: c.get("ok"), 8)
@@ -299,8 +455,8 @@ def main():
         restore["why"] = "now %s %s (%s)" % (fmt_hz(cur.get("freq", 0)), cur.get("mode") or "-", ", ".join(notes) or "no change needed")
 
     try:
-        model = int(cfg.get("cat_model") or 0)
-        if model == 0:
+        profile_id = str(cfg.get("cat_profile") or "")
+        if not profile_id:
             if a.no_detect:
                 check("radio configured", "FAIL", "Radio to control is Off: set Settings > CAT port, or run without --no-detect")
             else:
@@ -309,24 +465,45 @@ def main():
                 state["detect_done"] = True
                 check("Detect radio", "PASS" if found else "FAIL", msg)
                 cfg = get_cfg(node) or cfg
-                model = int(cfg.get("cat_model") or 0)
-        if model == 0:
-            if state["detect_done"]:
-                check("radio answers", "FAIL", "Detect radio saved no radio model")
-            work_done = True
-        else:
-            work_done = False
+                profile_id = str(cfg.get("cat_profile") or "")
+        profile = None
+        work_done = True
+        if profile_id:
+            profiles_data = get_profiles(node)
+            if not profiles_data:
+                check("radio profile", "FAIL", "GET /api/cat/profiles did not answer")
+            else:
+                profile = find_profile(profiles_data, profile_id)
+                if not profile:
+                    check("radio profile", "FAIL", "cat_profile '%s' is not in /api/cat/profiles" % profile_id)
+                else:
+                    work_done = False
+        elif state["detect_done"]:
+            check("radio answers", "FAIL", "Detect radio saved no radio profile")
 
         if not work_done:
             live_cfg = get_cfg(node) or cfg
             cfg = live_cfg
             work_snap = {k: live_cfg.get(k) for k in SNAP_KEYS}
+            if a.freq is None:
+                target = int(round(default_freq(profile) * 1e6))
+                log("info: test frequency %s from profile %s (--freq not given)" % (fmt_hz(target), profile["id"]))
+            else:
+                target = int(round(a.freq * 1e6))
+                if not profile_freq_ok(profile, target):
+                    check("test frequency", "FAIL",
+                          "%s is outside profile %s bands: %s"
+                          % (fmt_hz(target), profile["id"], bands_text(profile)))
+                    work_done = True
+
+        if not work_done:
             baud_i = int(cfg.get("ser_baud") or 0)
             line_i = int(cfg.get("ser_line") or 0)
             baud = BAUDS[baud_i] if 0 <= baud_i < len(BAUDS) else 0
             line = LINES[line_i] if 0 <= line_i < len(LINES) else "?"
-            check("settings", "PASS", "model %d, %d baud, %s, CI-V address '%s', poll %s ms"
-                  % (model, baud, line, cfg.get("cat_civ_addr") or "", cfg.get("cat_poll_ms")))
+            check("settings", "PASS", "profile %s (%s), %d baud, %s, CI-V address '%s', poll %s ms"
+                  % (profile["id"], profile.get("label", ""), baud, line,
+                     cfg.get("cat_civ_addr") or "", cfg.get("cat_poll_ms")))
 
             cat = wait_cat(node, lambda c: c.get("ok"), 10)
             if not cat.get("ok"):
@@ -340,6 +517,13 @@ def main():
                 settle = min(max(int(cfg.get("cat_poll_ms") or 1000) / 1000.0, 0.8), 3.0) + 0.5
                 check("radio answers", "PASS", "%s, %s %s (caps 0x%02x)"
                       % (cat.get("radio"), fmt_hz(orig["freq"]), orig["mode"] or "-", caps))
+                profile_caps = caps_mask(profile.get("caps"))
+                label_ok = str(cat.get("radio") or "") == str(profile.get("label") or "")
+                caps_ok = caps == profile_caps
+                check("profile matches", "PASS" if label_ok and caps_ok else "FAIL",
+                      "id %s, status label '%s', profile label '%s', caps 0x%02x (profile 0x%02x)"
+                      % (profile["id"], cat.get("radio") or "", profile.get("label") or "", caps, profile_caps))
+                state["radio_tested"] = True
 
                 # 1. set frequency, then let a poll read it back from the radio
                 s, b, _ = node.req("POST", "/api/cat", {"freq": target})
@@ -423,6 +607,25 @@ def main():
                 if caps & CAP_MEM:
                     log("info: memory recall was not sent (no readback to verify or restore it: check by hand)")
 
+                # 4b. a frequency outside the profile bands must be refused
+                oob_hz = outside_freq(profile)
+                if oob_hz is None:
+                    check("out-of-band frequency refused", "WARN",
+                          "profile %s has no band limit" % profile["id"])
+                else:
+                    before_oob = cat_of(node)[1]
+                    s, b, _ = node.req("POST", "/api/cat", {"freq": oob_hz})
+                    e = err_text(b)
+                    time.sleep(settle)
+                    after_oob = cat_of(node)[1]
+                    refused = s == 409 and "outside this radio's bands" in e
+                    unchanged = (after_oob.get("freq") == before_oob.get("freq")
+                                 and after_oob.get("mode") == before_oob.get("mode"))
+                    check("out-of-band frequency refused", "PASS" if refused and unchanged else "FAIL",
+                          "%s -> HTTP %d %s; radio still %s %s=%s"
+                          % (fmt_hz(oob_hz), s, e or "-", fmt_hz(after_oob.get("freq", 0)),
+                             after_oob.get("mode") or "-", unchanged))
+
                 # 5. boundary values and bad bodies: 400, and the radio reading does not change
                 before = cat_of(node)[1]
                 bad = [({"freq": 50}, "frequency out of range"),
@@ -485,8 +688,8 @@ def main():
                       + ("" if not raw_res else "; " + "; ".join(raw_res)))
 
                 # settings boundary values: out of range must give 400; poll limits must work and go back
-                bad_cfg = [({"cat_model": 12}, "cat_model must be between"),
-                           ({"cat_model": -1}, "cat_model must be between"),
+                bad_cfg = [({"cat_profile": "x" * 16}, "cat_profile is too long"),
+                           ({"cat_profile": 5}, "cat_profile must be a string"),
                            ({"cat_poll_ms": 249}, "cat_poll_ms must be between"),
                            ({"cat_poll_ms": 10001}, "cat_poll_ms must be between"),
                            ({"ser_baud": 8}, "ser_baud must be between"),
@@ -512,10 +715,87 @@ def main():
                 cur_cfg = get_cfg(node) or {}
                 poll_same = cur_cfg.get("cat_poll_ms") == snap.get("cat_poll_ms")
                 check("settings boundary values", "PASS" if not cfg_res and not poll_bad and poll_same else "FAIL",
-                      "%d out-of-range settings -> 400=%s; poll 250 and 10000 ms accepted=%s; poll restored=%s"
+                      "%d bad settings -> 400=%s; poll 250 and 10000 ms accepted=%s; poll restored=%s"
                       % (len(bad_cfg), not cfg_res, not poll_bad, poll_same)
                       + ("" if not cfg_res else "; " + "; ".join(cfg_res))
                       + ("" if not poll_bad else "; " + "; ".join(poll_bad)))
+
+                # 5b. override file: a bad file is rejected, a good narrowed file is active
+                cur_profiles = get_profiles(node)
+                cur_profile = find_profile(cur_profiles, profile["id"]) if cur_profiles else None
+                ov_before = (cur_profiles or {}).get("override") or {}
+                ov_state, ov_count_before = ov_before.get("state"), ov_before.get("count")
+                if not cur_profiles or not cur_profile:
+                    check("override test", "FAIL", "could not read profiles before the override test")
+                elif ov_state in ("error", "not_ready"):
+                    check("override test", "WARN",
+                          "override state is %s; skipped so the existing file is not changed" % ov_state)
+                else:
+                    s_o, b_o, _ = node.req("GET", "/api/cat/profiles/file")
+                    if s_o != 200:
+                        check("override test", "WARN", "GET /api/cat/profiles/file -> HTTP %d; skipped" % s_o)
+                    else:
+                        override_snap["attempted"] = True
+                        override_snap["text"] = b_o.decode("utf-8", "replace")
+                        override_snap["changed"] = True
+                        bad_text = "profile %s\n  name = Bad test\n  proto = nope\n  band = any\n" % profile["id"]
+                        s_bad, b_bad, _ = node.req("POST", "/api/cat/profiles/file", {"text": bad_text})
+                        try:
+                            bad_j = json.loads(b_bad)
+                        except ValueError:
+                            bad_j = {}
+                        bad_errors = bad_j.get("errors") if isinstance(bad_j, dict) else None
+                        line_hit = next((err.get("line") for err in (bad_errors or [])
+                                         if isinstance(err, dict) and isinstance(err.get("line"), int)
+                                         and err.get("line") > 0), None)
+                        after_bad = get_profiles(node)
+                        ov_after = (after_bad or {}).get("override") or {}
+                        old_active = (find_profile(after_bad, profile["id"]) == cur_profile
+                                      and ov_after.get("state") == ov_state
+                                      and ov_after.get("count") == ov_count_before)
+                        check("bad override rejected",
+                              "PASS" if s_bad == 400 and line_hit is not None and old_active else "FAIL",
+                              "HTTP %d, line %s; old profile active=%s"
+                              % (s_bad, line_hit if line_hit is not None else "none", old_active)
+                              + ("" if s_bad == 400 else " (%s)" % err_text(b_bad)))
+                        try:
+                            narrow_text, probe_hz, narrow_bands = narrow_override(cur_profile, target)
+                        except ValueError as err:
+                            check("good override narrows band", "FAIL", str(err))
+                        else:
+                            s_good, b_good, _ = node.req("POST", "/api/cat/profiles/file", {"text": narrow_text})
+                            try:
+                                good_j = json.loads(b_good)
+                            except ValueError:
+                                good_j = {}
+                            if not (s_good == 200 and isinstance(good_j, dict) and good_j.get("ok")):
+                                check("good override narrows band", "FAIL",
+                                      "POST /api/cat/profiles/file -> HTTP %d %s" % (s_good, err_text(b_good)))
+                            else:
+                                profs2 = get_profiles(node)
+                                prof2 = find_profile(profs2, profile["id"])
+                                expected_bands = [{"low_hz": lo, "high_hz": hi} for lo, hi in narrow_bands]
+                                narrow_ok = bool(prof2) and prof2.get("bands") == expected_bands
+                                s_t, b_t, _ = node.req("POST", "/api/cat", {"freq": target})
+                                time.sleep(settle)
+                                cat_t = cat_of(node)[1]
+                                target_ok = s_t == 200 and cat_t.get("freq") == target
+                                s_p, b_p, _ = node.req("POST", "/api/cat", {"freq": probe_hz})
+                                e_p = err_text(b_p)
+                                time.sleep(settle)
+                                cat_p = cat_of(node)[1]
+                                probe_ok = s_p == 409 and "outside this radio's bands" in e_p
+                                unchanged = cat_p.get("freq") == target
+                                check("good override narrows band",
+                                      "PASS" if narrow_ok and target_ok and probe_ok and unchanged else "FAIL",
+                                      "profile %s bands=%s; %s accepted=%s; %s -> HTTP %d %s; radio still %s=%s"
+                                      % (profile["id"], "new" if narrow_ok else "not updated",
+                                         fmt_hz(target), target_ok, fmt_hz(probe_hz), s_p, e_p or "-",
+                                         fmt_hz(cat_p.get("freq", 0)), unchanged))
+                    # Put the original override back at once so later tests use the real bands.
+                    if override_snap["changed"]:
+                        ok_o, why_o = restore_override()
+                        override_snap["ok"], override_snap["why"] = ok_o, why_o
 
                 # 6. TCP pass-through
                 port = int(cfg.get("ser_tcp_port") or 4001)
@@ -543,8 +823,8 @@ def main():
                         r1 = s1 == 409 and "TCP client" in err_text(b1)
                         s2, b2, _ = node.req("POST", "/api/cat/detect", {})
                         r2 = s2 == 409 and "TCP client" in err_text(b2)
-                        addr = civ_addr_of(cfg, model)
-                        q_ok, q_detail = tcp_query(sock, model, addr)
+                        addr = civ_addr_of(cfg, profile)
+                        q_ok, q_detail = tcp_query(sock, profile, addr)
                         sock.close()
                         state["sock"] = None
                         wait_cat(node, lambda c: not c.get("paused"), 5)
@@ -653,7 +933,7 @@ def main():
                 # 9. TCP client churn, client replacement and garbage bytes
                 cur_cfg = get_cfg(node) or cfg
                 port = int(cur_cfg.get("ser_tcp_port") or 4001)
-                addr = civ_addr_of(cur_cfg, model)
+                addr = civ_addr_of(cur_cfg, profile)
                 churn_fail = []
                 ch_ok = 0
                 pt_ok = True
@@ -709,7 +989,7 @@ def main():
                             except OSError:
                                 pass
                     wait_cat(node, lambda c: not c.get("paused"), 5)
-                    g_bodies = garbage_frames(model, addr)
+                    g_bodies = garbage_frames(profile, addr)
                     g_ok = 0
                     for payload in g_bodies:
                         sock = tcp_open(node.host, port, tries=4)
@@ -733,7 +1013,7 @@ def main():
                     sock = tcp_open(node.host, port, tries=4)
                     if sock is not None:
                         try:
-                            q_ok, q_detail = tcp_query(sock, model, addr)
+                            q_ok, q_detail = tcp_query(sock, profile, addr)
                         finally:
                             sock.close()
                     else:
@@ -769,7 +1049,7 @@ def main():
                 unanswered_s = min(max(25.0, 3 * (poll_s + 1.5) + 5), 90)
 
                 # 10a. radio control Off
-                s, e = cfg_post({"cat_model": 0})
+                s, e = cfg_post({"cat_profile": ""})
                 if s != 200:
                     fault_fail.append("Off: config HTTP %d %s" % (s, e))
                 else:
@@ -783,7 +1063,7 @@ def main():
                         time.sleep(0.2)
                     s_cmd, b_cmd, _ = node.req("POST", "/api/cat", {"freq": target})
                     off_cmd = s_cmd == 409 and "radio control is off" in err_text(b_cmd)
-                    s_b, e_b = cfg_post({"cat_model": work_snap.get("cat_model")})
+                    s_b, e_b = cfg_post({"cat_profile": work_snap.get("cat_profile")})
                     c = wait_cat(node, lambda c: c.get("ok") and not c.get("paused"), 20)
                     back_ok = s_b == 200 and bool(c.get("ok"))
                     if not (off_ok and off_cmd and back_ok):
@@ -808,12 +1088,12 @@ def main():
                                           % (wrong_ok, c.get("err") or "no error", back_ok))
 
                 # 10c. CI-V address faults
-                if model in CIV_MODELS:
-                    cur_addr = civ_addr_of(work_snap, model)
+                if str(profile.get("proto") or "") == "civ":
+                    cur_addr = civ_addr_of(work_snap, profile)
                     other_addr = 0x42 if cur_addr != 0x42 else 0x43
                     s, e = cfg_post({"cat_civ_addr": "%02X" % other_addr})
-                    if model == 11:     # a G90 answers a request sent to any address (checked on one): nothing to see
-                        log("info: wrong CI-V address skipped: the G90 answers any address")
+                    if profile["id"] in XIE_ANY_ADDR:     # a Xiegu answers a request sent to any address (checked on one): nothing to see
+                        log("info: wrong CI-V address skipped: a Xiegu answers any address")
                         s, e = cfg_post({"cat_civ_addr": work_snap.get("cat_civ_addr")})
                     elif s != 200:
                         fault_fail.append("address: config HTTP %d %s" % (s, e))
@@ -828,7 +1108,7 @@ def main():
                             fault_fail.append("wrong address: no reply=%s (%s), restore=%s"
                                               % (wrong_ok, c.get("err") or "no error", back_ok))
                     s, e = cfg_post({"cat_civ_addr": "GG"})
-                    if model in CIV_DEFAULT:    # unreadable text means the model's default address, not an error
+                    if int(profile.get("civ") or 0) > 0:    # unreadable text means the profile's default address, not an error
                         s, e = cfg_post({"cat_civ_addr": work_snap.get("cat_civ_addr")})
                     elif s != 200:
                         fault_fail.append("invalid address: config HTTP %d %s" % (s, e))
@@ -846,7 +1126,7 @@ def main():
                                               % (invalid_ok, invalid_cmd, back_ok))
                 check("no-radio and wrong-settings faults", "PASS" if not fault_fail else "FAIL",
                       "radio Off, wrong baud%s all reported and recovered"
-                      % (", wrong and invalid CI-V address" if model in CIV_MODELS else "")
+                      % (", wrong and invalid CI-V address" if str(profile.get("proto") or "") == "civ" else "")
                       + ("" if not fault_fail else "; " + "; ".join(fault_fail)))
 
                 # 11. soak: status reads, commands and TCP poll queries, no reboot
@@ -856,7 +1136,7 @@ def main():
                     soak_end = soak_t0 + minutes * 60
                     cur_cfg = get_cfg(node) or cfg
                     port = int(cur_cfg.get("ser_tcp_port") or 4001)
-                    addr = civ_addr_of(cur_cfg, model)
+                    addr = civ_addr_of(cur_cfg, profile)
                     soak_fail, heaps = [], []
 
                     def sfail(msg):
@@ -921,7 +1201,7 @@ def main():
                                 sfail("TCP connect failed")
                             else:
                                 try:
-                                    q_ok, q_detail = tcp_query(sock, model, addr)
+                                    q_ok, q_detail = tcp_query(sock, profile, addr)
                                 finally:
                                     sock.close()
                                 if q_ok:
@@ -990,6 +1270,12 @@ def main():
         except Exception:
             pass
         try:
+            if override_snap["attempted"] and override_snap["changed"]:
+                ok_o, why_o = restore_override()    # original bands before the radio state goes back
+                override_snap["ok"], override_snap["why"] = ok_o, why_o
+        except Exception as e:
+            override_snap["ok"], override_snap["why"] = False, "%s: %s" % (type(e).__name__, e)
+        try:
             restore_radio()
         except Exception as e:
             restore["ok"], restore["why"] = False, "%s: %s" % (type(e).__name__, e)
@@ -1005,6 +1291,9 @@ def main():
         diff.append("ser_enable")
     check("settings restored", "PASS" if not diff else "FAIL",
           "same as before" if not diff else "still different: " + ", ".join(diff))
+
+    if override_snap["attempted"]:
+        check("override restored", "PASS" if override_snap["ok"] else "FAIL", override_snap["why"])
 
     if restore["tried"]:
         check("radio state restored", "PASS" if restore["ok"] else "FAIL",

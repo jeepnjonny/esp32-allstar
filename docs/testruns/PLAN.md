@@ -110,11 +110,15 @@ reason. That is a test-environment fault, not a firmware limit: the firmware has
 It needs a radio wired to the CAT jack and Settings > CAT port set to it (a
 G90 on the breadboard: see [`../breadboard-full.md`](../breadboard-full.md)).
 The suite runs it only with `--cat`, after the feature tests and before the
-misuse block. `--freq` picks the test frequency in MHz (default 14.074); use
-one inside a band the radio tunes. For a VHF or 70 cm radio, pass its band,
-for example `python tools/suite.py … --cat --cat-freq 146.520`.
-`--soak-minutes N` sets the CAT soak (default 1; use 10 or more for a long
-soak; `0` skips it). The suite passes `--cat-soak-minutes N` for the same
+misuse block. `--freq` picks the test frequency in MHz. Without it, the block
+uses a calling frequency for the selected radio profile: 14.074 when the
+profile has 20 m, else 146.520 when it has 2 m, else the middle of its first
+band. A `--freq` outside the profile bands stops the block before any change
+and lists the profile's bands. In the suite, `--cat-freq` is passed through;
+when it is not given, the block picks the calling frequency itself, for
+example `python tools/suite.py … --cat --cat-freq 146.520` for a VHF or 70 cm
+radio. `--soak-minutes N` sets the CAT soak (default 1; use 10 or more for a
+long soak; `0` skips it). The suite passes `--cat-soak-minutes N` for the same
 setting.
 
 Safety: put the radio on a dummy load or a quiet frequency. The test changes
@@ -122,18 +126,26 @@ frequency and mode, sends low power and simplex where the model supports
 them, and never keys the transmitter. It puts the radio's frequency and mode
 back, and the CAT settings and pass-through back, at the end, on success and
 on failure. The fault checks turn radio control Off and set a wrong baud rate
-and CI-V address for a few seconds, then restore them. Do not run it with
+and CI-V address for a few seconds, then restore them. The override test
+writes the node's radio profile override file (a bad file first, then a good
+file that narrows one band around the test frequency) and puts the original
+text back; it does not change the selected radio setting. Do not run it with
 another script at the same time: the CAT jack and the radio must be free. A
 true no-radio test (radio off or cord unplugged) needs a person at the bench.
 
 What the block asserts:
 
-- Settings: *Radio to control*, baud rate, connection and CI-V address are
-  read from Settings and shown in the log. If *Radio to control* is Off, the
-  block runs *Detect radio* first.
-- Radio answers: `/api/status` has `cat.ok`, a frequency and a mode.
+- Settings: the selected radio profile id (`cat_profile`), label, baud rate,
+  connection and CI-V address are read from Settings and shown in the log. If
+  *Radio to control* is Off, the block runs *Detect radio* first.
+- Radio answers and profile matches: `/api/status` has `cat.ok`, a frequency
+  and a mode; the status label and capability bits (`caps`) match the active
+  radio profile from `/api/cat/profiles`.
 - Set frequency: `POST /api/cat` with a frequency, then the next poll reads
   that frequency back from the radio.
+- Out-of-band frequency: a frequency outside the profile bands gets HTTP 409
+  "frequency is outside this radio's bands" and the radio's frequency and
+  mode do not change.
 - Set mode: `POST /api/cat` with USB (LSB or CW if it was already USB) on a
   model with SSB, else FM (AM if it was FM), then the poll reads it back.
 - Unsupported operations: each operation the model's capabilities lack gets
@@ -146,11 +158,21 @@ What the block asserts:
   non-string modes; bad shifts, tones and power levels; memory -1, 10 001
   and 999 999; wrong types and empty bodies) each get HTTP 400. Seven
   malformed, deeply nested or over-16-KB bodies also get 400. The radio
-  reading does not change. Out-of-range settings (`cat_model` 12 and -1,
-  `cat_poll_ms` 249 and 10 001, `ser_baud` 8, `ser_line` 3, `ser_format` 3)
-  get 400. Poll limits 250 and 10 000 ms are accepted, then the old poll
-  setting is put back. On a tone-capable model the lowest (67.0 Hz) and
-  highest (254.1 Hz) tones are accepted.
+  reading does not change. Bad settings (`cat_profile` 16 characters and a
+  non-string, `cat_poll_ms` 249 and 10 001, `ser_baud` 8, `ser_line` 3,
+  `ser_format` 3) get 400. Poll limits 250 and 10 000 ms are accepted, then
+  the old poll setting is put back. On a tone-capable model the lowest
+  (67.0 Hz) and highest (254.1 Hz) tones are accepted.
+- Override file: the current `/api/cat/profiles/file` text is saved. A bad
+  file gets HTTP 400 with a line number and the old profile stays active. A
+  good file that narrows one band around the test frequency is accepted, the
+  profile bands change, the test frequency is still accepted, and a probe
+  frequency that was in the old band but is outside the narrowed band gets
+  HTTP 409 "frequency is outside this radio's bands" and the radio does not
+  change. The original override text (or clear state) is put back right after
+  the override checks, and final cleanup tries again if that failed. If the
+  node reports override state error or not_ready, or the file cannot be read,
+  the test logs a WARN and skips it.
 - TCP pass-through: turns the pass-through on if it was off, connects to the
   serial TCP port, sees `cat.paused` and `serial_client` in `/api/status`,
   gets 409 "a TCP client is using the serial port" for a command and for
@@ -197,6 +219,9 @@ Not in the block (check these by hand):
   connection* or swap tip and ring; the node must show no reply, not key the
   radio and recover when the setting or wiring is put back.
 - Memory recall: there is no readback, so the test does not send it.
+- Radio profile override editing in Settings: the block tests the override
+  file API and puts the original file back. Check a custom override by hand
+  in Settings > CAT port: edit, save, reload the page, then Reset to built-in.
 - DTMF commands `*61`, `*66` and `*65`, and a password login when DTMF
   logins are set up.
 - The tile shows the new frequency and mode after a change, and hides the
@@ -240,8 +265,9 @@ check failed. Record the result and the log in `README.md`.
     or a quiet frequency, and set Settings > CAT port (for a G90: Xiegu G90,
     19200, *3.5 mm, Icom CI-V (one wire)*). The test never keys the transmitter,
     but it changes frequency, mode, and on some models power and tone. It also
-    turns radio control Off and sets wrong baud/CI-V settings briefly, then puts
-    them back. Keep a person at the bench for the manual cable and power steps.
+    turns radio control Off, sets wrong baud/CI-V settings briefly, and writes
+    a test override to the radio profile file before putting the original
+    back. Keep a person at the bench for the manual cable and power steps.
 
 ## Timeline
 

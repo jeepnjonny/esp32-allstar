@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--com", help="serial port for the console capture, e.g. COM28")
     ap.add_argument("--links", action="store_true", help="add the two-link audio block and a 10 min quality run")
     ap.add_argument("--cat", action="store_true", help="add the CAT control block (needs a radio on the CAT jack)")
-    ap.add_argument("--cat-freq", type=float, default=14.074, help="CAT test frequency in MHz, inside a band the radio tunes")
+    ap.add_argument("--cat-freq", type=float, default=None, help="CAT test frequency in MHz (default: a calling frequency for the radio profile)")
     ap.add_argument("--cat-soak-minutes", type=float, default=1.0, help="minutes of CAT soak (default 1; 0 skips it)")
     ap.add_argument("--quality-minutes", type=float, default=10)
     ap.add_argument("--soak-minutes", type=float, default=10, help="length of the 8-link audio soak (default 10)")
@@ -157,8 +157,10 @@ def main():
         return finish(results, out)
     if a.cat:
         TIMEOUT_S["cat"] = max(600, int(a.cat_soak_minutes * 60) + 300)
-        cat = ["cattest.py", "--host", host, "--freq", str(a.cat_freq),
-               "--soak-minutes", str(a.cat_soak_minutes)]
+        cat = ["cattest.py", "--host", host]
+        if a.cat_freq is not None:
+            cat += ["--freq", str(a.cat_freq)]
+        cat += ["--soak-minutes", str(a.cat_soak_minutes)]
         if not block("CAT control", "cat", cat):
             return finish(results, out)
     if not block("misuse and load", "load", load):
