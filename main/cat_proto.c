@@ -282,7 +282,8 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
             return 0;
         b[0] = 0x06;
         b[1] = (uint8_t)m;
-        return civ_frame(c, out, cap, b, 2);
+        b[2] = 0x01;    // Xiegu NAKs a mode without the filter byte (checked on a G90)
+        return civ_frame(c, out, cap, b, c->m == &CAT_MODELS[CAT_MODEL_COUNT - 1] ? 3 : 2);
     }
     case CATOP_SHIFT:
         if (part)
