@@ -37,17 +37,7 @@ enum {
     CATCAP_DIG = 1 << 5,    // a data mode
 };
 
-typedef struct {
-    const char *label;  // shown in Settings
-    uint8_t proto;      // cat_proto_t
-    uint8_t civ;        // Icom default CI-V address (0: set one in Settings)
-    uint8_t caps;       // CATCAP_*
-    uint16_t max_w;     // full power, for low/medium/high in watts
-} cat_model_t;
-
-// Index 0 is "Off". The Settings list (config.h cat_model) is in this order.
-#define CAT_MODEL_COUNT 12
-extern const cat_model_t CAT_MODELS[CAT_MODEL_COUNT];
+struct radio_profile;  // radio_profiles.h defines the profile data
 
 typedef enum {
     CATOP_FREQ,
@@ -71,13 +61,13 @@ typedef struct {
 // FO line with fields changed, so the last one read is kept here.
 #define CAT_FO_FIELDS 13
 typedef struct {
-    const cat_model_t *m;
+    const struct radio_profile *p;  // active profile
     uint8_t civ;  // CI-V address in use
     bool fo_valid;
     char fo[CAT_FO_FIELDS][12];
 } cat_ctx_t;
 
-void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr);  // civ_addr 0: model default
+void cat_ctx_init(cat_ctx_t *c, const struct radio_profile *p, int civ_addr);  // civ_addr 0: profile default
 
 // Poll queries, sent one after the other: fills out, returns its length,
 // or 0 once step is past the last one.
@@ -119,8 +109,9 @@ typedef enum { CATPR_Y5, CATPR_ID, CATPR_ID_CR, CATPR_CIV, CATPR_Y5_PTT_OFF } ca
 // FT-817 family probes are 5-byte frames that radio ignores
 // (cat_probe_yaesu_safe), so they can't key it or write its memory.
 int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap);
-// The model (index into CAT_MODELS) that a reply to probe shows, 0 if none.
+// The protocol family a reply to probe shows (CATP_NONE if none), and a
+// suggested profile ID from the active profile list (NULL if none).
 // For CI-V, *civ gets the radio's address.
-int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ);
+int cat_probe_match(int probe, const uint8_t *buf, int n, uint8_t *civ, const char **profile_id);
 // n is whole 5-byte frames, none of them ending in an FT-817 family command.
 bool cat_probe_yaesu_safe(const uint8_t *b, int n);

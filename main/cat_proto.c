@@ -1,30 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "cat_proto.h"
+#include "radio_profiles.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 const char *const CAT_MODE_NAMES[CAT_MODE_COUNT] = { "", "LSB", "USB", "CW", "FM", "AM", "DIG" };
 
-#define HF  (CATCAP_SSB | CATCAP_POWER)
-#define FMC (CATCAP_SHIFT | CATCAP_TONE)
-const cat_model_t CAT_MODELS[CAT_MODEL_COUNT] = {
-    { "Off", CATP_NONE, 0, 0, 0 },
-    { "Kenwood TS-480 / TS-590 / TS-890 / TS-2000", CATP_KENWOOD, 0, HF, 100 },
-    { "Kenwood TM-D710 / TM-V71 (band A)", CATP_KENWOOD_FM, 0, FMC | CATCAP_POWER, 50 },
-    { "Yaesu FT-991A / FT-891 / FT-710 / FTDX10", CATP_YAESU, 0, HF | FMC | CATCAP_MEM | CATCAP_DIG, 100 },
-    { "Yaesu FT-817 / FT-818 / FT-857 / FT-897", CATP_YAESU5, 0, CATCAP_SSB | FMC | CATCAP_DIG, 0 },
-    { "Icom IC-7300", CATP_CIV, 0x94, HF | FMC | CATCAP_MEM, 100 },
-    { "Icom IC-705", CATP_CIV, 0xA4, HF | FMC | CATCAP_MEM, 10 },
-    { "Icom IC-7100", CATP_CIV, 0x88, HF | FMC | CATCAP_MEM, 100 },
-    { "Icom IC-9700", CATP_CIV, 0xA2, HF | FMC | CATCAP_MEM, 100 },
-    { "Icom IC-706MKIIG", CATP_CIV, 0x58, HF | FMC | CATCAP_MEM, 100 },
-    { "Icom, other (set the CI-V address)", CATP_CIV, 0x00, HF | FMC | CATCAP_MEM, 100 },
-    { "Xiegu G90 / X6100 / X108G", CATP_CIV, 0x88, CATCAP_SSB | CATCAP_MEM, 20 },
-};
-#undef HF
-#undef FMC
-
+static const radio_profile_t OFF_PROFILE = { "", "Off", NULL, 0, CATP_NONE, 0, 0, 0, true };
 const uint8_t CATOP_CAP[CATOP_COUNT] = {
     [CATOP_FREQ] = 0,
     [CATOP_MODE] = 0,
@@ -81,13 +64,11 @@ int cat_mode_by_name(const char *s)
     return CAT_MODE_NONE;
 }
 
-void cat_ctx_init(cat_ctx_t *c, int model, int civ_addr)
+void cat_ctx_init(cat_ctx_t *c, const struct radio_profile *p, int civ_addr)
 {
     memset(c, 0, sizeof(*c));
-    if (model < 0 || model >= CAT_MODEL_COUNT)
-        model = 0;
-    c->m = &CAT_MODELS[model];
-    c->civ = civ_addr > 0 && civ_addr < 0xE0 ? (uint8_t)civ_addr : c->m->civ;
+    c->p = p ? p : &OFF_PROFILE;
+    c->civ = civ_addr > 0 && civ_addr < 0xE0 ? (uint8_t)civ_addr : c->p->civ;
 }
 
 /* ---------- helpers ---------- */
@@ -171,7 +152,7 @@ static int power_pct(int p)
 
 static int power_watts(const cat_ctx_t *c, int p)
 {
-    int w = c->m->max_w * power_pct(p) / 100;
+    int w = c->p->max_w * power_pct(p) / 100;
     return w < 5 ? 5 : w;
 }
 
@@ -283,7 +264,7 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
         b[0] = 0x06;
         b[1] = (uint8_t)m;
         b[2] = 0x01;    // Xiegu NAKs a mode without the filter byte (checked on a G90)
-        return civ_frame(c, out, cap, b, c->m == &CAT_MODELS[CAT_MODEL_COUNT - 1] ? 3 : 2);
+        return civ_frame(c, out, cap, b, radio_profile_civ_filter(c->p) ? 3 : 2);
     }
     case CATOP_SHIFT:
         if (part)
@@ -660,17 +641,15 @@ static int kfm_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
 
 int cat_encode(const cat_ctx_t *c, int op, uint32_t val, int part, uint8_t *out, int cap)
 {
-    if (op < 0 || op >= CATOP_COUNT)
+    if (!c || !c->p || op < 0 || op >= CATOP_COUNT)
         return -1;
-    if (CATOP_CAP[op] && !(c->m->caps & CATOP_CAP[op]))
+    if (CATOP_CAP[op] && !(radio_profile_caps(c->p) & CATOP_CAP[op]))
         return -1;
-    if (op == CATOP_MODE && !(c->m->caps & CATCAP_SSB) && (val == CAT_LSB || val == CAT_USB || val == CAT_CW))
-        return -1;
-    if (op == CATOP_MODE && !(c->m->caps & CATCAP_DIG) && val == CAT_DIG)
+    if (op == CATOP_MODE && !radio_profile_mode_ok(c->p, (int)val))
         return -1;
     if (op == CATOP_FREQ && (val < 100000 || val > 2000000000u))
         return -1;
-    switch (c->m->proto) {
+    switch (c->p->proto) {
     case CATP_KENWOOD:
         return kw_encode(c, op, val, part, out, cap);
     case CATP_KENWOOD_FM:
@@ -688,7 +667,7 @@ int cat_encode(const cat_ctx_t *c, int op, uint32_t val, int part, uint8_t *out,
 
 int cat_poll_query(const cat_ctx_t *c, int step, uint8_t *out, int cap)
 {
-    switch (c->m->proto) {
+    switch (c->p->proto) {
     case CATP_KENWOOD:
         return step == 0 ? put_str(out, cap, "FA;") : step == 1 ? put_str(out, cap, "MD;") : 0;
     case CATP_YAESU:
@@ -717,7 +696,7 @@ bool cat_reply_done(const cat_ctx_t *c, const uint8_t *b, int n)
 {
     if (n <= 0)
         return false;
-    switch (c->m->proto) {
+    switch (c->p->proto) {
     case CATP_KENWOOD:
     case CATP_YAESU:
         return b[n - 1] == ';';
@@ -739,12 +718,12 @@ bool cat_reply_done(const cat_ctx_t *c, const uint8_t *b, int n)
 
 bool cat_set_replies(const cat_ctx_t *c)
 {
-    return c->m->proto == CATP_CIV || c->m->proto == CATP_KENWOOD_FM;
+    return c->p->proto == CATP_CIV || c->p->proto == CATP_KENWOOD_FM;
 }
 
 bool cat_set_ok(const cat_ctx_t *c, const uint8_t *b, int n)
 {
-    switch (c->m->proto) {
+    switch (c->p->proto) {
     case CATP_CIV: {
         int pos = 0, s, l;
         while (civ_next(b, n, &pos, &s, &l))
@@ -790,10 +769,10 @@ static bool kfm_parse(cat_ctx_t *c, const char *s, int n, cat_reading_t *r)
 bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
 {
     bool got = false;
-    switch (c->m->proto) {
+    switch (c->p->proto) {
     case CATP_KENWOOD:
     case CATP_YAESU: {
-        int fdig = c->m->proto == CATP_KENWOOD ? 11 : 9;
+        int fdig = c->p->proto == CATP_KENWOOD ? 11 : 9;
         const char *s = (const char *)b;
         for (int i = 0; i < n;) {
             int e = i;
@@ -808,10 +787,10 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
                 t[fdig] = 0;
                 r->freq_hz = (uint32_t)strtoul(t, NULL, 10);
                 got = true;
-            } else if (c->m->proto == CATP_KENWOOD && len == 3 && s[i] == 'M' && s[i + 1] == 'D') {
+            } else if (c->p->proto == CATP_KENWOOD && len == 3 && s[i] == 'M' && s[i + 1] == 'D') {
                 r->mode = kw_mode_from(s[i + 2]);
                 got = true;
-            } else if (c->m->proto == CATP_YAESU && len == 4 && s[i] == 'M' && s[i + 1] == 'D' && s[i + 2] == '0') {
+            } else if (c->p->proto == CATP_YAESU && len == 4 && s[i] == 'M' && s[i + 1] == 'D' && s[i + 2] == '0') {
                 r->mode = ya_mode_from(s[i + 3]);
                 got = true;
             }
@@ -991,14 +970,30 @@ int cat_probe_frame(int probe, uint8_t civ, uint8_t *out, int cap)
     }
 }
 
-// Model index for a CI-V address: the Icom with that default address. A
-// Xiegu answers as the Icom it imitates (G90 = IC-7100); it is never guessed.
-static int civ_model(uint8_t a)
+// First active profile with this protocol family, as a Detect suggestion.
+static const char *suggest_profile(uint8_t proto)
 {
-    for (int i = 1; i < CAT_MODEL_COUNT; i++)
-        if (CAT_MODELS[i].proto == CATP_CIV && CAT_MODELS[i].civ == a && i != 11)
-            return i;
-    return 10;  // Icom, other
+    int n = radio_profiles_count();
+    for (int i = 0; i < n; i++) {
+        const radio_profile_t *p = radio_profiles_get(i);
+        if (p && p->proto == proto)
+            return p->id;
+    }
+    return NULL;
+}
+
+// Profile for a CI-V address: the Icom with that default address. A Xiegu
+// answers as the Icom it imitates (G90 = IC-7100); it is never guessed.
+static const char *suggest_civ(uint8_t a)
+{
+    int idx = radio_profiles_find_civ(a);
+    if (idx >= 0) {
+        const radio_profile_t *p = radio_profiles_get(idx);
+        if (p)
+            return p->id;
+    }
+    const radio_profile_t *other = radio_profiles_find_id("ic_other");
+    return other ? other->id : NULL;
 }
 
 // "ID" followed by digits up to ';': the number of digits, or 0
@@ -1031,33 +1026,49 @@ static bool has_text(const uint8_t *b, int n, const char *t)
     return false;
 }
 
-int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ)
+int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ, const char **profile_id)
 {
+    if (profile_id)
+        *profile_id = NULL;
     char num[8];
     switch (probe) {
     case CATPR_Y5: {
         if (n < 5)
-            return 0;
+            return CATP_NONE;
         // a 5-byte FT-817 family answer: 8 BCD digits of 10 Hz, then the mode
         static const uint8_t modes[] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x82, 0x88, 0x8A };
         uint32_t f;
         if (!from_bcd_be(b, 4, &f) || f < 10000 || f > 50000000)
-            return 0;  // 100 kHz to 500 MHz
+            return CATP_NONE;  // 100 kHz to 500 MHz
         for (size_t i = 0; i < sizeof(modes); i++)
-            if (b[4] == modes[i])
-                return 4;
-        return 0;
+            if (b[4] == modes[i]) {
+                if (profile_id)
+                    *profile_id = suggest_profile(CATP_YAESU5);
+                return CATP_YAESU5;
+            }
+        return CATP_NONE;
     }
     case CATPR_ID: {
         int d = id_digits(b, n, num, sizeof(num));
-        if (d == 3)
-            return 1;  // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
-        if (d == 4)
-            return 3;  // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
-        return 0;
+        if (d == 3) {  // Kenwood HF: ID019 TS-2000, ID020 TS-480, ID021/023 TS-590, ID024 TS-890
+            if (profile_id)
+                *profile_id = suggest_profile(CATP_KENWOOD);
+            return CATP_KENWOOD;
+        }
+        if (d == 4) {  // Yaesu: ID0670 FT-991A, ID0761 FTDX10, ID0650 FT-891, ID0800 FT-710
+            if (profile_id)
+                *profile_id = suggest_profile(CATP_YAESU);
+            return CATP_YAESU;
+        }
+        return CATP_NONE;
     }
     case CATPR_ID_CR:
-        return has_text(b, n, "TM-D710") || has_text(b, n, "TM-V71") ? 2 : 0;
+        if (has_text(b, n, "TM-D710") || has_text(b, n, "TM-V71")) {
+            if (profile_id)
+                *profile_id = suggest_profile(CATP_KENWOOD_FM);
+            return CATP_KENWOOD_FM;
+        }
+        return CATP_NONE;
     case CATPR_CIV: {
         int pos = 0, st, len;
         while (civ_next(b, n, &pos, &st, &len)) {
@@ -1068,12 +1079,14 @@ int cat_probe_match(int probe, const uint8_t *b, int n, uint8_t *civ)
                 uint8_t a = (f[4] == 0x19 && len >= 8) ? f[6] : f[3];
                 if (civ)
                     *civ = f[3];
-                return civ_model(a);
+                if (profile_id)
+                    *profile_id = suggest_civ(a);
+                return CATP_CIV;
             }
         }
-        return 0;
+        return CATP_NONE;
     }
     default:
-        return 0;
+        return CATP_NONE;
     }
 }

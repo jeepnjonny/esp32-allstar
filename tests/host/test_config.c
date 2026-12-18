@@ -52,15 +52,56 @@ static bool load(const char *path, char *err, int el)
     return ok;
 }
 
-int main(int argc, char **argv)
+static int selftest(void)
 {
     int bad = 0;
+    char err[96];
+    node_config_t *c = malloc(sizeof(*c)), *c2 = malloc(sizeof(*c2));
+    config_defaults(c);
+    config_defaults(c2);
+
+    cJSON *j = cJSON_Parse("{\"cat_profile\":\"abcdefghijklmno\"}");
+    err[0] = 0;
+    bool ok = j && config_check_keys(j, err, sizeof(err)) && config_from_json(c, j, err, sizeof(err));
+    printf("%s config: cat_profile 15 characters\n", ok ? "ok  " : "FAIL");
+    bad += !ok;
+    cJSON_Delete(j);
+
+    j = cJSON_Parse("{\"cat_profile\":\"abcdefghijklmnop\"}");
+    err[0] = 0;
+    ok = j && config_from_json(c, j, err, sizeof(err));
+    bool rejected = !ok && strstr(err, "cat_profile") != NULL;
+    printf("%s config: cat_profile 16 characters rejected\n", rejected ? "ok  " : "FAIL");
+    bad += !rejected;
+    cJSON_Delete(j);
+
+    j = cJSON_Parse("{\"cat_model\":0}");
+    err[0] = 0;
+    ok = config_check_keys(j, err, sizeof(err));
+    rejected = !ok && strstr(err, "unknown setting") != NULL && strstr(err, "cat_model") != NULL;
+    printf("%s config: old cat_model backup key rejected\n", rejected ? "ok  " : "FAIL");
+    bad += !rejected;
+    err[0] = 0;
+    ok = j && config_from_json(c2, j, err, sizeof(err)) && c2->cat_profile[0] == 0;
+    printf("%s config: old cat_model stored config loads as off\n", ok ? "ok  " : "FAIL");
+    bad += !ok;
+    cJSON_Delete(j);
+
+    free(c);
+    free(c2);
+    return bad;
+}
+
+int main(int argc, char **argv)
+{
+    int bad = selftest();
+    int files_bad = 0;
     for (int i = 1; i < argc; i++) {
         char err[96] = "";
         bool ok = load(argv[i], err, sizeof(err));
         printf("%s %s%s%s\n", ok ? "ok  " : "FAIL", argv[i], ok ? "" : ": ", err);
-        bad += !ok;
+        files_bad += !ok;
     }
-    printf("%d of %d files load\n", argc - 1 - bad, argc - 1);
-    return bad ? 1 : 0;
+    printf("%d of %d files load\n", argc - 1 - files_bad, argc - 1);
+    return (bad || files_bad) ? 1 : 0;
 }

@@ -470,10 +470,10 @@ static void add_cat_json(cJSON *j)
     // radio control (CAT port), when a radio is chosen
     cat_status_t cs;
     cat_get(&cs);
-    if (!cs.on)
+    if (!cs.on && !cs.err[0])
         return;
     cJSON *k = cJSON_AddObjectToObject(j, "cat");
-    cJSON_AddStringToObject(k, "radio", CAT_MODELS[cs.model < CAT_MODEL_COUNT ? cs.model : 0].label);
+    cJSON_AddStringToObject(k, "radio", cs.label);
     cJSON_AddBoolToObject(k, "ok", cs.ok);
     cJSON_AddBoolToObject(k, "paused", cs.paused);
     cJSON_AddNumberToObject(k, "freq", cs.freq_hz);

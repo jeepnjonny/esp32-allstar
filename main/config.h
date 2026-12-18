@@ -15,6 +15,7 @@
 #define CFG_CT_SEGS        4
 #define CFG_MAX_DTMF_USERS 8
 #define CFG_MAX_QUICK      6
+#define CFG_CAT_PROFILE_MAX 15  // cat_profile ID characters
 
 typedef struct {
     char node[12];
@@ -161,7 +162,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(dtmf_mute,       B, dtmf_mute,       1,        0, 1,    "DTMF", "Mute DTMF tones in repeat and link audio", "") \
     X(public_dash,     B, public_dash,     0,        0, 1,    "System", "Read-only dashboard without login", "") \
     X(status_led,      B, status_led,      1,        0, 1,    "System", "Front-panel lights", "") \
-    X(cat_model,       E, cat_model,       0,        0, 11,   "Serial",  "Radio to control", "Off|Kenwood TS-480 / TS-590 / TS-890 / TS-2000|Kenwood TM-D710 / TM-V71 (band A)|Yaesu FT-991A / FT-891 / FT-710 / FTDX10|Yaesu FT-817 / FT-818 / FT-857 / FT-897|Icom IC-7300|Icom IC-705|Icom IC-7100|Icom IC-9700|Icom IC-706MKIIG|Icom, other (set the CI-V address)|Xiegu G90 / X6100 / X108G") \
+    X(cat_profile,     S, cat_profile,     "",       0, CFG_CAT_PROFILE_MAX, "Serial",  "Radio to control", "") \
     X(cat_civ_addr,    S, cat_civ_addr,    "",       0, 0,    "Serial",  "CI-V address (hex, blank = the radio's default)", "") \
     X(cat_poll_ms,     I, cat_poll_ms,     1000,     250, 10000, "Serial","Read the radio every (ms)", "") \
     X(ser_enable,      B, ser_enable,      0,        0, 1,    "Serial",  "TCP to serial pass-through", "") \

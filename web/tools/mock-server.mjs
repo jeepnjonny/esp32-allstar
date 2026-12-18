@@ -368,8 +368,8 @@ function catDetectState() {
   const s = (Date.now() - catDetect.started) / 1000;
   if (s < 1.5) return { running: true, found: false, msg: "Looking for an Icom on the 3.5 mm jack (CI-V)" };
   if (s < 3) return { running: true, found: false, msg: "Looking for a Kenwood or Yaesu" };
-  Object.assign(config, { cat_model: 11, ser_baud: 4, ser_line: 0, cat_civ_addr: "" });
-  return { running: false, found: true, msg: "Found Xiegu G90 / X6100 / X108G (CI-V 88) at 19200 baud on the 3.5 mm jack. Saved." };
+  Object.assign(config, { cat_profile: "ic7100", ser_baud: 4, ser_line: 0, cat_civ_addr: "" });
+  return { running: false, found: true, msg: "Found Icom IC-7100 (CI-V 88) at 19200 baud on the 3.5 mm jack. Saved." };
 }
 
 /* ---------- Scheduler ---------- */

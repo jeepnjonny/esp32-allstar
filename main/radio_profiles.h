@@ -59,6 +59,11 @@ int  radio_profiles_find_civ(uint8_t civ);
 bool radio_profile_freq_ok(const radio_profile_t *p, uint32_t hz);
 bool radio_profile_mode_ok(const radio_profile_t *p, int mode);  // cat_mode_t
 
+// Effective CATCAP_* flags: CATCAP_POWER needs max_w > 0.
+uint8_t radio_profile_caps(const radio_profile_t *p);
+// Xiegu CI-V radios need the mode filter byte.
+bool radio_profile_civ_filter(const radio_profile_t *p);
+
 // Parse and validate an override file. On success the active override is
 // replaced (an empty file clears it), *count gets the number of profiles in
 // the file, and true is returned. On any error the active set stays unchanged,

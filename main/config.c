@@ -472,6 +472,10 @@ bool config_from_json(node_config_t *dst, const cJSON *j, char *err, int el)
         snprintf(err, el, "link activity command must start with *");
         ok = false;
     }
+    if (ok && strlen(c->cat_profile) > CFG_CAT_PROFILE_MAX) {
+        snprintf(err, el, "cat_profile is longer than %d characters", CFG_CAT_PROFILE_MAX);
+        ok = false;
+    }
 
     if (ok && (v = cJSON_GetObjectItem(j, "peers")))
         ok = parse_peers(v, c, err, el);

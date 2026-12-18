@@ -81,7 +81,7 @@ static const radio_profile_t RP_BUILTINS[RP_BUILTIN_COUNT] = {
     { "ic7100", "Icom IC-7100", B_IC_7100, NB(B_IC_7100), CATP_CIV, 0x88, CAPS_CIV, 100, true },
     { "ic9700", "Icom IC-9700", B_IC_9700, NB(B_IC_9700), CATP_CIV, 0xA2, CAPS_CIV, 100, true },
     { "ic706mkiig", "Icom IC-706MKIIG", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_CIV, 0x58, CAPS_CIV, 100, true },
-    { "ic_other", "Icom, other", NULL, 0, CATP_CIV, 0x00, CAPS_CIV, 0, true },
+    { "ic_other", "Icom, other", NULL, 0, CATP_CIV, 0x00, CAPS_CIV & ~CATCAP_POWER, 0, true },
     { "g90", "Xiegu G90", B_G90, NB(B_G90), CATP_CIV, 0x88, CAPS_XG, 20, true },
     { "x6100", "Xiegu X6100", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CAPS_XG, 10, true },
     { "x108g", "Xiegu X108G", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CAPS_XG, 20, true },
@@ -224,6 +224,21 @@ bool radio_profile_mode_ok(const radio_profile_t *p, int mode)
     default:
         return false;
     }
+}
+
+uint8_t radio_profile_caps(const radio_profile_t *p)
+{
+    if (!p)
+        return 0;
+    return p->max_w == 0 ? (uint8_t)(p->caps & ~CATCAP_POWER) : p->caps;
+}
+
+bool radio_profile_civ_filter(const radio_profile_t *p)
+{
+    if (!p)
+        return false;
+    return strcmp(p->id, "g90") == 0 || strcmp(p->id, "x6100") == 0 || strcmp(p->id, "x108g") == 0 ||
+           (p->label && strncmp(p->label, "Xiegu", 5) == 0);
 }
 
 unsigned radio_profiles_generation(void)

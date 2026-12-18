@@ -7,14 +7,15 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
+#include "radio_profiles.h"
 
 typedef struct {
-    bool on;       // a radio model is chosen
+    bool on;       // a radio profile is chosen
     bool ok;       // the radio answers
     bool paused;   // a TCP client has the serial port
     uint8_t mode;  // cat_mode_t
-    uint8_t caps;  // CATCAP_* of the model
-    uint8_t model;
+    uint8_t caps;  // CATCAP_* of the profile
+    char label[RP_LABEL_MAX + 1];  // profile name shown in the dashboard
     uint32_t freq_hz;   // 0 = not read yet
     uint8_t tone_mode;  // cat_tone_t, as last set from here (radios aren't asked)
     uint16_t tone;      // tenths of a hertz, as last set from here (0 = not set)

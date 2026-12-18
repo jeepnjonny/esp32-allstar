@@ -104,7 +104,7 @@
  "dtmf_mute": true,
  "public_dash": true,
  "status_led": true,
- "cat_model": 0,
+ "cat_profile": "",
  "cat_civ_addr": "",
  "cat_poll_ms": 1000,
  "ser_enable": false,

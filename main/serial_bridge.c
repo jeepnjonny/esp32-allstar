@@ -148,7 +148,7 @@ static void bridge_task(void *arg)
     uint8_t buf[256];
     for (;;) {
         bool want = g_cfg.ser_enable;
-        bool want_uart = want || g_cfg.cat_model > 0;
+        bool want_uart = want || g_cfg.cat_profile[0] != 0;
         // serial settings changed (other settings don't drop the client)
         uint32_t now_sig = (uint32_t)g_cfg.ser_tcp_port << 12 ^ g_cfg.ser_baud << 8 ^ g_cfg.ser_line << 6 ^
                            g_cfg.ser_format << 4 ^ g_cfg.ser_allow << 2 ^ 1;

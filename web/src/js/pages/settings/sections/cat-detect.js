@@ -11,7 +11,7 @@ import { confirmLeave } from "../dirty.js";
  * connection it finds. Goes in the CAT port card, under "Radio to control".
  */
 export function addCatDetect(body) {
-  const modelRow = body.querySelector('[data-row="cat_model"]');
+  const modelRow = body.querySelector('[data-row="cat_profile"]');
   if (!modelRow) return;
 
   const result = h("span", { class: "muted", role: "status" });

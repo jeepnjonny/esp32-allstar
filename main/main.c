@@ -5,6 +5,7 @@
 #include "portlink.h"
 #include "serial_bridge.h"
 #include "cat.h"
+#include "radio_profiles.h"
 #include "config.h"
 #include "node_state.h"
 #include "links.h"
@@ -123,6 +124,7 @@ void app_main(void)
         nvs_flash_init();
     }
     config_init();
+    radio_profiles_init();
     control_init();  // control operator switches start from the settings
     ota_init();
     links_init();
