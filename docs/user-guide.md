@@ -920,21 +920,28 @@ format are in the how-to guide.
 If a firmware update came from a version before radio profiles, *Radio to
 control* starts *Off*. Pick the profile again and save.
 
-**Radio profiles and override file.** Settings > CAT port has a *Radio
-profiles* card under the radio settings. It shows *Built-in profiles*,
-*Override active: N profiles*, or *Override rejected* with a line number for
-each error. Edit the plain text file in the box, or **Upload .txt**, then
-**Save**. **Download** saves the text to your computer, and **Reset to
-built-in** deletes the override file. A rejected file keeps the old
-profiles active. A block with a built-in profile ID replaces that profile;
-a new ID adds one. The file is up to 4096 bytes, uses `profile <id>` blocks
-with `name`, `proto`, `civ`, `caps` (including `fm`), `max_w`, `power` and `band` lines, and takes
-effect without a reboot. Start the `name` of a Xiegu radio with `Xiegu`
-(capital X), or the node will not send the mode filter byte the radio needs. The settings backup does not include it; use
-**Download** to keep a copy. The override survives a firmware update, and a
-factory reset deletes it. On first boot, wait a minute or two if the card
-says storage is not ready yet. The full format and the profile table are in
-the how-to guide.
+**The Radio profile card.** Under the CAT port settings, the *Radio
+profile* card shows every value of the radio chosen in *Radio to control*:
+protocol, CI-V address, controls, power and TX bands, written the way a
+profile file holds them. Built-in profiles are read-only. To change one,
+choose **Copy to a new profile**, give the copy an ID and a name, then edit
+it and choose **Save profile**. The copy is chosen as the radio; save the
+settings to keep it. Custom profiles show *Custom* and can be edited,
+renamed (change the `profile` or `name` line) or deleted. A custom profile
+with the same ID as a built-in one replaces it (*Custom, replaces
+built-in*); delete it to go back. **Show built-in** puts the built-in
+version beside a copy, and the card says when a firmware update has changed
+the built-in profile a copy was made from. Nothing a firmware update brings
+changes your copies.
+
+Custom profiles live in one plain text file on the node: up to 8 profiles
+and 4096 bytes, shown under the card. **Profile file** opens the whole file
+to edit by hand, **Upload .txt** loads one, **Download** saves a copy (the
+settings backup does not include it), and **Delete all custom profiles**
+goes back to the built-ins. A file with a mistake is not saved: the card
+lists each bad line and the old profiles stay active. Changes apply without
+a restart, survive a firmware update, and a factory reset deletes them. On
+first boot, wait a minute or two if the card says storage is not ready yet.
 
 DTMF uses app_rpt's remote base codes after **\*6** (ASL's \*6 is the
 autopatch, which this node doesn't have), so **\*61146\*52\*3** is
@@ -952,6 +959,44 @@ and the DTMF radio commands are refused meanwhile, and polling starts again
 by itself when the client disconnects.
 
 Step-by-step: [Control a radio on the CAT port](how-to/radio-control-cat.md).
+
+### Build a radio profile
+
+Start from the built-in profile closest to your radio (same maker and
+protocol), copy it, and change what differs. Each profile is a block like
+this:
+
+```text
+profile g90_bench
+  # copy of built-in g90, version f7d7e1b5
+  name = Xiegu G90 (bench)
+  proto = civ
+  civ = 0x88
+  caps = ssb, power, mem
+  max_w = 20
+  power = 1-20
+  band = 7-7.3
+  band = 14-14.35
+```
+
+| Line | What it sets |
+|---|---|
+| `profile <id>` | Starts the profile. The ID is 1 to 11 characters: `a-z`, `0-9`, `_` and `-`. The saved setting uses the ID, so a rename means choosing the radio again |
+| `name` | Name in the radio list, up to 63 characters. Start a Xiegu radio's name with `Xiegu` (capital X) or mode changes fail |
+| `proto` | Command set: `kenwood` (TS HF radios), `kenwood_fm` (TM-D710 / TM-V71), `yaesu` (FT-991A, FT-891, FT-710, FTDX10), `yaesu5` (FT-817 / 818 / 857 / 897), `civ` (Icom and Xiegu) |
+| `civ` | CI-V radios only: the radio's default address, `0x01` to `0xDF`. *CI-V address* in the settings overrides it |
+| `caps` | Controls the radio accepts: `ssb` (LSB, USB, CW), `fm`, `shift`, `tone`, `power`, `mem`, `dig`. AM always works. Leave a control out and its buttons and DTMF commands are refused |
+| `max_w` | Full power in watts. Power control needs it above 0 |
+| `power` | How the power buttons work. Leave it out for Low / Med / High. `5, 100` gives one button per watt value (2 to 4 rising values), `1-20` a slider. Needs `power` in `caps` and a top value at or below `max_w` |
+| `band` | One TX range in MHz, such as `144-148` (up to 16 lines), or `band = any` for no limit. The node refuses to tune outside these ranges |
+
+Lines starting with `#` are notes. Keep the `# copy of built-in` line: the
+card uses it to tell you when that built-in profile changes. A profile
+holds no raw commands: the protocol decides the bytes sent, so a profile
+can only describe a radio that speaks one of the five protocols. To try a
+new profile, choose it, save the settings, and use the *Radio control*
+tile: it reads the frequency once a second and shows any refusal from the
+radio. Region 1 users often copy a built-in and narrow its `band` lines.
 
 ## 13. AREDN mesh mode
 
@@ -1015,8 +1060,8 @@ esptool.py --chip esp32s3 write_flash 0x0 esp32-allstar-full.bin
 On the **System** page:
 
 - **Download backup** saves all settings as a file. Passwords aren't
-  included. The radio profile override file is separate; use **Download** in
-  the Radio profiles card to keep a copy.
+  included. Custom radio profiles are separate; use **Download** under
+  *Profile file* in the Radio profile card to keep a copy.
 - **Restore** loads a backup file and shows exactly what will change before
   you apply it. A backup from firmware before radio profiles has an old
   `cat_model` key: the node refuses that unknown setting. Delete the
@@ -1086,16 +1131,16 @@ See [section 18](#18-safety-features).
 
 **The Radio control tile says "frequency is outside this radio's bands".**
 Pick a frequency in the allowed bands shown under the frequency field, or
-choose the right radio profile under Settings > CAT port. You can also edit
-the profile bands in the Radio profiles card.
+choose the right radio profile under Settings > CAT port. To change the
+bands, copy the profile in the Radio profile card and edit the copy.
 
 **The Radio control tile says "saved radio profile is missing".** Choose a
-profile under *Radio to control* and save, or use **Reset to built-in** in
-the Radio profiles card.
+profile under *Radio to control* and save. A custom profile that was
+deleted or renamed leaves the old ID behind.
 
-**The Radio profiles card says "Override rejected".** Fix the line number
-shown under the card and save again. The old profiles stay active until the
-file is valid.
+**The Radio profile card says the profile file was rejected.** Open
+*Profile file* at the bottom of the card, fix the lines it lists and save
+again. The built-in profiles stay active until the file is valid.
 
 **I forgot the admin password.** Hold the button for 15 seconds for a
 factory reset, then set up again (restore your backup afterwards).
