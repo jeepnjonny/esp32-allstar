@@ -134,7 +134,7 @@ const status = {
   dash: { act: 0, dtmf: 0, hl: 0 },
   cat: {
     radio: "Icom IC-7300", ok: true, paused: false, freq: 146520000, mode: "FM",
-    caps: 95, tone: 100, tone_mode: 1, err: "",
+    caps: 223, tone: 100, tone_mode: 1, power_w: 50, tuner: 1, err: "",
   },
   meters: { rx: -42, tx: -60, mic: -70, spk: -24, rx2: -80, tx2: -60 },
   net: {
@@ -215,18 +215,18 @@ const HF_HIGH = [
 const baseProfiles = [
   {
     id: "ic7300", label: "Icom IC-7300", source: "builtin", proto: "civ", civ: 0x94,
-    caps: ["ssb", "fm", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    caps: ["ssb", "fm", "shift", "tone", "power", "mem", "tuner"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH, [50000000, 54000000]]),
   },
   {
     id: "ic7100", label: "Icom IC-7100", source: "builtin", proto: "civ", civ: 0x88,
-    caps: ["ssb", "fm", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    caps: ["ssb", "fm", "shift", "tone", "power", "mem", "tuner"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5255000, 5405000], ...HF_HIGH, [50000000, 54000000],
       [144000000, 148000000], [430000000, 450000000], [1240000000, 1320000000]]),
   },
   {
     id: "g90", label: "Xiegu G90", source: "builtin", proto: "civ", civ: 0x88,
-    caps: ["ssb", "power", "mem"], max_w: 20, any_band: false, power: { kind: "range", watts: [1, 20] },
+    caps: ["ssb", "power", "tuner"], max_w: 20, any_band: false, power: { kind: "range", watts: [1, 20] },
     bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH]),
   },
   {
@@ -251,7 +251,7 @@ let overrideProfiles = [];
 let override = { state: "none", count: 0, errors: [] };
 
 const MOCK_PROTOCOLS = new Set(["kenwood", "kenwood_fm", "yaesu", "yaesu5", "civ"]);
-const MOCK_CAPS = new Set(["ssb", "fm", "shift", "tone", "power", "mem", "dig"]);
+const MOCK_CAPS = new Set(["ssb", "fm", "shift", "tone", "power", "mem", "dig", "tuner"]);
 
 // "5, 100" (2 to 4 rising watts) or "1-20" (a range), like the firmware parser.
 function mockPower(text) {
@@ -421,7 +421,7 @@ function mockProfiles() {
   return list;
 }
 
-const MOCK_CAP_BITS = { ssb: 1, shift: 2, tone: 4, power: 8, mem: 16, dig: 32, fm: 64 };
+const MOCK_CAP_BITS = { ssb: 1, shift: 2, tone: 4, power: 8, mem: 16, dig: 32, fm: 64, tuner: 128 };
 
 function syncMockCat() {
   if (!config.cat_profile) {
@@ -642,7 +642,10 @@ async function handleApi(req, res, url) {
       const ok = Number.isInteger(w) && w >= 1 && (power.kind === "steps" ? power.watts.includes(w)
         : power.kind === "range" ? w >= power.watts[0] && w <= power.watts[1] : w <= (profile?.max_w || 0));
       if (!ok) return json(res, { error: "power is outside this radio's range" }, 409);
+      status.cat.power_w = w;
     }
+    if (typeof body.tuner === "boolean") status.cat.tuner = body.tuner ? 1 : 0;
+    if (body.tune) status.cat.tuner = 2;
     if (body.tone) status.cat.tone = body.tone;
     if (body.tone_mode) status.cat.tone_mode = { off: 0, enc: 1, tsql: 2 }[body.tone_mode];
     return json(res, { ok: true });

@@ -17,6 +17,8 @@ const uint8_t CATOP_CAP[CATOP_COUNT] = {
     [CATOP_POWER] = CATCAP_POWER,
     [CATOP_MEM] = CATCAP_MEM,
     [CATOP_POWER_W] = CATCAP_POWER,
+    [CATOP_TUNER] = CATCAP_TUNER,
+    [CATOP_TUNE] = CATCAP_TUNER,
 };
 
 const uint16_t CAT_CTCSS[50] = {
@@ -248,6 +250,28 @@ static int civ_mode_from(uint8_t b)
     }
 }
 
+// CI-V power on the radio's 0 to 255 scale. A power range (the G90: 255 steps from 1 to 20 W)
+// puts its two ends at 0 and 255; every other profile scales 0 to max_w. The range rounds up,
+// because the radio drops the fraction: 4.99 W would otherwise come back as 4 W.
+static uint32_t power_raw(const struct radio_profile *p, uint32_t w)
+{
+    if (p->power_kind == RP_PWR_RANGE && p->power_n == 2 && p->power_w[1] > p->power_w[0]) {
+        uint32_t lo = p->power_w[0], span = p->power_w[1] - lo;
+        return w <= lo ? 0 : ((w - lo) * 255 + span - 1) / span;
+    }
+    return (w * 255 + p->max_w / 2) / p->max_w;
+}
+
+static uint32_t power_watts_from_raw(const struct radio_profile *p, uint32_t raw)
+{
+    if (p->power_kind == RP_PWR_RANGE && p->power_n == 2 && p->power_w[1] > p->power_w[0]) {
+        uint32_t lo = p->power_w[0];
+        return lo + (raw * (p->power_w[1] - lo) + 127) / 255;
+    }
+    uint32_t w = (raw * p->max_w + 127) / 255;
+    return w ? w : 1;
+}
+
 static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *out, int cap)
 {
     uint8_t b[8];
@@ -298,13 +322,23 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
         b[1] = 0x0A;
         bcd_be(v == CAT_PWR_LOW ? 25 : v == CAT_PWR_MED ? 128 : 255, b + 2, 2);
         return civ_frame(c, out, cap, b, 4);
-    case CATOP_POWER_W:  // watts as a share of max_w on the same 0 to 255 scale
-        if (part || !c->p->max_w || v < 1 || v > c->p->max_w)
+    case CATOP_POWER_W:  // watts on the radio's 0 to 255 scale
+        if (part)  // one frame; a second call must say "done", not "unsupported"
+            return 0;
+        if (!c->p->max_w || v < 1 || v > c->p->max_w)
             return -1;
         b[0] = 0x14;
         b[1] = 0x0A;
-        bcd_be((v * 255 + c->p->max_w / 2) / c->p->max_w, b + 2, 2);
+        bcd_be(power_raw(c->p, v), b + 2, 2);
         return civ_frame(c, out, cap, b, 4);
+    case CATOP_TUNER:  // 1C 01 00 off, 01 on
+    case CATOP_TUNE:   // 1C 01 02 start tuning
+        if (part)
+            return 0;
+        b[0] = 0x1C;
+        b[1] = 0x01;
+        b[2] = op == CATOP_TUNE ? 0x02 : v ? 0x01 : 0x00;
+        return civ_frame(c, out, cap, b, 3);
     case CATOP_MEM:  // 08 memory mode, then 08 nnnn the channel
         if (v > 9999)
             return -1;
@@ -702,10 +736,17 @@ int cat_poll_query(const cat_ctx_t *c, int step, uint8_t *out, int cap)
         return 5;
     }
     case CATP_CIV: {
-        if (!c->civ || step > 1)
+        // frequency, mode, then the power setting and the tuner state where the profile has them
+        static const struct { uint8_t b[2]; uint8_t n, cap; } Q[] = {
+            { { 0x03 }, 1, 0 }, { { 0x04 }, 1, 0 },
+            { { 0x14, 0x0A }, 2, CATCAP_POWER }, { { 0x1C, 0x01 }, 2, CATCAP_TUNER },
+        };
+        if (!c->civ)
             return 0;
-        uint8_t b = step ? 0x04 : 0x03;
-        return civ_frame(c, out, cap, &b, 1);
+        for (size_t i = 0; i < sizeof(Q) / sizeof(Q[0]); i++)
+            if ((!Q[i].cap || (radio_profile_caps(c->p) & Q[i].cap)) && step-- == 0)
+                return civ_frame(c, out, cap, Q[i].b, Q[i].n);
+        return 0;
     }
     default:
         return 0;
@@ -842,6 +883,14 @@ bool cat_parse(cat_ctx_t *c, const uint8_t *b, int n, cat_reading_t *r)
                 got = true;
             } else if ((cmd == 0x04 || cmd == 0x01) && dn >= 1) {
                 r->mode = civ_mode_from(f[5]);
+                got = true;
+            } else if (cmd == 0x14 && (dn == 2 || dn == 3) && f[5] == 0x0A && c->p->max_w &&
+                       from_bcd_be(f + 6, dn - 1, &v) && v <= 255) {
+                // the G90 sends a value under 100 as one byte (53, not 00 53)
+                r->power_w = (uint16_t)power_watts_from_raw(c->p, v);
+                got = true;
+            } else if (cmd == 0x1C && dn == 2 && f[5] == 0x01 && f[6] <= 2) {
+                r->tuner = (uint8_t)(f[6] + 1);  // 00 off, 01 on, 02 tuning
                 got = true;
             }
         }

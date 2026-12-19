@@ -1,6 +1,7 @@
 # Control a radio on the CAT port
 
-The node reads a radio's frequency and mode about once a second, and can
+The node reads a radio's frequency and mode (and, on CI-V radios, the power
+setting) about once a second, and can
 change the frequency, mode, repeater shift, CTCSS tone, power and memory
 channel. You drive it from the dashboard's *Radio control* tile or with DTMF
 commands after `*6`. Two things must be true first: the radio is wired to the
@@ -110,13 +111,13 @@ these segments.
 | `ft818` | Yaesu FT-818 | HF(US), 60m 5.3515-5.3665, 6m 50-54, 2m 144-148, 70cm 430-450 | 5 | SSB, shift, tone, DIG |
 | `ft857` | Yaesu FT-857 | HF(US), 6m 50-54, 2m 144-148, 70cm 430-450 | 100 | SSB, shift, tone, DIG |
 | `ft897` | Yaesu FT-897 | HF(US), 6m 50-54, 2m 144-148, 70cm 430-450 | 100 | SSB, shift, tone, DIG |
-| `ic7300` | Icom IC-7300 | HF(US), 60m 5.3515-5.3665, 6m 50-54 | 100 | SSB, shift, tone, power, memory |
-| `ic705` | Icom IC-705 | HF(US), 60m 5.255-5.405, 6m 50-54, 2m 144-148, 70cm 430-450 | 10 | SSB, shift, tone, power, memory |
-| `ic7100` | Icom IC-7100 | HF(US), 60m 5.255-5.405, 6m 50-54, 2m 144-148, 70cm 430-450, 23cm 1240-1320 | 100 | SSB, shift, tone, power, memory |
+| `ic7300` | Icom IC-7300 | HF(US), 60m 5.3515-5.3665, 6m 50-54 | 100 | SSB, shift, tone, power, memory, tuner |
+| `ic705` | Icom IC-705 | HF(US), 60m 5.255-5.405, 6m 50-54, 2m 144-148, 70cm 430-450 | 10 | SSB, shift, tone, power, memory, tuner |
+| `ic7100` | Icom IC-7100 | HF(US), 60m 5.255-5.405, 6m 50-54, 2m 144-148, 70cm 430-450, 23cm 1240-1320 | 100 | SSB, shift, tone, power, memory, tuner |
 | `ic9700` | Icom IC-9700 | 2m 144-148, 70cm 430-450, 23cm 1240-1300 | 100 | SSB, shift, tone, power, memory |
 | `ic706mkiig` | Icom IC-706MKIIG | HF(US), 6m 50-54, 2m 144-148, 70cm 430-450 | 100 | SSB, shift, tone, power, memory |
 | `ic_other` | Icom, other | any (0.1-2000) | 0 | SSB, shift, tone, memory |
-| `g90` | Xiegu G90 | HF(US), 60m 5.3515-5.3665 | 20 | SSB, AM, power (1-20 W slider), memory |
+| `g90` | Xiegu G90 | HF(US), 60m 5.3515-5.3665 | 20 | SSB, AM, power (1-20 W slider), tuner |
 | `x6100` | Xiegu X6100 | HF(US), 6m 50-54 | 10 | SSB, memory |
 | `x108g` | Xiegu X108G | HF(US), 6m 50-54 | 20 | SSB, memory |
 
@@ -162,6 +163,7 @@ Notes:
 | Tone mode | `off`, `enc`, `tsql` | `tone` | `{"tone_mode":"..."}`; tile; DTMF `*640`-`*643` |
 | CTCSS tone | 50 standard tones; TM-D710/V71 leaves out 8 tones | `tone` | `{"tone":Hz}`; tile; DTMF `*62`/`*63` |
 | Power | `low`, `med`, `high`; ASCII protocols use 10/50/100 % of `max_w` (floor 5 W, never above `max_w`); CI-V sends its 3 fixed levels | `power` and `max_w > 0` | `{"power":"..."}`; tile; DTMF `*644`-`*646` |
+| Tuner switch and Tune | `1C 01` on/off, and `1C 01 02` to start a tuning cycle. The radio is asked first and only sent a change when it differs, because the G90 flips the tuner on every `1C 01` command and ignores the on/off byte. **Tune makes the radio transmit a carrier** while it matches the antenna | `tuner`, CI-V only (`ic7300`, `ic705`, `ic7100`, `g90`; add `tuner` to a copy for an X6100 or X108G) | `{"tuner":true|false}`, `{"tune":true}`; tile switch and Tune button (no DTMF) |
 | Memory recall | API 0-9999; Yaesu ASCII 1-999; CI-V 0-9999 | `mem` | `{"mem":N}`; tile; DTMF `*60` |
 | Detect radio | Sends probes, matches a reply, saves suggested profile, baud, line, CI-V address | `proto`, `civ` | Settings button; `/api/cat/detect` |
 | TCP pass-through | Pauses polling and refuses CAT operations while a client is connected | Not a profile field | Serial bridge; `/api/cat` returns 409 |
@@ -184,7 +186,9 @@ When the profile says no or the frequency is outside its bands:
 | RIT/XIT offset and on/off; RIT clear | Not built | Not needed by current features |
 | CW pitch, keyer speed | Not built | CW is a mode only; ID tone is not radio CW |
 | TX/RX state, PTT keying through CAT | Kept out | PTT is the node's hardware safety path; CAT must never key the radio |
-| Readback of shift, tone, power, memory | Not built | Only frequency and mode are polled; other values are "last set from here" |
+| Read the power setting | Polled with frequency and mode (CI-V `14 0A`), turned into watts. A normal profile maps the radio's 0-255 to 0 to `max_w`; a range profile maps it to the two ends of the range (the G90 is 1 to 20 W). A value under 100 may come back as one byte, as the G90 sends it | CI-V profiles with `power` in `caps` and `max_w` above 0 | Status `cat.power_w`; the dashboard slider follows it |
+| Read the tuner | Polled with the power (CI-V `1C 01`): off, on or tuning | CI-V profiles with `tuner` in `caps` | Status `cat.tuner` (0 off, 1 on, 2 tuning); the switch follows it |
+| Readback of shift, tone, memory | Not built | Only frequency, mode and (CI-V) power are polled; other values are "last set from here". Kenwood and Yaesu power is not read back either |
 | Attenuator, preamp, filter/bandwidth, squelch, AGC, NB/NR, compressor, antenna select, tuner | Not built | Out of scope |
 | Memory write/edit, scan start/stop, band select command | Not built | Out of scope |
 | Per-band mode limits | Not built | Modes come from profile `caps` only |
@@ -264,10 +268,10 @@ Format rules:
 - Keys: `name` (required, max 63 characters), `proto` (required: `kenwood`,
   `kenwood_fm`, `yaesu`, `yaesu5` or `civ`), `civ` (optional, `0x01` to
   `0xDF` hex or decimal, CI-V profiles only), `caps` (optional comma list of
-  `ssb`, `fm`, `shift`, `tone`, `power`, `mem`, `dig`), `max_w` (optional 0 to
+  `ssb`, `fm`, `shift`, `tone`, `power`, `mem`, `dig`, `tuner`), `max_w` (optional 0 to
   65535 watts), `power` (optional: 2 to 4 rising watt values such as
   `5, 100`, or a range such as `1-20`; it needs `caps` to include `power`, a
-  `max_w` at or above the top value, and a protocol other than `kenwood_fm`), `band` (`lo-hi` MHz with up to 6 decimals, or `any`).
+  `max_w` at or above the top value, and a protocol other than `kenwood_fm`; a range maps to the radio's 0-255 scale, so it fits a radio like the G90 whose 0 is its lowest power; `tuner` needs `proto = civ`), `band` (`lo-hi` MHz with up to 6 decimals, or `any`).
 - A Xiegu radio needs the mode filter byte on every mode change. The node
   sends it when the profile name starts with `Xiegu`, with a capital X and
   the rest in lowercase. The ID does not matter. Name a custom Xiegu profile

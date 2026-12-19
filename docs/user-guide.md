@@ -147,7 +147,7 @@ The page has four tabs. On a phone they sit in a bar along the bottom.
 | Tab | What's there |
 |---|---|
 | Dashboard | Tiles you choose: connect, send DTMF, quick command buttons, connected links, radio and front-panel lights and meters, node status, control operator switches, recent link activity |
-| Radio setup | A step-by-step check of one radio port: jumpers, receive level, transmit level with the 10 s test tone, then a summary. While it runs, the node is in radio test mode (see [section 6](#6-setting-up-the-radio-ports)) |
+| Wizard | A step-by-step check of one radio port: jumpers, receive level, transmit level with the 10 s test tone, then a summary. While it runs, the node is in radio test mode (see [section 6](#6-setting-up-the-radio-ports)) |
 | Settings | Every setting, in twelve sections (below), with a search box |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
@@ -195,7 +195,7 @@ These tiles are off until you add them:
 | Activity | Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out |
 | Node health | Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour |
 | DTMF log | (login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x. |
-| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power and memory. The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden. |
+| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power, memory and, on a radio with a built-in tuner, a tuner switch and a Tune button (Tune makes the radio transmit a carrier while it tunes). The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden. |
 | Scheduler | (login) The next three scheduled runs, and a note when the scheduler is off until a restart |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
@@ -335,9 +335,9 @@ transmitting on the same band as the repeater's receiver will desense it.
 
 Step-by-step: [Set up port 2 as a link radio](how-to/port-2-link-radio.md).
 
-### Radio setup wizard
+### Radio setup wizard (the Wizard tab)
 
-**Radio setup** in the menu steps through setting up one radio port. Choose
+**Wizard** in the menu steps through setting up one radio port. Choose
 the port and what is connected (*Port*), check the audio and gain jumpers
 and the TX pad switch (*Jumpers*), set the receive level and carrier detect
 (*Receive*), set the transmit level with the 10 s PTT test tone (*Transmit*),
@@ -887,11 +887,11 @@ maximum power and controls. Choose the profile under **Settings > CAT port >
 | Kenwood TM-D710 / TM-V71 | TM-D710, TM-V71 | Band A, in VFO mode. FM/AM, shift, tone, power |
 | Yaesu FT-991A family | FT-991A, FT-891, FT-710, FTDX10 | LSB, USB, CW, DIG, shift, tone, power, memory |
 | Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | LSB, USB, CW, DIG, shift, tone; no power or memory command |
-| Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG | LSB, USB, CW, shift, tone, power, memory. No data mode |
+| Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG | LSB, USB, CW, shift, tone, power, memory. No data mode. Tuner switch and Tune on the IC-7300, IC-705 and IC-7100 |
 | Icom, other | Any CI-V radio not in the list | Any band 0.1-2000 MHz, no power control; needs the CI-V address |
-| Xiegu | G90, X6100, X108G | LSB, USB, CW, memory (CI-V on separate TX and RX where needed). The G90 has AM but no FM, and a 1 to 20 W power slider |
+| Xiegu | G90, X6100, X108G | LSB, USB, CW, memory (CI-V on separate TX and RX where needed). The G90 has AM but no FM and no CAT memory recall, a 1 to 20 W power slider, and a tuner switch and Tune button |
 
-AM works on every profile; FM needs the `fm` capability, which every built-in profile has except the G90. The Power row on the dashboard follows the profile: three levels with watts, one button per watt step for a low/high radio, or a slider. The built-in bands use region 2 (USA)
+AM works on every profile; FM needs the `fm` capability, which every built-in profile has except the G90. The Power row on the dashboard follows the profile: three levels with watts, one button per watt step for a low/high radio, or a slider. On a CI-V radio (Icom, Xiegu) the node reads the power setting back from the radio, so the slider follows the radio's own knob or menu, and the tuner switch follows the radio's tuner; other radios show the last value set from the page. The built-in bands use region 2 (USA)
 values; a few still need a check on a real radio, and the FT-991A, FT-891,
 FT-710, FTDX10 and X6100 profiles do not include 60 m yet. The full band
 table, the list of implemented and missing controls, and the override file
@@ -989,9 +989,9 @@ profile g90_bench
 | `name` | Name in the radio list, up to 63 characters. Start a Xiegu radio's name with `Xiegu` (capital X) or mode changes fail |
 | `proto` | Command set: `kenwood` (TS HF radios), `kenwood_fm` (TM-D710 / TM-V71), `yaesu` (FT-991A, FT-891, FT-710, FTDX10), `yaesu5` (FT-817 / 818 / 857 / 897), `civ` (Icom and Xiegu) |
 | `civ` | CI-V radios only: the radio's default address, `0x01` to `0xDF`. *CI-V address* in the settings overrides it |
-| `caps` | Controls the radio accepts: `ssb` (LSB, USB, CW), `fm`, `shift`, `tone`, `power`, `mem`, `dig`. AM always works. Leave a control out and its buttons and DTMF commands are refused |
+| `caps` | Controls the radio accepts: `ssb` (LSB, USB, CW), `fm`, `shift`, `tone`, `power`, `mem`, `dig`, `tuner` (CI-V radios with a built-in tuner). AM always works. Leave a control out and its buttons and DTMF commands are refused |
 | `max_w` | Full power in watts. Power control needs it above 0 |
-| `power` | How the power buttons work. Leave it out for Low / Med / High. `5, 100` gives one button per watt value (2 to 4 rising values), `1-20` a slider. Needs `power` in `caps` and a top value at or below `max_w` |
+| `power` | How the power buttons work. Leave it out for Low / Med / High. `5, 100` gives one button per watt value (2 to 4 rising values), `1-20` a slider (the two ends are the radio's lowest and highest setting). Needs `power` in `caps` and a top value at or below `max_w` |
 | `band` | One TX range in MHz, such as `144-148` (up to 16 lines), or `band = any` for no limit. The node refuses to tune outside these ranges |
 
 Lines starting with `#` are notes. Keep the `# copy of built-in` line: the

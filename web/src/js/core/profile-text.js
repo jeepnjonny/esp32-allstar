@@ -9,7 +9,7 @@ export const PROFILE_FILE_MAX = 4096;
 export const PROFILE_MAX_CUSTOM = 8;
 export const PROFILE_ID_RE = /^[a-z0-9_-]{1,11}$/;
 
-const CAP_ORDER = ["ssb", "fm", "shift", "tone", "power", "mem", "dig"];
+const CAP_ORDER = ["ssb", "fm", "shift", "tone", "power", "mem", "dig", "tuner"];
 
 function mhz(hz) {
   return String(Number((hz / 1e6).toFixed(6)));

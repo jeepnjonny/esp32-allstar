@@ -19,6 +19,8 @@ typedef struct {
     uint32_t freq_hz;   // 0 = not read yet
     uint8_t tone_mode;  // cat_tone_t, as last set from here (radios aren't asked)
     uint16_t tone;      // tenths of a hertz, as last set from here (0 = not set)
+    uint16_t power_w;   // output power setting read from the radio, watts (0 = not read)
+    uint8_t tuner;      // antenna tuner read from the radio: 0 not read, 1 off, 2 on, 3 tuning
     char err[48];       // why the last poll or command failed
 } cat_status_t;
 
