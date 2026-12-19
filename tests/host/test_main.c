@@ -473,6 +473,57 @@ static void test_cat(void)
     CHECK(cat_set_ok(&c, ack, sizeof(ack)) && !cat_set_ok(&c, nak, sizeof(nak)));
     cat_ctx_init(&c, radio_profiles_find_id("ic_other"), 0);  // "other": no address, nothing sent
     CHECK(enc(&c, CATOP_FREQ, 14074000, 0, o) == -1 && cat_poll_query(&c, 0, o, sizeof(o)) == 0);
+    // power read back (14 0A): asked for a profile with power control, 0 to 255 turned into watts
+    cat_ctx_init(&c, radio_profiles_find_id("g90"), 0);
+    n = cat_poll_query(&c, 2, o, sizeof(o)); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0xFD));
+    n = cat_poll_query(&c, 3, o, sizeof(o)); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x1C, 0x01, 0xFD));  // tuner state
+    CHECK(cat_poll_query(&c, 4, o, sizeof(o)) == 0);
+    // tuner: on, off and tune; the reply (00 off, 01 on, 02 tuning) reads back as 1, 2, 3
+    n = enc(&c, CATOP_TUNER, 1, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x1C, 0x01, 0x01, 0xFD));
+    n = enc(&c, CATOP_TUNER, 0, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x1C, 0x01, 0x00, 0xFD));
+    n = enc(&c, CATOP_TUNE, 0, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x1C, 0x01, 0x02, 0xFD));
+    CHECK(enc(&c, CATOP_TUNE, 0, 1, o) == 0);  // one frame, then done
+    for (uint8_t st = 0; st <= 2; st++) {
+        const uint8_t tr[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x1C, 0x01, st, 0xFD };
+        memset(&r, 0, sizeof(r));
+        CHECK(cat_parse(&c, tr, sizeof(tr), &r) && r.tuner == st + 1);
+    }
+    cat_ctx_init(&c, radio_profiles_find_id("ic9700"), 0);  // no built-in tuner: no cap, nothing sent
+    CHECK(enc(&c, CATOP_TUNER, 1, 0, o) == -1 && enc(&c, CATOP_TUNE, 0, 0, o) == -1);
+    CHECK(cat_poll_query(&c, 3, o, sizeof(o)) == 0);
+    cat_ctx_init(&c, radio_profiles_find_id("ft991a"), 0);
+    CHECK(enc(&c, CATOP_TUNER, 1, 0, o) == -1);
+    cat_ctx_init(&c, radio_profiles_find_id("g90"), 0);
+    memset(&r, 0, sizeof(r));
+    const uint8_t pw255[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x14, 0x0A, 0x02, 0x55, 0xFD };
+    CHECK(cat_parse(&c, pw255, sizeof(pw255), &r) && r.power_w == 20);
+    // a real G90 (seen on the wire): 0 to 255 is 1 to 20 W, the radio drops the fraction, and it
+    // answers a value under 100 with one byte (5 W is "14 0A 53", 13 W is "14 0A 01 61")
+    for (int floor_it = 0; floor_it <= 1; floor_it++)
+        for (uint32_t w = 1; w <= 20; w++) {
+            n = enc(&c, CATOP_POWER_W, w, 0, o);
+            uint32_t raw = ((o[6] >> 4) * 10 + (o[6] & 15)) * 100 + (o[7] >> 4) * 10 + (o[7] & 15);
+            uint32_t rw = floor_it ? 1 + raw * 19 / 255 : 1 + (raw * 19 + 127) / 255;  // what the radio sets
+            uint32_t back_raw = ((rw - 1) * 255 + 9) / 19;                               // what it answers
+            uint8_t lo = (uint8_t)(((back_raw % 100) / 10) << 4 | (back_raw % 10)), hi = (uint8_t)(back_raw / 100);
+            uint8_t fr[12] = { 0xFE, 0xFE, 0xE0, 0x88, 0x14, 0x0A };
+            int fl = 6;
+            if (hi)
+                fr[fl++] = hi;
+            fr[fl++] = lo;
+            fr[fl++] = 0xFD;
+            CHECK(n == 9 && rw == w && cat_parse(&c, fr, fl, &r) && r.power_w == w);
+        }
+    const uint8_t pw0[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x14, 0x0A, 0x00, 0x00, 0xFD };
+    CHECK(cat_parse(&c, pw0, sizeof(pw0), &r) && r.power_w == 1);  // the bottom of the range
+    const uint8_t pw5[] = { 0xFE, 0xFE, 0xE0, 0x88, 0x14, 0x0A, 0x53, 0xFD };
+    CHECK(cat_parse(&c, pw5, sizeof(pw5), &r) && r.power_w == 5);  // one data byte, as the G90 sends it
+    cat_ctx_init(&c, radio_profiles_find_id("ic7300"), 0);  // an Icom's 0 to 255 is 0 to max_w
+    const uint8_t ic[] = { 0xFE, 0xFE, 0xE0, 0x94, 0x14, 0x0A, 0x01, 0x28, 0xFD };
+    CHECK(cat_parse(&c, ic, sizeof(ic), &r) && r.power_w == 50);
+    cat_ctx_init(&c, radio_profiles_find_id("g90"), 0);
+    cat_ctx_init(&c, radio_profiles_find_id("ic_other"), 0x94);
+    CHECK(cat_poll_query(&c, 2, o, sizeof(o)) == 0);  // no max_w: no power control, not asked
     CHECK(enc(&c, CATOP_POWER, CAT_PWR_HIGH, 0, o) == -1);  // max_w 0: no power control
     cat_ctx_init(&c, radio_profiles_find_id("ic_other"), 0x76);
     n = enc(&c, CATOP_MODE, CAT_USB, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x76, 0xE0, 0x06, 0x01, 0xFD));
@@ -1178,7 +1229,7 @@ static void test_radio_profiles(void)
 
     const radio_profile_t *p;
     p = radio_profiles_find_id("g90");
-    CHECK(p != NULL && p->builtin && p->max_w == 20 && p->caps == (CATCAP_SSB | CATCAP_POWER | CATCAP_MEM));
+    CHECK(p != NULL && p->builtin && p->max_w == 20 && p->caps == (CATCAP_SSB | CATCAP_POWER | CATCAP_TUNER));
     CHECK(p->power_kind == RP_PWR_RANGE && p->power_n == 2 && p->power_w[0] == 1 && p->power_w[1] == 20);
     CHECK(p->proto == CATP_CIV && p->civ == 0x88 && p->nbands == 10);
     CHECK(radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 14000000) && radio_profile_freq_ok(p, 14350000));
@@ -1225,8 +1276,9 @@ static void test_radio_profiles(void)
         int pl = cat_encode(&pctx, CATOP_POWER_W, 20, 0, po, sizeof(po));
         CHECK(BYTES(po, pl, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x02, 0x55, 0xFD));  // full scale
         pl = cat_encode(&pctx, CATOP_POWER_W, 10, 0, po, sizeof(po));
-        CHECK(BYTES(po, pl, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x01, 0x28, 0xFD));  // half
+        CHECK(BYTES(po, pl, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x01, 0x21, 0xFD));  // 10 W of a 1 to 20 W range: 0 is 1 W
         CHECK(cat_encode(&pctx, CATOP_POWER_W, 21, 0, po, sizeof(po)) == -1);
+        CHECK(cat_encode(&pctx, CATOP_POWER_W, 20, 1, po, sizeof(po)) == 0);  // one frame, then done (not an error)
         cat_ctx_init(&pctx, two, 0);
         pl = cat_encode(&pctx, CATOP_POWER_W, 5, 0, po, sizeof(po));
         CHECK(pl == 6 && memcmp(po, "PC005;", 6) == 0);

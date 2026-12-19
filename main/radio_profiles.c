@@ -81,7 +81,7 @@ static void set_err(char *err, int err_cap, const char *msg)
 #define CAPS_YA   (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG)
 #define CAPS_Y5   (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG)
 #define CAPS_CIV  (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM)
-#define CAPS_XG   (CATCAP_SSB | CATCAP_POWER | CATCAP_MEM)  // the G90 has AM but no FM
+#define CAPS_XG   (CATCAP_SSB | CATCAP_POWER | CATCAP_TUNER)  // the G90 has AM but no FM, and no CAT memory recall
 
 static const rp_band_t B_KW_TS[] = {
     HF_US_LOW, B(5250000, 5450000), HF_US_HIGH, B(50000000, 52000000),
@@ -136,9 +136,9 @@ static const radio_profile_t RP_BUILTINS[RP_BUILTIN_COUNT] = {
     { "ft818", "Yaesu FT-818", B_FT_818, NB(B_FT_818), CATP_YAESU5, 0x00, CAPS_Y5, 5, .builtin = true },
     { "ft857", "Yaesu FT-857", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, .builtin = true },
     { "ft897", "Yaesu FT-897", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, .builtin = true },
-    { "ic7300", "Icom IC-7300", B_IC_7300, NB(B_IC_7300), CATP_CIV, 0x94, CAPS_CIV, 100, .builtin = true },
-    { "ic705", "Icom IC-705", B_IC_705, NB(B_IC_705), CATP_CIV, 0xA4, CAPS_CIV, 10, .builtin = true },
-    { "ic7100", "Icom IC-7100", B_IC_7100, NB(B_IC_7100), CATP_CIV, 0x88, CAPS_CIV, 100, .builtin = true },
+    { "ic7300", "Icom IC-7300", B_IC_7300, NB(B_IC_7300), CATP_CIV, 0x94, CAPS_CIV | CATCAP_TUNER, 100, .builtin = true },
+    { "ic705", "Icom IC-705", B_IC_705, NB(B_IC_705), CATP_CIV, 0xA4, CAPS_CIV | CATCAP_TUNER, 10, .builtin = true },
+    { "ic7100", "Icom IC-7100", B_IC_7100, NB(B_IC_7100), CATP_CIV, 0x88, CAPS_CIV | CATCAP_TUNER, 100, .builtin = true },
     { "ic9700", "Icom IC-9700", B_IC_9700, NB(B_IC_9700), CATP_CIV, 0xA2, CAPS_CIV, 100, .builtin = true },
     { "ic706mkiig", "Icom IC-706MKIIG", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_CIV, 0x58, CAPS_CIV, 100, .builtin = true },
     { "ic_other", "Icom, other", NULL, 0, CATP_CIV, 0x00, CAPS_CIV & ~CATCAP_POWER, 0, .builtin = true },
@@ -728,6 +728,8 @@ static void finish_block(rp_override_t *out, rp_block_t *b, rp_errs_t *e)
         add_error(e, b->civ_line, "civ is only for CI-V profiles");
     if (!b->band_seen)
         add_error(e, b->header_line, "profile %s: missing band", p->id);
+    if ((p->caps & CATCAP_TUNER) && p->proto != CATP_CIV)
+        add_error(e, b->header_line, "profile %s: tuner needs proto = civ", p->id);
     if (p->power_kind != RP_PWR_LEVELS) {
         int hi = p->power_kind == RP_PWR_RANGE ? p->power_w[1] : p->power_w[p->power_n - 1];
         if (p->proto == CATP_KENWOOD_FM)
@@ -962,6 +964,8 @@ static bool rp_parse(const char *text, int len, rp_override_t *out, rp_error_t *
                     caps |= CATCAP_DIG;
                 else if (rp_eq(tok, "fm"))
                     caps |= CATCAP_FM;
+                else if (rp_eq(tok, "tuner"))
+                    caps |= CATCAP_TUNER;
                 else {
                     char t[17];
                     rp_copy_span(t, sizeof(t), tok);

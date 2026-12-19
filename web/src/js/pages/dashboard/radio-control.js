@@ -10,7 +10,7 @@ import { showToast } from "../../ui/toast.js";
  * controls this radio model has no CAT command for. */
 
 // main/cat_proto.h CATCAP_*
-const CAP = { SSB: 1, SHIFT: 2, TONE: 4, POWER: 8, MEM: 16, DIG: 32, FM: 64 };
+const CAP = { SSB: 1, SHIFT: 2, TONE: 4, POWER: 8, MEM: 16, DIG: 32, FM: 64, TUNER: 128 };
 
 const CTCSS = [
   67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2,
@@ -37,9 +37,21 @@ export function parseFrequency(text) {
   return hz >= 100000 && hz <= 2e9 ? hz : null;
 }
 
+// The radio is only polled about once a second. After a change from this page, keep the
+// control where the user put it until the next polls have had time to confirm it.
+const HOLD_MS = 2500;
+const heldUntil = {};
+const hold = key => { heldUntil[key] = Date.now() + HOLD_MS; };
+const held = key => Date.now() < (heldUntil[key] || 0);
+
 function send(body, label) {
   return api("/api/cat", body)
-    .then(() => { showToast(label); return true; })
+    .then(() => {
+      showToast(label);
+      // the node already holds what was just set: show it now, not at the next push
+      api("/api/status").then(status => { state.status = status; renderRadioControl(status.cat); }).catch(() => {});
+      return true;
+    })
     .catch(error => { showToast(error.message, true); return false; });
 }
 
@@ -124,6 +136,19 @@ export function buildRadioControl(card) {
     send({ mem: ch }, "Memory " + ch).then(() => { memInput.value = ""; });
   };
 
+  const tunerSwitch = h("input", {
+    type: "checkbox", class: "toggle", role: "switch", id: "cat-tuner-switch", "aria-label": "Antenna tuner in line",
+  });
+  tunerSwitch.addEventListener("change", () => {
+    const on = tunerSwitch.checked;
+    hold("tuner");
+    send({ tuner: on }, on ? "Tuner on" : "Tuner off").then(ok => { if (!ok) tunerSwitch.checked = !on; });
+  });
+  const tuneButton = h("button", {
+    class: "b sec", id: "cat-tune", title: "Start a tuning cycle. The radio transmits a carrier while it tunes.",
+    onclick: () => { hold("tuner"); send({ tune: true }, "Tuning"); },
+  }, "Tune");
+
   controls.append(
     h("div", { class: "dtrow" }, freqInput, h("button", { class: "b", onclick: setFrequency }, "Set")),
     bandHint,
@@ -141,6 +166,12 @@ export function buildRadioControl(card) {
       button("TX", { tone_mode: "enc" }, "Tone on transmit"),
       button("TSQL", { tone_mode: "tsql" }, "Tone squelch")),
     h("div", { class: "row", id: "cat-power", "data-need": CAP.POWER }),
+    h("div", { class: "row", "data-need": CAP.TUNER },
+      h("span", { class: "muted cat-label" }, "Tuner"),
+      tunerSwitch,
+      h("label", { for: "cat-tuner-switch", class: "muted" }, "On"),
+      tuneButton,
+      h("span", { class: "muted", id: "cat-tuning" })),
     h("div", { class: "row", "data-need": CAP.MEM },
       h("span", { class: "muted cat-label" }, "Memory"),
       memInput,
@@ -172,9 +203,10 @@ function renderPower(profile) {
       type: "range", class: "cat-slider", min: choices.min, max: choices.max, step: 1, value: start,
       "aria-label": "Output power in watts",
     });
-    slider.addEventListener("input", () => { value.textContent = `${slider.value} W`; });
+    slider.addEventListener("input", () => { hold("power"); value.textContent = `${slider.value} W`; });
     slider.addEventListener("change", () => {
       const watts = Number(slider.value);
+      hold("power");
       send({ power_w: watts }, `Power ${watts} W`).then(ok => { if (ok) lastPowerW[id] = watts; });
     });
     row.replaceChildren(label, slider, value);
@@ -206,6 +238,19 @@ export function renderRadioControl(cat) {
   if (authed) ensureProfiles();
   const profile = authed ? currentCatProfile(cat) : null;
   renderPower(profile);
+  // follow the radio's own power setting (read back over CI-V), unless the slider is being moved
+  const slider = byId("cat-power")?.querySelector(".cat-slider");
+  if (slider && cat.power_w && !held("power") && document.activeElement !== slider && Number(slider.value) !== cat.power_w) {
+    slider.value = cat.power_w;
+    slider.nextElementSibling.textContent = `${slider.value} W`;
+  }
+  // tuner: 0 off, 1 on, 2 tuning (absent until the radio has answered)
+  const tunerSwitch = byId("cat-tuner-switch");
+  if (tunerSwitch && cat.tuner !== undefined) {
+    if (!held("tuner") && document.activeElement !== tunerSwitch) tunerSwitch.checked = cat.tuner >= 1;
+    byId("cat-tune").disabled = cat.tuner === 2;
+    byId("cat-tuning").textContent = cat.tuner === 2 ? "Tuning..." : "";
+  }
 
   const bandHint = byId("cat-bands");
   if (bandHint) {

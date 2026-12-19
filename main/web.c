@@ -482,6 +482,10 @@ static void add_cat_json(cJSON *j)
     cJSON_AddNumberToObject(k, "caps", cs.caps);
     cJSON_AddNumberToObject(k, "tone", cs.tone / 10.0);
     cJSON_AddNumberToObject(k, "tone_mode", cs.tone_mode);
+    if (cs.tuner)
+        cJSON_AddNumberToObject(k, "tuner", cs.tuner - 1);  // 0 off, 1 on, 2 tuning (CI-V)
+    if (cs.power_w)
+        cJSON_AddNumberToObject(k, "power_w", cs.power_w);  // read from the radio (CI-V)
     cJSON_AddStringToObject(k, "err", cs.err);
 }
 
@@ -1043,6 +1047,7 @@ static esp_err_t h_dtmf(httpd_req_t *r)
 //   {"freq": 146520000}  {"mode": "FM"}  {"shift": "-"|"s"|"+"}
 //   {"tone": 100.0}  {"tone_mode": "off"|"enc"|"tsql"}  {"power": "low"|"med"|"high"}  {"mem": 12}
 //   {"power_w": 10}  (watts, for a profile with power steps or a range)
+//   {"tuner": true|false}  (antenna tuner in or out)  {"tune": true}  (start a tuning cycle; the radio transmits)
 static esp_err_t h_cat(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
@@ -1108,6 +1113,11 @@ static esp_err_t h_cat(httpd_req_t *r)
             bad = "power_w must be whole watts";
         else
             val = (uint32_t)v->valuedouble;
+    } else if (cJSON_IsBool(v = cJSON_GetObjectItem(j, "tuner"))) {
+        op = CATOP_TUNER;
+        val = cJSON_IsTrue(v);
+    } else if (cJSON_IsTrue(cJSON_GetObjectItem(j, "tune"))) {
+        op = CATOP_TUNE;
     } else if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "mem"))) {
         op = CATOP_MEM;
         if (v->valuedouble < 0 || v->valuedouble > 9999)
@@ -1186,6 +1196,8 @@ static void add_profile_fields(cJSON *o, const radio_profile_t *p)
         cJSON_AddItemToArray(ca, cJSON_CreateString("power"));
     if (caps & CATCAP_MEM)
         cJSON_AddItemToArray(ca, cJSON_CreateString("mem"));
+    if (caps & CATCAP_TUNER)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("tuner"));
     if (caps & CATCAP_FM)
         cJSON_AddItemToArray(ca, cJSON_CreateString("fm"));
     if (caps & CATCAP_DIG)

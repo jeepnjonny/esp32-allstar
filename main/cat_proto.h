@@ -36,6 +36,7 @@ enum {
     CATCAP_MEM = 1 << 4,    // recall a memory channel
     CATCAP_DIG = 1 << 5,    // a data mode
     CATCAP_FM = 1 << 6,     // FM mode (AM is always offered)
+    CATCAP_TUNER = 1 << 7,  // antenna tuner on/off and tune (CI-V radios with a built-in tuner)
 };
 
 struct radio_profile;  // radio_profiles.h defines the profile data
@@ -49,6 +50,8 @@ typedef enum {
     CATOP_POWER,
     CATOP_MEM,
     CATOP_POWER_W,  // output power in watts (profile power steps or range)
+    CATOP_TUNER,    // antenna tuner in the signal path: 1 on, 0 off
+    CATOP_TUNE,     // start a tuning cycle (the radio transmits a carrier while it tunes)
     CATOP_COUNT
 } cat_op_t;
 extern const uint8_t CATOP_CAP[CATOP_COUNT];  // the capability an operation needs (0: all models)
@@ -57,6 +60,8 @@ extern const uint8_t CATOP_CAP[CATOP_COUNT];  // the capability an operation nee
 typedef struct {
     uint32_t freq_hz;
     uint8_t mode;  // cat_mode_t
+    uint16_t power_w;  // output power setting in watts, 0 = not read (CI-V only)
+    uint8_t tuner;     // 0 not read, 1 off, 2 on, 3 tuning (CI-V only)
 } cat_reading_t;
 
 // Per-connection state. The TM-D710 sets its VFO by sending back the whole

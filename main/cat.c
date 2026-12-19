@@ -105,7 +105,7 @@ static void config_follow(void)
 static bool poll_once(void)
 {
     uint8_t q[16], rx[96];
-    cat_reading_t r = { s_st.freq_hz, s_st.mode };
+    cat_reading_t r = { s_st.freq_hz, s_st.mode, s_st.power_w, s_st.tuner };
     bool any = false;
     for (int step = 0;; step++) {
         int n = cat_poll_query(&s_ctx, step, q, sizeof(q));
@@ -120,6 +120,8 @@ static bool poll_once(void)
     if (any) {
         s_st.freq_hz = r.freq_hz;
         s_st.mode = r.mode;
+        s_st.power_w = r.power_w;
+        s_st.tuner = r.tuner;
         if (!s_st.ok)
             ESP_LOGI(TAG, "radio answers: %lu Hz %s", (unsigned long)r.freq_hz, CAT_MODE_NAMES[r.mode]);
         s_st.ok = true;
@@ -195,6 +197,15 @@ static const char *run(int op, uint32_t val)
         return "a TCP client is using the serial port";
     if (s_ctx.p->proto == CATP_KENWOOD_FM && op != CATOP_POWER && !s_ctx.fo_valid && !poll_once())
         return "no reply from the radio";
+    if (op == CATOP_TUNER) {
+        // The G90 flips the tuner on any 1C 01 command and ignores the on/off byte, so ask first
+        // and send only when the radio is not already as wanted.
+        s_st.tuner = 0;
+        if (!poll_once() || !s_st.tuner)
+            return "no reply from the radio";
+        if (s_st.tuner == (val ? 2 : 1))
+            return NULL;
+    }
     uint8_t out[96], rx[96];
     for (int part = 0;; part++) {
         int n = cat_encode(&s_ctx, op, val, part, out, sizeof(out));
@@ -211,7 +222,7 @@ static const char *run(int op, uint32_t val)
             if (!cat_set_ok(&s_ctx, rx, got))
                 return "the radio refused it";
             if (s_ctx.p->proto == CATP_KENWOOD_FM) {
-                cat_reading_t r = { s_st.freq_hz, s_st.mode };
+                cat_reading_t r = { s_st.freq_hz, s_st.mode, s_st.power_w, s_st.tuner };
                 if (cat_parse(&s_ctx, rx, got, &r)) {
                     s_st.freq_hz = r.freq_hz;
                     s_st.mode = r.mode;
@@ -231,6 +242,13 @@ static const char *run(int op, uint32_t val)
         s_st.freq_hz = val;
     if (op == CATOP_MODE)
         s_st.mode = (uint8_t)val;
+    // show what was just set at once; the next poll confirms it from the radio
+    if (op == CATOP_POWER_W)
+        s_st.power_w = (uint16_t)val;
+    if (op == CATOP_TUNER)
+        s_st.tuner = val ? 2 : 1;
+    if (op == CATOP_TUNE)
+        s_st.tuner = 3;
     s_poll_now = true;
     return NULL;
 }
