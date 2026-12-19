@@ -201,7 +201,7 @@ These tiles are off until you add them:
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
 
 **Settings** are in twelve sections: *AllStar node*, *Network*, *Port 1*,
-*Port 2*, *Repeater and ID*, *Announcements and voice*, *Courtesy tones*,
+*Port 2*, *ID*, *Announcements and voice*, *Courtesy tones*,
 *Front panel*, *DTMF commands*, *Scheduler*, *Peers and access* and
 *CAT port*. On a computer they are a list down the left side; on a phone
 the list opens each section on its own. Settings most people never change
@@ -317,7 +317,8 @@ in the *Connected nodes* tile with a Disconnect button. *Send network audio
 to this port* off keeps audio from other nodes off port 2, so it carries
 port 1's local traffic only.
 
-*Commands from this port* can ignore DTMF from port 2, accept every
+*Accept commands from port 2*, under Settings > DTMF commands beside the
+port 1 switch, can ignore DTMF from port 2, accept every
 command, or accept only linking and status commands (the default), so the
 far site can connect nodes but not change control-operator settings. The
 last choice still lets the far site use the user commands (ID, time,
@@ -379,16 +380,16 @@ After the first-run setup, **Log in and set up a radio** opens this wizard.
 
 Under **Settings > Front panel**:
 
-- *Microphone*: choose **Hand mic or speaker mic** when one is plugged in,
-  or **None** to ignore the mic jack. The panel speaker still plays either
-  way.
+- *Microphone*: turn it on when a hand mic or speaker mic is plugged in,
+  or off to ignore the mic jack. The panel speaker still plays either way.
 - *Mic PTT wiring*: leave on *Detect automatically* unless PTT misbehaves.
 - *Mic gain* sets the level of the front-panel mic. The Mic meter on the
   dashboard shows it.
 - *Panel speaker* turns the built-in speaker on or off. DTMF **\*01** and
   **\*02** do the same. A plugged-in speaker mic's speaker always plays.
-- *Speaker plays port 1 / port 2 / the network* pick what the speakers
-  play.
+- *Speaker plays* picks what the speakers play: the network and both
+  ports (the default), the network with one port, the ports only, one port
+  only, or nothing.
 - *Mic talks on* picks which radio ports transmit the mic. It always goes
   to linked nodes.
 
@@ -400,7 +401,9 @@ a local user. DTMF keyed on a hand mic with a keypad works as commands.
 
 ## 8. Repeater controller
 
-Under **Settings > Repeater and ID**.
+Duplex mode and hang time are set for each port, under **Settings > Port 1**
+and **Port 2**. The ID settings are under **Settings > ID**; courtesy tones
+under **Settings > Courtesy tones**.
 
 **Duplex mode.**
 
@@ -418,7 +421,8 @@ person can reply without the repeater dropping. \*919 switches to the
 
 **Courtesy tones** play after a user unkeys: one tone for local users and
 another for link users, so listeners can tell where the last talker was.
-Edit them on the **Courtesy tones** page. Each tone has up to 4 segments,
+Edit them on the **Courtesy tones** page, where each tone is a card that
+opens when you click its title. Each tone has up to 4 segments,
 and a segment can be two tones at once. *Courtesy tone delay* sets the pause
 before the tone.
 

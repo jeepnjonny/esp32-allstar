@@ -815,8 +815,10 @@ function runSchedEntry(res, body) {
 function previewSched(res, entry) {
   const problem = entryProblem(entry);
   if (problem) return json(res, { error: problem }, 400);
+  // Like the firmware: no clock gives empty lists and clock false.
+  if (clock.src === "none") return json(res, { next: [], local: [], clock: false });
   const next = nextRuns(entry, 3);
-  json(res, { next, local: next.map(localText) });
+  json(res, { next, local: next.map(localText), clock: true });
 }
 
 function setClock(res, body) {

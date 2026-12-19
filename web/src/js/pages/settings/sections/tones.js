@@ -11,18 +11,28 @@ const SEGMENTS = [
 ];
 const BLANK_SEGMENT = { f1: 880, f2: 0, ms: 80 };
 
+/** "880 Hz 80 ms, gap 40 ms, 660+880 Hz 80 ms" for a folded card's title line. */
+export function describeTone(segments) {
+  if (!segments?.length) return "None";
+  return segments.map(({ f1, f2, ms }) => {
+    if (!f1 && !f2) return `gap ${ms} ms`;
+    return `${[f1, f2].filter(Boolean).join("+")} Hz ${ms} ms`;
+  }).join(", ");
+}
+
 /** Courtesy tones: up to four segments for local, link and other-port users. */
 export function pageTones(app) {
   const local = listEditor(
     "Courtesy tone: local user", state.config.ct_local, SEGMENTS, BLANK_SEGMENT,
-    "Up to 4 segments. A segment with tone 0 is a gap.", "ct_local");
+    "Up to 4 segments. A segment with tone 0 is a gap.", "ct_local", { summary: describeTone });
 
   const link = listEditor(
-    "Courtesy tone: link user", state.config.ct_link, SEGMENTS, BLANK_SEGMENT, "", "ct_link");
+    "Courtesy tone: link user", state.config.ct_link, SEGMENTS, BLANK_SEGMENT, "", "ct_link", { summary: describeTone });
 
   const port = listEditor(
     "Courtesy tone: talker on the other port", state.config.ct_port || [], SEGMENTS, BLANK_SEGMENT,
-    "Used instead of the link tone after someone on the other radio port, when turned on in Settings, Repeater and ID.", "ct_port");
+    "Used instead of the link tone after someone on the other radio port, when \"Separate courtesy tone for audio from the other port\" is on, above.", "ct_port",
+    { summary: describeTone });
 
   // Plays the tone as edited (saved or not) on the front-panel speaker only;
   // it is never transmitted.

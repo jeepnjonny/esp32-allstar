@@ -916,12 +916,13 @@ cJSON *sched_preview_json(const cJSON *entry)
         cJSON_AddStringToObject(j, "error", err);
         return j;
     }
-    if (!sched_clock_valid()) {
-        cJSON_AddStringToObject(j, "error", "the clock is not set");
-        return j;
-    }
+    // No clock: empty lists and "clock": false, so the page can say why
+    // without treating it as a mistake in the entry.
     cJSON *n = cJSON_AddArrayToObject(j, "next");
     cJSON *l = cJSON_AddArrayToObject(j, "local");
+    cJSON_AddBoolToObject(j, "clock", sched_clock_valid());
+    if (!sched_clock_valid())
+        return j;
     time_t t = time(NULL);
     for (int k = 0; k < 3; k++) {
         t = sched_next(&e, t);

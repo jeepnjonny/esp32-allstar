@@ -10,7 +10,7 @@ export const SETTINGS_SECTIONS = [
   ["network", "Network"],
   ["port1", "Port 1"],
   ["port2", "Port 2"],
-  ["repeater", "Repeater and ID"],
+  ["repeater", "ID"],
   ["voice", "Announcements and voice"],
   ["tones", "Courtesy tones"],
   ["panel", "Front panel"],
@@ -90,7 +90,7 @@ export const HINTS = {
   p2_connect: "Monitor: port 1 and the network hear port 2, but port 2 hears nothing from here.",
   p2_net_audio: "Off: port 2 carries port 1's local traffic only, not audio from linked nodes.",
   p2_clear_wait_s: "Before keying the link radio, wait while the far end is still talking, up to this long. Keeps both ends of a simplex link from doubling.",
-  p2_dtmf: "Link and status only lets the far site connect and drop nodes and ask for status, but not change control-operator settings.",
+  p2_dtmf: "Used while port 2 is on. Link and status only lets the far site connect and drop nodes and ask for status, but not change control-operator settings.",
   id_mode: "Choose \"The radio or repeater IDs itself\" when the repeater on this port has its own controller doing the ID. The FCC wants every transmitter identified.",
   p2_id_mode: "A link radio is its own transmitter and needs its own ID: the node IDs it on its own timer, only when it has transmitted.",
   stuck_cos_min: "A carrier held longer than this is ignored until it drops, so a radio left with its squelch open can't hold the repeater and the network.",
@@ -104,7 +104,8 @@ export const HINTS = {
   ctcss_tx_hz: "Sub-audible tone mixed into transmit audio. 0 for none.",
   rx_gain_db: "Adjust until a normal voice peaks around -12 dBFS on the RX meter.",
   tx_gain_db: "Set with the 10 s PTT test and a deviation meter.",
-  kmic_enable: "Choose None when nothing is plugged into the mic jack. The panel speaker still plays.",
+  kmic_enable: "On when a hand mic or speaker mic is plugged in. Off ignores the mic jack; the panel speaker still plays.",
+  con_hear: "What the panel speaker and a speaker mic's speaker play.",
   kmic_ptt_style: "Most speaker mics ground the sleeve. Leave on automatic unless PTT misbehaves.",
   panel_spk: "Also DTMF *01 (off) and *02 (on). The volume knob sets both the panel speaker and a speaker mic's speaker.",
   alt_hang_ms: "Used instead of the hang time after DTMF *919, until *920 or a restart.",
@@ -197,9 +198,63 @@ VISIBILITY.cat_poll_ms = config => !!config.cat_profile;
 for (const key of [
   "p2_label", "p2_node", "p2_connect", "p2_net_audio", "p2_cos_src", "p2_ctcss_tx_hz",
   "p2_rx_gain_db", "p2_tx_gain_db", "p2_rx_deemph", "p2_tx_preemph", "p2_duplex",
-  "p2_hang_ms", "p2_tot_s", "p2_tx_max_s", "p2_id_mode", "p2_stuck_cos_min", "p2_dtmf",
+  "p2_hang_ms", "p2_tot_s", "p2_tx_max_s", "p2_id_mode", "p2_stuck_cos_min",
 ]) {
   VISIBILITY[key] = config => config.p2_role > 0;
+}
+
+/** Two-choice lists shown as an on/off switch: off is choice 0, on is choice 1. */
+export const SWITCH_KEYS = ["kmic_enable"];
+
+/**
+ * On/off settings shown together as one list. The node still stores each
+ * key; a choice sets them all ([network, port 1, port 2] here).
+ */
+export const COMBINED = {
+  con_hear: {
+    label: "Speaker plays",
+    keys: ["con_hear_net", "con_hear_p1", "con_hear_p2"],
+    choices: [
+      ["The network and both ports", [1, 1, 1]],
+      ["The network only", [1, 0, 0]],
+      ["The network and port 1", [1, 1, 0]],
+      ["The network and port 2", [1, 0, 1]],
+      ["Both ports, not the network", [0, 1, 1]],
+      ["Port 1 only", [0, 1, 0]],
+      ["Port 2 only", [0, 0, 1]],
+      ["Nothing", [0, 0, 0]],
+    ],
+  },
+};
+
+/** The choice that matches the stored keys of a combined setting. */
+export function combinedChoice(key, config) {
+  const { keys, choices } = COMBINED[key];
+  const bits = keys.map(member => (config[member] ? 1 : 0)).join();
+  return Math.max(0, choices.findIndex(([, set]) => set.join() === bits));
+}
+
+/** The stored keys for one choice of a combined setting. */
+export function combinedValues(key, choice) {
+  const { keys, choices } = COMBINED[key];
+  const set = (choices[choice] || choices[0])[1];
+  return Object.fromEntries(keys.map((member, index) => [member, !!set[index]]));
+}
+
+/**
+ * The settings as the page lists them: the keys of a combined setting
+ * become one "combined" field, where the first of them is in the schema.
+ */
+export function displayFields(schema) {
+  const fields = [];
+  for (const field of schema) {
+    const name = Object.keys(COMBINED).find(key => COMBINED[key].keys.includes(field.key));
+    if (!name) fields.push(field);
+    else if (!fields.some(item => item.key === name)) {
+      fields.push({ key: name, type: "combined", group: field.group, label: COMBINED[name].label });
+    }
+  }
+  return fields;
 }
 
 /** Which section a schema field is shown in. */

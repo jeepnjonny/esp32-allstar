@@ -43,7 +43,7 @@ Sunday.
 |---|---|---|
 | Run commands | Commands | Up to 3 codes with a space between them, for example `*81 *3123456`. **Add a command...** adds a code or a macro from your tables. |
 | Say a phrase | Phrase | Spoken on the air. It needs the word pack from **Settings > Announcements and voice**. |
-| Send CW | CW text | Sent at the **CW speed (WPM)** and **CW pitch (Hz)** set in **Settings > Repeater and ID**. |
+| Send CW | CW text | Sent at the **CW speed (WPM)** and **CW pitch (Hz)** set in **Settings > ID**. |
 
 A **Commands** word may hold a run written the way you key it, so `*32000*81` is
 one word and runs as two commands. One entry may hold up to 8 commands in total

@@ -11,11 +11,17 @@ import { markDirty } from "./dirty.js";
  * @param {object} blankRow         row added by "Add"
  * @param {string} note             explanation above the table
  * @param {string} key              config key the section's Save sends
+ * @param {object} [options]
+ * @param {(items: Array<object>) => string} [options.summary]
+ *   Makes the card fold shut, as a title and this one-line summary.
  *
  * The returned card has read() to collect the rows.
  */
-export function listEditor(title, items, columns, blankRow, note, key) {
-  const card = h("div", { class: "card", "data-list": key }, h("h2", {}, title));
+export function listEditor(title, items, columns, blankRow, note, key, { summary } = {}) {
+  const card = summary
+    ? h("details", { class: "card fold", "data-list": key },
+      h("summary", {}, h("h2", {}, title), h("span", { class: "muted" }, summary(items))))
+    : h("div", { class: "card", "data-list": key }, h("h2", {}, title));
   if (note) card.append(h("p", { class: "muted" }, note));
 
   const body = h("tbody");
@@ -65,6 +71,14 @@ export function listEditor(title, items, columns, blankRow, note, key) {
     });
     return values;
   });
+
+  // A folded card's summary follows the rows as they are edited.
+  if (summary) {
+    const line = card.querySelector("summary .muted");
+    const refresh = () => { line.textContent = summary(card.read()); };
+    card.addEventListener("input", refresh);
+    card.addEventListener("click", event => { if (event.target.matches("button")) queueMicrotask(refresh); });
+  }
 
   return card;
 }

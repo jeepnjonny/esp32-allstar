@@ -2,7 +2,12 @@ import { h } from "../../core/dom.js";
 import { splitLabelUnit } from "../../core/format.js";
 import { state } from "../../core/state.js";
 import { showToast } from "../../ui/toast.js";
-import { HINTS, TIME_ZONES, VISIBILITY } from "./schema.js";
+import {
+  COMBINED, HINTS, SWITCH_KEYS, TIME_ZONES, VISIBILITY, combinedChoice, combinedValues,
+} from "./schema.js";
+
+/** On/off switches: true settings, and two-choice lists listed in SWITCH_KEYS. */
+const isSwitch = field => field.type === "bool" || SWITCH_KEYS.includes(field.key);
 
 /** Build the input that matches a schema field type. */
 export function fieldInput(field, value) {
@@ -10,9 +15,13 @@ export function fieldInput(field, value) {
   const id = "setting-" + field.key;
   let input;
 
-  if (field.type === "bool") {
+  if (isSwitch(field)) {
     input = h("input", { type: "checkbox", class: "toggle", id, role: "switch" });
-    input.checked = !!value;
+    input.checked = !!Number(value);
+  } else if (field.type === "combined") {
+    input = h("select", { id },
+      ...COMBINED[field.key].choices.map(([label], index) => h("option", { value: index }, label)));
+    input.value = combinedChoice(field.key, state.config);
   } else if (field.type === "enum") {
     input = h("select", { id }, ...options.map((option, index) => h("option", { value: index }, option)));
     input.value = Number(value);
@@ -32,7 +41,7 @@ export function fieldInput(field, value) {
   }
 
   input.dataset.key = field.key;
-  input.dataset.type = field.type;
+  input.dataset.type = field.type === "enum" && isSwitch(field) ? "switch" : field.type;
   return input;
 }
 
@@ -46,8 +55,8 @@ export function fieldRow(field, value) {
 
   let control = input;
 
-  if (field.type === "bool") {
-    const stateLabel = h("span", { class: "state" }, value ? "On" : "Off");
+  if (isSwitch(field)) {
+    const stateLabel = h("span", { class: "state" }, input.checked ? "On" : "Off");
     input.addEventListener("change", () => {
       stateLabel.textContent = input.checked ? "On" : "Off";
     });
@@ -75,7 +84,7 @@ export function fieldRow(field, value) {
   }
 
   return h("div", {
-    class: "field" + (field.type === "bool" ? " sw" : ""),
+    class: "field" + (isSwitch(field) ? " sw" : ""),
     "data-row": field.key,
   }, labelCell, control);
 }
@@ -132,13 +141,21 @@ export function validateCard(box) {
   return !firstBad;
 }
 
-/** Read the values of every setting input under root. */
+/**
+ * Read the values of every setting input under root. A switch shown for a
+ * two-choice list reads 0 or 1; a combined list reads as its stored keys.
+ */
 export function readInputs(root) {
   const values = {};
 
   root.querySelectorAll("[data-key]").forEach(element => {
     const type = element.dataset.type;
+    if (type === "combined") {
+      Object.assign(values, combinedValues(element.dataset.key, Number(element.value)));
+      return;
+    }
     values[element.dataset.key] = type === "bool" ? element.checked
+      : type === "switch" ? Number(element.checked)
       : type === "string" ? element.value
       : Number(element.value);
   });

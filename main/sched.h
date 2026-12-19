@@ -43,4 +43,4 @@ bool sched_set_json(const cJSON *arr, char *err, int el);
 cJSON *sched_entries_json(void);                // the entries only: settings export and the NVS copy
 cJSON *sched_api_json(void);                    // GET /api/sched
 cJSON *sched_status_json(void);                 // the "sched" object of the status
-cJSON *sched_preview_json(const cJSON *entry);  // next 3 runs of an unsaved entry, or {"error"}
+cJSON *sched_preview_json(const cJSON *entry);  // next 3 runs of an unsaved entry ("clock": false: none until the clock is set), or {"error"}
