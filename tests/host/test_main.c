@@ -440,8 +440,9 @@ static void test_cat(void)
     cat_ctx_init(&c, radio_profiles_find_id("g90"), 0);    // Xiegu G90: the mode command needs the filter byte
     n = enc(&c, CATOP_MODE, CAT_LSB, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x06, 0x00, 0x01, 0xFD));
     CHECK(enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o) == -1);
-    CHECK(enc(&c, CATOP_POWER, CAT_PWR_HIGH, 0, o) == -1);
-    CHECK(enc(&c, CATOP_MODE, CAT_DIG, 0, o) == -1);
+    n = enc(&c, CATOP_POWER, CAT_PWR_HIGH, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x02, 0x55, 0xFD));
+    CHECK(enc(&c, CATOP_MODE, CAT_DIG, 0, o) == -1 && enc(&c, CATOP_MODE, CAT_FM, 0, o) == -1);  // no FM on a G90
+    n = enc(&c, CATOP_MODE, CAT_AM, 0, o); CHECK(n > 0);
     cat_ctx_init(&c, radio_profiles_find_id("ic7300"), 0);
     n = enc(&c, CATOP_TONE_HZ, 885, 0, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x1B, 0x00, 0x00, 0x08, 0x85, 0xFD));
     n = enc(&c, CATOP_TONE_HZ, 885, 1, o); CHECK(BYTES(o, n, 0xFE, 0xFE, 0x94, 0xE0, 0x1B, 0x01, 0x00, 0x08, 0x85, 0xFD));
@@ -1134,7 +1135,7 @@ static void test_radio_profiles(void)
         "  band = 430-450\n";
     rp_error_t er[8];
     int n = -1;
-    const uint8_t all_caps = CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG;
+    const uint8_t all_caps = CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG;
 
     radio_profiles_init();
     CHECK(RP_BUILTIN_COUNT == 23 && radio_profiles_count() == RP_BUILTIN_COUNT);
@@ -1167,14 +1168,15 @@ static void test_radio_profiles(void)
 
     const radio_profile_t *p;
     p = radio_profiles_find_id("g90");
-    CHECK(p != NULL && p->builtin && p->max_w == 20 && p->caps == (CATCAP_SSB | CATCAP_MEM));
+    CHECK(p != NULL && p->builtin && p->max_w == 20 && p->caps == (CATCAP_SSB | CATCAP_POWER | CATCAP_MEM));
+    CHECK(p->power_kind == RP_PWR_RANGE && p->power_n == 2 && p->power_w[0] == 1 && p->power_w[1] == 20);
     CHECK(p->proto == CATP_CIV && p->civ == 0x88 && p->nbands == 10);
     CHECK(radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 14000000) && radio_profile_freq_ok(p, 14350000));
     CHECK(!radio_profile_freq_ok(p, 13999999) && !radio_profile_freq_ok(p, 14350001));
     CHECK(!radio_profile_freq_ok(p, 146520000) && !radio_profile_freq_ok(p, 5000000));
     CHECK(radio_profile_freq_ok(p, 5351500) && radio_profile_freq_ok(p, 5366500) && !radio_profile_freq_ok(p, 5351499));
     CHECK(radio_profile_mode_ok(p, CAT_LSB) && radio_profile_mode_ok(p, CAT_USB) && radio_profile_mode_ok(p, CAT_CW));
-    CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM));
+    CHECK(!radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM));  // the G90 has AM, not FM
     CHECK(!radio_profile_mode_ok(p, CAT_DIG) && !radio_profile_mode_ok(p, CAT_MODE_NONE) && !radio_profile_mode_ok(NULL, CAT_FM));
     CHECK(radio_profile_civ_filter(p) && !radio_profile_civ_filter(radio_profiles_find_id("ic7300")) && !radio_profile_civ_filter(NULL));
     {   // the filter byte follows the name, not the ID
@@ -1186,6 +1188,61 @@ static void test_radio_profiles(void)
         p = radio_profiles_find_id("g90");
     }
 
+    {   // power model: steps, range, levels; errors
+        const char *pw = "profile two\nname = Two level\nproto = yaesu\ncaps = ssb, power\nmax_w = 100\npower = 5, 100\nband = any\n"
+                         "profile three\nname = Three step\nproto = kenwood\ncaps = power\nmax_w = 100\npower = 5, 25, 100\nband = any\n"
+                         "profile slide\nname = Slider\nproto = civ\ncaps = power, fm\nmax_w = 20\npower = 1-20\nband = any\n";
+        rp_error_t pe[8];
+        int pn = -1;
+        radio_profiles_init();
+        CHECK(radio_profiles_apply_file(pw, (int)strlen(pw), pe, 8, &pn) && pn == 3);
+        const radio_profile_t *two = radio_profiles_find_id("two"), *three = radio_profiles_find_id("three");
+        const radio_profile_t *slide = radio_profiles_find_id("slide");
+        CHECK(two && two->power_kind == RP_PWR_STEPS && two->power_n == 2 && two->power_w[1] == 100);
+        CHECK(radio_profile_power_w_ok(two, 5) && radio_profile_power_w_ok(two, 100) && !radio_profile_power_w_ok(two, 50));
+        CHECK(radio_profile_step_for_level(two, CAT_PWR_LOW) == 5 && radio_profile_step_for_level(two, CAT_PWR_HIGH) == 100);
+        CHECK(radio_profile_step_for_level(two, CAT_PWR_MED) == 0 && radio_profile_step_for_level(three, CAT_PWR_MED) == 25);
+        CHECK(slide && slide->power_kind == RP_PWR_RANGE && radio_profile_power_w_ok(slide, 1) && radio_profile_power_w_ok(slide, 20));
+        CHECK(!radio_profile_power_w_ok(slide, 0) && !radio_profile_power_w_ok(slide, 21) && radio_profile_step_for_level(slide, CAT_PWR_LOW) == 0);
+        CHECK(radio_profile_power_w_ok(radio_profiles_find_id("ts480"), 100) && !radio_profile_power_w_ok(radio_profiles_find_id("ts480"), 101));
+        CHECK(!radio_profile_power_w_ok(radio_profiles_find_id("tmd710"), 10) && !radio_profile_power_w_ok(NULL, 10));
+        CHECK(!radio_profile_mode_ok(two, CAT_FM) && radio_profile_mode_ok(slide, CAT_FM));
+        rp_profile_copy_t pc;
+        CHECK(radio_profiles_copy_id("slide", &pc) && pc.p.power_kind == RP_PWR_RANGE && pc.p.power_w[1] == 20);
+        uint8_t po[96];
+        cat_ctx_t pctx;
+        cat_ctx_init(&pctx, slide, 0x88);
+        int pl = cat_encode(&pctx, CATOP_POWER_W, 20, 0, po, sizeof(po));
+        CHECK(BYTES(po, pl, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x02, 0x55, 0xFD));  // full scale
+        pl = cat_encode(&pctx, CATOP_POWER_W, 10, 0, po, sizeof(po));
+        CHECK(BYTES(po, pl, 0xFE, 0xFE, 0x88, 0xE0, 0x14, 0x0A, 0x01, 0x28, 0xFD));  // half
+        CHECK(cat_encode(&pctx, CATOP_POWER_W, 21, 0, po, sizeof(po)) == -1);
+        cat_ctx_init(&pctx, two, 0);
+        pl = cat_encode(&pctx, CATOP_POWER_W, 5, 0, po, sizeof(po));
+        CHECK(pl == 6 && memcmp(po, "PC005;", 6) == 0);
+        cat_ctx_init(&pctx, radio_profiles_find_id("tmd710"), 0);
+        CHECK(cat_encode(&pctx, CATOP_POWER_W, 10, 0, po, sizeof(po)) == -1);
+
+        const char *bad[] = {
+            "profile b1\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 5\nband = any\n",
+            "profile b2\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 50, 5\nband = any\n",
+            "profile b3\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 1, 2, 3, 4, 5\nband = any\n",
+            "profile b4\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 20-5\nband = any\n",
+            "profile b5\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 5, 200\nband = any\n",
+            "profile b6\nname = x\nproto = yaesu\ncaps = ssb\nmax_w = 100\npower = 5, 50\nband = any\n",
+            "profile b7\nname = x\nproto = yaesu\ncaps = power\nmax_w = 0\npower = 5, 50\nband = any\n",
+            "profile b8\nname = x\nproto = kenwood_fm\ncaps = power\nmax_w = 50\npower = 5, 50\nband = any\n",
+            "profile b9\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 5, 50\npower = 5, 60\nband = any\n",
+            "profile b10\nname = x\nproto = yaesu\ncaps = power\nmax_w = 100\npower = 5, x\nband = any\n",
+        };
+        for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+            pn = 0;
+            CHECK(!radio_profiles_apply_file(bad[i], (int)strlen(bad[i]), pe, 8, &pn) && pn > 0);
+        }
+        radio_profiles_init();
+        p = radio_profiles_find_id("ic9700");
+    }
+
     p = radio_profiles_find_id("ic9700");
     CHECK(p != NULL && !radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 144100000) && radio_profile_freq_ok(p, 1296000000));
     CHECK(!radio_profile_freq_ok(p, 1300000001u) && radio_profile_mode_ok(p, CAT_USB) && !radio_profile_mode_ok(p, CAT_DIG));
@@ -1193,11 +1250,11 @@ static void test_radio_profiles(void)
     CHECK(p != NULL && p->nbands == 0 && radio_profile_freq_ok(p, 14074000) && radio_profile_freq_ok(p, 123456));
     CHECK((p->caps & CATCAP_POWER) == 0 && (radio_profile_caps(p) & CATCAP_POWER) == 0);
     p = radio_profiles_find_id("ts480");
-    CHECK(p != NULL && p->max_w == 100 && p->caps == (CATCAP_SSB | CATCAP_POWER));
+    CHECK(p != NULL && p->max_w == 100 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_POWER));
     CHECK(radio_profile_freq_ok(p, 51500000) && !radio_profile_freq_ok(p, 53000000));  // 6m stops at 52
     CHECK(radio_profile_mode_ok(p, CAT_USB) && !radio_profile_mode_ok(p, CAT_DIG));
     p = radio_profiles_find_id("tmd710");
-    CHECK(p != NULL && p->max_w == 50 && p->caps == (CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER));
+    CHECK(p != NULL && p->max_w == 50 && p->caps == (CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER));
     CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM) && !radio_profile_mode_ok(p, CAT_USB));
     CHECK(radio_profile_freq_ok(p, 146520000) && !radio_profile_freq_ok(p, 14074000));
     p = radio_profiles_find_id("ft991a");
@@ -1206,15 +1263,15 @@ static void test_radio_profiles(void)
     p = radio_profiles_find_id("ft818");
     CHECK(p != NULL && p->max_w == 5 && radio_profile_freq_ok(p, 5351500) && !radio_profile_freq_ok(p, 70500000));
     p = radio_profiles_find_id("ft817");
-    CHECK(p != NULL && p->max_w == 5 && p->caps == (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG));
+    CHECK(p != NULL && p->max_w == 5 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG));
     CHECK(!radio_profile_freq_ok(p, 5351500) && radio_profile_freq_ok(p, 144100000));
     p = radio_profiles_find_id("ft710");
     CHECK(p != NULL && radio_profile_freq_ok(p, 70000000) && radio_profile_freq_ok(p, 70500000) && !radio_profile_freq_ok(p, 70500001));
     p = radio_profiles_find_id("ic705");
-    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM));
+    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM));
     CHECK(radio_profile_freq_ok(p, 5255000) && !radio_profile_freq_ok(p, 5254999) && !radio_profile_freq_ok(p, 5405001));
     p = radio_profiles_find_id("x6100");
-    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_MEM) && !radio_profile_freq_ok(p, 5351500));
+    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_MEM) && !radio_profile_freq_ok(p, 5351500));
 
     // CI-V address suggestion; 0x88 is the IC-7100 before the G90
     int ci = radio_profiles_find_civ(0x94);

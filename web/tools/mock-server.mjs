@@ -134,7 +134,7 @@ const status = {
   dash: { act: 0, dtmf: 0, hl: 0 },
   cat: {
     radio: "Icom IC-7300", ok: true, paused: false, freq: 146520000, mode: "FM",
-    caps: 31, tone: 100, tone_mode: 1, err: "",
+    caps: 95, tone: 100, tone_mode: 1, err: "",
   },
   meters: { rx: -42, tx: -60, mic: -70, spk: -24, rx2: -80, tx2: -60 },
   net: {
@@ -215,23 +215,23 @@ const HF_HIGH = [
 const baseProfiles = [
   {
     id: "ic7300", label: "Icom IC-7300", source: "builtin", proto: "civ", civ: 0x94,
-    caps: ["ssb", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    caps: ["ssb", "fm", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH, [50000000, 54000000]]),
   },
   {
     id: "ic7100", label: "Icom IC-7100", source: "builtin", proto: "civ", civ: 0x88,
-    caps: ["ssb", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
+    caps: ["ssb", "fm", "shift", "tone", "power", "mem"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5255000, 5405000], ...HF_HIGH, [50000000, 54000000],
       [144000000, 148000000], [430000000, 450000000], [1240000000, 1320000000]]),
   },
   {
     id: "g90", label: "Xiegu G90", source: "builtin", proto: "civ", civ: 0x88,
-    caps: ["ssb", "mem"], max_w: 20, any_band: false,
+    caps: ["ssb", "power", "mem"], max_w: 20, any_band: false, power: { kind: "range", watts: [1, 20] },
     bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH]),
   },
   {
     id: "ts480", label: "Kenwood TS-480", source: "builtin", proto: "kenwood", civ: 0,
-    caps: ["ssb", "power"], max_w: 100, any_band: false,
+    caps: ["ssb", "fm", "power"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5250000, 5450000], ...HF_HIGH, [50000000, 52000000]]),
   },
 ];
@@ -241,7 +241,19 @@ let overrideProfiles = [];
 let override = { state: "none", count: 0, errors: [] };
 
 const MOCK_PROTOCOLS = new Set(["kenwood", "kenwood_fm", "yaesu", "yaesu5", "civ"]);
-const MOCK_CAPS = new Set(["ssb", "shift", "tone", "power", "mem", "dig"]);
+const MOCK_CAPS = new Set(["ssb", "fm", "shift", "tone", "power", "mem", "dig"]);
+
+// "5, 100" (2 to 4 rising watts) or "1-20" (a range), like the firmware parser.
+function mockPower(text) {
+  const whole = part => (/^\d+$/.test(part.trim()) && Number(part) >= 1 && Number(part) <= 65535 ? Number(part) : null);
+  if (text.includes("-")) {
+    const [low, high] = text.split("-").map(whole);
+    return low !== null && high !== null && low < high ? { kind: "range", watts: [low, high] } : null;
+  }
+  const watts = text.split(",").map(whole);
+  const rising = watts.every((w, i) => w !== null && (i === 0 || w > watts[i - 1]));
+  return rising && watts.length >= 2 && watts.length <= 4 ? { kind: "steps", watts } : null;
+}
 
 function mockMhz(text) {
   const match = /^(\d+)(?:\.(\d{1,6}))?$/.exec(text);
@@ -276,6 +288,12 @@ function parseMockOverride(text) {
     if (!block.seen.has("proto")) add(block.header, `profile ${block.id}: missing proto`);
     else if (block.civLine && block.proto !== "civ") add(block.civLine, "civ is only for CI-V profiles");
     if (!block.bandSeen) add(block.header, `profile ${block.id}: missing band`);
+    if (block.power) {
+      const top = block.power.watts[block.power.watts.length - 1];
+      if (block.proto === "kenwood_fm") add(block.powerLine, "power steps and ranges do not fit kenwood_fm");
+      else if (!block.caps.includes("power") || block.maxW === 0) add(block.powerLine, "power needs caps = power and max_w");
+      else if (top > block.maxW) add(block.powerLine, "power is above max_w");
+    }
     block = null;
   };
 
@@ -315,7 +333,7 @@ function parseMockOverride(text) {
     const key = line.slice(0, eq).trim();
     const value = line.slice(eq + 1).trim();
     if (!key) { add(lineNo, "missing key"); continue; }
-    if (key === "name" || key === "proto" || key === "civ" || key === "caps" || key === "max_w") {
+    if (key === "name" || key === "proto" || key === "civ" || key === "caps" || key === "max_w" || key === "power") {
       if (block.keys.has(key)) { add(lineNo, `duplicate key '${key}'`); continue; }
       block.keys.add(key);
     }
@@ -342,6 +360,11 @@ function parseMockOverride(text) {
     } else if (key === "max_w") {
       if (!/^\d+$/.test(value) || Number(value) > 65535) { add(lineNo, "max_w must be 0 to 65535"); continue; }
       block.maxW = Number(value);
+    } else if (key === "power") {
+      const power = mockPower(value);
+      if (!power) { add(lineNo, "power: 2 to 4 rising watts, or lo-hi"); continue; }
+      block.power = power;
+      block.powerLine = lineNo;
     } else if (key === "band") {
       block.bandSeen = true;
       if (value === "any") {
@@ -369,6 +392,7 @@ function parseMockOverride(text) {
   const profiles = out.map(profile => ({
     id: profile.id, label: profile.name, source: "file", proto: profile.proto, civ: profile.civ,
     caps: profile.maxW === 0 ? profile.caps.filter(cap => cap !== "power") : profile.caps,
+    power: profile.power || { kind: "levels", watts: [] },
     max_w: profile.maxW, any_band: profile.bandAny, bands: profile.bandAny ? [] : profile.bands,
   }));
   return { ok: true, profiles };
@@ -376,14 +400,14 @@ function parseMockOverride(text) {
 
 function mockProfiles() {
   const byId = new Map(overrideProfiles.map(profile => [profile.id, profile]));
-  const list = baseProfiles.map(profile => byId.get(profile.id) || profile);
+  const list = baseProfiles.map(profile => byId.get(profile.id) || { power: { kind: "levels", watts: [] }, ...profile });
   for (const profile of overrideProfiles) {
     if (!baseProfiles.some(base => base.id === profile.id)) list.push(profile);
   }
   return list;
 }
 
-const MOCK_CAP_BITS = { ssb: 1, shift: 2, tone: 4, power: 8, mem: 16, dig: 32 };
+const MOCK_CAP_BITS = { ssb: 1, shift: 2, tone: 4, power: 8, mem: 16, dig: 32, fm: 64 };
 
 function syncMockCat() {
   if (!config.cat_profile) {
@@ -591,7 +615,20 @@ async function handleApi(req, res, url) {
         return json(res, { error: "frequency is outside this radio's bands" }, 409);
       status.cat.freq = hz;
     }
-    if (body.mode) status.cat.mode = body.mode;
+    if (body.mode) {
+      const profile = mockProfiles().find(item => item.id === config.cat_profile);
+      if (body.mode === "FM" && profile && !profile.caps.includes("fm"))
+        return json(res, { error: "not supported by this radio" }, 409);
+      status.cat.mode = body.mode;
+    }
+    if (body.power_w !== undefined) {
+      const profile = mockProfiles().find(item => item.id === config.cat_profile);
+      const power = profile?.power || { kind: "levels", watts: [] };
+      const w = Number(body.power_w);
+      const ok = Number.isInteger(w) && w >= 1 && (power.kind === "steps" ? power.watts.includes(w)
+        : power.kind === "range" ? w >= power.watts[0] && w <= power.watts[1] : w <= (profile?.max_w || 0));
+      if (!ok) return json(res, { error: "power is outside this radio's range" }, 409);
+    }
     if (body.tone) status.cat.tone = body.tone;
     if (body.tone_mode) status.cat.tone_mode = { off: 0, enc: 1, tsql: 2 }[body.tone_mode];
     return json(res, { ok: true });

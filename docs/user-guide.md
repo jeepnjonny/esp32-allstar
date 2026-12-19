@@ -885,9 +885,9 @@ maximum power and controls. Choose the profile under **Settings > CAT port >
 | Yaesu FT-817 family | FT-817, FT-818, FT-857, FT-897 | LSB, USB, CW, DIG, shift, tone; no power or memory command |
 | Icom | IC-7300, IC-705, IC-7100, IC-9700, IC-706MKIIG | LSB, USB, CW, shift, tone, power, memory. No data mode |
 | Icom, other | Any CI-V radio not in the list | Any band 0.1-2000 MHz, no power control; needs the CI-V address |
-| Xiegu | G90, X6100, X108G | LSB, USB, CW, memory (CI-V on separate TX and RX where needed) |
+| Xiegu | G90, X6100, X108G | LSB, USB, CW, memory (CI-V on separate TX and RX where needed). The G90 has AM but no FM, and a 1 to 20 W power slider |
 
-FM and AM work on every profile. The built-in bands use region 2 (USA)
+AM works on every profile; FM needs the `fm` capability, which every built-in profile has except the G90. The Power row on the dashboard follows the profile: three levels with watts, one button per watt step for a low/high radio, or a slider. The built-in bands use region 2 (USA)
 values; a few still need a check on a real radio, and the FT-991A, FT-891,
 FT-710, FTDX10 and X6100 profiles do not include 60 m yet. The full band
 table, the list of implemented and missing controls, and the override file
@@ -928,7 +928,7 @@ each error. Edit the plain text file in the box, or **Upload .txt**, then
 built-in** deletes the override file. A rejected file keeps the old
 profiles active. A block with a built-in profile ID replaces that profile;
 a new ID adds one. The file is up to 4096 bytes, uses `profile <id>` blocks
-with `name`, `proto`, `civ`, `caps`, `max_w` and `band` lines, and takes
+with `name`, `proto`, `civ`, `caps` (including `fm`), `max_w`, `power` and `band` lines, and takes
 effect without a reboot. Start the `name` of a Xiegu radio with `Xiegu`
 (capital X), or the node will not send the mode filter byte the radio needs. The settings backup does not include it; use
 **Download** to keep a copy. The override survives a firmware update, and a

@@ -32,9 +32,10 @@ enum {
     CATCAP_SSB = 1 << 0,    // LSB, USB, CW modes
     CATCAP_SHIFT = 1 << 1,  // repeater shift direction
     CATCAP_TONE = 1 << 2,   // CTCSS tone and tone mode
-    CATCAP_POWER = 1 << 3,  // low / medium / high power
+    CATCAP_POWER = 1 << 3,  // power control (levels, steps or a range, see radio_profiles.h)
     CATCAP_MEM = 1 << 4,    // recall a memory channel
     CATCAP_DIG = 1 << 5,    // a data mode
+    CATCAP_FM = 1 << 6,     // FM mode (AM is always offered)
 };
 
 struct radio_profile;  // radio_profiles.h defines the profile data
@@ -47,6 +48,7 @@ typedef enum {
     CATOP_TONE_HZ,
     CATOP_POWER,
     CATOP_MEM,
+    CATOP_POWER_W,  // output power in watts (profile power steps or range)
     CATOP_COUNT
 } cat_op_t;
 extern const uint8_t CATOP_CAP[CATOP_COUNT];  // the capability an operation needs (0: all models)

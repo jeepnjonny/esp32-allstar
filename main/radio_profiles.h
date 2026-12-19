@@ -21,6 +21,12 @@ typedef struct {
     uint32_t high_hz;
 } rp_band_t;                    // inclusive TX range
 
+// How the power control works (the `power` key). Levels: low, medium and high,
+// 10, 50 and 100 % of max_w. Steps: 2 to 4 fixed watt values (a radio with
+// only low and high). Range: any whole watt from power_w[0] to power_w[1].
+#define RP_MAX_POWER_STEPS 4
+enum { RP_PWR_LEVELS, RP_PWR_STEPS, RP_PWR_RANGE };
+
 typedef struct radio_profile {
     char        id[RP_ID_MAX + 1];  // stable ID: a-z, 0-9, _ and -
     const char *label;              // name shown in Settings
@@ -31,6 +37,9 @@ typedef struct radio_profile {
     uint8_t     caps;               // CATCAP_* flags
     uint16_t    max_w;              // full power in watts, 0 = no power control
     bool        builtin;            // true for a built-in profile
+    uint8_t     power_kind;         // RP_PWR_*
+    uint8_t     power_n;            // used entries of power_w
+    uint16_t    power_w[RP_MAX_POWER_STEPS];  // steps, or {low, high} for a range
 } radio_profile_t;
 
 #define RP_BUILTIN_COUNT 23
@@ -98,6 +107,12 @@ int  radio_profiles_find_civ(uint8_t civ);
 // Checks. A profile with nbands = 0 ("any") takes every frequency.
 bool radio_profile_freq_ok(const radio_profile_t *p, uint32_t hz);
 bool radio_profile_mode_ok(const radio_profile_t *p, int mode);  // cat_mode_t
+// Power in watts that this profile accepts (steps: one of them; range: inside
+// it; levels: 1 to max_w). False for a protocol with fixed levels only.
+bool radio_profile_power_w_ok(const radio_profile_t *p, uint32_t watts);
+// Watts for a low/medium/high request on a steps profile: the first step, the
+// middle one (3 or 4 steps), or the last. 0 when the profile has no such level.
+uint16_t radio_profile_step_for_level(const radio_profile_t *p, int level);  // cat_power_t
 
 // Effective CATCAP_* flags: CATCAP_POWER needs max_w > 0.
 uint8_t radio_profile_caps(const radio_profile_t *p);

@@ -7,7 +7,7 @@
 
 const char *const CAT_MODE_NAMES[CAT_MODE_COUNT] = { "", "LSB", "USB", "CW", "FM", "AM", "DIG" };
 
-static const radio_profile_t OFF_PROFILE = { "", "Off", NULL, 0, CATP_NONE, 0, 0, 0, true };
+static const radio_profile_t OFF_PROFILE = { .label = "Off", .proto = CATP_NONE, .builtin = true };
 const uint8_t CATOP_CAP[CATOP_COUNT] = {
     [CATOP_FREQ] = 0,
     [CATOP_MODE] = 0,
@@ -16,6 +16,7 @@ const uint8_t CATOP_CAP[CATOP_COUNT] = {
     [CATOP_TONE_HZ] = CATCAP_TONE,
     [CATOP_POWER] = CATCAP_POWER,
     [CATOP_MEM] = CATCAP_MEM,
+    [CATOP_POWER_W] = CATCAP_POWER,
 };
 
 const uint16_t CAT_CTCSS[50] = {
@@ -297,6 +298,13 @@ static int civ_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t 
         b[1] = 0x0A;
         bcd_be(v == CAT_PWR_LOW ? 25 : v == CAT_PWR_MED ? 128 : 255, b + 2, 2);
         return civ_frame(c, out, cap, b, 4);
+    case CATOP_POWER_W:  // watts as a share of max_w on the same 0 to 255 scale
+        if (part || !c->p->max_w || v < 1 || v > c->p->max_w)
+            return -1;
+        b[0] = 0x14;
+        b[1] = 0x0A;
+        bcd_be((v * 255 + c->p->max_w / 2) / c->p->max_w, b + 2, 2);
+        return civ_frame(c, out, cap, b, 4);
     case CATOP_MEM:  // 08 memory mode, then 08 nnnn the channel
         if (v > 9999)
             return -1;
@@ -369,6 +377,11 @@ static int kw_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
     }
     case CATOP_POWER:
         snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v));
+        break;
+    case CATOP_POWER_W:
+        if (v < 1 || v > 999)
+            return -1;
+        snprintf(s, sizeof(s), "PC%03lu;", (unsigned long)v);
         break;
     default:
         return -1;
@@ -457,6 +470,11 @@ static int ya_encode(const cat_ctx_t *c, int op, uint32_t v, int part, uint8_t *
     }
     case CATOP_POWER:
         snprintf(s, sizeof(s), "PC%03d;", power_watts(c, (int)v));
+        break;
+    case CATOP_POWER_W:
+        if (v < 1 || v > 999)
+            return -1;
+        snprintf(s, sizeof(s), "PC%03lu;", (unsigned long)v);
         break;
     case CATOP_MEM:
         if (v < 1 || v > 999)

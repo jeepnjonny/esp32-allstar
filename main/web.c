@@ -1042,6 +1042,7 @@ static esp_err_t h_dtmf(httpd_req_t *r)
 // Radio control. POST one of:
 //   {"freq": 146520000}  {"mode": "FM"}  {"shift": "-"|"s"|"+"}
 //   {"tone": 100.0}  {"tone_mode": "off"|"enc"|"tsql"}  {"power": "low"|"med"|"high"}  {"mem": 12}
+//   {"power_w": 10}  (watts, for a profile with power steps or a range)
 static esp_err_t h_cat(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
@@ -1101,6 +1102,12 @@ static esp_err_t h_cat(httpd_req_t *r)
             val = CAT_PWR_HIGH;
         else
             bad = "power must be low, med or high";
+    } else if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "power_w"))) {
+        op = CATOP_POWER_W;
+        if (v->valuedouble < 1 || v->valuedouble > 65535 || v->valuedouble != (double)(uint32_t)v->valuedouble)
+            bad = "power_w must be whole watts";
+        else
+            val = (uint32_t)v->valuedouble;
     } else if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "mem"))) {
         op = CATOP_MEM;
         if (v->valuedouble < 0 || v->valuedouble > 9999)
@@ -1190,9 +1197,17 @@ static esp_err_t h_cat_profiles(httpd_req_t *r)
             cJSON_AddItemToArray(ca, cJSON_CreateString("power"));
         if (caps & CATCAP_MEM)
             cJSON_AddItemToArray(ca, cJSON_CreateString("mem"));
+        if (caps & CATCAP_FM)
+            cJSON_AddItemToArray(ca, cJSON_CreateString("fm"));
         if (caps & CATCAP_DIG)
             cJSON_AddItemToArray(ca, cJSON_CreateString("dig"));
         cJSON_AddNumberToObject(o, "max_w", p->max_w);
+        cJSON *pw = cJSON_AddObjectToObject(o, "power");
+        cJSON_AddStringToObject(pw, "kind",
+                                p->power_kind == RP_PWR_STEPS ? "steps" : p->power_kind == RP_PWR_RANGE ? "range" : "levels");
+        cJSON *pwa = cJSON_AddArrayToObject(pw, "watts");
+        for (int w = 0; w < p->power_n && w < RP_MAX_POWER_STEPS; w++)
+            cJSON_AddItemToArray(pwa, cJSON_CreateNumber(p->power_w[w]));
         cJSON_AddBoolToObject(o, "any_band", p->nbands == 0);
         cJSON *ba = cJSON_AddArrayToObject(o, "bands");
         for (int b = 0; b < p->nbands; b++) {

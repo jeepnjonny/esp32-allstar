@@ -87,7 +87,7 @@ function baseStatus() {
     },
     cat: {
       radio: "Icom IC-7300", ok: true, paused: false, freq: 146520000, mode: "FM",
-      caps: 31, tone: 100, tone_mode: 2, err: "",
+      caps: 95, tone: 100, tone_mode: 2, err: "",
     },
     sched: {
       running: true, enable: true, dtmf_off: false, clock: "ntp",

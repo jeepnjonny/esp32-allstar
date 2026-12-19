@@ -76,12 +76,12 @@ static void set_err(char *err, int err_cap, const char *msg)
                    B(28000000, 29700000)
 #define M60_R2     B(5351500, 5366500)
 
-#define CAPS_KFM  (CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER)
-#define CAPS_KHF  (CATCAP_SSB | CATCAP_POWER)
-#define CAPS_YA   (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG)
-#define CAPS_Y5   (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG)
-#define CAPS_CIV  (CATCAP_SSB | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM)
-#define CAPS_XG   (CATCAP_SSB | CATCAP_MEM)
+#define CAPS_KFM  (CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER)
+#define CAPS_KHF  (CATCAP_SSB | CATCAP_FM | CATCAP_POWER)
+#define CAPS_YA   (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG)
+#define CAPS_Y5   (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_DIG)
+#define CAPS_CIV  (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM)
+#define CAPS_XG   (CATCAP_SSB | CATCAP_POWER | CATCAP_MEM)  // the G90 has AM but no FM
 
 static const rp_band_t B_KW_TS[] = {
     HF_US_LOW, B(5250000, 5450000), HF_US_HIGH, B(50000000, 52000000),
@@ -122,29 +122,29 @@ static const rp_band_t B_G90[] = {
 // Bands follow docs/radio-profiles-plan.md section 6.2. 60 m on the FT-991A
 // waits for a bench check (plan note), so it is not in the built-in table.
 static const radio_profile_t RP_BUILTINS[RP_BUILTIN_COUNT] = {
-    { "ts480", "Kenwood TS-480", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, true },
-    { "ts590", "Kenwood TS-590S/SG", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, true },
-    { "ts890", "Kenwood TS-890S", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, true },
-    { "ts2000", "Kenwood TS-2000", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_KENWOOD, 0x00, CAPS_KHF, 100, true },
-    { "tmd710", "Kenwood TM-D710", B_TM, NB(B_TM), CATP_KENWOOD_FM, 0x00, CAPS_KFM, 50, true },
-    { "tmv71", "Kenwood TM-V71", B_TM, NB(B_TM), CATP_KENWOOD_FM, 0x00, CAPS_KFM, 50, true },
-    { "ft991a", "Yaesu FT-991A", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU, 0x00, CAPS_YA, 100, true },
-    { "ft891", "Yaesu FT-891", B_HF_6, NB(B_HF_6), CATP_YAESU, 0x00, CAPS_YA, 100, true },
-    { "ft710", "Yaesu FT-710", B_FT_710, NB(B_FT_710), CATP_YAESU, 0x00, CAPS_YA, 100, true },
-    { "ftdx10", "Yaesu FTDX10", B_FT_710, NB(B_FT_710), CATP_YAESU, 0x00, CAPS_YA, 100, true },
-    { "ft817", "Yaesu FT-817", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 5, true },
-    { "ft818", "Yaesu FT-818", B_FT_818, NB(B_FT_818), CATP_YAESU5, 0x00, CAPS_Y5, 5, true },
-    { "ft857", "Yaesu FT-857", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, true },
-    { "ft897", "Yaesu FT-897", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, true },
-    { "ic7300", "Icom IC-7300", B_IC_7300, NB(B_IC_7300), CATP_CIV, 0x94, CAPS_CIV, 100, true },
-    { "ic705", "Icom IC-705", B_IC_705, NB(B_IC_705), CATP_CIV, 0xA4, CAPS_CIV, 10, true },
-    { "ic7100", "Icom IC-7100", B_IC_7100, NB(B_IC_7100), CATP_CIV, 0x88, CAPS_CIV, 100, true },
-    { "ic9700", "Icom IC-9700", B_IC_9700, NB(B_IC_9700), CATP_CIV, 0xA2, CAPS_CIV, 100, true },
-    { "ic706mkiig", "Icom IC-706MKIIG", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_CIV, 0x58, CAPS_CIV, 100, true },
-    { "ic_other", "Icom, other", NULL, 0, CATP_CIV, 0x00, CAPS_CIV & ~CATCAP_POWER, 0, true },
-    { "g90", "Xiegu G90", B_G90, NB(B_G90), CATP_CIV, 0x88, CAPS_XG, 20, true },
-    { "x6100", "Xiegu X6100", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CAPS_XG, 10, true },
-    { "x108g", "Xiegu X108G", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CAPS_XG, 20, true },
+    { "ts480", "Kenwood TS-480", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
+    { "ts590", "Kenwood TS-590S/SG", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
+    { "ts890", "Kenwood TS-890S", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
+    { "ts2000", "Kenwood TS-2000", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
+    { "tmd710", "Kenwood TM-D710", B_TM, NB(B_TM), CATP_KENWOOD_FM, 0x00, CAPS_KFM, 50, .builtin = true },
+    { "tmv71", "Kenwood TM-V71", B_TM, NB(B_TM), CATP_KENWOOD_FM, 0x00, CAPS_KFM, 50, .builtin = true },
+    { "ft991a", "Yaesu FT-991A", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU, 0x00, CAPS_YA, 100, .builtin = true },
+    { "ft891", "Yaesu FT-891", B_HF_6, NB(B_HF_6), CATP_YAESU, 0x00, CAPS_YA, 100, .builtin = true },
+    { "ft710", "Yaesu FT-710", B_FT_710, NB(B_FT_710), CATP_YAESU, 0x00, CAPS_YA, 100, .builtin = true },
+    { "ftdx10", "Yaesu FTDX10", B_FT_710, NB(B_FT_710), CATP_YAESU, 0x00, CAPS_YA, 100, .builtin = true },
+    { "ft817", "Yaesu FT-817", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 5, .builtin = true },
+    { "ft818", "Yaesu FT-818", B_FT_818, NB(B_FT_818), CATP_YAESU5, 0x00, CAPS_Y5, 5, .builtin = true },
+    { "ft857", "Yaesu FT-857", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, .builtin = true },
+    { "ft897", "Yaesu FT-897", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_YAESU5, 0x00, CAPS_Y5, 100, .builtin = true },
+    { "ic7300", "Icom IC-7300", B_IC_7300, NB(B_IC_7300), CATP_CIV, 0x94, CAPS_CIV, 100, .builtin = true },
+    { "ic705", "Icom IC-705", B_IC_705, NB(B_IC_705), CATP_CIV, 0xA4, CAPS_CIV, 10, .builtin = true },
+    { "ic7100", "Icom IC-7100", B_IC_7100, NB(B_IC_7100), CATP_CIV, 0x88, CAPS_CIV, 100, .builtin = true },
+    { "ic9700", "Icom IC-9700", B_IC_9700, NB(B_IC_9700), CATP_CIV, 0xA2, CAPS_CIV, 100, .builtin = true },
+    { "ic706mkiig", "Icom IC-706MKIIG", B_HF_6_2_70, NB(B_HF_6_2_70), CATP_CIV, 0x58, CAPS_CIV, 100, .builtin = true },
+    { "ic_other", "Icom, other", NULL, 0, CATP_CIV, 0x00, CAPS_CIV & ~CATCAP_POWER, 0, .builtin = true },
+    { "g90", "Xiegu G90", B_G90, NB(B_G90), CATP_CIV, 0x88, CAPS_XG, 20, .builtin = true, .power_kind = RP_PWR_RANGE, .power_n = 2, .power_w = { 1, 20 } },
+    { "x6100", "Xiegu X6100", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CATCAP_SSB | CATCAP_FM | CATCAP_MEM, 10, .builtin = true },
+    { "x108g", "Xiegu X108G", B_HF_6, NB(B_HF_6), CATP_CIV, 0x88, CATCAP_SSB | CATCAP_FM | CATCAP_MEM, 20, .builtin = true },
 };
 
 #undef B
@@ -296,6 +296,9 @@ static void fill_copy(const radio_profile_t *src, rp_profile_copy_t *out)
     out->p.caps = src->caps;
     out->p.max_w = src->max_w;
     out->p.builtin = src->builtin;
+    out->p.power_kind = src->power_kind;
+    out->p.power_n = src->power_n > RP_MAX_POWER_STEPS ? RP_MAX_POWER_STEPS : src->power_n;
+    memcpy(out->p.power_w, src->power_w, sizeof(out->p.power_w));
 }
 
 int radio_profiles_count(void)
@@ -403,11 +406,40 @@ bool radio_profile_mode_ok(const radio_profile_t *p, int mode)
     case CAT_DIG:
         return (p->caps & CATCAP_DIG) != 0;
     case CAT_FM:
+        return (p->caps & CATCAP_FM) != 0;
     case CAT_AM:
         return true;
     default:
         return false;
     }
+}
+
+bool radio_profile_power_w_ok(const radio_profile_t *p, uint32_t watts)
+{
+    if (!p || p->proto == CATP_KENWOOD_FM || watts < 1)
+        return false;
+    switch (p->power_kind) {
+    case RP_PWR_STEPS:
+        for (int i = 0; i < p->power_n && i < RP_MAX_POWER_STEPS; i++)
+            if (p->power_w[i] == watts)
+                return true;
+        return false;
+    case RP_PWR_RANGE:
+        return p->power_n == 2 && watts >= p->power_w[0] && watts <= p->power_w[1];
+    default:
+        return watts <= p->max_w;
+    }
+}
+
+uint16_t radio_profile_step_for_level(const radio_profile_t *p, int level)
+{
+    if (!p || p->power_kind != RP_PWR_STEPS || p->power_n < 2 || p->power_n > RP_MAX_POWER_STEPS)
+        return 0;
+    if (level == CAT_PWR_LOW)
+        return p->power_w[0];
+    if (level == CAT_PWR_HIGH)
+        return p->power_w[p->power_n - 1];
+    return p->power_n >= 3 ? p->power_w[(p->power_n - 1) / 2] : 0;
 }
 
 uint8_t radio_profile_caps(const radio_profile_t *p)
@@ -576,6 +608,49 @@ static bool rp_civ_value(rp_span_t sp, uint8_t *out)
     return true;
 }
 
+// Watts: 2 to 4 rising values "5, 100", or a range "1-20". Whole watts, 1 to 65535.
+static bool rp_power(rp_span_t sp, radio_profile_t *p)
+{
+    uint32_t w[RP_MAX_POWER_STEPS];
+    int n = 0, dash = -1;
+    for (int i = 0; i < sp.n; i++)
+        if (sp.s[i] == '-') {
+            dash = i;
+            break;
+        }
+    if (dash >= 0) {
+        rp_span_t lo = { sp.s, dash }, hi = { sp.s + dash + 1, sp.n - dash - 1 };
+        rp_trim(&lo);
+        rp_trim(&hi);
+        if (!rp_uint(lo, 65535, &w[0]) || !rp_uint(hi, 65535, &w[1]) || w[0] < 1 || w[0] >= w[1])
+            return false;
+        p->power_kind = RP_PWR_RANGE;
+        n = 2;
+    } else {
+        int i = 0;
+        while (sp.n > 0 && i <= sp.n) {
+            int s0 = i;
+            while (i < sp.n && sp.s[i] != ',')
+                i++;
+            rp_span_t tok = { sp.s + s0, i - s0 };
+            rp_trim(&tok);
+            if (n >= RP_MAX_POWER_STEPS || !rp_uint(tok, 65535, &w[n]) || w[n] < 1 || (n && w[n] <= w[n - 1]))
+                return false;
+            n++;
+            if (i == sp.n)
+                break;
+            i++;
+        }
+        if (n < 2)
+            return false;
+        p->power_kind = RP_PWR_STEPS;
+    }
+    p->power_n = (uint8_t)n;
+    for (int i = 0; i < n; i++)
+        p->power_w[i] = (uint16_t)w[i];
+    return true;
+}
+
 // MHz with up to 6 decimals, 0.1 to 2000 MHz. Integer arithmetic only.
 static bool rp_mhz(rp_span_t sp, uint32_t *out)
 {
@@ -622,10 +697,10 @@ static bool rp_mhz(rp_span_t sp, uint32_t *out)
 
 typedef struct {
     bool active;
-    bool seen_name, seen_proto, seen_civ, seen_caps, seen_max_w;
+    bool seen_name, seen_proto, seen_civ, seen_caps, seen_max_w, seen_power;
     bool proto_valid, civ_valid;
     bool band_seen, band_any;
-    int header_line, civ_line;
+    int header_line, civ_line, power_line;
     int nb_lines;
     int idx;
 } rp_block_t;
@@ -643,6 +718,15 @@ static void finish_block(rp_override_t *out, rp_block_t *b, rp_errs_t *e)
         add_error(e, b->civ_line, "civ is only for CI-V profiles");
     if (!b->band_seen)
         add_error(e, b->header_line, "profile %s: missing band", p->id);
+    if (p->power_kind != RP_PWR_LEVELS) {
+        int hi = p->power_kind == RP_PWR_RANGE ? p->power_w[1] : p->power_w[p->power_n - 1];
+        if (p->proto == CATP_KENWOOD_FM)
+            add_error(e, b->power_line, "power steps and ranges do not fit kenwood_fm");
+        else if (!(p->caps & CATCAP_POWER) || p->max_w == 0)
+            add_error(e, b->power_line, "power needs caps = power and max_w");
+        else if (hi > p->max_w)
+            add_error(e, b->power_line, "power is above max_w");
+    }
     b->active = false;
 }
 
@@ -866,6 +950,8 @@ static bool rp_parse(const char *text, int len, rp_override_t *out, rp_error_t *
                     caps |= CATCAP_MEM;
                 else if (rp_eq(tok, "dig"))
                     caps |= CATCAP_DIG;
+                else if (rp_eq(tok, "fm"))
+                    caps |= CATCAP_FM;
                 else {
                     char t[17];
                     rp_copy_span(t, sizeof(t), tok);
@@ -891,6 +977,15 @@ static bool rp_parse(const char *text, int len, rp_override_t *out, rp_error_t *
                 continue;
             }
             p->max_w = (uint16_t)w;
+        } else if (rp_eq(key, "power")) {
+            if (b.seen_power) {
+                add_error(&e, line_no, "duplicate key 'power'");
+                continue;
+            }
+            b.seen_power = true;
+            b.power_line = line_no;
+            if (!rp_power(val, p))
+                add_error(&e, line_no, "power: 2 to 4 rising watts, or lo-hi");
         } else if (rp_eq(key, "band")) {
             b.band_seen = true;
             if (rp_eq(val, "any")) {

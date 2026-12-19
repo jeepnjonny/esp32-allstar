@@ -349,6 +349,9 @@ details.adv summary {
 .profile-note { margin: 8px 0 0; }
 .cat-bands { font-size: 12px; margin: -4px 0 8px; }
 #cat-controls .row { align-items: center; margin-top: 8px; }
+#cat-controls [hidden] { display: none; }  /* .row's display:flex would otherwise win over the hidden attribute */
+.cat-slider { flex: 1; min-width: 120px; }
+.cat-watts { min-width: 3.2em; font-variant-numeric: tabular-nums; }
 #cat-controls select { width: auto; }
 button.b.sec.on { background: var(--acc); color: #04111f; }
 

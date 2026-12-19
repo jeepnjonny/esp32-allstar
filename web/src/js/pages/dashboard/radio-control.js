@@ -10,7 +10,7 @@ import { showToast } from "../../ui/toast.js";
  * controls this radio model has no CAT command for. */
 
 // main/cat_proto.h CATCAP_*
-const CAP = { SSB: 1, SHIFT: 2, TONE: 4, POWER: 8, MEM: 16, DIG: 32 };
+const CAP = { SSB: 1, SHIFT: 2, TONE: 4, POWER: 8, MEM: 16, DIG: 32, FM: 64 };
 
 const CTCSS = [
   67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2,
@@ -19,7 +19,7 @@ const CTCSS = [
   206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1,
 ];
 
-const MODES = [["LSB", CAP.SSB], ["USB", CAP.SSB], ["CW", CAP.SSB], ["FM", 0], ["AM", 0], ["DIG", CAP.DIG]];
+const MODES = [["LSB", CAP.SSB], ["USB", CAP.SSB], ["CW", CAP.SSB], ["FM", CAP.FM], ["AM", 0], ["DIG", CAP.DIG]];
 
 /** 146520000 -> "146.520 000" */
 export function formatFrequency(hz) {
@@ -42,6 +42,34 @@ function send(body, label) {
     .then(() => { showToast(label); return true; })
     .catch(error => { showToast(error.message, true); return false; });
 }
+
+/**
+ * The power choices a profile offers: three levels (10, 50 and 100 % of
+ * max_w, with the watts shown where the node sends watts), fixed watt steps,
+ * or a range for a slider. Matches main/radio_profiles.h.
+ */
+export function powerChoices(profile) {
+  const plain = [["Low", { power: "low" }, "Low power"], ["Med", { power: "med" }, "Medium power"], ["High", { power: "high" }, "High power"]];
+  const power = profile?.power;
+  if (!profile || !power) return { kind: "levels", items: plain };
+  if (power.kind === "range") return { kind: "range", min: power.watts[0], max: power.watts[1] };
+  if (power.kind === "steps") {
+    return { kind: "steps", items: power.watts.map(w => [`${w} W`, { power_w: w }, `${w} W`]) };
+  }
+  const exact = profile.proto === "kenwood" || profile.proto === "yaesu" || profile.proto === "civ";
+  if (!exact || !profile.max_w) return { kind: "levels", items: plain };
+  // Kenwood and Yaesu radios take at least 5 W; the CI-V scale is 25, 128 and 255 of 255.
+  const floor = profile.proto === "civ" ? 0 : Math.min(5, profile.max_w);
+  return {
+    kind: "levels",
+    items: plain.map(([label, body], i) => {
+      const watts = Math.max(floor, Math.round(profile.max_w * [0.1, 0.5, 1][i]));
+      return [`${label} ${watts} W`, body, `${label} power, ${watts} W`];
+    }),
+  };
+}
+
+let lastPowerW = {};  // last slider value sent, per profile ID (the radios are not asked)
 
 let profilesLoading = false;
 
@@ -112,11 +140,7 @@ export function buildRadioControl(card) {
       button("Off", { tone_mode: "off" }, "Tone off"),
       button("TX", { tone_mode: "enc" }, "Tone on transmit"),
       button("TSQL", { tone_mode: "tsql" }, "Tone squelch")),
-    h("div", { class: "row", "data-need": CAP.POWER },
-      h("span", { class: "muted cat-label" }, "Power"),
-      button("Low", { power: "low" }, "Low power"),
-      button("Med", { power: "med" }, "Medium power"),
-      button("High", { power: "high" }, "High power")),
+    h("div", { class: "row", id: "cat-power", "data-need": CAP.POWER }),
     h("div", { class: "row", "data-need": CAP.MEM },
       h("span", { class: "muted cat-label" }, "Memory"),
       memInput,
@@ -127,6 +151,37 @@ export function buildRadioControl(card) {
 
   card.append(status, reading, controls, off);
   renderRadioControl(state.status?.cat);
+}
+
+let powerKey = "";
+
+/** Rebuild the power row only when the profile's power choices change. */
+function renderPower(profile) {
+  const row = document.getElementById("cat-power");
+  if (!row) return;
+  const choices = powerChoices(profile);
+  const key = JSON.stringify([profile?.id, choices]);
+  if (key === powerKey) return;
+  powerKey = key;
+  const label = h("span", { class: "muted cat-label" }, "Power");
+  if (choices.kind === "range") {
+    const id = profile.id;
+    const start = Math.min(choices.max, Math.max(choices.min, lastPowerW[id] || choices.max));
+    const value = h("span", { class: "cat-watts" }, `${start} W`);
+    const slider = h("input", {
+      type: "range", class: "cat-slider", min: choices.min, max: choices.max, step: 1, value: start,
+      "aria-label": "Output power in watts",
+    });
+    slider.addEventListener("input", () => { value.textContent = `${slider.value} W`; });
+    slider.addEventListener("change", () => {
+      const watts = Number(slider.value);
+      send({ power_w: watts }, `Power ${watts} W`).then(ok => { if (ok) lastPowerW[id] = watts; });
+    });
+    row.replaceChildren(label, slider, value);
+    return;
+  }
+  row.replaceChildren(label, ...choices.items.map(([text, body, title]) =>
+    h("button", { class: "b sec", title: title || text, onclick: () => send(body, title || text) }, text)));
 }
 
 /** Called with status.cat on each full status (absent when no radio is chosen). */
@@ -148,10 +203,12 @@ export function renderRadioControl(cat) {
   const text = `${formatFrequency(cat.freq)}${cat.mode ? " " + cat.mode : ""}`;
   if (byId("cat-freq").textContent !== text) byId("cat-freq").textContent = text;
 
+  if (authed) ensureProfiles();
+  const profile = authed ? currentCatProfile(cat) : null;
+  renderPower(profile);
+
   const bandHint = byId("cat-bands");
   if (bandHint) {
-    if (authed) ensureProfiles();
-    const profile = authed ? currentCatProfile(cat) : null;
     const hint = catBandHint(profile);
     if (bandHint.textContent !== hint) bandHint.textContent = hint;
     bandHint.hidden = !hint;

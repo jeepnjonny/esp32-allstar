@@ -7,7 +7,7 @@ import {
 } from "../src/js/pages/dashboard/tiles.js";
 import { connectionLabel, panelIndicators } from "../src/js/pages/dashboard/live.js";
 import { controlOperatorFacts, controlOperatorRows } from "../src/js/pages/dashboard/control-operator.js";
-import { formatFrequency, parseFrequency } from "../src/js/pages/dashboard/radio-control.js";
+import { formatFrequency, parseFrequency, powerChoices } from "../src/js/pages/dashboard/radio-control.js";
 import { lossPercent } from "../src/js/pages/dashboard/link-quality-tile.js";
 import { nodeLabel, peerName } from "../src/js/features/peer-names.js";
 
@@ -142,6 +142,21 @@ test("Front panel indicators and meter scale", () => {
   assert.equal(dbToPercent(-60), 0);
   assert.equal(dbToPercent(-30), 50);
   assert.equal(dbToPercent(0), 100);
+});
+
+test("radio control power choices follow the profile", () => {
+  const labels = choices => choices.items.map(item => item[0]);
+  assert.deepEqual(labels(powerChoices(null)), ["Low", "Med", "High"]);
+  const levels = proto => ({ proto, max_w: 100, power: { kind: "levels", watts: [] } });
+  assert.deepEqual(labels(powerChoices(levels("kenwood"))), ["Low 10 W", "Med 50 W", "High 100 W"]);
+  assert.deepEqual(powerChoices(levels("kenwood_fm")).items.map(item => item[1]), [{ power: "low" }, { power: "med" }, { power: "high" }]);
+  assert.deepEqual(labels(powerChoices(levels("kenwood_fm"))), ["Low", "Med", "High"]);
+  assert.deepEqual(labels(powerChoices({ proto: "kenwood", max_w: 20, power: { kind: "levels", watts: [] } })), ["Low 5 W", "Med 10 W", "High 20 W"]);
+  assert.deepEqual(labels(powerChoices({ proto: "civ", max_w: 20, power: { kind: "levels", watts: [] } })), ["Low 2 W", "Med 10 W", "High 20 W"]);
+  const steps = powerChoices({ proto: "yaesu", max_w: 100, power: { kind: "steps", watts: [5, 100] } });
+  assert.deepEqual(labels(steps), ["5 W", "100 W"]);
+  assert.deepEqual(steps.items.map(item => item[1]), [{ power_w: 5 }, { power_w: 100 }]);
+  assert.deepEqual(powerChoices({ proto: "civ", max_w: 20, power: { kind: "range", watts: [1, 20] } }), { kind: "range", min: 1, max: 20 });
 });
 
 test("radio control formats and parses frequencies", () => {

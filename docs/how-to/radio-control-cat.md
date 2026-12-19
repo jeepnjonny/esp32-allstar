@@ -116,15 +116,16 @@ these segments.
 | `ic9700` | Icom IC-9700 | 2m 144-148, 70cm 430-450, 23cm 1240-1300 | 100 | SSB, shift, tone, power, memory |
 | `ic706mkiig` | Icom IC-706MKIIG | HF(US), 6m 50-54, 2m 144-148, 70cm 430-450 | 100 | SSB, shift, tone, power, memory |
 | `ic_other` | Icom, other | any (0.1-2000) | 0 | SSB, shift, tone, memory |
-| `g90` | Xiegu G90 | HF(US), 60m 5.3515-5.3665 | 20 | SSB, memory |
+| `g90` | Xiegu G90 | HF(US), 60m 5.3515-5.3665 | 20 | SSB, AM, power (1-20 W slider), memory |
 | `x6100` | Xiegu X6100 | HF(US), 6m 50-54 | 10 | SSB, memory |
 | `x108g` | Xiegu X108G | HF(US), 6m 50-54 | 20 | SSB, memory |
 
 Notes:
 
-- FM and AM always work on every profile. LSB, USB and CW need `SSB`. DIG
-  needs `DIG` and is shown in the Controls column. Memory and power are the
-  `memory` and `power` controls.
+- AM works on every profile. FM needs `FM`; every built-in profile has it
+  except the G90 (it has AM, not FM). LSB, USB and CW need `SSB`. DIG needs
+  `DIG`. The Controls column does not list `FM`: every built-in profile has it
+  except the G90.
 - The TM-D710 and TM-V71 work on band A, in VFO mode. The node keeps the whole
   `FO` line the radio sends back, because that radio sets its VFO by echoing the
   line with the fields changed.
@@ -134,10 +135,19 @@ Notes:
   X6100 rows do not include 60 m yet.
 - `ic_other` has no band limit, so it accepts any frequency in the global
   0.1-2000 MHz range, but it has no power control and needs a CI-V address.
-- `max_w` drives the low, medium and high power choices for ASCII protocols
-  (10, 50 and 100 % of `max_w`, with a 5 W floor that never goes above `max_w`). CI-V radios send their
-  three fixed power levels. On profiles with no power control, the Max W
-  value is not used.
+- Power has three models, set by the `power` key (see the override file
+  format). Without the key a profile has *Low*, *Med* and *High*. Kenwood HF and
+  Yaesu ASCII radios get 10, 50 and 100 % of `max_w` in watts (5 W floor, never
+  above `max_w`). CI-V radios get 10, 50 and 100 % on the radio's 0 to 255
+  scale. The Kenwood TM-D710 and TM-V71 get the radio's own three levels, and
+  their buttons carry no watts. The tile prints the watts on the buttons where
+  the node sends watts. With `power = 5, 100` (2 to 4 rising watt values) the
+  tile shows one button per value, for a radio that has only low and high.
+  With `power = 1-20` it shows a slider in whole watts. DTMF `*644` to `*646`
+  still work: on a steps profile low is the first step, high the last, and
+  medium the middle one (three or four steps; a two-step radio refuses it). On
+  a range profile they send 10, 50 and 100 % of `max_w`. On profiles with no
+  power control, `max_w` is not used.
 - The FT-891, FT-710 and IC-705 profiles are present because they share a
   supported protocol, but they have no serial CAT jack on the node.
 
@@ -214,8 +224,9 @@ profile g90
   name = Xiegu G90 (bench)
   proto = civ
   civ = 0x88
-  caps = ssb, mem
+  caps = ssb, power, mem
   max_w = 20
+  power = 1-20
   band = 1.8-2
   band = 3.5-4
   band = 7-7.3
@@ -225,8 +236,9 @@ profile g90
 profile myradio
   name = My HF radio
   proto = kenwood
-  caps = ssb, power
+  caps = ssb, fm, power
   max_w = 100
+  power = 5, 100
   band = 14-14.35
 ```
 
@@ -244,8 +256,10 @@ Format rules:
 - Keys: `name` (required, max 63 characters), `proto` (required: `kenwood`,
   `kenwood_fm`, `yaesu`, `yaesu5` or `civ`), `civ` (optional, `0x01` to
   `0xDF` hex or decimal, CI-V profiles only), `caps` (optional comma list of
-  `ssb`, `shift`, `tone`, `power`, `mem`, `dig`), `max_w` (optional 0 to
-  65535 watts), `band` (`lo-hi` MHz with up to 6 decimals, or `any`).
+  `ssb`, `fm`, `shift`, `tone`, `power`, `mem`, `dig`), `max_w` (optional 0 to
+  65535 watts), `power` (optional: 2 to 4 rising watt values such as
+  `5, 100`, or a range such as `1-20`; it needs `caps` to include `power`, a
+  `max_w` at or above the top value, and a protocol other than `kenwood_fm`), `band` (`lo-hi` MHz with up to 6 decimals, or `any`).
 - A Xiegu radio needs the mode filter byte on every mode change. The node
   sends it when the profile name starts with `Xiegu`, with a capital X and
   the rest in lowercase. The ID does not matter. Name a custom Xiegu profile
@@ -271,10 +285,10 @@ the reason for a failure follow when they apply.
 | Mode buttons | LSB, USB, CW, FM, AM, DIG. The radio's current mode is lit. |
 | *Shift* | `−`, *Simplex*, `+` |
 | *Tone* | Pick one of the 50 standard tones, then *Set*. *Off* clears tone, *TX* sends it on transmit, *TSQL* sends and decodes it. |
-| *Power* | *Low*, *Med*, *High* |
+| *Power* | *Low*, *Med*, *High* with the watts shown, or one button per watt step, or a slider, as the profile's `power` key says. The slider starts at its top value and shows the last value sent from this browser, because the radio is not asked. |
 | *Memory* | Type a channel number and press *Recall* |
 
-A control the profile has no CAT command for is hidden, so the tile shows only
+A control the profile has no CAT command for is hidden (including FM for a profile without the `fm` cap), so the tile shows only
 what this radio can do. The controls need a login; a visitor sees the reading
 only. After a change the node reads the radio back at once, so the display
 agrees with the radio again. If the profile or the radio refuses a frequency

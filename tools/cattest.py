@@ -62,9 +62,9 @@ SNAP_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_enable", "ser_tc
 CAT_CFG_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_baud", "ser_line", "ser_format")
 BAUDS = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 LINES = ("3.5 mm", "3.5 mm CI-V", "3.5 mm inverted")
-CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM, CAP_DIG = 1, 2, 4, 8, 16, 32
+CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM, CAP_DIG, CAP_FM = 1, 2, 4, 8, 16, 32, 64
 CAP_BITS = {"ssb": CAP_SSB, "shift": CAP_SHIFT, "tone": CAP_TONE,
-            "power": CAP_POWER, "mem": CAP_MEM, "dig": CAP_DIG}
+            "power": CAP_POWER, "mem": CAP_MEM, "dig": CAP_DIG, "fm": CAP_FM}
 CALLING_HZ = (14074000, 146520000)
 XIE_ANY_ADDR = ("g90", "x6100", "x108g")
 
@@ -184,6 +184,12 @@ def override_block(profile, bands):
     if caps:
         lines.append("  caps = " + ", ".join(caps))
     lines.append("  max_w = %d" % int(profile.get("max_w") or 0))
+    power = profile.get("power") or {}
+    watts = power.get("watts") or []
+    if power.get("kind") == "range" and len(watts) == 2:
+        lines.append("  power = %d-%d" % (watts[0], watts[1]))
+    elif power.get("kind") == "steps" and watts:
+        lines.append("  power = " + ", ".join(str(w) for w in watts))
     for lo, hi in bands:
         lines.append("  band = %s-%s" % (mhz_text(lo), mhz_text(hi)))
     return "\n".join(lines) + "\n"
@@ -539,6 +545,8 @@ def main():
 
                 # 2. set mode
                 modes = ("USB", "LSB", "CW") if caps & CAP_SSB else ("FM", "AM")
+                if not caps & CAP_FM and not caps & CAP_SSB:
+                    modes = ("AM",)
                 want_mode = next((m for m in modes if m != orig["mode"]), modes[0])
                 s, b, _ = node.req("POST", "/api/cat", {"mode": want_mode})
                 if s != 200:
@@ -558,7 +566,9 @@ def main():
                 if not caps & CAP_TONE:
                     unsupported += [("tone", {"tone": 100.0}), ("tone_mode", {"tone_mode": "enc"})]
                 if not caps & CAP_POWER:
-                    unsupported.append(("power", {"power": "low"}))
+                    unsupported += [("power", {"power": "low"}), ("power_w", {"power_w": 5})]
+                if not caps & CAP_FM:
+                    unsupported.append(("mode FM", {"mode": "FM"}))
                 bad_ops = []
                 for name, body_json in unsupported:
                     s, b, _ = node.req("POST", "/api/cat", body_json)
@@ -574,6 +584,10 @@ def main():
                 sup = []
                 if caps & CAP_POWER:
                     sup.append(("power low", {"power": "low"}))
+                    pw = profile.get("power") or {}
+                    pwatts = pw.get("watts") or []
+                    if pw.get("kind") in ("range", "steps") and pwatts:
+                        sup.append(("power %d W" % pwatts[0], {"power_w": pwatts[0]}))
                 if caps & CAP_SHIFT:
                     sup.append(("shift simplex", {"shift": "s"}))
                 if caps & CAP_TONE:
@@ -654,6 +668,9 @@ def main():
                        ({"power": "max"}, "power must be"),
                        ({"power": "LOW"}, "power must be"),
                        ({"power": "1"}, "power must be"),
+                       ({"power_w": 0}, "power_w must be"),
+                       ({"power_w": 2.5}, "power_w must be"),
+                       ({"power_w": 70000}, "power_w must be"),
                        ({"mem": 10000}, "memory channel out of range"),
                        ({"mem": 10001}, "memory channel out of range"),
                        ({"mem": 999999}, "memory channel out of range"),

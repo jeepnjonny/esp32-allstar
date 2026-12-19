@@ -180,6 +180,17 @@ static const char *run(int op, uint32_t val)
         return "frequency is outside this radio's bands";
     if (op == CATOP_MODE && !radio_profile_mode_ok(s_ctx.p, (int)val))
         return "not supported by this radio";
+    if (op == CATOP_POWER && s_ctx.p->power_kind == RP_PWR_STEPS) {
+        // a radio with fixed power steps: low, medium and high pick one of them
+        uint16_t w = radio_profile_step_for_level(s_ctx.p, (int)val);
+        if (!w)
+            return "not supported by this radio";
+        op = CATOP_POWER_W;
+        val = w;
+    }
+    if (op == CATOP_POWER_W && (radio_profile_caps(s_ctx.p) & CATCAP_POWER) &&
+        !radio_profile_power_w_ok(s_ctx.p, val))
+        return "power is outside this radio's range";
     if (serial_port_busy())
         return "a TCP client is using the serial port";
     if (s_ctx.p->proto == CATP_KENWOOD_FM && op != CATOP_POWER && !s_ctx.fo_valid && !poll_once())
