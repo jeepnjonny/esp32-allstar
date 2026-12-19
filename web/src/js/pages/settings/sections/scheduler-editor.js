@@ -3,7 +3,7 @@ import { h } from "../../../core/dom.js";
 import { state } from "../../../core/state.js";
 import {
   ACTIONS, DAY_LETTERS, DAY_NAMES, EVERY_DAY, MAX_ACTION, MAX_NAME, NTH_NAMES, TYPES,
-  WEEKDAYS, WEEKENDS, entryForSave,
+  WEEKDAYS, WEEKENDS, entryForSave, previewText,
 } from "./scheduler-words.js";
 
 /**
@@ -142,10 +142,9 @@ export function entryEditor(entry, { onDone, onCancel }) {
     if (!card.isConnected) return;
     try {
       const result = await api("/api/sched/preview", entryForSave({ ...draft, name: draft.name || "-", action: draft.action || "-" }));
-      preview.textContent = result.local.length
-        ? "Next runs: " + result.local.join(", ")
-        : "Next runs: none";
-      problem.textContent = "";
+      const { text = "", problem: message = "" } = previewText(result);
+      preview.textContent = text;
+      problem.textContent = message;
     } catch (error) {
       preview.textContent = "";
       problem.textContent = error.message;

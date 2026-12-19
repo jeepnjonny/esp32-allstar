@@ -48,7 +48,7 @@ once with *Save*.
 | *RX timeout timer (s)* | 120 | Leave it, or match port 1. Range 10 to 170. |
 | *TX time-out (s)* | 120 | Leave it. Range 30 to 600. |
 | *Stuck COS lockout (min, 0 = off)* | 10 | Leave it at 10. A carrier held longer is ignored until it drops. |
-| *Commands from this port* | Link and status commands only | See "Limit commands from the far site" below. |
+| *Accept commands from port 2* (Settings > DTMF commands) | Link and status commands only | See "Limit commands from the far site" below. |
 | *RX gain* and *TX gain* | 0 and -6 | Set them like port 1: RX to about -12 dBFS on speech, TX with the port's 10 s PTT test on the System page. |
 
 **Duplex mode 2 repeats local audio.** Only mode 2 makes the node repeat what
@@ -59,7 +59,7 @@ time applies in modes 2 to 4 only; the default for this port is 500 ms.
 
 **Station ID.** Each port identifies on its own timer. The in-use ID counts
 traffic on that port only, so a quiet link radio does not send it. The ID
-text is *CW ID text* under Settings > Repeater and ID, or the callsign when
+text is *CW ID text* under Settings > ID, or the callsign when
 that field is empty.
 
 ## Link and drop port 2
@@ -124,12 +124,12 @@ restart.
 
 ## Limit commands from the far site
 
-*Commands from this port* controls which DTMF commands the far site can run
-on this node:
+*Accept commands from port 2*, under Settings > DTMF commands, controls
+which DTMF commands the far site can run on this node:
 
 | Choice | What the far site can do |
 |---|---|
-| Ignore | Nothing. DTMF on port 2 is not read at all. |
+| No | Nothing. DTMF on port 2 is not read at all. |
 | All commands | Every command in your table, with the same login rules as on port 1. |
 | Link and status commands only | Link, drop and status commands, plus the user commands (ID, time, version, last login, radio status) and the DTMF login codes \*A1, \*A2 and \*A3. Control-operator commands such as \*903 and \*911 are refused with **?**. |
 

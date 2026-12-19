@@ -52,6 +52,18 @@ export function entryForSave(entry) {
   return rest;
 }
 
+/**
+ * The editor's line under the form for a /api/sched/preview answer.
+ * Older firmware answered a bad entry or a clock that is not set with
+ * {"error"} and no lists, so a missing list is not a crash.
+ */
+export function previewText(result) {
+  if (result?.error) return { problem: result.error };
+  if (result?.clock === false) return { text: "Next runs: shown once the clock is set (see Clock, above)." };
+  const runs = Array.isArray(result?.local) ? result.local : [];
+  return { text: "Next runs: " + (runs.length ? runs.join(", ") : "none") };
+}
+
 /** "Mon, Wed and Fri", "Weekdays", "Every day". */
 export function describeDays(mask) {
   if (mask === EVERY_DAY) return "every day";

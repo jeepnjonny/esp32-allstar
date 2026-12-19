@@ -136,7 +136,6 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(p2_tx_max_s,     I, p2_tx_max_s,     120,      30, 600, "Port 2", "TX time-out (s)", "") \
     X(p2_id_mode,      E, p2_id_mode,      0,        0, 2,    "Port 2", "Station ID", "This controller IDs|The radio or repeater IDs itself|Off") \
     X(p2_stuck_cos_min, I, p2_stuck_cos_min, 10,     0, 120,  "Port 2", "Stuck COS lockout (min, 0 = off)", "") \
-    X(p2_dtmf,         E, p2_dtmf,         2,        0, 2,    "Port 2", "Commands from this port", "Ignore|All commands|Link and status commands only") \
     X(id_interval_s,   I, id_interval_s,   570,      60, 600, "Repeater", "In-Use ID interval (s)", "") \
     X(id_ctcss,        B, id_ctcss,        1,        0, 1,    "Repeater", "Send CTCSS with the in-use ID", "") \
     X(id_idle_s,       I, id_idle_s,       0,        0, 86400, "Repeater", "Idle ID interval (0 = off) (s)", "") \
@@ -156,6 +155,7 @@ enum { KMIC_AUTO, KMIC_SLEEVE, KMIC_MICLINE };
     X(voice_db,        F, voice_db,        -6,       -30, 6,  "Announcements", "Voice level (dB)", "") \
     X(id_voice,        B, id_voice,        0,        0, 1,    "Announcements", "Voice ID", "") \
     X(dtmf_rf,         B, dtmf_rf,         1,        0, 1,    "DTMF", "Accept commands from port 1", "") \
+    X(p2_dtmf,         E, p2_dtmf,         2,        0, 2,    "DTMF", "Accept commands from port 2", "No|All commands|Link and status commands only") \
     X(dtmf_mic,        B, dtmf_mic,        1,        0, 1,    "DTMF", "Accept commands from the front-panel mic", "") \
     X(dtmf_phone,      B, dtmf_phone,      1,        0, 1,    "DTMF", "Accept commands from phone apps", "") \
     X(dtmf_link,       B, dtmf_link,       1,        0, 1,    "DTMF", "Accept commands from linked nodes", "") \

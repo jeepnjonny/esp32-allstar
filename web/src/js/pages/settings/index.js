@@ -8,7 +8,7 @@ import { saveConfig } from "./save.js";
 import { saveSecret, secretRow } from "./secrets.js";
 import {
   ADVANCED_KEYS, GROUP_TITLES, HINTS, KEY_SECTIONS, SETTINGS_SECTIONS,
-  sectionOf, VISIBILITY,
+  displayFields, sectionOf, VISIBILITY,
 } from "./schema.js";
 import { addCatDetect } from "./sections/cat-detect.js";
 import { addRadioProfiles } from "./sections/radio-profiles.js";
@@ -121,7 +121,7 @@ function sectionList() {
 }
 
 function showSearchResults(body, query, sections) {
-  const hits = state.schema.filter(field =>
+  const hits = displayFields(state.schema).filter(field =>
     sectionOf(field)
     && (field.label + " " + (HINTS[field.key] || "")).toLowerCase().includes(query)
     // Leave out settings hidden by another choice.
@@ -191,7 +191,7 @@ function showSection(body, sections, show) {
 function sectionCards(section, title) {
   const byGroup = new Map([["", []]]);
 
-  for (const field of state.schema) {
+  for (const field of displayFields(state.schema)) {
     if (sectionOf(field) !== section) continue;
     const group = KEY_SECTIONS[field.key] ? "" : field.group;
     if (!byGroup.has(group)) byGroup.set(group, []);

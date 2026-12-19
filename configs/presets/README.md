@@ -23,7 +23,7 @@ after another gives the same node as loading it on a fresh one:
   timeout, TX time-out, station ID on or off, stuck-COS lockout; for port 2
   also the start-up link, network audio, clear-channel wait and DTMF
   permissions.
-- **Repeater and ID:** ID interval, idle ID, wait-for-a-gap, CTCSS with the
+- **ID:** ID interval, idle ID, wait-for-a-gap, CTCSS with the
   ID, courtesy tone delay, the other-port courtesy tone.
 - **Announcements:** on/off, which ports, wait-until-clear.
 - **DTMF sources**, the front-panel mic and speaker routing, and the

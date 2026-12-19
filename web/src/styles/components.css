@@ -17,6 +17,29 @@
   margin: 0 0 10px;
 }
 
+/* A card that folds shut to its title line (courtesy tones). */
+details.card.fold { margin-top: 0; }
+
+details.card.fold > summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  list-style: none;
+}
+
+details.card.fold > summary::-webkit-details-marker { display: none; }
+
+details.card.fold > summary::before {
+  content: "\25B8";
+  color: var(--dim);
+  transition: transform .15s;
+}
+
+details.card.fold[open] > summary::before { transform: rotate(90deg); }
+details.card.fold > summary h2 { margin: 0; }
+details.card.fold[open] > summary { margin-bottom: 10px; }
+
 .card h3 {
   font-size: 13px;
   font-weight: 600;

@@ -152,7 +152,7 @@ deviation meter during a real transmission, as in step 2.
 | Pre-emphasize TX audio | Port 1, Port 2 | off | on or off |
 | CTCSS encode tone (Hz) | Port 1, Port 2 | 0 (off) | 0 to 260 |
 | CTCSS encode level (dBFS) | Port 1, Port 2 | -20 | -40 to 0 |
-| CW / tone level (dBFS) | Repeater and ID | -18 | -40 to 0 |
+| CW / tone level (dBFS) | ID | -18 | -40 to 0 |
 | Voice level (dB) | Announcements and voice | -6 | -30 to +6 |
 | Level over a talker (dB) | Announcements and voice | -15 | -40 to 0 |
 | Mic gain (dB) | Front panel | 0 | -20 to +20 |

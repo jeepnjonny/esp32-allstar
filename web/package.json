@@ -9,7 +9,7 @@
     "build": "node tools/build.mjs && node tools/build-help.mjs",
     "dev": "node tools/mock-server.mjs",
     "test": "node tools/test-asl.mjs && npm run test:host && npm run test:browser",
-    "test:host": "node tools/test-dashboard.mjs && node tools/test-help.mjs && node tools/test-profiles.mjs",
+    "test:host": "node tools/test-settings.mjs && node tools/test-dashboard.mjs && node tools/test-help.mjs && node tools/test-profiles.mjs",
     "test:browser": "node tools/test-dashboard-browser.mjs"
   },
   "devDependencies": {

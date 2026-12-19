@@ -2245,6 +2245,13 @@ static esp_err_t h_sched_preview(httpd_req_t *r)
         return send_err(r, "400 Bad Request", "bad JSON");
     cJSON *o = sched_preview_json(j);
     cJSON_Delete(j);
+    // A bad entry is a 400 with the reason, as the other APIs answer.
+    const cJSON *err = cJSON_GetObjectItem(o, "error");
+    if (cJSON_IsString(err)) {
+        esp_err_t ret = send_err(r, "400 Bad Request", err->valuestring);
+        cJSON_Delete(o);
+        return ret;
+    }
     return send_json(r, o);
 }
 
