@@ -194,22 +194,30 @@ When the profile says no or the frequency is outside its bands:
 | RX band limits | Not built | Read values are never rejected |
 | Exact-model detection from CAT ID replies | Not built | Probes identify only a family |
 
-### The override file in the web page
+### Profiles in the web page
 
-Open **Settings > CAT port** and find the **Radio profiles** card, under the
-radio settings. It shows a status line and a plain text editor:
+Open **Settings > CAT port**. The **Radio profile** card under the radio
+settings shows every value of the profile chosen in *Radio to control*, in
+the file format below.
 
-- **Built-in profiles**: no override file is active.
-- **Override active: N profiles**: the file is valid and active.
-- **Override rejected**: the file has errors, with the line number for each.
-  The old profiles stay active.
-- **Storage is not ready yet**: the flash storage area is still preparing;
-  built-in profiles are active. First-boot preparation can take a minute or two.
+- **Built-in, read-only**: choose **Copy to a new profile**, enter an ID and
+  a name, and the copy is saved and chosen as the radio (save the settings
+  to keep that choice). Edit it in the card and choose **Save profile**.
+- **Custom**: edit, then **Save profile**; **Discard edits** undoes them;
+  **Delete profile** removes it. Changing the `profile <id>` line renames
+  it, and the card picks the new ID in the radio list.
+- **Custom, replaces built-in**: a custom profile with a built-in ID.
+  **Show built-in** shows the original; delete the custom profile to go back.
+- A copy keeps a `# copy of built-in <id>, version <tag>` line. When a
+  firmware update changes that built-in profile, the card says so and
+  **Show built-in** shows the new values. Your copy never changes by itself.
+- Line errors show under the editor, counted from the top of the profile.
+  Nothing is saved until the whole file is valid.
 
-Use the editor or **Upload .txt** to load a file, then **Save**. **Download**
-saves the current override text to your computer. **Reset to built-in**
-deletes the override file after a confirmation. The section **Save** button
-also saves edited profile text with the radio settings.
+The card shows how many custom profiles and bytes are used. **Profile file**
+at the bottom opens the whole file: edit it by hand, **Upload .txt**,
+**Download**, or **Delete all custom profiles**. Saving or deleting while
+the transmitter is keyed is refused with `"transmitting"`.
 
 The file is plain text, up to 4096 bytes. A block with a built-in profile ID
 replaces that profile; a new ID adds a profile. All changes apply at once,
@@ -354,8 +362,8 @@ topic: see the user guide's *CAT port and pass-through* section.
 | *No reply* and "check the cable, baud rate and the radio's CAT settings" | The radio is on, the cord is in the right jack, *Baud rate* and *Radio connection* match the radio's menu, and the radio's own CAT or CI-V port is on. |
 | "set the radio's CI-V address in Settings" | Fill *CI-V address (hex)*, or choose *Icom, other* and fill it. |
 | "frequency is outside this radio's bands" | Use a frequency in the allowed bands shown under the tile's frequency field, choose the right profile, or edit the profile's bands in the override file. |
-| "saved radio profile is missing" | Choose a profile under *Radio to control* and save, or use **Reset to built-in** in the Radio profiles card. |
-| "Override rejected" with line errors | Fix the line number shown in the Radio profiles card, then save again. The old profiles stay active until the file is valid. |
+| "saved radio profile is missing" | Choose a profile under *Radio to control* and save. A deleted or renamed custom profile leaves the old ID behind. |
+| The profile file was rejected | Open *Profile file* in the Radio profile card, fix the lines listed, then save again. The old profiles stay active until the file is valid. |
 | "Storage is not ready yet" | Wait a minute or two for the storage area to finish preparing after first boot, then reload the page. |
 | "transmitting" when saving a profile | Wait until the node's transmitter is off, then save the profile file again. |
 | Detect radio finds nothing | The 3.5 mm tip is shorted, a mono plug is in the jack with no Icom behind it, or the radio is off or still in a menu. Set the profile, speed and connection by hand. |

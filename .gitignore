@@ -18,3 +18,4 @@ tools/voice/words.pak
 # Python bytecode
 __pycache__/
 *.pyc
+tests/host/test_profiles

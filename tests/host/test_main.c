@@ -395,6 +395,16 @@ static void test_cat(void)
         radio_profiles_clear();
         cat_ctx_init(&c, radio_profiles_find_id("ts480"), 0);
     }
+    {   // a file block with a built-in ID replaces it; the built-in stays reachable
+        const char *rep = "profile ts480\nname = TS-480 (EU)\nproto = kenwood\ncaps = ssb\nband = 14-14.35\n";
+        CHECK(radio_profiles_apply_file(rep, (int)strlen(rep), NULL, 0, NULL));
+        const radio_profile_t *act = radio_profiles_find_id("ts480");
+        const radio_profile_t *base = radio_profiles_builtin("ts480");
+        CHECK(act && !act->builtin && act->nbands == 1);
+        CHECK(base && base->builtin && base->max_w == 100 && base->nbands > 1);
+        CHECK(radio_profiles_builtin("qrp2w") == NULL && radio_profiles_builtin(NULL) == NULL);
+        radio_profiles_clear();
+    }
     CHECK(enc(&c, CATOP_SHIFT, CAT_SHIFT_PLUS, 0, o) == -1 && enc(&c, CATOP_MODE, CAT_DIG, 0, o) == -1);
     n = cat_poll_query(&c, 0, o, sizeof(o)); CHECK(STR(o, n, "FA;"));
     CHECK(cat_poll_query(&c, 2, o, sizeof(o)) == 0);

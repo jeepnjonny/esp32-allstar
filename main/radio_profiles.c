@@ -351,6 +351,16 @@ bool radio_profiles_copy_id(const char *id, rp_profile_copy_t *out)
     return found;
 }
 
+const radio_profile_t *radio_profiles_builtin(const char *id)
+{
+    if (!id)
+        return NULL;
+    for (int i = 0; i < RP_BUILTIN_COUNT; i++)
+        if (strcmp(RP_BUILTINS[i].id, id) == 0)
+            return &RP_BUILTINS[i];
+    return NULL;
+}
+
 bool radio_profiles_copy_id_gen(const char *id, rp_profile_copy_t *out, unsigned *generation)
 {
     rp_lock();

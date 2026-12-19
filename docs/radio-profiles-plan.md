@@ -341,10 +341,13 @@ and again on the body.
 
 | Method and path | Purpose | Reply |
 |---|---|---|
-| `GET /api/cat/profiles` | One-time list of active profiles and status | `{"profiles":[{"id","label","source":"builtin|file","proto","civ","caps":["ssb","mem"],"max_w","any_band":false,"bands":[{"low_hz","high_hz"}]}],"override":{"state":"none|active|error|not_ready","count":N,"errors":[{"line":N,"message":"..."}]}}` |
+| `GET /api/cat/profiles` | One-time list of active profiles and status | `{"profiles":[{"id","label","source":"builtin|file","proto","civ","caps":["ssb","mem"],"max_w","any_band":false,"bands":[{"low_hz","high_hz"}],"base":{...}}],"override":{"state":"none|active|error|not_ready","count":N,"errors":[{"line":N,"message":"..."}]}}` |
 | `GET /api/cat/profiles/file` | Current override text | `text/plain`, empty if none |
 | `POST /api/cat/profiles/file` | Validate and save override | Body `{"text":"..."}`, max 4096 bytes of text. Reply `{"ok":true,"profiles":N,"errors":[]}` or 400 with line errors. If transmitting, 409 `"transmitting"`. |
 | `POST /api/cat/profiles/clear` | Delete override, return to built-ins | `{"ok":true}` |
+
+A file profile whose ID matches a built-in also carries `base`: the built-in
+profile in the same shape, so the page can show it.
 
 Periodic status JSON does not get band arrays. `/api/cat` keeps its current
 fields; the tile and `cattest.py` read `/api/cat/profiles` once.
@@ -356,10 +359,13 @@ subsection:
 
 - Dropdown "Radio to control" is filled from the active profile list. The
   selected value is the profile ID (`cat_profile`).
-- A status line: "Built-in profiles", "Override active: N profiles", or
-  "Override rejected" with the line errors.
-- A plain text editor for the override. Buttons: Save, Upload `.txt`,
-  Download, Reset to built-in.
+- A "Radio profile" card shows the chosen profile's values in file format.
+  Built-ins are read-only with "Copy to a new profile" (ID and name; the copy
+  carries `# copy of built-in <id>, version <tag>` so the page can flag a
+  changed built-in after a firmware update). Custom profiles: Save profile,
+  Discard edits, Delete profile, Show built-in. (Revised 2026-12-19.)
+- A "Profile file" fold edits the whole override: Save file, Upload `.txt`,
+  Download, Delete all custom profiles. Status and line errors show there.
 - Frequency field in the Radio control tile shows the allowed TX bands for the
   current profile as a hint. Out-of-band toast shows the server message.
 

@@ -61,11 +61,11 @@ export const ADVANCED_KEYS = [
 
 /** Short explanations shown under a setting's name. */
 export const HINTS = {
-  ser_enable: "Passes a TCP connection straight through to the CAT port, so CAT software on another computer can control a radio here. Point a network serial port (for example ser2net raw mode, or a virtual COM port in TCP client mode) at this node and port.",
-  ser_line: "How the radio is wired to the 3.5 mm CAT jack. 3.5 mm (TX and RX): RS232 radios through a level-shifter cable (Kenwood, FT-991A, FTDX10; TM-V71 / TM-D710 with a PG-5G) and logic-level radios such as the FT-817 family (mini-DIN-8 to 3.5 mm cable) and the Xiegu G90 (stereo cord). 3.5 mm, Icom CI-V: a mono cord to the radio's REMOTE jack. Detect radio sets this.",
-  cat_profile: "The node reads the radio's frequency and mode through the 3.5 mm CAT jack and can change them from the dashboard's Radio control tile and DTMF commands (*61 frequency, *66 mode, *65 status, ...). Pick the radio model profile here; leave it Off to disable radio control. Detect radio finds the radio, speed and connection. The Radio profiles card below edits the override file for band limits and capabilities. Polling pauses while a TCP pass-through client is connected.",
-  cat_civ_addr: "Icom and Xiegu CI-V profiles. The radio's CI-V address in hex, as set in its menu (IC-7300 94, IC-705 A4, IC-7100 88, IC-9700 A2, IC-706MKIIG 58, Xiegu G90/X6100/X108G 88). Leave blank to use the profile default. Turn CI-V transceive off for the quickest replies.",
-  ser_allow: "The socket has no password. Keep it on the local network (home, AREDN 10.x) unless the node sits behind a VPN or a firewall rule.",
+  ser_enable: "Lets CAT software on another computer use the radio through this node (a raw TCP serial port). Radio control pauses while it is connected.",
+  ser_line: "How the radio is wired to the 3.5 mm jack. Detect radio sets this; cables are in Help.",
+  cat_profile: "The radio on the CAT jack. Off turns radio control off. The profile below shows its bands, power and controls.",
+  cat_civ_addr: "Icom and Xiegu only. Blank uses the profile's address.",
+  ser_allow: "The socket has no password. Keep it to the local network unless the node is behind a VPN.",
   telem_voice: "Spoken the way AllStarLink does it: \"node 2345 connected to node 1999\". Needs the word pack, below; until it is loaded, announcements are in CW.",
   voice_db: "Level of the voice words and recordings on the air and on the panel speaker.",
   id_voice: "Plays the recording below instead of the CW ID. When someone is talking at ID time the CW ID goes instead, as AllStarLink does.",

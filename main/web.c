@@ -1166,6 +1166,47 @@ static void add_profile_error_json(cJSON *a, int line, const char *message)
     cJSON_AddStringToObject(e, "message", message);
 }
 
+// One profile's fields, as GET /api/cat/profiles lists them.
+static void add_profile_fields(cJSON *o, const radio_profile_t *p)
+{
+    cJSON_AddStringToObject(o, "id", p->id);
+    cJSON_AddStringToObject(o, "label", p->label);
+    cJSON_AddStringToObject(o, "source", p->builtin ? "builtin" : "file");
+    cJSON_AddStringToObject(o, "proto", profile_proto_name(p->proto));
+    cJSON_AddNumberToObject(o, "civ", p->civ);
+    uint8_t caps = radio_profile_caps(p);
+    cJSON *ca = cJSON_AddArrayToObject(o, "caps");
+    if (caps & CATCAP_SSB)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("ssb"));
+    if (caps & CATCAP_SHIFT)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("shift"));
+    if (caps & CATCAP_TONE)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("tone"));
+    if (caps & CATCAP_POWER)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("power"));
+    if (caps & CATCAP_MEM)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("mem"));
+    if (caps & CATCAP_FM)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("fm"));
+    if (caps & CATCAP_DIG)
+        cJSON_AddItemToArray(ca, cJSON_CreateString("dig"));
+    cJSON_AddNumberToObject(o, "max_w", p->max_w);
+    cJSON *pw = cJSON_AddObjectToObject(o, "power");
+    cJSON_AddStringToObject(pw, "kind",
+                            p->power_kind == RP_PWR_STEPS ? "steps" : p->power_kind == RP_PWR_RANGE ? "range" : "levels");
+    cJSON *pwa = cJSON_AddArrayToObject(pw, "watts");
+    for (int w = 0; w < p->power_n && w < RP_MAX_POWER_STEPS; w++)
+        cJSON_AddItemToArray(pwa, cJSON_CreateNumber(p->power_w[w]));
+    cJSON_AddBoolToObject(o, "any_band", p->nbands == 0);
+    cJSON *ba = cJSON_AddArrayToObject(o, "bands");
+    for (int b = 0; b < p->nbands; b++) {
+        cJSON *bo = cJSON_CreateObject();
+        cJSON_AddItemToArray(ba, bo);
+        cJSON_AddNumberToObject(bo, "low_hz", p->bands[b].low_hz);
+        cJSON_AddNumberToObject(bo, "high_hz", p->bands[b].high_hz);
+    }
+}
+
 // GET /api/cat/profiles: active profiles plus override file status.
 static esp_err_t h_cat_profiles(httpd_req_t *r)
 {
@@ -1180,42 +1221,12 @@ static esp_err_t h_cat_profiles(httpd_req_t *r)
         const radio_profile_t *p = &cp.p;
         cJSON *o = cJSON_CreateObject();
         cJSON_AddItemToArray(pa, o);
-        cJSON_AddStringToObject(o, "id", p->id);
-        cJSON_AddStringToObject(o, "label", p->label);
-        cJSON_AddStringToObject(o, "source", p->builtin ? "builtin" : "file");
-        cJSON_AddStringToObject(o, "proto", profile_proto_name(p->proto));
-        cJSON_AddNumberToObject(o, "civ", p->civ);
-        uint8_t caps = radio_profile_caps(p);
-        cJSON *ca = cJSON_AddArrayToObject(o, "caps");
-        if (caps & CATCAP_SSB)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("ssb"));
-        if (caps & CATCAP_SHIFT)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("shift"));
-        if (caps & CATCAP_TONE)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("tone"));
-        if (caps & CATCAP_POWER)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("power"));
-        if (caps & CATCAP_MEM)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("mem"));
-        if (caps & CATCAP_FM)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("fm"));
-        if (caps & CATCAP_DIG)
-            cJSON_AddItemToArray(ca, cJSON_CreateString("dig"));
-        cJSON_AddNumberToObject(o, "max_w", p->max_w);
-        cJSON *pw = cJSON_AddObjectToObject(o, "power");
-        cJSON_AddStringToObject(pw, "kind",
-                                p->power_kind == RP_PWR_STEPS ? "steps" : p->power_kind == RP_PWR_RANGE ? "range" : "levels");
-        cJSON *pwa = cJSON_AddArrayToObject(pw, "watts");
-        for (int w = 0; w < p->power_n && w < RP_MAX_POWER_STEPS; w++)
-            cJSON_AddItemToArray(pwa, cJSON_CreateNumber(p->power_w[w]));
-        cJSON_AddBoolToObject(o, "any_band", p->nbands == 0);
-        cJSON *ba = cJSON_AddArrayToObject(o, "bands");
-        for (int b = 0; b < p->nbands; b++) {
-            cJSON *bo = cJSON_CreateObject();
-            cJSON_AddItemToArray(ba, bo);
-            cJSON_AddNumberToObject(bo, "low_hz", p->bands[b].low_hz);
-            cJSON_AddNumberToObject(bo, "high_hz", p->bands[b].high_hz);
-        }
+        add_profile_fields(o, p);
+        // A file profile with a built-in ID replaces it: send the built-in too,
+        // so the page can show it and spot a firmware change to it.
+        const radio_profile_t *b = p->builtin ? NULL : radio_profiles_builtin(p->id);
+        if (b)
+            add_profile_fields(cJSON_AddObjectToObject(o, "base"), b);
     }
     rp_override_status_t st;
     radio_profiles_status(&st);

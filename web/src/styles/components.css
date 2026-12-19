@@ -335,7 +335,24 @@ details.adv summary {
 .cat-freq { font: 600 1.9rem/1.2 ui-monospace, Menlo, Consolas, monospace; margin: 6px 0 10px; letter-spacing: .02em; }
 .cat-label { min-width: 58px; }
 
-/* Radio profiles override editor */
+/* Radio profile card and profile file editor */
+.profile-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.profile-title b { margin-right: 4px; }
+.profile-notes > div { margin-top: 6px; }
+.profile-text[readonly] { color: var(--dim); background: var(--bg); }
+.profile-base {
+  font-size: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  white-space: pre-wrap;
+}
+.profile-base::before { content: "Built-in version"; display: block; color: var(--dim); margin-bottom: 4px; }
+.profile-copy { display: grid; gap: 8px; margin-top: 10px; max-width: 420px; }
+.profile-copy label { display: grid; gap: 4px; }
+.profile-copy[hidden], .profile-actions[hidden], .profile-base[hidden] { display: none; }
+.profile-usage { margin-top: 10px; font-size: 12px; }
+.profile-file { margin-top: 12px; }
 .profile-text {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 12px;

@@ -99,6 +99,10 @@ bool radio_profiles_copy_id(const char *id, rp_profile_copy_t *out);
 // Copy by ID and read the profile generation under the same lock.
 // generation is always set; returns false if the ID is empty or not found.
 bool radio_profiles_copy_id_gen(const char *id, rp_profile_copy_t *out, unsigned *generation);
+// The built-in profile with this ID, even when the override file replaces it.
+// Points into the flash table, so it stays valid and needs no lock. NULL if
+// no built-in has the ID.
+const radio_profile_t *radio_profiles_builtin(const char *id);
 
 // Index (for radio_profiles_get) of the profile to suggest for a CI-V
 // address, -1 if none. Built-ins come first, so 0x88 suggests ic7100, not g90.

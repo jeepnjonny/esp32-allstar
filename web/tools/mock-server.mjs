@@ -230,6 +230,16 @@ const baseProfiles = [
     bands: bands([...HF_LOW, [5351500, 5366500], ...HF_HIGH]),
   },
   {
+    id: "tmd710", label: "Kenwood TM-D710", source: "builtin", proto: "kenwood_fm", civ: 0,
+    caps: ["fm", "shift", "tone", "power"], max_w: 50, any_band: false,
+    bands: bands([[144000000, 148000000], [430000000, 450000000]]),
+  },
+  {
+    id: "ft991a", label: "Yaesu FT-991A", source: "builtin", proto: "yaesu", civ: 0,
+    caps: ["ssb", "fm", "shift", "tone", "power", "mem", "dig"], max_w: 100, any_band: false,
+    bands: bands([...HF_LOW, ...HF_HIGH, [50000000, 54000000], [144000000, 148000000], [430000000, 450000000]]),
+  },
+  {
     id: "ts480", label: "Kenwood TS-480", source: "builtin", proto: "kenwood", civ: 0,
     caps: ["ssb", "fm", "power"], max_w: 100, any_band: false,
     bands: bands([...HF_LOW, [5250000, 5450000], ...HF_HIGH, [50000000, 52000000]]),
@@ -400,7 +410,11 @@ function parseMockOverride(text) {
 
 function mockProfiles() {
   const byId = new Map(overrideProfiles.map(profile => [profile.id, profile]));
-  const list = baseProfiles.map(profile => byId.get(profile.id) || { power: { kind: "levels", watts: [] }, ...profile });
+  const withPower = profile => ({ power: { kind: "levels", watts: [] }, ...profile });
+  // a file profile with a built-in ID replaces it and carries the built-in as base
+  const list = baseProfiles.map(profile => (byId.has(profile.id)
+    ? { ...byId.get(profile.id), base: withPower(profile) }
+    : withPower(profile)));
   for (const profile of overrideProfiles) {
     if (!baseProfiles.some(base => base.id === profile.id)) list.push(profile);
   }

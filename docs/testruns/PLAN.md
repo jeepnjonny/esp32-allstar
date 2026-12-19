@@ -229,8 +229,9 @@ Not in the block (check these by hand):
   override is still active. Factory reset: the override is gone and built-ins
   are active.
 - Radio profile override editing in Settings: the block tests the override
-  file API and puts the original file back. Check a custom override by hand
-  in Settings > CAT port: edit, save, reload the page, then Reset to built-in.
+  file API and puts the original file back. Check custom profiles by hand
+  in Settings > CAT port: copy a built-in, edit and save the copy, reload the
+  page, delete it, then Delete all custom profiles.
 - Built-in band edges and power against a real radio; mark the flagged rows
   in `docs/radio-profiles-plan.md` section 6.2 as confirmed or fix them with
   an override.

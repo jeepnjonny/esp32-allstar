@@ -53,8 +53,6 @@ export function addCatDetect(body) {
     h("div", { class: "lbl" },
       h("span", {}, "Find the radio"),
       h("span", { class: "hint" },
-        "Tries both jacks at the usual speeds and saves what it finds. Takes up to 15 seconds. "
-        + "Turn the radio on and set its CAT or CI-V port first, and have it on a dummy load or a quiet "
-        + "frequency: an FT-817-family radio can mistake probes for other radios as commands.")),
+        "Probes the jack for up to 15 seconds and saves what it finds. Put the radio on a dummy load or a quiet frequency first.")),
     h("div", { class: "row" }, button, result)));
 }
