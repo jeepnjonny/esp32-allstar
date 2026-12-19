@@ -147,7 +147,7 @@ The page has four tabs. On a phone they sit in a bar along the bottom.
 | Tab | What's there |
 |---|---|
 | Dashboard | Tiles you choose: connect, send DTMF, quick command buttons, connected links, radio and front-panel lights and meters, node status, control operator switches, recent link activity |
-| Radio setup | A step-by-step check of one radio port: jumpers, receive level, transmit level with the 10 s test tone, then a summary. While it runs, the node is in radio test mode (see [section 6](#6-setting-up-the-radio-ports)) |
+| Wizard | A step-by-step check of one radio port: jumpers, receive level, transmit level with the 10 s test tone, then a summary. While it runs, the node is in radio test mode (see [section 6](#6-setting-up-the-radio-ports)) |
 | Settings | Every setting, in twelve sections (below), with a search box |
 | System | WiFi, admin password, PTT test, firmware updates, backup and restore, diagnostics, restart |
 
@@ -334,9 +334,9 @@ transmitting on the same band as the repeater's receiver will desense it.
 
 Step-by-step: [Set up port 2 as a link radio](how-to/port-2-link-radio.md).
 
-### Radio setup wizard
+### Radio setup wizard (the Wizard tab)
 
-**Radio setup** in the menu steps through setting up one radio port. Choose
+**Wizard** in the menu steps through setting up one radio port. Choose
 the port and what is connected (*Port*), check the audio and gain jumpers
 and the TX pad switch (*Jumpers*), set the receive level and carrier detect
 (*Receive*), set the transmit level with the 10 s PTT test tone (*Transmit*),

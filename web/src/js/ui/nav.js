@@ -3,7 +3,7 @@ import { listenButton } from "../features/listen.js";
 
 const PAGES = [
   ["dashboard", "Dashboard"],
-  ["radio", "Radio setup", "Radio"],  // short label on phones
+  ["radio", "Wizard"],
   ["settings", "Settings"],
   ["system", "System"],
 ];
