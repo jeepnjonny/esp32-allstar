@@ -1196,7 +1196,7 @@ static void test_radio_profiles(void)
         "  band = 430-450\n";
     rp_error_t er[8];
     int n = -1;
-    const uint8_t all_caps = CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG;
+    const uint8_t all_caps = CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_DIG | CATCAP_TUNER;
 
     radio_profiles_init();
     CHECK(RP_BUILTIN_COUNT == 23 && radio_profiles_count() == RP_BUILTIN_COUNT);
@@ -1320,7 +1320,7 @@ static void test_radio_profiles(void)
     CHECK(radio_profile_mode_ok(p, CAT_FM) && radio_profile_mode_ok(p, CAT_AM) && !radio_profile_mode_ok(p, CAT_USB));
     CHECK(radio_profile_freq_ok(p, 146520000) && !radio_profile_freq_ok(p, 14074000));
     p = radio_profiles_find_id("ft991a");
-    CHECK(p != NULL && p->max_w == 100 && p->caps == all_caps && !radio_profile_freq_ok(p, 5351500));
+    CHECK(p != NULL && p->max_w == 100 && p->caps == (all_caps & ~CATCAP_TUNER) && !radio_profile_freq_ok(p, 5351500));
     CHECK(radio_profile_freq_ok(p, 50100000));  // 60 m waits for a bench check
     p = radio_profiles_find_id("ft818");
     CHECK(p != NULL && p->max_w == 5 && radio_profile_freq_ok(p, 5351500) && !radio_profile_freq_ok(p, 70500000));
@@ -1330,7 +1330,7 @@ static void test_radio_profiles(void)
     p = radio_profiles_find_id("ft710");
     CHECK(p != NULL && radio_profile_freq_ok(p, 70000000) && radio_profile_freq_ok(p, 70500000) && !radio_profile_freq_ok(p, 70500001));
     p = radio_profiles_find_id("ic705");
-    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM));
+    CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_SHIFT | CATCAP_TONE | CATCAP_POWER | CATCAP_MEM | CATCAP_TUNER));
     CHECK(radio_profile_freq_ok(p, 5255000) && !radio_profile_freq_ok(p, 5254999) && !radio_profile_freq_ok(p, 5405001));
     p = radio_profiles_find_id("x6100");
     CHECK(p != NULL && p->max_w == 10 && p->caps == (CATCAP_SSB | CATCAP_FM | CATCAP_MEM) && !radio_profile_freq_ok(p, 5351500));
