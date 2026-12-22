@@ -24,33 +24,47 @@ Do not connect radios to the two mini-DIN ports. Both ports must be off.
 
 ## Setup steps
 
-1. **Connect the mic and power.** Plug the mic into the front K1 jacks.
-   Connect DC or USB-C power. After a few
-   seconds the green light blinks fast: the setup network is on.
-2. **Join the setup WiFi.** Join `ASL-xxxx` (no password). The setup page opens
-   by itself; if not, browse to `http://192.168.4.1/`. Choose an admin password
-   (8 characters or more), pick your WiFi network and enter its password. If
-   you use Ethernet, plug in the cable and skip WiFi.
-3. **Open the node.** Reconnect to your normal network and browse to
-   `http://allstar-node.local/`. Log in. If `.local` does not open, find the
-   node's address in your router's device list and browse to
-   `http://<address>/`.
-4. **Enter your node identity.** In **Settings > AllStar node**, fill in
-   **Node number**, **Node password** and **Callsign**. Press **Save**.
-5. **Turn off both radio ports.** The quick way is the
-   [radio-less preset](https://github.com/jeepnjonny/esp32-allstar/blob/main/configs/presets/01-radio-less-mic-node.json):
-   on the node, open **System > Backup and restore > Restore**, choose the
-   file, check the changes and press **Apply restore**.
-   By hand: **Settings > Port 1**: set **Port 1** to **Off**, Save.
-   **Settings > Port 2**: set **Port 2** to **Off**, Save.
-   **Settings > Front panel**: set **Microphone** to **Hand mic or speaker
-   mic** and **Mic talks on** to **The network only**, Save.
-6. **Check registration.** On the **Dashboard**, the **Node** tile shows
-   **registered** within a few minutes.
-7. **Test with the parrot.** In the **Connect** tile, enter node `55553`,
-   choose **Transceive** and connect (or key `*355553` on the mic keypad).
-   Press the mic PTT, say "test one two three" and release. The node plays your
-   voice back. Drop the link with `*1 55553` or `*806`.
+1. **Connect the mic and power.**
+   - Plug the mic into the front K1 jacks.
+   - Plug in DC or USB-C power.
+   - Wait a few seconds. The green light blinks fast: the setup network is on.
+2. **Join the setup WiFi.**
+   - On your phone or computer, join `ASL-xxxx` (no password).
+   - The setup page opens by itself. If it does not, browse to
+     `http://192.168.4.1/`.
+   - Choose an admin password (8 characters or more).
+   - Pick your WiFi network and enter its password.
+   - Using Ethernet? Plug in the cable and skip WiFi.
+3. **Open the node.**
+   - Reconnect your phone or computer to your normal network.
+   - Browse to `http://allstar-node.local/` and log in.
+   - If `.local` does not open, find the node's address in your router's
+     connected-device list and browse to `http://<address>/`.
+4. **Enter your node identity.**
+   - Open **Settings > AllStar node**.
+   - Fill in **Node number** and **Node password** (from the AllStarLink
+     portal) and **Callsign**.
+   - Press **Save**.
+5. **Turn off both radio ports.**
+   - **Quick way: radio-less preset.**
+     1. Download `01-radio-less-mic-node.json` from `configs/presets` on GitHub.
+     2. Open **System > Backup and restore > Restore** and choose the file.
+     3. Check the list of changes, then press **Apply restore**.
+   - **Or set it by hand:**
+     - **Settings > Port 1**: set **Port 1** to **Off**, Save.
+     - **Settings > Port 2**: set **Port 2** to **Off**, Save.
+     - **Settings > Front panel**: set **Microphone** to **Hand mic or speaker
+       mic** and **Mic talks on** to **The network only**, Save.
+6. **Check registration.**
+   - Open the **Dashboard**.
+   - The **Node** tile shows **registered** within a few minutes.
+   - If it says failed, check the node number and password again.
+7. **Test with the parrot.**
+   - In the **Connect** tile, enter node `55553`, choose **Transceive** and
+     press **Connect**.
+   - Press the mic PTT, say "test one two three", then release.
+   - The node plays your voice back on the speaker.
+   - Drop the link with **Disconnect** in the **Connected nodes** tile.
 
 ## Use the node
 
@@ -59,25 +73,24 @@ Do not connect radios to the two mini-DIN ports. Both ports must be off.
 - **Listen:** the panel speaker and a speaker mic's speaker play the network
   audio. Use the front volume knob. The web page's **Listen** button plays the
   same audio in a browser (needs a login, listen-only, up to 3 browsers).
-- **Link to nodes:** use the **Connect** tile, the **Send DTMF** tile, the mic
-  keypad or a linked node.
 
-| DTMF | Action |
+### Link and control from the dashboard
+
+| Task | Where |
 |---|---|
-| `*3 node` | Connect, transceive |
-| `*2 node` | Connect, monitor only |
-| `*1 node` | Disconnect a node |
-| `*806` | Disconnect all links |
-| `*70` | Link status |
-| `*714` | Full status |
+| Connect to a node | **Connect** tile: enter the node number, choose Transceive, Monitor only or Permanent, then press **Connect** |
+| Drop one link | **Connected nodes** tile: press **Disconnect** |
+| Drop all links | **Connect** tile: press **Disconnect all** |
+| One-tap commands | **Quick commands** tile (set buttons in Settings > DTMF commands) |
+| Run a command | **Send DTMF** tile, for example `*714` for full status |
 
-A DTMF command ends with `#`, or after 2 seconds without a key press.
+### Phone app (optional)
 
-**Phone app (optional).** In **Settings > Peers and access**, add a user with
-a username and callsign, save, then set its password. In IAXRpt, Zoiper or
-DVSwitch Mobile, set the server to the node's address, port `4569`, your
-username and password, number to call = your node number, codec µ-law (ulaw).
-For access from outside your network, forward UDP 4569 to the node.
+Third-party IAX2 apps such as IAXRpt, Zoiper and DVSwitch Mobile can connect
+to an AllStar node as a link. To use one, add a user under **Settings > Peers
+and access** (username, callsign, password). In the app, enter the node's
+address, port `4569`, that username and password, your node number to call,
+and codec µ-law (ulaw). For access from the internet, see the user guide.
 
 ## Good to know
 
@@ -89,6 +102,20 @@ For access from outside your network, forward UDP 4569 to the node.
   radio, set the port role, callsign and audio levels again.
 - The node's IP address is not spoken in this setup. Find it in your router's
   device list.
+
+## Lights and button
+
+| Green light | Meaning |
+|---|---|
+| Steady | Network up and ready |
+| Fast blink | Setup network is on |
+| Slow blink | No network |
+| Red light | Off in a radio-less setup |
+
+| CONFIG button | Action |
+|---|---|
+| Hold 5 s | Start the setup network |
+| Hold 15 s | Factory reset |
 
 ## If something does not work
 

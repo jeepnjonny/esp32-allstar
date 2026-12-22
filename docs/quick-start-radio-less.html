@@ -13,8 +13,8 @@
     background: #e5e7eb;
     color: #111827;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 9.7pt;
-    line-height: 1.33;
+    font-size: 9.2pt;
+    line-height: 1.28;
   }
   .sheet {
     width: 8.5in;
@@ -51,7 +51,7 @@
   .sub { font-size: 9.6pt; color: #4b5563; margin: 0 0 8pt; }
   h2 {
     font-size: 10pt;
-    margin: 7pt 0 3pt;
+    margin: 6pt 0 2pt;
     color: #0e3b2e;
     border-bottom: 1px solid #cfd8d3;
     padding-bottom: 2pt;
@@ -88,7 +88,9 @@
     line-height: 18pt;
   }
   ol.steps b { color: #0e3b2e; }
-  code, .dtmf {
+  ol.steps ul { margin: 2pt 0 0; padding-left: 13pt; }
+  ol.steps ul li { margin-bottom: 1.5pt; }
+  code {
     font-family: ui-monospace, "Cascadia Mono", Consolas, menospace;
     background: #eef2f0;
     border: 1px solid #ccd6d1;
@@ -96,14 +98,24 @@
     padding: 0 2.5pt;
     font-size: 9.2pt;
   }
-  .callout {
-    background: #fff7e6;
-    border: 1px solid #e5c77a;
+  .preset {
+    background: #e3f1ea;
+    border: 1px solid #7fbfa3;
+    border-left: 4pt solid #0b6e4f;
     border-radius: 5pt;
-    padding: 6pt 9pt;
-    font-size: 9.2pt;
+    padding: 4pt 8pt;
+    margin: 3pt 0 4pt;
+    font-size: 9.3pt;
   }
-  .callout b { color: #7a4b00; }
+  .preset b { color: #0b6e4f; }
+  .note {
+    background: #f1f7f4;
+    border: 1px solid #b9d8cb;
+    border-radius: 5pt;
+    padding: 5pt 8pt;
+    font-size: 8.8pt;
+  }
+  .note b { color: #0e3b2e; }
   .good {
     background: #f1f7f4;
     border: 1px solid #b9d8cb;
@@ -111,10 +123,14 @@
     padding: 5pt 8pt;
     font-size: 8.8pt;
   }
+  .good b { color: #0e3b2e; }
   table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 2pt 0 4pt; }
   th, td { border: 1px solid #c9d3ce; padding: 2pt 4.5pt; text-align: left; vertical-align: top; }
   th { background: #e8f0ec; }
   td:first-child { white-space: nowrap; }
+  .lights { table-layout: fixed; }
+  .lights td:first-child, .lights td:nth-child(2), .lights td:nth-child(3), .lights td:nth-child(4) { white-space: normal; }
+  .tasks td:first-child { white-space: normal; width: 33%; }
   .foot {
     margin-top: auto;
     padding-top: 6pt;
@@ -171,77 +187,80 @@
   <h2>Setup steps</h2>
   <ol class="steps">
     <li><b>Connect the mic and power.</b>
-      Plug the mic into the front K1 jacks. Plug in DC or USB-C power.
-      After a few seconds the green light blinks <b>fast</b>: the setup network is on.</li>
+      <ul>
+        <li>Plug the mic into the front K1 jacks.</li>
+        <li>Plug in DC or USB-C power.</li>
+        <li>Wait a few seconds. The green light blinks <b>fast</b>: the setup network is on.</li>
+      </ul></li>
 
-    <li><b>Join the setup WiFi.</b> On your phone or computer, join the WiFi
-      network <code>ASL-xxxx</code> (no password). The setup page opens by itself.
-      If it does not, browse to <code>http://192.168.4.1/</code>.
-      Choose an <b>admin password</b> (8+ characters), pick your WiFi network and
-      enter its password. (Using Ethernet? Plug in the cable and skip WiFi.)</li>
+    <li><b>Join the setup WiFi.</b>
+      <ul>
+        <li>Join <code>ASL-xxxx</code> (no password). The setup page opens by itself.</li>
+        <li>If it does not open, browse to <code>http://192.168.4.1/</code>.</li>
+        <li>Set an <b>admin password</b> (8 characters or more), pick your WiFi network and enter its password.</li>
+        <li>Using Ethernet? Plug in the cable and skip WiFi.</li>
+      </ul></li>
 
-    <li><b>Open the node.</b> Reconnect your phone or computer to your normal
-      network. Browse to <code>http://allstar-node.local/</code> and log in.
-      If <code>.local</code> does not open (some Android and Windows PCs), find
-      the node's address in your router's connected-device list and browse to
-      <code>http://&lt;address&gt;/</code>.</li>
+    <li><b>Open the node.</b>
+      <ul>
+        <li>Reconnect your phone or computer to your normal network.</li>
+        <li>Browse to <code>http://allstar-node.local/</code> and log in.</li>
+        <li>If <code>.local</code> does not open, use the node's address from your router's device list.</li>
+      </ul></li>
 
-    <li><b>Enter your node identity.</b> Open <b>Settings &gt; AllStar node</b>.
-      Fill in <b>Node number</b>, <b>Node password</b> (both from the AllStarLink
-      portal) and <b>Callsign</b>. Press <b>Save</b>.</li>
+    <li><b>Enter your node identity.</b>
+      <ul>
+        <li>Open <b>Settings &gt; AllStar node</b>.</li>
+        <li>Fill in <b>Node number</b>, <b>Node password</b> and <b>Callsign</b>.</li>
+        <li>Press <b>Save</b>.</li>
+      </ul></li>
 
     <li><b>Turn off both radio ports.</b>
-      <br><b>Quick way:</b> download <code>01-radio-less-mic-node.json</code>
-      from <code>configs/presets</code> on GitHub. On the node, open
-      <b>System &gt; Backup and restore &gt; Restore</b>, choose the file, check
-      the list of changes, then press <b>Apply restore</b>.
-      <br><b>By hand:</b> <b>Settings &gt; Port 1</b>: set <b>Port 1</b> to
-      <b>Off</b>, Save. <b>Settings &gt; Port 2</b>: set <b>Port 2</b> to
-      <b>Off</b>, Save. <b>Settings &gt; Front panel</b>: set <b>Microphone</b>
-      to <b>Hand mic or speaker mic</b> and <b>Mic talks on</b> to
-      <b>The network only</b>, Save.</li>
+      <div class="preset">
+        <b>Quick way: radio-less preset</b>
+        <ul style="margin:2pt 0 0; padding-left:13pt">
+          <li>Download <code>01-radio-less-mic-node.json</code> from <code>configs/presets</code> on GitHub.</li>
+          <li>Open <b>System &gt; Backup and restore &gt; Restore</b> and choose the file.</li>
+          <li>Check the list of changes, then press <b>Apply restore</b>.</li>
+        </ul>
+      </div>
+      <b>Or set it by hand:</b>
+      <ul>
+        <li><b>Settings &gt; Port 1</b>: set <b>Port 1</b> to <b>Off</b>, Save.</li>
+        <li><b>Settings &gt; Port 2</b>: set <b>Port 2</b> to <b>Off</b>, Save.</li>
+        <li><b>Settings &gt; Front panel</b>: set <b>Microphone</b> to <b>Hand mic or speaker mic</b> and <b>Mic talks on</b> to <b>The network only</b>, Save.</li>
+      </ul></li>
 
-    <li><b>Check registration.</b> Open the <b>Dashboard</b>. In the <b>Node</b>
-      tile, <b>Registration</b> shows <b>registered</b> within a few minutes.
-      If it says failed, check the node number and password again.</li>
+    <li><b>Check registration.</b>
+      <ul>
+        <li>Open the <b>Dashboard</b>. The <b>Node</b> tile shows <b>registered</b> within a few minutes.</li>
+        <li>If it says failed, check the node number and password.</li>
+      </ul></li>
 
-    <li><b>Test with the parrot.</b> In the <b>Connect</b> tile, enter node
-      <code>55553</code>, choose <b>Transceive</b> and connect (or key
-      <span class="dtmf">*355553</span> on the mic keypad).
-      Press the mic PTT, say “test one two three”, then release. The node plays
-      your voice back on the speaker. Drop the link with <span class="dtmf">*1 55553</span>
-      or <span class="dtmf">*806</span>, or use the Disconnect button on the
-      <b>Connected nodes</b> tile.</li>
+    <li><b>Test with the parrot.</b>
+      <ul>
+        <li>In the <b>Connect</b> tile, enter <code>55553</code>, choose <b>Transceive</b> and press <b>Connect</b>.</li>
+        <li>Press the mic PTT, say “test one two three”, and release. The node plays your voice back.</li>
+        <li>Press <b>Disconnect</b> in the <b>Connected nodes</b> tile.</li>
+      </ul></li>
   </ol>
 
   <h2>Where things are</h2>
   <div class="cols2">
     <div class="good">
-      <b>Front panel</b>
-      <ul style="padding-left:14pt; margin-top:2pt">
-        <li><b>K1 mic jacks</b> (3.5 and 2.5 mm): hand mic or speaker mic</li>
-        <li><b>Volume knob</b>: panel speaker and speaker-mic volume</li>
-        <li><b>Green and red lights</b>, <b>CONFIG</b> button</li>
-        <li><b>USB-C</b>: 5 V power and the debug console</li>
-      </ul>
+      <b>Front panel</b><br>
+      K1 mic jacks (3.5 + 2.5 mm): hand mic or speaker mic<br>
+      Volume knob: speaker and speaker-mic volume<br>
+      Green and red lights, CONFIG button<br>
+      USB-C: 5 V power and debug console
     </div>
     <div class="good">
-      <b>Back panel</b>
-      <ul style="padding-left:14pt; margin-top:2pt">
-        <li><b>DC jack</b>: 12 V DC (8–15 V), centre positive</li>
-        <li><b>Ethernet socket</b>: optional W5500 module</li>
-        <li><b>Ports 1 and 2</b> (mini-DIN): leave empty</li>
-      </ul>
+      <b>Back panel</b><br>
+      DC jack: 12 V DC (8–15 V), centre positive<br>
+      Ethernet socket: optional W5500 module<br>
+      Ports 1 and 2 (mini-DIN): leave empty
     </div>
   </div>
-
-  <div class="callout" style="margin-top:8pt">
-    <b>Green light:</b> steady = network up and ready · fast blink = setup network on ·
-    slow blink = no network. The red light stays off in a radio-less setup.
-    <b>CONFIG button:</b> hold 5 s = start setup network · hold 15 s = factory reset.
-  </div>
-
-  <div class="page-tag">Quick start: radio-less setup · Side 1 of 2</div>
 </section>
 
 <!-- ===================== BACK ===================== -->
@@ -265,26 +284,17 @@
         <li><b>Listen in a browser:</b> press <b>Listen</b> at the top right of the
           web page. It needs a login and plays the same speaker audio. Up to three
           browsers can listen at once. It is listen-only.</li>
-        <li><b>Mic keypad DTMF:</b> a command ends with <code>#</code>, or after
-          2 seconds without a key press.</li>
       </ul>
 
-      <h2>Link to other nodes</h2>
-      <p>Use the <b>Connect</b> tile (enter a node number, choose Transceive,
-      Monitor only or Permanent), or send DTMF from the <b>Send DTMF</b> tile,
-      the mic keypad or a linked node.</p>
-      <table>
-        <tr><th>DTMF</th><th>Action</th></tr>
-        <tr><td>*3 <i>node</i></td><td>Connect, transceive (both ways)</td></tr>
-        <tr><td>*2 <i>node</i></td><td>Connect, monitor only (you hear them)</td></tr>
-        <tr><td>*1 <i>node</i></td><td>Disconnect a node</td></tr>
-        <tr><td>*806</td><td>Disconnect all links</td></tr>
-        <tr><td>*70</td><td>Link status (on the air)</td></tr>
-        <tr><td>*714</td><td>Full status</td></tr>
+      <h2>Link and control from the dashboard</h2>
+      <table class="tasks">
+        <tr><th>Task</th><th>Where</th></tr>
+        <tr><td>Connect to a node</td><td><b>Connect</b> tile: enter the node number, choose Transceive, Monitor only or Permanent, then press <b>Connect</b></td></tr>
+        <tr><td>Drop one link</td><td><b>Connected nodes</b> tile: press <b>Disconnect</b></td></tr>
+        <tr><td>Drop all links</td><td><b>Connect</b> tile: press <b>Disconnect all</b></td></tr>
+        <tr><td>One-tap commands</td><td><b>Quick commands</b> tile (set buttons in Settings &gt; DTMF commands)</td></tr>
+        <tr><td>Run a command</td><td><b>Send DTMF</b> tile, for example <code>*714</code> for full status</td></tr>
       </table>
-      <p style="font-size:9pt">Example: <span class="dtmf">*355553</span> links the
-      parrot (node 55553). <span class="dtmf">*10</span> drops the last node you named.</p>
-
     </div>
 
     <div>
@@ -303,15 +313,14 @@
       </div>
 
       <h2>Phone app (optional)</h2>
-      <ol style="padding-left:15pt; font-size:9pt">
-        <li>In <b>Settings &gt; Peers and access</b>, add a user with a username
-          and callsign, save, then set its password.</li>
-        <li>In IAXRpt, Zoiper or DVSwitch Mobile: server = the node's address,
-          port <code>4569</code>, your username and password, number to call =
-          your node number, codec <b>µ-law (ulaw)</b>.</li>
-        <li>From outside your network, forward <b>UDP 4569</b> on your router to
-          the node.</li>
-      </ol>
+      <div class="note">
+        Third-party IAX2 apps such as IAXRpt, Zoiper and DVSwitch Mobile can
+        connect to an AllStar node as a link. To use one, add a user under
+        <b>Settings &gt; Peers and access</b> (username, callsign, password).
+        In the app, enter the node's address, port <code>4569</code>, that
+        username and password, your node number to call, and codec
+        <b>µ-law (ulaw)</b>. For access from the internet, see the user guide.
+      </div>
     </div>
   </div>
 
@@ -325,6 +334,15 @@
     <tr><td>Registration failed</td><td>Recheck the node number and node password, and the internet connection. The node retries every 3 minutes.</td></tr>
     <tr><td>No sound from the speaker</td><td>Turn up the volume knob. Check <b>Speaker plays the network</b> under Settings &gt; Front panel. Try the <b>Listen</b> button.</td></tr>
     <tr><td>Forgot the admin password</td><td>Hold CONFIG for 15 seconds for a factory reset (erases all settings), then set up again.</td></tr>
+  </table>
+
+  <h2>Lights and button</h2>
+  <table class="lights">
+    <colgroup><col style="width:14%"><col style="width:30%"><col style="width:24%"><col style="width:32%"></colgroup>
+    <tr><th>Green light</th><th>Meaning</th><th>Button</th><th>Action</th></tr>
+    <tr><td>Steady</td><td>Network up, ready</td><td>CONFIG, hold 5 s</td><td>Start the setup network</td></tr>
+    <tr><td>Fast blink</td><td>Setup network on</td><td>CONFIG, hold 15 s</td><td>Factory reset</td></tr>
+    <tr><td>Slow blink</td><td>No network</td><td colspan="2">Red light: off in a radio-less setup</td></tr>
   </table>
 
   <div class="foot">
