@@ -13,7 +13,7 @@ The printable version is one sheet, front and back:
 
 ## What you need
 
-- The node, with the WiFi antenna fitted.
+- The node.
 - Power: 12 V DC (8 to 15 V) or 5 V USB-C.
 - AllStarLink node number and node password, from the AllStarLink portal.
 - A phone or computer with a web browser.
@@ -24,8 +24,8 @@ Do not connect radios to the two mini-DIN ports. Both ports must be off.
 
 ## Setup steps
 
-1. **Connect antenna, mic and power.** Screw the WiFi antenna on first. Plug
-   the mic into the front K1 jacks. Connect DC or USB-C power. After a few
+1. **Connect the mic and power.** Plug the mic into the front K1 jacks.
+   Connect DC or USB-C power. After a few
    seconds the green light blinks fast: the setup network is on.
 2. **Join the setup WiFi.** Join `ASL-xxxx` (no password). The setup page opens
    by itself; if not, browse to `http://192.168.4.1/`. Choose an admin password

@@ -61,8 +61,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 ## 2. What you need
 
-- The node, a power supply (8 to 15 V DC, 12 V typical, or a 5 V USB-C
-  supply) and the WiFi antenna.
+- The node and a power supply (8 to 15 V DC, 12 V typical, or a 5 V USB-C
+  supply).
 - One or two radios with a data or accessory port (6-pin mini-DIN "data"
   jack, or a cable wired to your radio's accessory connector). Each radio
   provides audio, PTT and ideally a carrier detect (COS / squelch) signal.
@@ -86,7 +86,6 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
 | 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
 | Ethernet | Back | Optional W5500 Ethernet add-on module |
-| SMA (WiFi) | | WiFi antenna. Always connect it before powering up |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
 | Green and red lights, CONFIG button | Front | See [section 16](#16-status-lights-and-button) |
 | Volume knob | Front | Panel speaker and speaker-mic volume |
@@ -115,7 +114,7 @@ need an [adapter cable](adapter-cables.md).
 
 ## 4. First-time setup
 
-1. Connect the antenna, the radio and power. The green light blinks fast
+1. Connect the radio and power. The green light blinks fast
    after a few seconds: the node is in setup mode.
 2. On your phone, join the WiFi network **ASL-xxxx** (no password). The
    setup page opens on its own. If it doesn't, browse to
