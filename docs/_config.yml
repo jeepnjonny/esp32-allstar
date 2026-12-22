@@ -20,7 +20,6 @@ exclude:
   - HANDOFF.md
   - radio-profiles-plan.md
   - testruns/
-  - quick-start-radio-less.html
   - quick-start-radio-less.md
 
 defaults:
