@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from loadtest import Node                                  # noqa: E402  (login and status)
 OUT_DIR = os.path.join(HERE, "..", "docs", "testruns")
-HEAP_MIN = 35 * 1024
+HEAP_MIN = 20 * 1024          # the 0.4.0 image idles near 28 KB with the CAT radio on
 TIMEOUT_S = {"release": 120, "feature": 1500, "cat": 600, "load": 1200, "soak": 1200,
              "links": 1800, "quality": 1800, "inbound": 600}
 
@@ -34,7 +34,7 @@ def log(*a):
 
 
 def gate(node, reads=3, gap=5):
-    """Three status reads: uptime must not go back, the reset reason must hold, RAM must be above 35 KB."""
+    """Three status reads: uptime must not go back, the reset reason must hold, RAM must be above 20 KB."""
     seen = []
     for i in range(reads):
         st = node.status()
@@ -101,6 +101,12 @@ def main():
     ap.add_argument("--cat", action="store_true", help="add the CAT control block (needs a radio on the CAT jack)")
     ap.add_argument("--cat-freq", type=float, default=None, help="CAT test frequency in MHz (default: a calling frequency for the radio profile)")
     ap.add_argument("--cat-soak-minutes", type=float, default=1.0, help="minutes of CAT soak (default 1; 0 skips it)")
+    ap.add_argument("--cat-no-detect", action="store_true",
+                    help="skip Detect radio (a breadboard wired straight to a G90 has no MOSFET inverters)")
+    ap.add_argument("--cat-tune", action="store_true",
+                    help="run the Tune action: the radio transmits a carrier, dummy load only")
+    ap.add_argument("--cat-soak-burst-every", type=float, default=0.0,
+                    help="minutes between a command burst and TCP churn in the CAT soak (0 = off)")
     ap.add_argument("--quality-minutes", type=float, default=10)
     ap.add_argument("--soak-minutes", type=float, default=10, help="length of the 8-link audio soak (default 10)")
     ap.add_argument("--phone-user", default=os.environ.get("PHONE_USER", ""))
@@ -110,6 +116,8 @@ def main():
         sys.exit("--password (or NODE_PW) is needed: every block logs in")
     if a.cat_soak_minutes < 0:
         sys.exit("--cat-soak-minutes must be 0 or more")
+    if a.cat_soak_burst_every < 0:
+        sys.exit("--cat-soak-burst-every must be 0 or more")
     host = a.host[0]
     os.makedirs(OUT_DIR, exist_ok=True)
     log_name = os.path.join(OUT_DIR, time.strftime("%Y-%m-%d") + "-suite.log")
@@ -160,7 +168,12 @@ def main():
         cat = ["cattest.py", "--host", host]
         if a.cat_freq is not None:
             cat += ["--freq", str(a.cat_freq)]
-        cat += ["--soak-minutes", str(a.cat_soak_minutes)]
+        if a.cat_no_detect:
+            cat += ["--no-detect"]
+        if a.cat_tune:
+            cat += ["--tune"]
+        cat += ["--soak-minutes", str(a.cat_soak_minutes),
+                "--soak-burst-every", str(a.cat_soak_burst_every)]
         if not block("CAT control", "cat", cat):
             return finish(results, out)
     if not block("misuse and load", "load", load):

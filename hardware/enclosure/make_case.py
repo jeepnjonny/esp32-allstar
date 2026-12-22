@@ -138,7 +138,7 @@ FRONT_CUTS = [
 BACK_CUTS = [
     ("circle", 139.80, 5.50, 7.5),            # DC jack (height PROVISIONAL)
     ("rrect", 112.36, 14.00, 14.6, 28.4, 0.5),# dual mini-DIN stacked window (approx. model: 14 x 27.5 from the PCB up)
-    ("circle", 55.84, 2.50, 6.5),             # CAT / 3.5 mm jack (PROVISIONAL)
+    ("circle", 55.89, 2.55, 6.3),             # CAT 3.5 mm jack: CUI SJ1-3523N, same as the K1 mic jack (round nose 6.0)
     ("circle", 41.89, 4.00, 4.6),             # CONFIG button: SKHH actuator 3.3 sq, 2.25 mm from the footprint origin (LCSC C139764 model)
     ("rrect", 23.60, 16.94, 16.2, 14.0, 1.2), # RJ45 on WIZ850io (PROVISIONAL)
 ]
@@ -150,7 +150,9 @@ FRONT_POCKETS = [
     ("pocket", 116.89, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
     ("pocket", 105.39, 2.25, 4.4, 4.9, 1.7),   # K1 2.5 mm jack: 4.0 x 4.5 nose base from the PCB up, 1.0 behind the outer face
 ]
-BACK_POCKETS = []
+BACK_POCKETS = [
+    ("pocket", 55.89, 2.50, 9.6, 5.6, 1.0),   # CAT 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
+]
 
 # Recesses in the plate OUTER face (print face down: the step over the recess
 # is a short bridge).  ("recess", x, z above PCB top, w, h, r, depth from the outer face)

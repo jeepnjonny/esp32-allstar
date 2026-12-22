@@ -72,6 +72,11 @@ EXTRA = {
         "K1 JACK PAIR (SJ1-3523N + SJ1-2503A)", "C20182914", "3.5 mm Extended; 2.5 mm buy (no LCSC)",
         "Hand-solder (through-hole)",
         "One each: 3.5 mm CUI SJ1-3523N (LCSC C20182914) + 2.5 mm CUI SJ1-2503A (DigiKey CP1-2503A-ND). One combined footprint, 11 mm centre spacing. Pads 1/2/3 = mic tip/ring/sleeve, 4/5/6 = speaker tip/ring/sleeve."),
+    ("CAT 3.5 mm (SJ1-3523N)", "allstar:Jack_3.5mm_CUI_SJ1-3523N_Horizontal"): (
+        "CAT 3.5 mm (SJ1-3523N)", "C20182914", "Extended; buy (DigiKey CP1-3523N-ND, no LCSC stock)",
+        "Hand-solder (through-hole)",
+        "Same part as the K1 3.5 mm mic jack: CUI SJ1-3523N (LCSC C20182914, DigiKey CP1-3523N-ND). Rear panel, hand-solder. "
+        "Footprint allstar:Jack_3.5mm_CUI_SJ1-3523N_Horizontal, pads T/R/S = tip/ring/sleeve"),
     ("AP63201WU", "Package_TO_SOT_SMD:TSOT-23-6"): (
         "AP63201WU", "C2071044", "Extended", "JLC assembly",
         "Buck 8-15 V -> 5.2 V, 2 A, forced PWM"),

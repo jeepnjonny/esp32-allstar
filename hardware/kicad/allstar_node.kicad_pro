@@ -515,6 +515,101 @@
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "ANALOG",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "POWER",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.6,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "POWER_LT",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "SPEAKER",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.4,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.2,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.25,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "USB",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -522,7 +617,356 @@
     },
     "net_colors": {},
     "netclass_assignments": {},
-    "netclass_patterns": []
+    "netclass_patterns": [
+      {
+        "netclass": "POWER",
+        "pattern": "VIN_DC"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "/Power input and regulators/DC_RAW"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "/Power input and regulators/DC_F"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "/Power input and regulators/BUCK_OUT"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "/Power input and regulators/BUCK_SW"
+      },
+      {
+        "netclass": "POWER",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "POWER_LT",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "POWER_LT",
+        "pattern": "/Power input and regulators/VBUS_F"
+      },
+      {
+        "netclass": "POWER_LT",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "POWER_LT",
+        "pattern": "+5VA"
+      },
+      {
+        "netclass": "POWER_LT",
+        "pattern": "+3.3VA"
+      },
+      {
+        "netclass": "SPEAKER",
+        "pattern": "SPK_OUT"
+      },
+      {
+        "netclass": "SPEAKER",
+        "pattern": "/Speaker amplifier/AMP_OUT"
+      },
+      {
+        "netclass": "SPEAKER",
+        "pattern": "/Speaker amplifier/SPK_RET"
+      },
+      {
+        "netclass": "SPEAKER",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/K1_SPK"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/Power input and regulators/USB_DP_C"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "/Power input and regulators/USB_DN_C"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DP"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_DN"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "ADC_INL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "ADC_INR"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "ADC2_INL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "DAC_OUTL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "DAC_OUTR"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "DAC2_OUTL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "MIC_AMP_OUT"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "MIC_INN"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P1_RX_VREF"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P2_RX_VREF"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P1_RX1200"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P1_RX9600"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P1_TX"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P1_TX_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P2_RX1200"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P2_RX9600"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P2_TX"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "P2_TX_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "KMIC_MIC_SENSE"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "KMIC_PTT_SENSE"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "Net-(C109-Pad1)"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "Net-(U13A--)"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "Net-(U9A--)"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "Net-(U9B-+)"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 Audio converters 1/ADC_VREF"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 Audio converters 1/DAC_CAPM"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 Audio converters 1/DAC_CAPP"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 Audio converters 1/DAC_LDOO"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 Audio converters 1/DAC_VNEG"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 Audio converters/ADC_VREF"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 Audio converters/DAC_CAPM"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 Audio converters/DAC_CAPP"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 Audio converters/DAC_LDOO"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 Audio converters/DAC_VNEG"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 TX audio/TX_B"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 TX audio/TX_B"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker amplifier/AMP_BYP"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker amplifier/AMP_IN"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker amplifier/AMP_IN_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker amplifier/AMP_ZOBEL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker amplifier/VOL_TOP"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/KMIC_MIC"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/KMIC_SLEEVE"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_BIAS_F"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_CPL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_RG"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Speaker mic (Kenwood K1) and preamp/MIC_VREF"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/DIN_RX1200_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/DIN_RX9600_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_AMP_OUT"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_AMP_R"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_GAIN_C"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_GAIN_X10"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_GAIN_X4"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_PIN4_9600"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_PIN5_1200"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 RX audio: pin select + buffer/RX_SEL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/DIN_RX1200_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/DIN_RX9600_A"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_AMP_OUT"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_AMP_R"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_GAIN_C"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_GAIN_X10"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_GAIN_X4"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_PIN4_9600"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_PIN5_1200"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/RX_SEL"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 RX audio: pin select + buffer/U13B_FB"
+      }
+    ]
   },
   "pcbnew": {
     "last_paths": {

@@ -173,7 +173,7 @@ still says "40 mm on top panel"; that note is out of date.
 |---|---|---|---|---|---|---|
 | J2 | DC jack 5.5 x 2.1 mm | 11.20 | 139.80 | 5.50 | Hole 7.5 | DC-5520 3D model: centre 5.5 above PCB. Note: the model jack face is at case Y 91.8, 5.2 mm behind the plate inner face (Y 97) |
 | J3 | Dual mini-DIN-6 (Kycon KMDGX) | 38.64 | 112.36 | 14.00 * | Rounded slot 14.6 x 28.4, r 0.5 (spans -0.2..28.2 above PCB) | Approximate model built from the Kycon drawing (14 x 27.5, face 1.55 mm behind the outer face). Check the height on a real part |
-| J8 | CAT 3.5 mm jack (PJ-313D) | 95.16 | 55.84 | 2.50 | Hole 6.5 | PJ-313D 3D model: nose 5.0, centre 2.55 above PCB (model face at Y 98.5, 1.5 mm into the plate) |
+| J8 | CAT 3.5 mm jack (CUI SJ1-3523N) | 95.11 | 55.89 | 2.55 | Hole 6.3, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model, same jack as the K1 mic jack: round nose 6.0. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
 | SW2 | CONFIG button | 109.11 | 41.89 | 4.00 | Hole 4.6 | ALPS SKHH right-angle model (LCSC C139764): actuator 3.3 square, centre 2.25 mm from the footprint origin (the old hole at the origin missed it), face 1.76 mm behind the outer face, so a fingertip or pen reaches it |
 | J12/J13 | RJ45 on WIZ850io | ~127.4 | 23.60 | 16.94 * | Rounded slot 16.2 x 14.0, r 1.2 | Plug-in module (not on the PCB). WIZnet drawing: opening 14 high, centre 16.9 above PCB; module centre X assumed halfway between the socket rows |
 
@@ -189,7 +189,7 @@ How far each connector face sits behind the outer face of its plate
 | J10 | K1 3.5 mm jack | -0.5 (nose proud) | CUI SJ1-3523N STEP model |
 | J10 | K1 2.5 mm jack | -0.2 (nose proud) | SameSky SJ1-2503A STEP model |
 | RV1 | Volume pot | shaft 11.4 proud | Bourns drawing (L = 20 from the body back) and the project model `Bourns_PTV09A-2020F_on_RK09K_footprint.step`; suits a 12 mm tall set-screw knob |
-| J8 | CAT 3.5 mm jack | 0.35 | PJ-313D .wrl model and footprint courtyard |
+| J8 | CAT 3.5 mm jack | -0.5 (nose proud) | CUI SJ1-3523N STEP model |
 | J2 | DC jack | 1.4 to 5.0 * | .wrl model, STEP model and courtyard disagree |
 | J1 | USB-C | 1.5 (recess floor at 1.9) | LCSC C165948 STEP model and footprint Fab outline |
 | D5/D6 | Light pipes | 0.19 | SLP3.0-150F model (L 3.81) |
@@ -200,13 +200,12 @@ No board vertex lies inside either plate with these models (checked on the
 GLB export).
 
 
-**3D model warning:** the JLC STEP files for J8 and J2 do not line up
-with their footprints, but the .wrl files do. KiCad's 3D viewer uses the
-.wrl, so it looks right there. A STEP or GLB export uses the STEP, which
-puts J8 3.35 mm too deep. The previews use a corrected offset for J8
-(`render/fix_step_offsets.py`); J2 is still shown from its STEP file. RV1
-(now a Bourns PTV09A-2 on the Alps footprint) uses the project model set by
-`hardware/tools/set_3d_models.py`.
+**3D model warning:** the JLC STEP file for J2 does not line up with its
+footprint, but the .wrl file does. KiCad's 3D viewer uses the .wrl, so it
+looks right there. A STEP or GLB export uses the STEP, which puts J2 at the
+wrong depth; the previews still show J2 from its STEP file. J8 now uses the
+project CUI SJ1-3523N model (in the footprint). RV1 (a Bourns PTV09A-2 on the
+Alps footprint) uses the project model set by `hardware/tools/set_3d_models.py`.
 
 ### Open items
 
@@ -313,7 +312,7 @@ python hardware/enclosure/make_case.py
 ```
 
 The script writes the 6 STL files to `hardware/enclosure/stl/` and runs
-model checks. Expected output ends with `checks passed: 199`.
+model checks. Expected output ends with `checks passed: 203`.
 
 Checks in the script:
 

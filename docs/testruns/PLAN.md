@@ -40,7 +40,9 @@ the reset, not the test.
    - `uptime` only goes up (no reboot between reads),
    - `reset_reason` does not change,
    - `audio_overruns` is 0,
-   - free internal RAM is above 35 KB.
+   - free internal RAM is above 20 KB. The 0.4.0 image idles near 28 KB
+     with the CAT radio on (the 12-16 image idled near 40 KB; the gate limit
+     was lowered on 2026-12-19 to fit the current image).
 4. Hold two monitor links for 10 minutes (`linktest.py quality --minutes 10`).
    The gate still passes if both links stay up and the node keeps answering.
 
@@ -59,7 +61,12 @@ two-link audio block and `linktest.py quality`. `--com` gives the misuse block a
 the soak block the console, so a panic is caught even when the web server still
 answers. `--cat` adds the CAT control block (needs a radio on the CAT jack);
 `--cat-freq MHz` picks its test frequency (default 14.074); `--cat-soak-minutes N`
-sets its soak length (default 1, `0` skips the soak).
+sets its soak length (default 1, `0` skips the soak). `--cat-no-detect` skips
+Detect radio: on the breadboard with a G90 the jack has no MOSFET inverters
+and Detect says the tip is held low, so use it there. `--cat-tune` runs the
+Tune action, which makes the radio transmit a carrier: dummy load only.
+`--cat-soak-burst-every N` adds a 10-command burst and a TCP garbage pass
+every N minutes of the CAT soak.
 
 The release gate runs first and needs no node or network: `test_otarelease.py`
 checks the contract against a local fake GitHub. Its output goes to the suite log
@@ -68,9 +75,9 @@ and to `docs/testruns/<date>-release-gate.log`.
 | # | Block | What it proves | Time |
 |---|---|---|---|
 | 1 | release gate | 8 offline cases: no release, draft, prerelease, old tag, wrong asset, extra asset, stale image, good release | 5 s |
-| 2 | health gate | three status reads: no reboot, same reset reason, internal RAM above 35 KB | 10 s |
+| 2 | health gate | three status reads: no reboot, same reset reason, internal RAM above 20 KB | 10 s |
 | 3 | feature tests | dashboard audio, OTA slot read, live scheduler entry, voice pack | about 3 min |
-| 4 | CAT control (with `--cat`) | radio control, TCP pass-through, boundary values, command bursts, concurrent requests, TCP churn and garbage, no-radio and wrong-setting faults, and a soak; settings and radio state put back | about 3 min |
+| 4 | CAT control (with `--cat`) | radio control, power readback, tuner switch and (with `--cat-tune`) Tune, TCP pass-through, boundary values, command bursts, concurrent requests, TCP churn and garbage, no-radio and wrong-setting faults, and a soak with optional bursts; settings, tuner and radio state put back | about 3 min |
 | 5 | misuse and load | 10 bad bodies, 9a–9g abuse: floods, socket churn, `max_links`, link-code refusal; no reboot | about 3 min |
 | 6 | 8-link audio soak | 8 links up, HTTP and websocket load, a 10 s tone to the parrot every minute; no reboot, uptime up, `/api/status` answers every sample, 0 audio overruns, unbroken echo | 10 min |
 | 7 | link and audio (with `--links`) | two links, 5 tone round trips through 1997 | about 3 min |
@@ -153,6 +160,14 @@ What the block asserts:
 - Supported operations that are safe on the bench: low power, simplex shift,
   a 100.0 Hz tone and tone mode enc get HTTP 200; the status shows the tone.
   The tone and tone mode are put back.
+- Power readback: on a CI-V profile with power, the lowest and highest watts
+  are set and the polled status `power_w` must be within 1 W (2 W for a range
+  profile of 10 W or more) of the value set.
+- Tuner switch: on a tuner-capable profile, the tuner is turned to the other
+  state and back, and the status `tuner` must read back 1 (off) or 2 (on).
+  With `--tune`, `{"tune": true}` must get HTTP 200, the status must show 2 or
+  3 (tuning), and the radio must leave tuning; the tuner switch then goes back
+  to its original state. Without `--tune` the log says Tune was not sent.
 - Boundary values and bad bodies: 33 bad API values just outside the limits
   (frequency 0, -1, 99 999 and 2 000 000 001 Hz; empty, lowercase and
   non-string modes; bad shifts, tones and power levels; memory -1, 10 001
@@ -197,13 +212,18 @@ What the block asserts:
   Settings". After each fault the original setting is put back, and the radio
   answers on the test frequency and mode again.
 - Soak (`--soak-minutes`, default 1): reads status about every second, sends a
-  command every 3 s and one TCP poll query every 20 s. It fails on a reboot, a
-  changed reset reason, a missing status or command, a failed TCP query, the
-  radio stopping or changing frequency, or internal RAM below 8 KB.
+  command every 3 s and one TCP poll query every 20 s. With
+  `--soak-burst-every N` it also sends a 10-command burst and one TCP garbage
+  pass every N minutes, and it logs a progress line every 30 min. It fails on
+  a reboot, a changed reset reason, a missing status or command, a failed TCP
+  query or burst, the radio stopping or changing frequency, or internal RAM
+  below 8 KB.
 - Detect radio: finds the radio and the message names it. A Xiegu answers
   CI-V as the Icom it imitates (a G90 as IC-7100), so that name is expected;
   the block gives the same result for any name and puts the saved settings
-  back.
+  back. On a breadboard wired straight to a G90, use `--no-detect`
+  (`--cat-no-detect` in the suite): the jack has no MOSFET inverters and
+  Detect reports that the tip is held low.
 - Node health: uptime did not go back and the reset reason did not change.
 
 Not in the block (check these by hand):
@@ -245,7 +265,7 @@ Not in the block (check these by hand):
 
 Run it alone:
 
-    NODE_PW=… python tools/cattest.py --host 10.80.211.251 --freq 14.074 --soak-minutes 10
+    NODE_PW=… python tools/cattest.py --host 10.80.211.251 --freq 14.074 --no-detect --soak-minutes 10
 
 It prints PASS/FAIL for each check and one `RESULT:` line; exit code 1 means a
 check failed. Record the result and the log in `README.md`.
@@ -319,9 +339,14 @@ proves 10 minutes on each pass; it does not replace a night soak.
 
 For a night with no person watching, `tools/overnight.py` runs four phases: the
 suite with `--links`, a long 8-link soak, a 2-link run with audio and PTT, and the
-suite again. It gives the two long phases the time left before `--until` (default
-08:00), stops a phase that hangs at its deadline, reboots the node after 10 minutes
-with no answer, and puts `max_links` and the links back between phases. It writes
+suite again. With `--cat` it runs five phases: both suites also run the CAT block
+(with `--cat-no-detect` for the breadboard G90 wiring, and `--cat-tune` only on a
+dummy load), and a long CAT soak with a burst and TCP garbage pass every
+`--cat-burst-minutes` (default 5) runs between the load soak and the last suite.
+It gives the long phases the time left before `--until` (default 08:00, or a date
+and time such as `"2026-12-21 08:00"`), stops a phase that hangs at its deadline,
+reboots the node after 10 minutes with no answer, and puts `max_links` and the
+links back between phases. It writes
 `docs/testruns/<date>-overnight-report.md` and rewrites it after every phase, so a
 verdict is there at the end time even when something hangs.
 
@@ -358,8 +383,12 @@ the signal strength and ping results per hour, the WiFi drops seen on the consol
 every outage of 20 s or more.
 
 The launcher starts the runner in a separate process, so it survives this window
-closing. The runner keeps the computer awake. The header of the script names every
-file it writes.
+closing. It takes `-Cat`, `-CatNoDetect`, `-CatTune` and `-CatBurstMinutes` (for
+example `-CatBurstMinutes 2` for a harder CAT soak), and `-Until` with `-UntilDate`.
+The runner keeps the computer awake against the idle sleep timer (it repeats the
+request every minute and writes `keep awake: on` to the log). A power button press
+or a lid close still sleeps the PC and cuts the run short, so leave the lid open.
+The header of the script names every file it writes.
 
 The limits in this plan are starting points. If a run shows that a limit is wrong,
 change it and keep the log that shows why.

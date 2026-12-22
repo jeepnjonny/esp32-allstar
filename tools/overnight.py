@@ -11,6 +11,11 @@ Plan, in order:
   3. loadtest.py --soak N     2 own links, audio, PTT, leak and recovery checks
   4. suite.py --links         the same full pass again, on the node the night left
 
+With --cat (needs a radio on the CAT jack), the plan has five phases: the suite gets
+--cat, phase 4 is a long cattest.py soak (with --cat-no-detect, --cat-tune and
+--cat-burst-minutes), and the final suite also gets --cat.
+--until takes a clock time (08:00) or --until-date gives the date (YYYY-MM-DD).
+
 Two networks: give --host twice, the Ethernet address first and the Wi-Fi address second.
   python tools/overnight.py --host 192.168.0.13 --host 10.80.211.251 --com COM28 --check
 The run is then phase 3 alone, for the whole night: the other phases dial nodes that are
@@ -47,12 +52,20 @@ OUT = os.path.join(ROOT, "docs", "testruns")
 DAY = time.strftime("%Y-%m-%d")
 LOG_PATH = os.path.join(OUT, DAY + "-overnight.log")
 REPORT_PATH = os.path.join(OUT, DAY + "-overnight-report.md")
-PLAN = [
+PLAN_4 = [
     ("suite", "full suite, links and quality"),
     ("soak8", "8-link audio soak"),
     ("load", "2-link audio, PTT and leak soak"),
     ("suite", "full suite again"),
 ]
+PLAN_CAT = [
+    ("suite", "full suite, links, quality and CAT"),
+    ("soak8", "8-link audio soak"),
+    ("load", "2-link audio, PTT and leak soak"),
+    ("cat", "CAT control, tuner and pass-through soak"),
+    ("suite", "full suite with CAT again"),
+]
+PLAN = PLAN_4
 RUN = [1, 2, 3, 4]                  # the phases of this night; phase 3 alone with two addresses
 LOAD_LINKS = ["1997:T", "634930:M"]  # phase 3: the private parrot and hub, on the node's Wi-Fi subnet
 LOCK, LOG_FILE = threading.Lock(), None
@@ -72,6 +85,9 @@ def minutes_until(when):
 
 
 def parse_until(text):
+    """A clock time (08:00, the next one from now) or a date and time (2026-12-21 08:00)."""
+    if " " in text or "T" in text:
+        return datetime.datetime.strptime(text.replace("T", " "), "%Y-%m-%d %H:%M")
     hh, mm = (int(x) for x in text.split(":"))
     now = datetime.datetime.now()
     end = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
@@ -469,14 +485,38 @@ def emit_report(*args, **kw):
             pass
 
 
-def keep_awake():
+def keep_awake(interval=60):
+    """Keep the PC from sleeping on its idle timer for the whole run.
+
+    Windows keeps the request per thread, so it is set again every minute from a
+    thread that lives as long as the runner. A power button press or a lid close
+    still sleeps the PC: no program can block that. Returns True when Windows
+    accepted the request.
+    """
     if os.name != "nt":
-        return
+        return True
     try:
         import ctypes
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
-    except OSError:
-        pass
+        k32 = ctypes.windll.kernel32
+        k32.SetThreadExecutionState.argtypes = [ctypes.c_uint]
+        k32.SetThreadExecutionState.restype = ctypes.c_uint
+    except (OSError, AttributeError) as e:
+        log("keep awake: not available: %r" % e)
+        return False
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+    if not k32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED):
+        log("keep awake: Windows refused the request")
+        return False
+
+    def hold():
+        while True:
+            time.sleep(interval)
+            if not k32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED):
+                log("keep awake: Windows refused the request")
+                return
+
+    threading.Thread(target=hold, daemon=True, name="keep-awake").start()
+    return True
 
 
 # ------------------------------------------------------------------ simulation
@@ -699,13 +739,26 @@ def preflight(status, config, hosts):
 
 
 def main():
-    global LOG_FILE, RUN
+    global LOG_FILE, RUN, PLAN
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", action="append", help="node address (default: the bench node, 10.80.211.251); "
                     "give it twice, Ethernet then Wi-Fi, to test both networks at once")
     ap.add_argument("--password", default=os.environ.get("NODE_PW", ""))
     ap.add_argument("--com", default="COM28", help="serial port for the console, empty to skip")
-    ap.add_argument("--until", default="08:00", help="clock time the report must be ready (default 08:00)")
+    ap.add_argument("--until", default="08:00",
+                    help="clock time the report must be ready (08:00 = the next one) or 'YYYY-MM-DD HH:MM'")
+    ap.add_argument("--until-date", default="",
+                    help="date for --until, YYYY-MM-DD (for example 2026-12-21 for Monday morning)")
+    ap.add_argument("--cat", action="store_true",
+                    help="add a CAT soak phase and pass --cat to both suites (radio on the CAT jack)")
+    ap.add_argument("--cat-no-detect", action="store_true",
+                    help="pass --no-detect to the CAT blocks (breadboard G90 wiring)")
+    ap.add_argument("--cat-tune", action="store_true",
+                    help="run the Tune action in the CAT block (the radio transmits; dummy load only)")
+    ap.add_argument("--cat-soak-minutes", type=float, default=5.0,
+                    help="CAT soak inside suite runs (default 5; 0 skips it)")
+    ap.add_argument("--cat-burst-minutes", type=float, default=5.0,
+                    help="minutes between bursts in the long CAT soak (default 5)")
     ap.add_argument("--expect-version", default=open(os.path.join(ROOT, "version.txt")).read().strip()
                     if os.path.exists(os.path.join(ROOT, "version.txt")) else "")
     ap.add_argument("--check", action="store_true", help="log in, check the node and the setup, and exit; no test runs")
@@ -721,10 +774,13 @@ def main():
     a.host, two = hosts[0], len(hosts) == 2
     if two:
         RUN = [3]
+    elif a.cat:
+        PLAN = PLAN_CAT
+        RUN = [1, 2, 3, 4, 5]
     if not a.password:
         sys.exit("NODE_PW (or --password) is needed: every block logs in")
     started = datetime.datetime.now()
-    end_at = parse_until(a.until)
+    end_at = parse_until((a.until_date + " " + a.until).strip() if a.until_date else a.until)
     middle_end = end_at - datetime.timedelta(minutes=10 if two else 55)     # two networks: no suite after the soak
     nodes = [Node(h, a.password) for h in hosts]
 
@@ -747,19 +803,30 @@ def main():
         if two:
             print("3 loadtest on both networks: starts now, until %s" % middle_end.strftime("%H:%M"))
             return 0
-        print("1 suite --links: starts now, cap 55 min")
-        print("2 soak8: 53% of the time left after phase 1, minus 8 min for setup")
-        print("3 loadtest: the rest of the time before %s" % middle_end.strftime("%H:%M"))
-        print("4 suite --links: the time left before %s" % (end_at - datetime.timedelta(minutes=8)).strftime("%H:%M"))
+        print("1 suite --links%s: starts now, cap 55 min" % (" --cat" if a.cat else ""))
+        if a.cat:
+            print("2 soak8: 20% of the time left after phase 1, minus 5 min for setup")
+            print("3 loadtest: 38% of that time, minus 5 min")
+            print("4 cat soak: the rest of the time before %s" % middle_end.strftime("%H:%M"))
+            print("5 suite --links --cat: the time left before %s" % (end_at - datetime.timedelta(minutes=8)).strftime("%H:%M"))
+        else:
+            print("2 soak8: 53% of the time left after phase 1, minus 8 min for setup")
+            print("3 loadtest: the rest of the time before %s" % middle_end.strftime("%H:%M"))
+            print("4 suite --links: the time left before %s" % (end_at - datetime.timedelta(minutes=8)).strftime("%H:%M"))
         return 0
 
     os.makedirs(OUT, exist_ok=True)
     LOG_FILE = open(LOG_PATH, "a", encoding="utf-8")
-    keep_awake()
+    if keep_awake():
+        log("keep awake: on (a power button press or a lid close still sleeps the PC)")
+    else:
+        log("WARNING: keep awake is off; the PC may sleep and cut the run short")
     write_report.host, write_report.com = " and ".join(hosts), a.com or "none"
     write_report.final_status, write_report.final_limit = None, None
-    log("plan: %s, report by %s, host %s, console %s" % (
-        "phase 3 on both networks" if two else "four phases", end_at.strftime("%F %H:%M"), " and ".join(hosts), a.com or "none"))
+    log("plan: %s%s, report by %s, host %s, console %s" % (
+        "phase 3 on both networks" if two else "%d phases" % len(PLAN),
+        " with the CAT soak" if a.cat and not two else "",
+        end_at.strftime("%F %H:%M"), " and ".join(hosts), a.com or "none"))
     log("version.txt says %s" % (a.expect_version or "nothing"))
 
     node = nodes[0]
@@ -810,12 +877,25 @@ def main():
     stop, events, phases = threading.Event(), [], []
     threading.Thread(target=watch, args=(nodes, stop, events), kwargs={"com": a.com}, daemon=True).start()
     py = sys.executable
+    last_idx = len(PLAN)
+
+    def suite_cmd(with_cat):
+        cmd = [py, "tools/suite.py", "--host", a.host, "--links",
+               "--soak-minutes", "10", "--quality-minutes", "10"]
+        if a.com:
+            cmd += ["--com", a.com]
+        if with_cat:
+            cmd += ["--cat", "--cat-soak-minutes", str(a.cat_soak_minutes),
+                    "--cat-soak-burst-every", "0"]
+            if a.cat_no_detect:
+                cmd += ["--cat-no-detect"]
+            if a.cat_tune:
+                cmd += ["--cat-tune"]
+        return cmd
+
     try:
         if not two:
-            cmd1 = [py, "tools/suite.py", "--host", a.host, "--links",
-                    "--soak-minutes", "10", "--quality-minutes", "10"]
-            if a.com:
-                cmd1 += ["--com", a.com]
+            cmd1 = suite_cmd(a.cat)
             running = dict(idx=1, log=phase_log(1, "suite"))
             emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
             phases.append(guarded_phase(1, "suite", PLAN[0][1], cmd1,
@@ -824,7 +904,12 @@ def main():
             guarded_idle(node, limit)
 
             left = minutes_until(middle_end)
-            soak_min = int(left * 0.53) - 8
+            if a.cat:
+                soak_min = int(left * 0.20) - 5          # about 8 h in a 44 h window
+                load_share = int(left * 0.38) - 5        # about 16 h: the D1 proof needs 15 h or more
+            else:
+                soak_min = int(left * 0.53) - 8
+                load_share = None
             if soak_min >= 20:
                 cmd2 = [py, "tools/soak8.py", "--host", a.host, "--minutes", str(soak_min)]
                 if a.com:
@@ -837,7 +922,9 @@ def main():
             else:
                 log("phase 2 skipped: only %.0f min left" % left)
 
-        load_min = int(minutes_until(middle_end)) - 14
+            load_min = load_share if load_share is not None else int(minutes_until(middle_end)) - 14
+        else:
+            load_min = int(minutes_until(middle_end)) - 14
         if load_min >= 20:
             cmd3 = [py, "tools/loadtest.py", "--soak", str(load_min), "--audio", "--ptt"]
             for h in hosts:
@@ -855,18 +942,36 @@ def main():
             log("phase 3 skipped: only %.0f min left" % minutes_until(middle_end))
 
         if not two:
+            if a.cat:
+                cat_min = int(minutes_until(middle_end)) - 12
+                if cat_min >= 20:
+                    cmd_cat = [py, "tools/cattest.py", "--host", a.host,
+                               "--soak-minutes", str(cat_min),
+                               "--soak-burst-every", str(a.cat_burst_minutes)]
+                    if a.cat_no_detect:
+                        cmd_cat += ["--no-detect"]
+                    if a.cat_tune:
+                        cmd_cat += ["--tune"]
+                    running = dict(idx=4, log=phase_log(4, "cat"))
+                    emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
+                    phases.append(guarded_phase(4, "cat", PLAN[3][1], cmd_cat,
+                                                datetime.datetime.now() + datetime.timedelta(minutes=cat_min + 15), node))
+                    guarded_idle(node, limit)
+                else:
+                    log("CAT soak phase skipped: only %.0f min left" % minutes_until(middle_end))
+
             left = minutes_until(end_at - datetime.timedelta(minutes=8))
             if left >= 18:
-                links = ["--links"] if left >= 34 else []
-                cmd4 = [py, "tools/suite.py", "--host", a.host, "--soak-minutes", "10"] + links
+                cmd_final = suite_cmd(a.cat) if (a.cat or left >= 34) else [
+                    py, "tools/suite.py", "--host", a.host, "--soak-minutes", "10"]
                 if a.com:
-                    cmd4 += ["--com", a.com]
-                running = dict(idx=4, log=phase_log(4, "suite"))
+                    cmd_final += ["--com", a.com]
+                running = dict(idx=last_idx, log=phase_log(last_idx, "suite"))
                 emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
-                phases.append(guarded_phase(4, "suite", PLAN[3][1], cmd4,
+                phases.append(guarded_phase(last_idx, "suite", PLAN[last_idx - 1][1], cmd_final,
                                             end_at - datetime.timedelta(minutes=8), node))
             else:
-                log("phase 4 skipped: only %.0f min left" % left)
+                log("final suite skipped: only %.0f min left" % left)
     finally:
         stop.set()
         guarded_idle(node, limit, wait_min=3)

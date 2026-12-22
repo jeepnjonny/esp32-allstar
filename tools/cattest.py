@@ -20,6 +20,11 @@ What it checks:
   values back from the radio;
 - operations the model does not support (caps in /api/status): HTTP 409
   "not supported by this radio"; the ones it supports are sent and accepted;
+- power readback: on CI-V radios, set watts at the low and high end and check
+  that the polled status power_w follows;
+- tuner switch: on tuner-capable radios, turn the tuner on and off and check
+  the readback; the original state is put back. The Tune action is sent only
+  with --tune, because it makes the radio transmit a carrier;
 - the profile matches /api/cat/profiles: label and capability flags;
 - out-of-band frequency: a frequency outside the profile bands gets 409
   "frequency is outside this radio's bands" and the radio does not change;
@@ -41,16 +46,19 @@ What it checks:
 - faults: radio control Off, a wrong baud rate, a wrong CI-V address and an
   invalid CI-V address text. Each restores and the radio answers again;
 - soak: --soak-minutes (default 1) of status reads, commands and TCP poll
-  queries; checks no reboot, the radio still answers and internal RAM stays
-  above 8 KB;
+  queries; --soak-burst-every adds a 10-command burst and a TCP garbage pass
+  every N minutes; checks no reboot, the radio still answers and internal RAM
+  stays above 8 KB;
 - Detect radio finds the radio, and the saved settings are put back;
 - the node stayed up (uptime did not go back, reset reason did not change).
 
 Memory recall is not sent (there is no readback to prove it or restore it):
-check that one by hand on the Radio control tile. A true no-radio test (radio
-off or CAT cord unplugged) and a radio power cycle need a person at the bench;
-the plan lists those manual steps. Prints one RESULT line and exits 1 on FAIL.
-A WARN does not fail the run.
+check that one by hand on the Radio control tile. On a breadboard wired
+straight to a G90 the jack has no MOSFET inverters, so Detect radio cannot
+work ("the 3.5 mm tip is held low"): use --no-detect there. A true no-radio
+test (radio off or CAT cord unplugged) and a radio power cycle need a person
+at the bench; the plan lists those manual steps. Prints one RESULT line and
+exits 1 on FAIL. A WARN does not fail the run.
 """
 import argparse, json, os, socket, sys, threading, time
 
@@ -62,9 +70,10 @@ SNAP_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_enable", "ser_tc
 CAT_CFG_KEYS = ("cat_profile", "cat_civ_addr", "cat_poll_ms", "ser_baud", "ser_line", "ser_format")
 BAUDS = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 LINES = ("3.5 mm", "3.5 mm CI-V", "3.5 mm inverted")
-CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM, CAP_DIG, CAP_FM = 1, 2, 4, 8, 16, 32, 64
+CAP_SSB, CAP_SHIFT, CAP_TONE, CAP_POWER, CAP_MEM, CAP_DIG, CAP_FM, CAP_TUNER = 1, 2, 4, 8, 16, 32, 64, 128
 CAP_BITS = {"ssb": CAP_SSB, "shift": CAP_SHIFT, "tone": CAP_TONE,
-            "power": CAP_POWER, "mem": CAP_MEM, "dig": CAP_DIG, "fm": CAP_FM}
+            "power": CAP_POWER, "mem": CAP_MEM, "dig": CAP_DIG, "fm": CAP_FM,
+            "tuner": CAP_TUNER}
 CALLING_HZ = (14074000, 146520000)
 XIE_ANY_ADDR = ("g90", "x6100", "x108g")
 
@@ -352,8 +361,12 @@ def main():
     ap.add_argument("--freq", type=float, default=None,
                     help="test frequency in MHz inside the profile bands (default: a calling frequency for the profile)")
     ap.add_argument("--no-detect", action="store_true", help="skip the Detect radio check")
+    ap.add_argument("--tune", action="store_true",
+                    help="send the tuner Tune action (the radio transmits a carrier; dummy load only)")
     ap.add_argument("--soak-minutes", type=float, default=1.0,
                     help="minutes of CAT soak at the end (default 1; 0 skips it)")
+    ap.add_argument("--soak-burst-every", type=float, default=0.0,
+                    help="minutes between a command burst and TCP churn in the soak (0 = off)")
     a = ap.parse_args()
     if not a.password:
         ap.error("--password is needed: the test uses a login")
@@ -361,6 +374,8 @@ def main():
         ap.error("--freq must be 0.1 to 2000 MHz")
     if a.soak_minutes < 0:
         ap.error("--soak-minutes must be 0 or more")
+    if a.soak_burst_every < 0:
+        ap.error("--soak-burst-every must be 0 or more")
 
     node = Node(a.host, a.password)
     st0 = node.status()
@@ -385,11 +400,13 @@ def main():
             "on": bool(cat0), "radio": cat0.get("radio", ""),
             "profile": str(snap.get("cat_profile") or "")}
     target = 0
-    state = {"sock": None, "ser_changed": False, "detect_done": False, "radio_tested": False}
+    state = {"sock": None, "ser_changed": False, "detect_done": False, "radio_tested": False,
+             "tuner_cap": False}  # JSON tuner: 0 off, 1 on, 2 tuning (absent = not read)
     restore = {"tried": False, "ok": False, "why": ""}
     override_snap = {"attempted": False, "text": "", "changed": False, "ok": False, "why": "not tested"}
     work_snap = dict(snap)                 # working settings after any auto-Detect
     radio_home = {"freq": orig["freq"], "mode": orig["mode"]}
+    tuner_home = {"known": False, "on": False}
 
     def cfg_post(diff):
         s, b, _ = node.req("POST", "/api/config", diff)
@@ -457,8 +474,20 @@ def main():
             notes.append("mode HTTP %d" % s)
             time.sleep(settle)
         cur = cat_of(node)[1]
-        restore["ok"] = cur.get("freq") == radio_home["freq"] and cur.get("mode") == radio_home["mode"]
-        restore["why"] = "now %s %s (%s)" % (fmt_hz(cur.get("freq", 0)), cur.get("mode") or "-", ", ".join(notes) or "no change needed")
+        tuner_ok = True
+        if state.get("tuner_cap") and tuner_home["known"]:
+            want_t = 1 if tuner_home["on"] else 0
+            if cur.get("tuner") in (0, 1) and cur.get("tuner") != want_t:
+                s, b, _ = node.req("POST", "/api/cat", {"tuner": tuner_home["on"]})
+                notes.append("tuner HTTP %d" % s)
+                time.sleep(settle)
+                cur = cat_of(node)[1]
+            tuner_ok = (cur.get("tuner") == 2 if cur.get("tuner") == 2 else cur.get("tuner") == want_t)
+        restore["ok"] = (cur.get("freq") == radio_home["freq"] and cur.get("mode") == radio_home["mode"]
+                         and tuner_ok)
+        restore["why"] = "now %s %s%s (%s)" % (fmt_hz(cur.get("freq", 0)), cur.get("mode") or "-",
+                                              "" if tuner_ok else " tuner not put back",
+                                              ", ".join(notes) or "no change needed")
 
     try:
         profile_id = str(cfg.get("cat_profile") or "")
@@ -520,6 +549,9 @@ def main():
                 orig["freq"], orig["mode"] = cat.get("freq", 0), cat.get("mode", "")
                 orig["radio"] = cat.get("radio", orig["radio"])
                 radio_home["freq"], radio_home["mode"] = orig["freq"], orig["mode"]
+                if caps & CAP_TUNER and cat.get("tuner") in (0, 1):
+                    tuner_home["known"] = True
+                    tuner_home["on"] = (cat.get("tuner") == 1)
                 settle = min(max(int(cfg.get("cat_poll_ms") or 1000) / 1000.0, 0.8), 3.0) + 0.5
                 check("radio answers", "PASS", "%s, %s %s (caps 0x%02x)"
                       % (cat.get("radio"), fmt_hz(orig["freq"]), orig["mode"] or "-", caps))
@@ -569,6 +601,8 @@ def main():
                     unsupported += [("power", {"power": "low"}), ("power_w", {"power_w": 5})]
                 if not caps & CAP_FM:
                     unsupported.append(("mode FM", {"mode": "FM"}))
+                if not caps & CAP_TUNER:
+                    unsupported += [("tuner", {"tuner": True}), ("tune", {"tune": True})]
                 bad_ops = []
                 for name, body_json in unsupported:
                     s, b, _ = node.req("POST", "/api/cat", body_json)
@@ -618,6 +652,77 @@ def main():
                       (", ".join(n for n, _ in sup) or "none for this model")
                       + (" (tone limits 67.0 and 254.1 Hz)" if caps & CAP_TONE else "")
                       + ("" if not bad_sup else "; failed: " + "; ".join(bad_sup)))
+                # 4a. power readback (CI-V 14 0A) and the tuner switch
+                if caps & CAP_POWER and str(profile.get("proto") or "") == "civ":
+                    pw = profile.get("power") or {}
+                    pk = pw.get("kind")
+                    pwatts = [int(w) for w in (pw.get("watts") or []) if int(w) > 0]
+                    maxw = int(profile.get("max_w") or 0)
+                    if pk == "range" and len(pwatts) == 2:
+                        probes = [pwatts[0], pwatts[1]]
+                    elif pk == "steps" and pwatts:
+                        probes = [pwatts[0], pwatts[-1]]
+                    elif maxw > 0:
+                        probes = [min(maxw, 5), maxw]
+                    else:
+                        probes = []
+                    if probes:
+                        pbad = []
+                        for w in probes:
+                            s, b, _ = node.req("POST", "/api/cat", {"power_w": w}, timeout=10)
+                            if s != 200:
+                                pbad.append("set %d W -> HTTP %d %s" % (w, s, err_text(b)))
+                                continue
+                            time.sleep(settle + 0.3)
+                            _, c = cat_of(node)
+                            got = int(c.get("power_w") or 0)
+                            tol = 2 if pk == "range" and maxw >= 10 else 1
+                            if not got or abs(got - w) > tol:
+                                pbad.append("set %d W, status reads %s W" % (w, got or "none"))
+                        check("power readback", "PASS" if not pbad else "FAIL",
+                              "set %s W, status power_w matched=%s"
+                              % ("/".join(str(w) for w in probes), not pbad)
+                              + ("" if not pbad else "; " + "; ".join(pbad)))
+                if caps & CAP_TUNER:
+                    state["tuner_cap"] = True
+                    tbad = []
+                    base_t = cat_of(node)[1].get("tuner")
+                    if base_t not in (0, 1):
+                        tbad.append("status tuner %s, expected 0 (off) or 1 (on)"
+                                    % (base_t if base_t is not None else "missing"))
+                    else:
+                        for want in (base_t != 1, base_t == 1):
+                            s, b, _ = node.req("POST", "/api/cat", {"tuner": want}, timeout=10)
+                            if s != 200:
+                                tbad.append("tuner %s -> HTTP %d %s"
+                                            % ("on" if want else "off", s, err_text(b)))
+                                continue
+                            want_n = 1 if want else 0
+                            c = wait_cat(node, lambda c, wn=want_n: c.get("tuner") == wn,
+                                         max(3.0, settle + 2.0))
+                            if c.get("tuner") != want_n:
+                                tbad.append("asked tuner %s, status %s"
+                                            % ("on" if want else "off", c.get("tuner")))
+                    check("tuner switch", "PASS" if not tbad else "FAIL",
+                          "on and off read back from the radio" if not tbad else "; ".join(tbad))
+                    if a.tune:
+                        ubad = []
+                        s, b, _ = node.req("POST", "/api/cat", {"tune": True}, timeout=15)
+                        if s != 200:
+                            ubad.append("tune -> HTTP %d %s" % (s, err_text(b)))
+                        else:
+                            c = wait_cat(node, lambda c: c.get("tuner") in (1, 2), 8)
+                            if c.get("tuner") not in (1, 2):
+                                ubad.append("status tuner %s after tune, expected 1 (on) or 2 (tuning)"
+                                            % c.get("tuner"))
+                            wait_cat(node, lambda c: c.get("tuner") != 2, 30)
+                        check("tune cycle", "PASS" if not ubad else "FAIL",
+                              "tune accepted and the radio left tuning" if not ubad else "; ".join(ubad))
+                        if tuner_home["known"]:
+                            node.req("POST", "/api/cat", {"tuner": tuner_home["on"]}, timeout=10)
+                            wait_cat(node, lambda c: c.get("tuner") == (1 if tuner_home["on"] else 0), 8)
+                    else:
+                        log("info: Tune was not sent (--tune not given: it makes the radio transmit a carrier)")
                 if caps & CAP_MEM:
                     log("info: memory recall was not sent (no readback to verify or restore it: check by hand)")
 
@@ -671,6 +776,11 @@ def main():
                        ({"power_w": 0}, "power_w must be"),
                        ({"power_w": 2.5}, "power_w must be"),
                        ({"power_w": 70000}, "power_w must be"),
+                       ({"tuner": "on"}, "nothing to set"),
+                       ({"tuner": 1}, "nothing to set"),
+                       ({"tuner": None}, "nothing to set"),
+                       ({"tune": False}, "nothing to set"),
+                       ({"tune": "yes"}, "nothing to set"),
                        ({"mem": 10000}, "memory channel out of range"),
                        ({"mem": 10001}, "memory channel out of range"),
                        ({"mem": 999999}, "memory channel out of range"),
@@ -705,7 +815,7 @@ def main():
                       + ("" if not raw_res else "; " + "; ".join(raw_res)))
 
                 # settings boundary values: out of range must give 400; poll limits must work and go back
-                bad_cfg = [({"cat_profile": "x" * 16}, "cat_profile is too long"),
+                bad_cfg = [({"cat_profile": "x" * 16}, "cat_profile is longer than 15 characters"),
                            ({"cat_profile": 5}, "cat_profile must be a string"),
                            ({"cat_poll_ms": 249}, "cat_poll_ms must be between"),
                            ({"cat_poll_ms": 10001}, "cat_poll_ms must be between"),
@@ -1166,9 +1276,12 @@ def main():
                     rr_s0 = sy_s.get("reset_reason", rr0)
                     if isinstance(sy_s.get("heap_int"), (int, float)):
                         heaps.append(int(sy_s["heap_int"]))
-                    n_status = n_cmd = n_q = 0
+                    n_status = n_cmd = n_q = n_burst = 0
                     cmd_max = 0.0
                     next_cmd, next_tcp = time.time(), time.time() + min(20.0, max(1.0, minutes * 30))
+                    burst_every = a.soak_burst_every * 60.0
+                    next_burst = (time.time() + burst_every) if burst_every > 0 else float("inf")
+                    next_log = soak_t0 + 1800.0
                     while time.time() < soak_end:
                         now = time.time()
                         try:
@@ -1231,6 +1344,38 @@ def main():
                                 if not c.get("ok") or c.get("paused"):
                                     sfail("polling did not resume after TCP query")
                             next_tcp = time.time() + 20.0
+                        if time.time() >= next_burst:
+                            bfail = []
+                            for j in range(10):
+                                body = {"freq": target} if j % 2 == 0 else {"mode": want_mode}
+                                try:
+                                    s, b, _ = node.req("POST", "/api/cat", body, timeout=10)
+                                except OSError as e:
+                                    bfail.append("%s: %s" % (body, type(e).__name__))
+                                    continue
+                                if s != 200:
+                                    bfail.append("%s -> HTTP %d %s" % (body, s, err_text(b)))
+                            sock = tcp_open(node.host, port, tries=4)
+                            if sock is None:
+                                bfail.append("TCP connect failed")
+                            else:
+                                try:
+                                    sock.sendall(garbage_frames(profile, addr)[0])
+                                    time.sleep(0.05)
+                                except OSError as e:
+                                    bfail.append("TCP garbage: %s" % type(e).__name__)
+                                finally:
+                                    sock.close()
+                                wait_cat(node, lambda c: not c.get("paused"), 5)
+                                time.sleep(min(settle, 2.0))
+                            n_burst += 1
+                            if bfail:
+                                sfail("burst %d: %s" % (n_burst, "; ".join(bfail[:3])))
+                            next_burst = time.time() + burst_every
+                        if time.time() >= next_log:
+                            log("soak progress: %.0f min in, %d status reads, %d commands, %d TCP queries, %d bursts"
+                                % ((time.time() - soak_t0) / 60.0, n_status, n_cmd, n_q, n_burst))
+                            next_log += 1800.0
                         time.sleep(max(0.0, min(1.0, soak_end - time.time())))
                     end_st = node.status() or {}
                     end_sy = end_st.get("sys") or {}
@@ -1246,9 +1391,9 @@ def main():
                                and up_end >= up_s0 and end_sy.get("reset_reason", rr_s0) == rr_s0
                                and heap_min >= 8 * 1024)
                     check("CAT soak (%g min)" % minutes, "PASS" if soak_ok else "FAIL",
-                          "%d status reads, %d commands, %d TCP queries; slowest command %.2f s; "
+                          "%d status reads, %d commands, %d TCP queries, %d bursts; slowest command %.2f s; "
                           "uptime +%ss in %.0fs; heap low %.1f KB, end %.1f KB; radio answers=%s"
-                          % (n_status, n_cmd, n_q, cmd_max, up_end - up_s0, elapsed,
+                          % (n_status, n_cmd, n_q, n_burst, cmd_max, up_end - up_s0, elapsed,
                              heap_min / 1024.0, heap_end / 1024.0, bool(c.get("ok")))
                           + ("" if not soak_fail else "; " + "; ".join(soak_fail[:4])))
                     if state["ser_changed"]:

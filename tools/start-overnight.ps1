@@ -12,15 +12,23 @@ Two networks at once, Ethernet and Wi-Fi (the 2-link soak only, see tools/overni
 
 The setup is checked first, and nothing starts when the check fails.
 
-Optional: -Until 08:00, -HostName 10.80.211.251, -Com COM28, -Python <path>.
+Optional: -Until 08:00 (or -UntilDate 2026-12-21 with -Until 08:00), -HostName 10.80.211.251, -Com COM28, -Python <path>,
+-Cat and -CatNoDetect (a CAT radio on the jack; -CatNoDetect for a breadboard
+wired straight to a G90), -CatTune (the Tune action, dummy load only),
+-CatBurstMinutes 2 (minutes between CAT soak bursts, default 5; lower is harder).
 The report is docs/testruns/<date>-overnight-report.md.
 #>
 param(
     [string]$Until = "08:00",
+    [string]$UntilDate = "",
     [string]$HostName = "10.80.211.251",
     [string]$WifiHost = "",
     [string]$Com = "COM28",
-    [string]$Python = "python"
+    [string]$Python = "python",
+    [switch]$Cat,
+    [switch]$CatNoDetect,
+    [switch]$CatTune,
+    [string]$CatBurstMinutes = ""
 )
 $ErrorActionPreference = "Stop"
 if (-not $env:NODE_PW) {
@@ -34,6 +42,11 @@ $stderr = Join-Path $out "$day-overnight-stderr.log"
 $argList = @("tools/overnight.py", "--host", $HostName)
 if ($WifiHost) { $argList += @("--host", $WifiHost) }
 $argList += @("--com", $Com, "--until", $Until)
+if ($UntilDate) { $argList += @("--until-date", $UntilDate) }
+if ($Cat) { $argList += "--cat" }
+if ($CatNoDetect) { $argList += "--cat-no-detect" }
+if ($CatTune) { $argList += "--cat-tune" }
+if ($CatBurstMinutes) { $argList += @("--cat-burst-minutes", $CatBurstMinutes) }
 Push-Location $root
 & $Python @argList --check
 $ready = $LASTEXITCODE
