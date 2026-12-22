@@ -38,12 +38,6 @@ computer.
     <p>Wiring for radios without a mini-DIN data jack.</p>
   </div>
   <div class="card">
-    <h3><a href="breadboard-full.html">Breadboard build</a></h3>
-    <p>Wire the codecs and the Ethernet module to a dev board:
-    <a href="breadboard-codecs.html">codecs</a> &middot;
-    <a href="breadboard-ethernet.html">Ethernet</a>.</p>
-  </div>
-  <div class="card">
     <h3><a href="https://github.com/jeepnjonny/esp32-allstar">Source on GitHub</a></h3>
     <p>Firmware, web UI, hardware design, preset configs and releases.</p>
   </div>

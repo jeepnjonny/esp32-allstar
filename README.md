@@ -14,7 +14,6 @@ the repeater controller and the web UI all run on the chip.
 | **How-to guides** | [One guide per task](docs/how-to/): DTMF logins, scheduler, CAT radio control, port 2 link radio, voice announcements, audio levels |
 | **Radios** | [Radios for the mini-DIN ports](docs/radio-compatibility.md) and [home-brew adapter cables](docs/adapter-cables.md) |
 | **Hardware** | [`hardware/`](hardware/): rev A schematic (KiCad 10 + PDF), BOM, simulations |
-| **Breadboard** | [Everything wired at once](docs/breadboard-full.md), [Wiring the codec modules to a dev board](docs/breadboard-codecs.md), [the W5500 Ethernet module](docs/breadboard-ethernet.md) |
 | **Firmware** | ESP-IDF 5.5, C. Version in [`version.txt`](version.txt) |
 | **Licences** | Firmware and web UI: GPLv3 ([`LICENSE`](LICENSE)). Hardware: CERN-OHL-S-2.0 ([`hardware/LICENSE`](hardware/LICENSE)). Both are reciprocal: changed versions you share stay open. |
 

@@ -21,6 +21,10 @@ exclude:
   - radio-profiles-plan.md
   - testruns/
   - quick-start-radio-less.md
+  - breadboard-codecs.md
+  - breadboard-ethernet.md
+  - breadboard-full.md
+  - images/breadboard-*.png
 
 defaults:
   - scope:
