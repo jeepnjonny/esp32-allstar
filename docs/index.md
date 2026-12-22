@@ -15,10 +15,11 @@ computer.
     <p>Set up the node with no radio, using the front-panel mic, a phone app or
     the web page. One printable sheet, front and back.</p>
     <p><a href="quick-start-radio-less.pdf">Printable PDF</a> &middot;
-    <a href="quick-start-radio-less.md">Web page</a></p>
+    <a href="quick-start-radio-less.html">Web page</a> &middot;
+    <a href="quick-start-radio-less.md">Markdown</a></p>
   </div>
   <div class="card">
-    <h3><a href="user-guide.md">User guide</a></h3>
+    <h3><a href="user-guide.html">User guide</a></h3>
     <p>Everything the node does: first-time setup, ports, repeater controller,
     linking, DTMF commands, phone apps, networking, updates and
     troubleshooting.</p>
@@ -29,19 +30,19 @@ computer.
     link radio, voice announcements, audio levels.</p>
   </div>
   <div class="card">
-    <h3><a href="radio-compatibility.md">Radio compatibility</a></h3>
+    <h3><a href="radio-compatibility.html">Radio compatibility</a></h3>
     <p>Which radios plug into the mini-DIN ports, and which need an adapter or
     a different interface.</p>
   </div>
   <div class="card">
-    <h3><a href="adapter-cables.md">Home-brew adapter cables</a></h3>
+    <h3><a href="adapter-cables.html">Home-brew adapter cables</a></h3>
     <p>Wiring for radios without a mini-DIN data jack.</p>
   </div>
   <div class="card">
-    <h3><a href="breadboard-full.md">Breadboard build</a></h3>
+    <h3><a href="breadboard-full.html">Breadboard build</a></h3>
     <p>Wire the codecs and the Ethernet module to a dev board:
-    <a href="breadboard-codecs.md">codecs</a> &middot;
-    <a href="breadboard-ethernet.md">Ethernet</a>.</p>
+    <a href="breadboard-codecs.html">codecs</a> &middot;
+    <a href="breadboard-ethernet.html">Ethernet</a>.</p>
   </div>
   <div class="card">
     <h3><a href="https://github.com/jeepnjonny/esp32-allstar">Source on GitHub</a></h3>
