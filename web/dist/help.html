@@ -89,8 +89,8 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <li>has a front-panel speaker and mic jack, so it can also be used as a desk
  station,
 </li>
-<li>works on WiFi, on wired Ethernet with the plug-in module, or on an AREDN
- mesh network.
+<li>works on WiFi, on wired Ethernet with the included W5500 module, or on an
+ AREDN mesh network.
 </li></ul>
 <h2 id="2-what-you-need">2. What you need</h2>
 <ul>
@@ -106,13 +106,16 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 </li>
 <li>A phone or computer with a web browser, for setup.
 </li>
-<li>Optional: a Kenwood-style speaker mic (K1 plug), the Ethernet add-on
- module and a network cable.
+<li>A network cable if you use Ethernet.
+</li>
+<li>Included in the kit: the W5500 Ethernet module, a speaker mic (K1 plug) and
+ a radio cable (mini-DIN-6 male to male, or mini-DIN-6 to K1 for Kenwood
+ and Chinese radios, add $10).
 </li></ul>
 <h2 id="3-connections">3. Connections</h2>
 <p><em>[figure: Front and back panels]</em></p>
 <p><em>Panel sketch: the final enclosure may differ.</em></p>
-<table><thead><tr><th>Connector</th><th>Panel</th><th>Use</th></tr></thead><tbody><tr><td>DC jack (5.5 x 2.1 mm)</td><td>Back</td><td>8 to 15 V DC, centre positive</td></tr><tr><td>USB-C</td><td>Front</td><td>5 V power (no DC needed), first-time flashing and the debug console</td></tr><tr><td>Mini-DIN 6, port 1</td><td>Back</td><td>Radio port 1: audio in and out, PTT, squelch</td></tr><tr><td>Mini-DIN 6, port 2</td><td>Back</td><td>Radio port 2, the same signals</td></tr><tr><td>3.5 mm CAT jack</td><td>Back</td><td>CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see <a href="#cat-port-and-pass-through">section 12</a></td></tr><tr><td>Ethernet</td><td>Back</td><td>Optional W5500 Ethernet add-on module</td></tr><tr><td>K1 mic jacks (3.5 + 2.5 mm)</td><td>Front</td><td>Kenwood-style speaker mic or hand mic</td></tr><tr><td>Green and red lights, CONFIG button</td><td>Front</td><td>See <a href="#16-status-lights-and-button">section 16</a></td></tr><tr><td>Volume knob</td><td>Front</td><td>Panel speaker and speaker-mic volume</td></tr><tr><td>Panel speaker</td><td>Top</td><td>Built in</td></tr></tbody></table>
+<table><thead><tr><th>Connector</th><th>Panel</th><th>Use</th></tr></thead><tbody><tr><td>DC jack (5.5 x 2.1 mm)</td><td>Back</td><td>8 to 15 V DC, centre positive</td></tr><tr><td>USB-C</td><td>Front</td><td>5 V power (no DC needed), first-time flashing and the debug console</td></tr><tr><td>Mini-DIN 6, port 1</td><td>Back</td><td>Radio port 1: audio in and out, PTT, squelch</td></tr><tr><td>Mini-DIN 6, port 2</td><td>Back</td><td>Radio port 2, the same signals</td></tr><tr><td>3.5 mm CAT jack</td><td>Back</td><td>CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see <a href="#cat-port-and-pass-through">section 12</a></td></tr><tr><td>Ethernet</td><td>Back</td><td>W5500 Ethernet module (included)</td></tr><tr><td>K1 mic jacks (3.5 + 2.5 mm)</td><td>Front</td><td>Kenwood-style speaker mic or hand mic</td></tr><tr><td>Green and red lights, CONFIG button</td><td>Front</td><td>See <a href="#16-status-lights-and-button">section 16</a></td></tr><tr><td>Volume knob</td><td>Front</td><td>Panel speaker and speaker-mic volume</td></tr><tr><td>Panel speaker</td><td>Top</td><td>Built in</td></tr></tbody></table>
 <p>If both DC and USB-C are connected, the node runs from DC.</p>
 <p><strong>Radio port pinout.</strong> Both ports are standard 6-pin mini-DIN data ports and work at the same time, each with its own audio, PTT and COS.</p>
 <table><thead><tr><th>Mini-DIN pin</th><th>Signal</th></tr></thead><tbody><tr><td>1</td><td>Audio to radio</td></tr><tr><td>2</td><td>Ground</td></tr><tr><td>3</td><td>PTT out</td></tr><tr><td>4</td><td>Receive audio, flat (often labelled 9600)</td></tr><tr><td>5</td><td>Receive audio, de-emphasized (often labelled 1200)</td></tr><tr><td>6</td><td>Squelch / COS in</td></tr></tbody></table>
@@ -377,7 +380,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <h2 id="12-networking-wifi-ethernet-and-port-forwarding">12. Networking: WiFi, Ethernet and port forwarding</h2>
 <p><strong>Connection</strong> (Settings &gt; Network) chooses how the node connects:</p>
 <table><thead><tr><th>Choice</th><th>Behaviour</th></tr></thead><tbody><tr><td>WiFi</td><td>The default.</td></tr><tr><td>Ethernet add-on</td><td>Wired only. The node doesn't join WiFi.</td></tr><tr><td>Ethernet, with WiFi as backup</td><td>Wired when the cable is connected; WiFi when it isn't.</td></tr></tbody></table>
-<p><strong>The Ethernet add-on</strong> is a small W5500 module that plugs into the socket on the board. Turn the power off before fitting it. If the setting asks for Ethernet but no module is found, the dashboard says so and the node uses WiFi. In Ethernet-only mode, if no network comes up within 30 seconds the setup network starts so you can still reach the node.</p>
+<p><strong>The Ethernet module</strong> is the small W5500 module supplied with the kit. It plugs into the socket on the board. Turn the power off before fitting it. If the setting asks for Ethernet but no module is found, the dashboard says so and the node uses WiFi. In Ethernet-only mode, if no network comes up within 30 seconds the setup network starts so you can still reach the node.</p>
 <p><strong>WiFi</strong> power saving is always off, to keep audio smooth. The dashboard shows the signal strength. Below about -70 dBm, expect dropouts on links. <em>WiFi transmit power</em> is 17 dBm by default, which keeps RF out of the radio audio; raise it to 20 dBm if the node is far from the access point.</p>
 <p><strong>Static address.</strong> <em>IP address: Static</em> sets a fixed address, netmask, gateway and DNS server. With Ethernet, the static address is used on Ethernet and backup WiFi uses automatic addressing. A DHCP reservation on your router does the same job and is usually easier.</p>
 <p><strong>WiFi and Ethernet on different networks.</strong> With <em>Ethernet, with WiFi as backup</em>, both can be up at once. Devices on each network's own subnet are reached through that network, and the web page answers on either address (the Node tile shows both). Everything else, the internet and AllStarLink included, goes through Ethernet while its cable is in, and through WiFi when it isn't; the DNS server follows. One limit: while Ethernet is up, IAX2 links and phone apps reaching the node through the WiFi network's router from outside it won't connect, because the replies go out through Ethernet. Forward the IAX2 port on the Ethernet network's router.</p>
@@ -465,7 +468,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <p>Lines starting with <code>#</code> are notes. Keep the <code># copy of built-in</code> line: the card uses it to tell you when that built-in profile changes. A profile holds no raw commands: the protocol decides the bytes sent, so a profile can only describe a radio that speaks one of the five protocols. To try a new profile, choose it, save the settings, and use the <em>Radio control</em> tile: it reads the frequency once a second and shows any refusal from the radio. Region 1 users often copy a built-in and narrow its <code>band</code> lines.</p>
 <h2 id="13-aredn-mesh-mode">13. AREDN mesh mode</h2>
 <p>Set <em>Network mode</em> to <strong>AREDN mesh</strong>. The node then doesn't register with AllStarLink or use internet DNS. It links only to and from the nodes in the <strong>Static peers</strong> table (Settings &gt; Peers and access): node number, a name of your own (up to 23 characters, shown on the dashboard), host name or IP on the mesh, and port.</p>
-<p>Connecting the node to an AREDN node over Ethernet (using the add-on) is the most reliable way to join a mesh. WiFi works too, if the mesh node offers a WiFi access point.</p>
+<p>Connecting the node to an AREDN node over Ethernet (using the included W5500 module) is the most reliable way to join a mesh. WiFi works too, if the mesh node offers a WiFi access point.</p>
 <h2 id="14-firmware-updates">14. Firmware updates</h2>
 <p>Updates are on the <strong>System</strong> page, in the <strong>Firmware</strong> box. It shows the running version, the previous version still stored on the node, and how the last update went.</p>
 <p><em>[figure: Firmware box on the System page]</em></p>

@@ -25,7 +25,7 @@ The node is one board with these blocks:
 | Radio ports | Two 6-pin mini-DIN data ports (TX audio, PTT, COS, GND, RX audio on pin 4 or 5 by jumper) |
 | PTT safety | One AO3400A open-drain PTT driver per port. Each driver is gated by a 74LVC1G123 monostable clocked by a shared firmware heartbeat |
 | CAT port | One 3.5 mm logic-level TRS jack: tip = data to the radio and Icom CI-V bus, ring = data from the radio. RS232 radios need an external level-shifter cable |
-| Ethernet | Socket for a WIZ850io or USR-ES1 W5500 module (SPI) |
+| Ethernet | W5500 module (WIZ850io or USR-ES1 style) on an SPI socket, included with the kit |
 | Front panel | Kenwood K1 microphone jacks (3.5 mm + 2.5 mm), panel speaker connector, volume pot, green status LED, red TX LED, right-angle CONFIG button |
 | Debug | 17 test points for power rails and key signals |
 
@@ -48,7 +48,7 @@ The node is one board with these blocks:
 | Processor | ESP32-S3 dual-core, 240 MHz |
 | Memory | 16 MB flash, 8 MB PSRAM |
 | WiFi | 2.4 GHz 802.11 b/g/n |
-| Ethernet | Optional W5500 module (10/100 Mbit/s) |
+| Ethernet | W5500 module (10/100 Mbit/s), included with the kit |
 | mDNS name | `allstar-node.local` |
 | Console | USB Serial/JTAG on USB-C |
 

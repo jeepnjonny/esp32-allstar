@@ -17,8 +17,9 @@ The printable version is one sheet, front and back:
 - Power: 12 V DC (8 to 15 V) or 5 V USB-C.
 - AllStarLink node number and node password, from the AllStarLink portal.
 - A phone or computer with a web browser.
-- Optional: hand mic or Kenwood-style speaker mic (front K1 jacks),
-  W5500 Ethernet module and cable.
+- A network cable if you use Ethernet.
+- Included in the kit: a speaker mic (front K1 jacks) and the W5500 Ethernet
+  module.
 
 Do not connect radios to the two mini-DIN ports. Both ports must be off.
 

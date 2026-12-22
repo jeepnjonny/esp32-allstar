@@ -24,8 +24,8 @@ registration, the repeater controller and the web interface.
 - **AllStar and IAX2 linking.** Connect out, accept inbound links, and talk to
   phone apps such as IAXRpt, Zoiper and DVSwitch Mobile. Six links at once by
   default.
-- **Works over WiFi or Ethernet.** Built-in WiFi, or add the W5500 Ethernet
-  module for a wired connection. AREDN mesh mode is supported too.
+- **Works over WiFi or Ethernet.** Built-in WiFi and a wired Ethernet port,
+  with the W5500 Ethernet module included. AREDN mesh mode is supported too.
 - **Front panel for desk use.** Speaker mic jack (Kenwood K1), panel speaker
   with volume knob, status and TX lights, and a CONFIG button.
 - **Radio control built in.** The rear CAT jack controls Icom CI-V, Yaesu,
@@ -38,12 +38,22 @@ registration, the repeater controller and the web interface.
 - **Safe transmitter keying.** PTT needs a heartbeat from the CPU. If the
   firmware hangs, the radios unkey in under half a second.
 
+## What's in the kit
+
+- The node.
+- The W5500 Ethernet module, fitted on the board.
+- A speaker mic (Kenwood K1 plug).
+- Radio cable: mini-DIN-6 male to male, or mini-DIN-6 to K1 for Kenwood
+  and Chinese radios (add $10).
+
 ## What you need
 
-- The node and a power supply: 12 V DC (8 to 15 V works) or 5 V USB-C.
+- A power supply: 12 V DC (8 to 15 V works) or 5 V USB-C.
 - An AllStarLink node number and password from
   [allstarlink.org](https://www.allstarlink.org/).
-- One or two radios with a 6-pin mini-DIN data jack, or an adapter cable.
+- One or two radios. A radio with a 6-pin mini-DIN data jack connects with the
+  included cable. A radio without a data jack needs an adapter cable.
+- A network cable if you use Ethernet.
 - A phone or computer with a web browser.
 
 ## Quick start
@@ -76,7 +86,7 @@ Everything lives on the documentation site:
 ![Schematic block diagram](docs/images/schematic-block-diagram.png)
 
 One ESP32-S3 board with two audio codec pairs, two mini-DIN radio ports, a
-front-panel microphone/speaker interface, a CAT control jack and an optional
+front-panel microphone/speaker interface, a CAT control jack and the included
 Ethernet module. It runs from 8 to 15 V DC or 5 V USB-C. Full details are in
 the [tech specs](docs/tech-specs.md) and the
 [hardware README](hardware/README.md).

@@ -56,8 +56,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 - takes DTMF commands from the radio or from a hand mic on the front panel,
 - has a front-panel speaker and mic jack, so it can also be used as a desk
   station,
-- works on WiFi, on wired Ethernet with the plug-in module, or on an AREDN
-  mesh network.
+- works on WiFi, on wired Ethernet with the included W5500 module, or on an
+  AREDN mesh network.
 
 ## 2. What you need
 
@@ -69,8 +69,10 @@ box. There is no Raspberry Pi and no Asterisk. It:
 - An AllStarLink node number and its node password, from the AllStarLink
   portal (allstarlink.org). Not needed for AREDN-only use.
 - A phone or computer with a web browser, for setup.
-- Optional: a Kenwood-style speaker mic (K1 plug), the Ethernet add-on
-  module and a network cable.
+- A network cable if you use Ethernet.
+- Included in the kit: the W5500 Ethernet module, a speaker mic (K1 plug) and
+  a radio cable (mini-DIN-6 male to male, or mini-DIN-6 to K1 for Kenwood
+  and Chinese radios, add $10).
 
 ## 3. Connections
 
@@ -85,7 +87,7 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
 | Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
 | 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
-| Ethernet | Back | Optional W5500 Ethernet add-on module |
+| Ethernet | Back | W5500 Ethernet module (included) |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
 | Green and red lights, CONFIG button | Front | See [section 16](#16-status-lights-and-button) |
 | Volume knob | Front | Panel speaker and speaker-mic volume |
@@ -805,8 +807,8 @@ refused for 5 minutes.
 | Ethernet add-on | Wired only. The node doesn't join WiFi. |
 | Ethernet, with WiFi as backup | Wired when the cable is connected; WiFi when it isn't. |
 
-**The Ethernet add-on** is a small W5500 module that plugs into the socket
-on the board. Turn the power off before fitting it. If the setting asks for
+**The Ethernet module** is the small W5500 module supplied with the kit. It
+plugs into the socket on the board. Turn the power off before fitting it. If the setting asks for
 Ethernet but no module is found, the dashboard says so and the node uses
 WiFi. In Ethernet-only mode, if no network comes up within 30 seconds the
 setup network starts so you can still reach the node.
@@ -1013,7 +1015,8 @@ AllStarLink or use internet DNS. It links only to and from the nodes in the
 your own (up to 23 characters, shown on the dashboard), host name or IP on
 the mesh, and port.
 
-Connecting the node to an AREDN node over Ethernet (using the add-on) is the
+Connecting the node to an AREDN node over Ethernet (using the included W5500
+module) is the
 most reliable way to join a mesh. WiFi works too, if the mesh node offers a
 WiFi access point.
 
