@@ -38,6 +38,11 @@ computer.
     <p>Wiring for radios without a mini-DIN data jack.</p>
   </div>
   <div class="card">
+    <h3><a href="tech-specs.html">Tech specs</a></h3>
+    <p>Schematic overview, electrical and mechanical specifications for the
+    node and radio ports.</p>
+  </div>
+  <div class="card">
     <h3><a href="https://github.com/jeepnjonny/esp32-allstar">Source on GitHub</a></h3>
     <p>Firmware, web UI, hardware design, preset configs and releases.</p>
   </div>
