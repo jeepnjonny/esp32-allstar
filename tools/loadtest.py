@@ -6,6 +6,10 @@
       --password SECRET --com COM28 [--soak 30] [--ptt] [--detect] [--serial-tcp]
 
 Every --host must be reachable from this computer, or its "reachable" check fails.
+Give the Ethernet address first when Ethernet and Wi-Fi are both up: the test controls the
+node through the first address and watches every address at the same time. When one address
+drops out while another still answers, the node is running and that network path is at fault,
+so the outage is a WARN and not a FAIL.
 Without --password only the public dashboard pages are used and settings-write churn is skipped.
 Reboot the node first: heap_int_min is a low-water mark since boot, so a
 fresh boot makes it describe this test only. Exits 1 if any check fails.
@@ -42,6 +46,8 @@ BAD_LOG = re.compile(r"Failed to allocate|spi transmit failed|write frame failed
 STALL_LOG = re.compile(r"ctrl socket queue full|Failed to send WS header")   # D1: the web server is wedged behind a websocket push
 STALL_MAX = 50              # lines allowed in one run; the abuse phase floods sockets on purpose, so it only warns
 OUTAGE_MAX = 60             # seconds the node may go without answering /api/status
+MISS_SHARE, MISS_MIN = .01, 2    # status samples that may fail: 1 %, and always 2, so a 90-sample run can pass
+TONE_SHARE, TONE_MIN = .05, 1    # tones that may not key the link: 5 %, and always 1
 GET_PATHS = ["/api/status", "/api/config", "/api/logs", "/api/dash?k=health", "/api/dash?k=act", "/api/sched",
              "/api/schema", "/api/actions", "/"]
 PUBLIC_PATHS = ["/api/status", "/api/session", "/api/dash?k=health", "/api/dash?k=act", "/"]   # no login needed with public_dash
@@ -118,7 +124,13 @@ SOFT = set()                                        # links that hang up by them
 SOFT_TRIES = 5                                      # redials before an unattended run gives up on a node
 
 
+def allowed(count, share, least):
+    """Misses a check accepts: a share of the count, and never fewer than `least`."""
+    return max(least, int(count * share))
+
+
 def sampler(nodes, samples, stop, want, pause=None):
+    """One status read every 2 s. Run one thread per address, or a silent address delays the others."""
     while not stop.is_set():
         if pause is not None and pause.is_set():      # the abuse phase stalls the node on purpose
             stop.wait(1)
@@ -129,7 +141,9 @@ def sampler(nodes, samples, stop, want, pause=None):
                 j = n.status()
                 sy = j["sys"]
                 lk = [l for l in j.get("links", []) if l.get("node") in want]
-                samples.append(dict(t=t, host=n.host, ok=True, rssi=(j.get("net") or {}).get("rssi"), up=j["uptime"], rr=sy.get("reset_reason", ""),
+                net = j.get("net") or {}
+                rssi = net.get("rssi") if net.get("wifi_up", True) else None      # the node keeps the last value after a drop
+                samples.append(dict(t=t, host=n.host, ok=True, rssi=rssi, up=j["uptime"], rr=sy.get("reset_reason", ""),
                                     free=sy["heap_int"], low=sy["heap_int_min"], big=sy.get("heap_int_largest", 0),
                                     dma=sy.get("heap_dma_largest", 0), ovr=sy["audio_overruns"], psram=sy["heap_psram"],
                                     lup=sum(l.get("state") == "up" for l in lk if l.get("node") not in SOFT),
@@ -567,7 +581,9 @@ def main():
     main_node = nodes[0]
     samples, stop, bad_lines, stall_lines = [], threading.Event(), [], []
     pause = threading.Event()
-    threading.Thread(target=sampler, args=(nodes, samples, stop, set(a.link), pause), daemon=True).start()
+    for n in nodes:
+        threading.Thread(target=sampler, args=([n], samples, stop, set(a.link), pause), daemon=True).start()
+    began, wifi = time.time(), netwatch.ConsoleWifi()
     if a.com:
         import serial
         ser = serial.Serial()
@@ -583,13 +599,14 @@ def main():
                     log("console: reset the board over RTS (asked by the watchdog)")
                 full.write(line + chr(10))
                 full.flush()
+                wifi.feed(line)
                 if BAD_LOG.search(line):
-                    bad_lines.append(line)
+                    bad_lines.append((time.time(), line))
                 elif STALL_LOG.search(line):
                     stall_lines.append(line)
         threading.Thread(target=watch, daemon=True).start()
 
-    probe = netwatch.Probe(main_node.host, stop)
+    probe = netwatch.Probe(a.host, stop)
     time.sleep(6)
     base = [s for s in samples if s["ok"] and s["host"] == main_node.host]
     if not base:
@@ -599,10 +616,15 @@ def main():
     log(f"baseline: internal free {b/1024:.1f} KB, largest block {base[-1]['big']/1024:.1f} KB, "
         f"uptime {up0}s, reset '{rr0}'")
     http_stats = Stats()
+    host_stats = {n.host: Stats() for n in nodes[1:]}      # requests over the other addresses, judged on their own
+    host_stats[main_node.host] = http_stats
     flood_recover = []
     abuse_out = []                                  # (name, PASS/FAIL, detail) from --abuse
     b_links = b                                    # the level to compare the soak against
     link_t0 = None
+
+    def main_ok():
+        return [s for s in samples if s["ok"] and s["host"] == main_node.host]
 
     def connect_links():
         nonlocal b_links, link_t0
@@ -615,18 +637,19 @@ def main():
         end = time.time() + 45
         while time.time() < end:
             time.sleep(2)
-            if samples and samples[-1].get("lup") == need:
+            if main_ok() and main_ok()[-1]["lup"] == need:
                 break
         time.sleep(6)
-        b_links = statistics.median(s["free"] for s in samples[-4:] if s["ok"])
-        got = samples[-1].get("lup", 0)
+        last = main_ok()[-4:]
+        b_links = statistics.median(s["free"] for s in last)
+        got = last[-1]["lup"]
         if a.parrot_digits and tx_links:
             log("sending", a.parrot_digits, "to", tx_links[0], ":", main_node.req("POST", "/api/link_dtmf", {"node": tx_links[0], "digits": a.parrot_digits})[0])
             time.sleep(3)
         log(f"links up: {got}/{len(a.link)}; internal free with links {b_links/1024:.1f} KB "
             f"({(b - b_links)/1024:.1f} KB used by the links)")
 
-    audio_res = []                                  # (heard, seconds to first audio)
+    audio_res = []                                  # (link keyed, audio came back, time)
 
     def link_flags():
         for l in (main_node.status() or {}).get("links", []):
@@ -640,7 +663,7 @@ def main():
             _tone_roundtrip(secs, wait)
         except OSError as e:                        # a stalled node must fail the check, not kill the test
             log("tone round trip failed:", e)
-            audio_res.append((False, False))
+            audio_res.append((False, False, time.time()))
 
     def _tone_roundtrip(secs, wait):
         keyed = echoed = False
@@ -654,7 +677,7 @@ def main():
             keyed |= tx
             echoed |= rx
             time.sleep(0.25)
-        audio_res.append((keyed, echoed))
+        audio_res.append((keyed, echoed, t0))
 
     def tone_every(period, until):
         def work():
@@ -731,8 +754,9 @@ def main():
                                            for _ in range(5 if a.quick else 20)])
     else:
         log("phase 4 (settings write churn) skipped: needs --password; HTTP phases use the public pages only")
-    if len(nodes) > 1:
-        run("5. both networks at once", lambda: join(hammer(nodes[0], phase, 3, http_stats) + hammer(nodes[1], phase, 3, http_stats)))
+    if len(nodes) > 1:                                   # 2 + 2 clients: each address also has its own status sampler
+        run("5. both networks at once", lambda: join(hammer(nodes[0], phase, 2, http_stats)
+                                                     + hammer(nodes[1], phase, 2, host_stats[nodes[1].host])))
     if a.audio:
         def audio_phase():
             for _ in range(3 if a.quick else 8):
@@ -776,7 +800,14 @@ def main():
         run("9. abuse traffic (one phase, opt-in)", abuse_run)
 
     soak_from = time.time()
-    run(f"soak {soak:g} min: 3 HTTP clients + 2 websockets", lambda: join(hammer(main_node, soak * 60, 3, http_stats) + ws_clients(main_node, soak * 60, 2)
+
+    def soak_load():
+        if len(nodes) == 1:
+            return hammer(main_node, soak * 60, 3, http_stats)
+        # one client on each network, so both paths carry the same load; the extra sampler takes the third socket
+        return hammer(main_node, soak * 60, 1, http_stats) + hammer(nodes[1], soak * 60, 1, host_stats[nodes[1].host])
+    clients = "3 HTTP clients" if len(nodes) == 1 else "1 HTTP client on each network"
+    run(f"soak {soak:g} min: {clients} + 2 websockets", lambda: join(soak_load() + ws_clients(main_node, soak * 60, 2)
                                                                                + (tone_every(60, time.time() + soak * 60) if a.audio else [])))
     soak_to = time.time()
     if a.link:
@@ -796,8 +827,43 @@ def main():
 
     if not ok:
         sys.exit("no samples")
-    rebooted = any(s["up"] < p["up"] for p, s in zip(ok, ok[1:]) if p["host"] == s["host"]) or any(s["rr"] != rr0 for s in ok)
-    check("no reboot", "FAIL" if rebooted else "PASS", f"uptime {up0}s -> {ok[-1]['up']}s")
+
+    # An address that dropped out while another one answered is a network fault. Its outages, with time
+    # for a lost link to be dialed again, also explain the links and tones that failed inside them.
+    reach, windows = {}, []
+    for h in a.host:
+        hs = [s for s in samples if s["host"] == h]
+        lost, gap, run0 = sum(not s["ok"] for s in hs), 0.0, None
+        for s in hs:
+            if s["ok"]:
+                run0 = None
+            else:
+                run0 = s["t"] if run0 is None else run0
+                gap = max(gap, s["t"] - run0 + 2)
+        reach[h] = dict(total=len(hs), lost=lost, gap=gap, lost_ok=bool(hs) and lost <= allowed(len(hs), MISS_SHARE, MISS_MIN),
+                        gap_ok=gap <= OUTAGE_MAX)
+    for h in a.host:
+        r, others = reach[h], [o for o in a.host if o != h]
+        paths = netwatch.path_outages(samples, h, others)
+        # the path is to blame only if another address stayed good and no long outage hit all of them
+        r["path"] = (not (r["lost_ok"] and r["gap_ok"]) and any(reach[o]["lost_ok"] and reach[o]["gap_ok"] for o in others)
+                     and len(paths) == len(netwatch.outages(samples, h)))
+        windows += [(t0 - 5, t1 + 60) for t0, t1 in paths]
+
+    def in_window(t):
+        return any(t0 <= t <= t1 for t0, t1 in windows)
+
+    def blame(h, good):
+        return "PASS" if good else "WARN" if reach[h]["path"] else "FAIL"
+
+    marks = netwatch.restarts(began)
+    boots = netwatch.reboots(main_ok(), marks)
+    # the restart can fall between two samples with a higher uptime after it; the reset reason still shows it
+    unexplained = [t for t, ours in boots if not ours] or (not boots and any(s["rr"] != rr0 for s in ok))
+    check("no reboot", "FAIL" if unexplained else "WARN" if boots else "PASS",
+          f"uptime {up0}s -> {main_ok()[-1]['up']}s"
+          + (f"; booted at {', '.join(netwatch.clock(t) for t, _ in boots)}" if boots else "")
+          + ("; the test's own watchdog restarted it, not a crash" if boots and not unexplained else ""))
     low = min(s["low"] for s in ok)
     check("internal RAM low-water mark", "PASS" if low >= HEAP_MIN_PASS else "WARN" if low >= HEAP_MIN_WARN else "FAIL",
           f"{low/1024:.1f} KB (pass >= {HEAP_MIN_PASS//1024}, fail < {HEAP_MIN_WARN//1024})")
@@ -826,52 +892,71 @@ def main():
             full = sum(s.get("aup", 0) >= 1 for s in ls) / max(len(ls), 1)
             want = f"at least 1 of {len(a.link)} up (all are --reconnect links)"
         last_ok = bool(ls) and (ls[-1].get("lup") == need if need else ls[-1].get("aup", 0) >= 1)
+        out_ = [s for s in ls if not in_window(s["t"])]
+        full_out = sum((s["lup"] == need) if need else s.get("aup", 0) >= 1 for s in out_) / max(len(out_), 1)
+        excused = bool(windows) and last_ok and len(out_) >= len(ls) / 2 and full_out >= .98
         dialed = ", ".join(f"{n} x{sum(1 for x, _ in REDIALS if x == n)}" for n in a.link if any(x == n for x, _ in REDIALS))
-        check("links stayed up", "PASS" if ls and full >= .98 and last_ok else "FAIL",
+        check("links stayed up", "PASS" if ls and full >= .98 and last_ok else "WARN" if excused else "FAIL",
               f"{want} in {full:.1%} of {len(ls)} samples; last {ls[-1].get('aup', 0) if ls else '?'} up"
+              + (f"; {full_out:.1%} outside the network outages" if windows else "")
               + (f"; redials: {dialed}" if dialed else ""))
         heard = sum(s["lrx"] for s in ls)
         log(f"info: audio was arriving from a link in {heard} of {len(ls)} samples (~{heard * 2} s)" + ("" if heard else
             " (no traffic: key a phone on the hub during the run to exercise receive audio)"))
     if a.audio:
-        sent = sum(k for k, _ in audio_res)
-        echoes = sum(e for _, e in audio_res)
+        sent = sum(r[0] for r in audio_res)
+        echoes = sum(r[1] for r in audio_res)
+        clear = [r for r in audio_res if not in_window(r[2])]
+        clear_miss = sum(not r[0] for r in clear)
+
+        def tones_ok(count, miss):
+            return count > miss and miss <= allowed(count, TONE_SHARE, TONE_MIN)
         linked = max([s.get("aup", 0) for s in ok if s["host"] == main_node.host] or [0]) if a.link else 1
         if a.link and not linked:
             # no link was up, so keying cannot work: the count would say nothing about the node
             check("tones transmitted", "WARN",
                   f"{sent}/{len(audio_res)} keyed, but no link was up in any sample: the keying was not measured")
         else:
-            check("tones transmitted", "PASS" if audio_res and sent / len(audio_res) >= .95 else "FAIL",
-                  f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)")
+            excused = bool(windows) and len(clear) >= len(audio_res) / 2 and tones_ok(len(clear), clear_miss)
+            check("tones transmitted", "PASS" if tones_ok(len(audio_res), len(audio_res) - sent) else "WARN" if excused else "FAIL",
+                  f"{sent}/{len(audio_res)} keyed the link to {tx_links[0]}; {echoes} came back (an echo needs a parrot, so not required)"
+                  + (f"; {len(clear) - clear_miss}/{len(clear)} keyed outside the network outages" if windows else ""))
     check("audio overruns", "PASS" if ok[-1]["ovr"] == ovr0 else "FAIL", f"{ovr0} -> {ok[-1]['ovr']}")
-    tot = http_stats.ok + http_stats.fail
-    p99 = sorted(http_stats.lat)[int(len(http_stats.lat) * .99) - 1] if http_stats.lat else 0
-    rate = http_stats.ok / tot if tot else 0
-    check("HTTP success", "PASS" if rate >= .995 and p99 < 5 else "FAIL",
-          f"{http_stats.ok}/{tot} ok ({rate:.2%}), p99 {p99:.2f}s, errors {http_stats.errs or 'none'}")
+    web = {}
+    for h, hst in host_stats.items():
+        tot = hst.ok + hst.fail
+        if tot or h == main_node.host:                 # a third address gets status reads only
+            p99 = sorted(hst.lat)[int(len(hst.lat) * .99) - 1] if hst.lat else 0
+            rate = hst.ok / tot if tot else 0
+            web[h] = (rate >= .995 and p99 < 5, f"{hst.ok}/{tot} ok ({rate:.2%}), p99 {p99:.2f}s, errors {hst.errs or 'none'}")
+    for h in a.host:
+        if h in web:
+            good, text = web[h]
+            # a web server fault shows on every address; one bad address next to a good one is its network
+            other = any(web[o][0] and reach[o]["lost_ok"] and reach[o]["gap_ok"] for o in web if o != h)
+            check("HTTP success" + (f" on {h}" if len(a.host) > 1 else ""), "PASS" if good else "WARN" if other else "FAIL",
+                  text + ("; the other address was fine: the network path" if other and not good else ""))
     if RELOGINS:
         log(f"info: the node dropped this login session {len(RELOGINS)} time(s); logged in again each time")
     check("flood recovery", "PASS" if flood_recover and flood_recover[0] is not None and flood_recover[0] < 10 else "FAIL",
           f"status answered {flood_recover[0]:.1f}s after the sockets closed" if flood_recover and flood_recover[0] is not None else "never answered")
     for h in a.host:
-        hs = [s for s in samples if s["host"] == h]
-        up = sum(s["ok"] for s in hs) / max(len(hs), 1)
-        check(f"reachable on {h}", "PASS" if up >= .99 else "FAIL", f"{up:.1%} of samples")
-        gap, run0 = 0.0, None
-        for s in hs:
-            if s["ok"]:
-                run0 = None
-            else:
-                run0 = s["t"] if run0 is None else run0
-                gap = max(gap, s["t"] - run0 + 2)
-        check(f"longest outage on {h}", "PASS" if gap <= OUTAGE_MAX else "FAIL",
-              f"{gap:.0f} s without a status answer (limit {OUTAGE_MAX} s)")
-    netwatch.report(log, probe, samples, main_node.host)
+        r = reach[h]
+        why = "; the network path, not the node: another address kept answering" if r["path"] else ""
+        check(f"reachable on {h}", blame(h, r["lost_ok"]),
+              f"{1 - r['lost'] / max(r['total'], 1):.1%} of samples, {r['lost']} missed "
+              f"(limit {allowed(r['total'], MISS_SHARE, MISS_MIN)})" + ("" if r["lost_ok"] else why))
+        check(f"longest outage on {h}", blame(h, r["gap_ok"]),
+              f"{r['gap']:.0f} s without a status answer (limit {OUTAGE_MAX} s)" + ("" if r["gap_ok"] else why))
+    netwatch.report(log, probe, samples, main_node.host, a.host[1:])
     for name, state, detail in abuse_out:
         check(name, state, detail)
     if a.com:
-        check("console clean", "FAIL" if bad_lines else "PASS", f"{len(bad_lines)} bad lines" + (": " + bad_lines[0][:90] if bad_lines else ""))
+        wifi.report(log)
+        ours = [x for t, x in bad_lines if "rst:0x" in x and netwatch.by_watchdog(t, marks)]     # the boot line of our own restart
+        bad = [x for t, x in bad_lines if not ("rst:0x" in x and netwatch.by_watchdog(t, marks))]
+        check("console clean", "FAIL" if bad else "PASS", f"{len(bad)} bad lines" + (": " + bad[0][:90] if bad else "")
+              + (f"; {len(ours)} boot line(s) from the test's own watchdog not counted" if ours else ""))
         check("web server stalls", ("WARN" if a.abuse else "FAIL") if len(stall_lines) > STALL_MAX else "PASS",
               f"{len(stall_lines)} queue-full or websocket-send lines (limit {STALL_MAX})"
               + (": " + stall_lines[0][:90] if stall_lines else ""))

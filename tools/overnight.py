@@ -11,10 +11,16 @@ Plan, in order:
   3. loadtest.py --soak N     2 own links, audio, PTT, leak and recovery checks
   4. suite.py --links         the same full pass again, on the node the night left
 
+Two networks: give --host twice, the Ethernet address first and the Wi-Fi address second.
+  python tools/overnight.py --host 192.168.0.13 --host 10.80.211.251 --com COM28 --check
+The run is then phase 3 alone, for the whole night: the other phases dial nodes that are
+not reachable over both networks. Both addresses are watched side by side, so an outage
+says which side failed. --check reads the node, says what is missing and starts nothing.
+
 The two long phases share the time that is left before --until, minus 55 min for
 the last suite and this report. A phase that hangs is stopped at its deadline and
 the next one still runs. A watchdog reboots the node after 5 status polls 2 min
-apart fail. max_links and any links left behind are put back between phases.
+apart fail on every address, and the phase logs name that restart as the watchdog's. max_links and any links left behind are put back between phases.
 
 Files, all in docs/testruns/:
   <date>-overnight.log              what the runner did, with times
@@ -23,7 +29,7 @@ Files, all in docs/testruns/:
   <date>-overnight-<n>-console.log  the node's console for that phase, when a cable is in
   <date>-overnight-config-before.json
 
-Exit code 0 only when all four phases ran and passed and the version did not change.
+Exit code 0 only when every planned phase ran and passed and the version did not change.
 
 --simulate runs the same four-phase pipeline with fake results and a fake node,
 under docs/testruns/sim/, and proves these paths without touching the real node:
@@ -34,6 +40,8 @@ verdict and the exit status, and the linktest RESULT-line rule in suite.py.
 import argparse, datetime, http.client, json, os, re, shutil, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import netwatch                                             # noqa: E402
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "docs", "testruns")
 DAY = time.strftime("%Y-%m-%d")
@@ -45,6 +53,8 @@ PLAN = [
     ("load", "2-link audio, PTT and leak soak"),
     ("suite", "full suite again"),
 ]
+RUN = [1, 2, 3, 4]                  # the phases of this night; phase 3 alone with two addresses
+LOAD_LINKS = ["1997:T", "634930:M"]  # phase 3: the private parrot and hub, on the node's Wi-Fi subnet
 LOCK, LOG_FILE = threading.Lock(), None
 
 
@@ -101,6 +111,8 @@ class Node:
     def status(self):
         try:
             s, b = self.req("GET", "/api/status", timeout=6)
+            if s in (401, 403) and self.login():        # the node keeps 4 sessions; a refused one is not a silent node
+                s, b = self.req("GET", "/api/status", timeout=6)
             return json.loads(b) if s == 200 else None
         except (OSError, ValueError, http.client.HTTPException):
             return None
@@ -126,8 +138,6 @@ def hard_reset(com):
     The running phase holds the port for its console log, so ask it first (netwatch.request_reset);
     open the port here only when no phase answered.
     """
-    sys.path.insert(0, HERE)
-    import netwatch
     if netwatch.request_reset():
         return True
     try:
@@ -144,25 +154,39 @@ def hard_reset(com):
         return False
 
 
-def watch(node, stop, events, every=120, reboot_wait=180, com=""):
-    """A hung phase must not leave the node away: reboot after 10 minutes of silence."""
-    fails = 0
+def watch(nodes, stop, events, every=120, reboot_wait=180, com=""):
+    """A hung phase must not leave the node away: reboot after 10 minutes of silence.
+
+    nodes holds the same node once per address. While one address answers, the node runs
+    and a silent address is a network fault that a reboot would only hide.
+    """
+    fails, quiet = 0, set()
     while not stop.wait(every):
-        if node.status() is not None:
+        silent = {n.host for n in nodes if n.status() is None}
+        if len(silent) < len(nodes):
             if fails:
                 log("WATCHDOG: the node answers again")
             fails = 0
+            for h in sorted(silent - quiet):
+                log("WATCHDOG: %s is silent but another address answers: the network path, no restart" % h)
+            for h in sorted(quiet - silent):
+                log("WATCHDOG: %s answers again" % h)
+            quiet = silent
             continue
         fails += 1
-        log("WATCHDOG: no answer from %s (%d of 5 before a reboot)" % (node.host, fails))
+        log("WATCHDOG: no answer from %s (%d of 5 before a reboot)" % (" or ".join(n.host for n in nodes), fails))
         if fails >= 5:
-            events.append("watchdog: rebooted the node at %s after 10 min with no answer" % time.strftime("%H:%M:%S"))
+            events.append("watchdog: rebooted the node at %s after 10 min with no answer; "
+                          "this restart is the test's own, not a crash" % time.strftime("%H:%M:%S"))
             log("WATCHDOG: rebooting the node")
-            node.login()
-            safe_req(node, "POST", "/api/reboot", {})
+            netwatch.mark_restart()
+            for n in nodes:
+                n.login()
+                safe_req(n, "POST", "/api/reboot", {})
             stop.wait(30)
-            if node.status() is None and com:               # the web server is hung: the API call cannot have worked
+            if com and all(n.status() is None for n in nodes):      # the web server is hung: the API call cannot have worked
                 log("WATCHDOG: still no answer after /api/reboot; resetting over %s" % com)
+                netwatch.mark_restart()
                 if hard_reset(com):
                     events[-1] += " (serial reset on %s)" % com
             fails = 0
@@ -350,7 +374,7 @@ def write_report(started, end_at, base, expect, phases, watchdog, running, note=
         verdict = "RUNNING"
     elif changed or "FAIL" in states:
         verdict = "FAIL"
-    elif len(phases) < len(PLAN) or "INCOMPLETE" in states:
+    elif len(phases) < len(RUN) or "INCOMPLETE" in states:
         verdict = "INCOMPLETE"
     elif all(s == "PASS" for s in states):
         verdict = "PASS"
@@ -385,7 +409,7 @@ def write_report(started, end_at, base, expect, phases, watchdog, running, note=
             add("| %d | %s | from %s | RUNNING | `%s` |" % (
                 i, title, began, os.path.relpath(running["log"], ROOT)))
         else:
-            add("| %d | %s | - | not run | - |" % (i, title))
+            add("| %d | %s | - | %s | - |" % (i, title, "not run" if i in RUN else "not planned"))
     add("")
     add("## What failed or needs a look")
     add("")
@@ -421,7 +445,7 @@ def write_report(started, end_at, base, expect, phases, watchdog, running, note=
     add("")
     add("## Read this first in the morning")
     add("")
-    add("1. A PASS means all four phases exited 0; the phase logs hold the numbers behind it.")
+    add("1. A PASS means every planned phase exited 0; the phase logs hold the numbers behind it.")
     add("2. Any line in the section above names the check; open the log in the table for the full output.")
     add("3. If the version changed, or the node reset in the night, read the console log next to that phase.")
     add("4. Record the verdict in `docs/testruns/README.md` when you accept it.")
@@ -554,7 +578,6 @@ def simulate(expect):
     try:
         # 1. suite.block_state: a block passes only with RESULT: PASS and exit 0.
         sim_paths("checks")
-        sys.path.insert(0, HERE)
         from suite import block_state                        # noqa: E402
         code = ("import sys\n"
                 "sys.path.insert(0, 'tools')\n"
@@ -581,7 +604,7 @@ def simulate(expect):
         # 2. watchdog: five silent polls, then a reboot and a new answer.
         node = SilentNode(5)
         stop, events = threading.Event(), []
-        t = threading.Thread(target=watch, args=(node, stop, events, 0.01, 0.01), daemon=True)
+        t = threading.Thread(target=watch, args=([node], stop, events, 0.01, 0.01), daemon=True)
         t.start()
         for _ in range(300):
             if events:
@@ -592,6 +615,18 @@ def simulate(expect):
         assert events, "the watchdog did not report a reboot"
         assert node.reboots == 1, "the watchdog made %d reboot calls" % node.reboots
         log("SIM: watchdog rebooted once after 5 silent polls")
+
+        # 2b. two addresses: one silent and one answering is a network fault, so no reboot.
+        lost, good_node = SilentNode(10 ** 6), FakeNode()
+        stop, events = threading.Event(), []
+        t = threading.Thread(target=watch, args=([lost, good_node], stop, events, 0.01, 0.01), daemon=True)
+        t.start()
+        time.sleep(0.5)
+        stop.set()
+        t.join(2)
+        assert 10 ** 6 - lost.silent > 5, "the watchdog did not poll the silent address"
+        assert not events and not lost.reboots and not good_node.reboots, "rebooted a node that still answers"
+        log("SIM: one silent address of two does not reboot the node")
 
         # 3. happy path: four phases, cleanup, final PASS report, exit status 0.
         good_report = sim_scenario("happy", [
@@ -626,8 +661,8 @@ def simulate(expect):
         # 5. a version change must not be PASS, even when every phase passed.
         ver_report = sim_scenario("version", ["print('RESULT: PASS')\n"] * 4, expect, change_version=True)
         assert "**Verdict: FAIL**" in ver_report, "a version change did not fail the run"
-        assert "changed from version `0.3.0` to `0.2.0`" in ver_report, "the version change is not named"
-        log("SIM: version change 0.3.0 -> 0.2.0 gives verdict FAIL")
+        assert "changed from version `%s` to `0.2.0`" % expect in ver_report, "the version change is not named"
+        log("SIM: version change %s -> 0.2.0 gives verdict FAIL" % expect)
         print("\nSIM PASS: rehearsal complete. Reports:")
         print("  " + os.path.join(OUT, "%s-overnight-report.md" % (time.strftime("%F") + "-sim-happy")))
         print("  " + os.path.join(OUT, "%s-overnight-report.md" % (time.strftime("%F") + "-sim-fail")))
@@ -644,30 +679,74 @@ def simulate(expect):
 
 # ------------------------------------------------------------------ production
 
+def preflight(status, config, hosts):
+    """What would waste a two-network night, read from the node before it starts. Returns a list of problems."""
+    net, out = status.get("net") or {}, []
+    if net.get("via") != "ethernet":
+        out.append("the node does not use Ethernet (it says %r): plug the cable in, and set Connection to "
+                   "'Ethernet, with WiFi as backup'" % net.get("via"))
+    elif not net.get("wifi_up"):
+        out.append("Wi-Fi is not up next to Ethernet: set Connection to 'Ethernet, with WiFi as backup'")
+    elif hosts[0] != net.get("ip") or hosts[1] != net.get("wifi_ip"):
+        out.append("give the addresses in this order: --host %s --host %s (Ethernet, then Wi-Fi)" % (
+            net.get("ip"), net.get("wifi_ip")))
+    peers = {p.get("node"): p.get("host", "") for p in config.get("peers") or []}
+    for n in (x.partition(":")[0] for x in LOAD_LINKS):
+        if not re.match(r"^\d+\.\d+\.\d+\.\d+$", peers.get(n, "")):
+            out.append("node %s has the address %r: names are looked up over Ethernet, so give it its IP address "
+                       "in the static peers list for this run" % (n, peers.get(n, "")))
+    return out
+
+
 def main():
-    global LOG_FILE
+    global LOG_FILE, RUN
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="10.80.211.251", help="node address (default: the bench node)")
+    ap.add_argument("--host", action="append", help="node address (default: the bench node, 10.80.211.251); "
+                    "give it twice, Ethernet then Wi-Fi, to test both networks at once")
     ap.add_argument("--password", default=os.environ.get("NODE_PW", ""))
     ap.add_argument("--com", default="COM28", help="serial port for the console, empty to skip")
     ap.add_argument("--until", default="08:00", help="clock time the report must be ready (default 08:00)")
     ap.add_argument("--expect-version", default=open(os.path.join(ROOT, "version.txt")).read().strip()
                     if os.path.exists(os.path.join(ROOT, "version.txt")) else "")
+    ap.add_argument("--check", action="store_true", help="log in, check the node and the setup, and exit; no test runs")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and exit; no test runs")
     ap.add_argument("--simulate", action="store_true",
                     help="rehearse all four phases with fake results; no node, no COM port")
     a = ap.parse_args()
     if a.simulate:
         return simulate(a.expect_version)
+    hosts = a.host or ["10.80.211.251"]
+    if len(hosts) > 2:
+        sys.exit("give one address, or two: Ethernet and then Wi-Fi")
+    a.host, two = hosts[0], len(hosts) == 2
+    if two:
+        RUN = [3]
     if not a.password:
         sys.exit("NODE_PW (or --password) is needed: every block logs in")
     started = datetime.datetime.now()
     end_at = parse_until(a.until)
-    middle_end = end_at - datetime.timedelta(minutes=55)
+    middle_end = end_at - datetime.timedelta(minutes=10 if two else 55)     # two networks: no suite after the soak
+    nodes = [Node(h, a.password) for h in hosts]
+
+    if a.check:
+        bad = []
+        for n in nodes:
+            if not n.login() or n.status() is None:
+                bad.append("%s does not answer, or refuses the login" % n.host)
+        if two and not bad:
+            bad = preflight(nodes[0].status() or {}, nodes[0].config(), hosts)
+        for x in bad:
+            print("NOT READY: " + x)
+        if not bad:
+            print("ready: %s answered" % " and ".join(hosts))
+        return 1 if bad else 0
 
     if a.dry_run:
         print("now %s, report by %s, long phases must end by %s" % (
             started.strftime("%F %H:%M"), end_at.strftime("%F %H:%M"), middle_end.strftime("%F %H:%M")))
+        if two:
+            print("3 loadtest on both networks: starts now, until %s" % middle_end.strftime("%H:%M"))
+            return 0
         print("1 suite --links: starts now, cap 55 min")
         print("2 soak8: 53% of the time left after phase 1, minus 8 min for setup")
         print("3 loadtest: the rest of the time before %s" % middle_end.strftime("%H:%M"))
@@ -677,13 +756,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     LOG_FILE = open(LOG_PATH, "a", encoding="utf-8")
     keep_awake()
-    write_report.host, write_report.com = a.host, a.com or "none"
+    write_report.host, write_report.com = " and ".join(hosts), a.com or "none"
     write_report.final_status, write_report.final_limit = None, None
-    log("plan: four phases, report by %s, host %s, console %s" % (end_at.strftime("%F %H:%M"), a.host, a.com or "none"))
+    log("plan: %s, report by %s, host %s, console %s" % (
+        "phase 3 on both networks" if two else "four phases", end_at.strftime("%F %H:%M"), " and ".join(hosts), a.com or "none"))
     log("version.txt says %s" % (a.expect_version or "nothing"))
 
-    node = Node(a.host, a.password)
-    if not node.login():
+    node = nodes[0]
+    if not all([n.login() for n in nodes]):
         log("login failed: no test can run")
         emit_report(started, end_at, None, a.expect_version, [], [], None, "the login failed at the start")
         return 1
@@ -691,6 +771,12 @@ def main():
     if base is None:
         log("the node does not answer at the start")
         emit_report(started, end_at, None, a.expect_version, [], [], None, "the node did not answer at the start")
+        return 1
+    problems = preflight(base, node.config(), hosts) if two else []
+    if problems:
+        for x in problems:
+            log("NOT READY: " + x)
+        emit_report(started, end_at, base, a.expect_version, [], [], None, "not started: " + "; ".join(problems))
         return 1
     limit = node.config().get("max_links")
     write_report.final_limit = limit
@@ -722,38 +808,42 @@ def main():
             return 1
 
     stop, events, phases = threading.Event(), [], []
-    threading.Thread(target=watch, args=(node, stop, events), kwargs={"com": a.com}, daemon=True).start()
+    threading.Thread(target=watch, args=(nodes, stop, events), kwargs={"com": a.com}, daemon=True).start()
     py = sys.executable
     try:
-        cmd1 = [py, "tools/suite.py", "--host", a.host, "--links",
-                "--soak-minutes", "10", "--quality-minutes", "10"]
-        if a.com:
-            cmd1 += ["--com", a.com]
-        running = dict(idx=1, log=phase_log(1, "suite"))
-        emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
-        phases.append(guarded_phase(1, "suite", PLAN[0][1], cmd1,
-                                    min(datetime.datetime.now() + datetime.timedelta(minutes=55),
-                                        middle_end - datetime.timedelta(minutes=60)), node))
-        guarded_idle(node, limit)
-
-        left = minutes_until(middle_end)
-        soak_min = int(left * 0.53) - 8
-        if soak_min >= 20:
-            cmd2 = [py, "tools/soak8.py", "--host", a.host, "--minutes", str(soak_min)]
+        if not two:
+            cmd1 = [py, "tools/suite.py", "--host", a.host, "--links",
+                    "--soak-minutes", "10", "--quality-minutes", "10"]
             if a.com:
-                cmd2 += ["--com", a.com]
-            running = dict(idx=2, log=phase_log(2, "soak8"))
+                cmd1 += ["--com", a.com]
+            running = dict(idx=1, log=phase_log(1, "suite"))
             emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
-            phases.append(guarded_phase(2, "soak8", PLAN[1][1], cmd2,
-                                        datetime.datetime.now() + datetime.timedelta(minutes=soak_min + 10), node))
+            phases.append(guarded_phase(1, "suite", PLAN[0][1], cmd1,
+                                        min(datetime.datetime.now() + datetime.timedelta(minutes=55),
+                                            middle_end - datetime.timedelta(minutes=60)), node))
             guarded_idle(node, limit)
-        else:
-            log("phase 2 skipped: only %.0f min left" % left)
+
+            left = minutes_until(middle_end)
+            soak_min = int(left * 0.53) - 8
+            if soak_min >= 20:
+                cmd2 = [py, "tools/soak8.py", "--host", a.host, "--minutes", str(soak_min)]
+                if a.com:
+                    cmd2 += ["--com", a.com]
+                running = dict(idx=2, log=phase_log(2, "soak8"))
+                emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
+                phases.append(guarded_phase(2, "soak8", PLAN[1][1], cmd2,
+                                            datetime.datetime.now() + datetime.timedelta(minutes=soak_min + 10), node))
+                guarded_idle(node, limit)
+            else:
+                log("phase 2 skipped: only %.0f min left" % left)
 
         load_min = int(minutes_until(middle_end)) - 14
         if load_min >= 20:
-            cmd3 = [py, "tools/loadtest.py", "--host", a.host, "--soak", str(load_min),
-                    "--audio", "--ptt", "--link", "1997:T", "--link", "634930:M"]
+            cmd3 = [py, "tools/loadtest.py", "--soak", str(load_min), "--audio", "--ptt"]
+            for h in hosts:
+                cmd3 += ["--host", h]
+            for x in LOAD_LINKS:
+                cmd3 += ["--link", x]
             if a.com:
                 cmd3 += ["--com", a.com]
             running = dict(idx=3, log=phase_log(3, "load"))
@@ -764,18 +854,19 @@ def main():
         else:
             log("phase 3 skipped: only %.0f min left" % minutes_until(middle_end))
 
-        left = minutes_until(end_at - datetime.timedelta(minutes=8))
-        if left >= 18:
-            links = ["--links"] if left >= 34 else []
-            cmd4 = [py, "tools/suite.py", "--host", a.host, "--soak-minutes", "10"] + links
-            if a.com:
-                cmd4 += ["--com", a.com]
-            running = dict(idx=4, log=phase_log(4, "suite"))
-            emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
-            phases.append(guarded_phase(4, "suite", PLAN[3][1], cmd4,
-                                        end_at - datetime.timedelta(minutes=8), node))
-        else:
-            log("phase 4 skipped: only %.0f min left" % left)
+        if not two:
+            left = minutes_until(end_at - datetime.timedelta(minutes=8))
+            if left >= 18:
+                links = ["--links"] if left >= 34 else []
+                cmd4 = [py, "tools/suite.py", "--host", a.host, "--soak-minutes", "10"] + links
+                if a.com:
+                    cmd4 += ["--com", a.com]
+                running = dict(idx=4, log=phase_log(4, "suite"))
+                emit_report(started, end_at, base, a.expect_version, phases, events, running, note)
+                phases.append(guarded_phase(4, "suite", PLAN[3][1], cmd4,
+                                            end_at - datetime.timedelta(minutes=8), node))
+            else:
+                log("phase 4 skipped: only %.0f min left" % left)
     finally:
         stop.set()
         guarded_idle(node, limit, wait_min=3)

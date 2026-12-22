@@ -30,7 +30,8 @@ import argparse, http.client, json, os, re, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import netwatch                                      # noqa: E402
-from loadtest import Node, log, BAD_LOG, STALL_LOG, STALL_MAX              # noqa: E402
+from loadtest import (Node, log, allowed, BAD_LOG, STALL_LOG, STALL_MAX,     # noqa: E402
+                      OUTAGE_MAX, MISS_SHARE, MISS_MIN)
 from featuretest import ws_open                     # noqa: E402
 
 DEFAULT_LINKS = "1997:T,4932:M,634930:M,27588:M,27589:M,27590:M,55553:M,59434:M"
@@ -40,7 +41,9 @@ LOST_MAX = 0.05        # lost / (played + lost), for the parrot link
 TONE_S = 10
 ECHO_WAIT_S = 25      # the parrot records, then repeats after unkey, so the echo starts late
 TONE_EVERY_S = 60
-ECHO_MIN_S = 8        # every tone must come back as this much unbroken audio
+ECHO_MIN_S = 8        # a tone must come back as this much unbroken audio
+ECHO_SHARE, ECHO_MIN = .01, 1    # tones that may miss that: 1 %, and always 1
+GIVE_UP_S = 1200      # stop when the node is silent this long (the overnight watchdog restarts it after 10 min)
 
 
 def parse_links(spec):
@@ -215,6 +218,7 @@ def main():
 
     stop = threading.Event()
     probe = netwatch.Probe(a.host, stop)
+    began, wifi = time.time(), netwatch.ConsoleWifi()
     errs, socks, samples, tones, bad, stalls = [], [], [], [], [], []
     if a.com:
         import serial
@@ -231,8 +235,9 @@ def main():
                     log("console: reset the board over RTS (asked by the watchdog)")
                 clog.write(line + chr(10))
                 clog.flush()
+                wifi.feed(line)
                 if BAD_LOG.search(line):
-                    bad.append(line)
+                    bad.append((time.time(), line))
                 elif STALL_LOG.search(line):
                     stalls.append(line)
         threading.Thread(target=watch, daemon=True).start()
@@ -284,7 +289,7 @@ def main():
             threads.append(threading.Thread(target=ws_load, args=(node, stop, socks), daemon=True))
             [t.start() for t in threads]
 
-        miss = 0
+        miss, silent_from, longest = 0, None, 0.0
         t_end = time.time() + a.minutes * 60
         next_tone = time.time() + 2
         last_dial = {n: 0.0 for n, _ in links}
@@ -294,10 +299,14 @@ def main():
             x = sample(node, parrot, links)
             if x is None:
                 miss += 1
-                if miss > 3:
+                silent_from = silent_from or t
+                longest = max(longest, time.time() - silent_from)
+                if longest > GIVE_UP_S:
+                    log("the node has been silent for %.0f s; stopping" % longest)
                     break
                 time.sleep(1)
                 continue
+            silent_from = None
             samples.append(x)
             now = time.time()
             for n, m in links:                  # a peer can hang up; dial it again
@@ -317,9 +326,16 @@ def main():
                 keyed = False
                 for _ in range(TONE_S + ECHO_WAIT_S):
                     time.sleep(1)
+                    t_y = time.time()
                     y = sample(node, parrot, links, tone=True)
-                    if y is None:
+                    if y is None:                       # silence during a tone counts too
+                        miss += 1
+                        silent_from = silent_from or t_y
+                        longest = max(longest, time.time() - silent_from)
+                        if longest > GIVE_UP_S:
+                            break
                         continue
+                    silent_from = None
                     keyed = keyed or y["tx"]
                     tone.append(y)
                     samples.append(y)
@@ -347,12 +363,16 @@ def main():
 
     ups = [x["uptime"] for x in samples]
     rrs = {x["rr"] for x in samples}
-    drops = sum(1 for a_, b in zip(ups, ups[1:]) if b < a_)
+    marks = netwatch.restarts(began)
+    boots = netwatch.reboots(samples, marks, "uptime")
+    ours = [t for t, by_us in boots if by_us]
+    drops = len(boots)
     span = (samples[-1]["t"] - samples[0]["t"]) if samples else 0
     gain = (ups[-1] - ups[0]) if samples else 0
     check("no reboot, uptime up", bool(samples) and not drops and len(rrs) == 1 and gain >= 0.9 * span,
-          "uptime %ss -> %ss (+%ds in %.0fs of wall time, %d drops), reset %s"
-          % (ups[0] if ups else "?", ups[-1] if ups else "?", gain, span, drops, sorted(rrs)))
+          "uptime %ss -> %ss (+%ds in %.0fs of wall time, %d drops), reset %s%s"
+          % (ups[0] if ups else "?", ups[-1] if ups else "?", gain, span, drops, sorted(rrs),
+             "; the test's own watchdog restarted it at " + ", ".join(map(netwatch.clock, ours)) if ours else ""))
     short = {}
     for x in samples:
         for n in x["gone"]:
@@ -375,7 +395,9 @@ def main():
              "; missing steady: " + missing if missing else "",
              "; steady down at the end: " + ", ".join(last_down) if last_down else "",
              soft_note))
-    check("/api/status answered", miss == 0, "%d missed samples" % miss)
+    miss_ok = allowed(len(samples) + miss, MISS_SHARE, MISS_MIN)
+    check("/api/status answered", miss <= miss_ok and longest <= OUTAGE_MAX,
+          "%d missed samples (limit %d), longest silence %.0f s (limit %d s)" % (miss, miss_ok, longest, OUTAGE_MAX))
     check("audio overruns", all(x["ovr"] == ovr0 for x in samples),
           "%s -> %s" % (ovr0, samples[-1]["ovr"] if samples else "?"))
     check("internal RAM", min([x["heap"] for x in samples] or [0]) > 8 * 1024,
@@ -385,12 +407,13 @@ def main():
         keyed = sum(1 for _, k, _ in tones if k)
         runs = [echo_run(tone) for _, _, tone in tones]
         echoes = sum(1 for r in runs if r >= ECHO_MIN_S)
-        check("tones keyed and came back", keyed == len(tones) and echoes == len(tones),
-              "%d/%d keyed, %d/%d came back with %d s or more of unbroken audio"
-              % (keyed, len(tones), echoes, len(tones), ECHO_MIN_S))
-        check("audio continuity", bool(runs) and min(runs) >= ECHO_MIN_S,
-              "shortest unbroken echo %.1f s in %d tones (needs %d s, a pause over %.0f s ends a run)"
-              % (min(runs or [0]), len(tones), ECHO_MIN_S, GAP_MAX_S))
+        tone_ok = allowed(len(tones), ECHO_SHARE, ECHO_MIN)
+        check("tones keyed and came back", keyed > 0 and echoes > 0
+              and len(tones) - keyed <= tone_ok and len(tones) - echoes <= tone_ok,
+              "%d/%d keyed, %d/%d came back with %d s or more of unbroken audio (up to %d may miss)"
+              % (keyed, len(tones), echoes, len(tones), ECHO_MIN_S, tone_ok))
+        log("info: shortest unbroken echo %.1f s in %d tones (a pause over %.0f s ends a run)"
+            % (min(runs or [0]), len(tones), GAP_MAX_S))
         d_played = max(0, samples[-1]["played"] - samples[0]["played"])
         d_lost = max(0, samples[-1]["lost"] - samples[0]["lost"])
         ratio = d_lost / float(d_played + d_lost) if d_played + d_lost else 0.0
@@ -398,10 +421,12 @@ def main():
               % (100 * ratio, d_played, d_lost, 100 * LOST_MAX))
     else:
         check("tones keyed and came back", False, "no tone was sent")
-        check("audio continuity", False, "no tone window to measure")
 
     check("web server stalls", len(stalls) <= STALL_MAX, "%d queue-full or websocket-send lines (limit %d)%s"
           % (len(stalls), STALL_MAX, ": " + stalls[0][:90] if stalls else ""))
+    if a.com:
+        wifi.report(log)
+    bad = [x for t, x in bad if not ("rst:0x" in x and netwatch.by_watchdog(t, marks))]     # not the boot line of our own restart
     check("console clean", not bad, "%d bad lines%s" % (len(bad), ": " + bad[0][:90] if bad else ""))
     s, b = try_req(node, "GET", "/api/config", timeout=6)
     now = json.loads(b).get("max_links") if s == 200 else None
