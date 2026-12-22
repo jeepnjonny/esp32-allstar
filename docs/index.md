@@ -14,9 +14,8 @@ computer.
     <h3><a href="quick-start-radio-less.html">Radio-less quick start</a></h3>
     <p>Set up the node with no radio, using the front-panel mic, a phone app or
     the web page. One printable sheet, front and back.</p>
-    <p><a href="quick-start-radio-less.pdf">Printable PDF</a> &middot;
-    <a href="quick-start-radio-less.html">Web page</a> &middot;
-    <a href="quick-start-radio-less.md">Markdown</a></p>
+    <p><a href="quick-start-radio-less.html">Printable web page</a> &middot;
+    <a href="quick-start-radio-less.pdf">PDF download</a></p>
   </div>
   <div class="card">
     <h3><a href="user-guide.html">User guide</a></h3>
