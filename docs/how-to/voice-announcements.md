@@ -29,13 +29,15 @@ says.
 
 ## 2. Get words.pak
 
-The recordings are not in the firmware or in this repository. Get the pack
-in one of two ways:
+The recordings are not in the firmware or in this repository. Download the
+ready-made pack:
 
-- **Download** the **word-pack** artifact of a
-  [build run](https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml).
-  The releases page carries only the firmware file.
-- **Build it** from the original sources:
+**[Download words.pak](https://github.com/jeepnjonny/esp32-allstar/releases/latest/download/words.pak)**
+
+It is a file in the [latest release](https://github.com/jeepnjonny/esp32-allstar/releases/latest),
+about 1.5 MB. No extra software is needed.
+
+To build the pack yourself from the original sources instead:
 
   ```sh
   python3 tools/voice/build_word_pack.py --download -o words.pak

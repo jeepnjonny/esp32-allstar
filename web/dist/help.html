@@ -25,6 +25,7 @@ table{border-collapse:collapse;display:block;overflow-x:auto}th,td{border:1px so
 th{background:var(--panel)}blockquote{margin:1em 0;padding:.1rem 1rem;border-left:4px solid var(--warn);background:var(--panel)}
 em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <body><header><a href="/">&larr; Back to the node</a></header><main>
+<p>--- title: esp32-allstar user guide ---</p>
 <h1 id="esp32-allstar-user-guide">esp32-allstar user guide</h1>
 <p>This guide covers firmware version 0.4. It explains how to set up and run the node: first-time setup, connecting the radio, linking to other nodes, the repeater controller, DTMF commands, phone apps, Ethernet, AREDN and firmware updates.</p>
 <blockquote><strong>Draft.</strong> The firmware hasn't been run on the finished hardware yet. Levels, thresholds and some AllStarLink details may change after bench testing. Sections that depend on that testing are marked <em>(to confirm)</em>.</blockquote>
@@ -93,8 +94,8 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 </li></ul>
 <h2 id="2-what-you-need">2. What you need</h2>
 <ul>
-<li>The node, a power supply (8 to 15 V DC, 12 V typical, or a 5 V USB-C
- supply) and the WiFi antenna.
+<li>The node and a power supply (8 to 15 V DC, 12 V typical, or a 5 V USB-C
+ supply).
 </li>
 <li>One or two radios with a data or accessory port (6-pin mini-DIN "data"
  jack, or a cable wired to your radio's accessory connector). Each radio
@@ -111,14 +112,14 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <h2 id="3-connections">3. Connections</h2>
 <p><em>[figure: Front and back panels]</em></p>
 <p><em>Panel sketch: the final enclosure may differ.</em></p>
-<table><thead><tr><th>Connector</th><th>Panel</th><th>Use</th></tr></thead><tbody><tr><td>DC jack (5.5 x 2.1 mm)</td><td>Back</td><td>8 to 15 V DC, centre positive</td></tr><tr><td>USB-C</td><td>Front</td><td>5 V power (no DC needed), first-time flashing and the debug console</td></tr><tr><td>Mini-DIN 6, port 1</td><td>Back</td><td>Radio port 1: audio in and out, PTT, squelch</td></tr><tr><td>Mini-DIN 6, port 2</td><td>Back</td><td>Radio port 2, the same signals</td></tr><tr><td>3.5 mm CAT jack</td><td>Back</td><td>CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see <a href="#cat-port-and-pass-through">section 12</a></td></tr><tr><td>Ethernet</td><td>Back</td><td>Optional W5500 Ethernet add-on module</td></tr><tr><td>SMA (WiFi)</td><td></td><td>WiFi antenna. Always connect it before powering up</td></tr><tr><td>K1 mic jacks (3.5 + 2.5 mm)</td><td>Front</td><td>Kenwood-style speaker mic or hand mic</td></tr><tr><td>Green and red lights, CONFIG button</td><td>Front</td><td>See <a href="#16-status-lights-and-button">section 16</a></td></tr><tr><td>Volume knob</td><td>Front</td><td>Panel speaker and speaker-mic volume</td></tr><tr><td>Panel speaker</td><td>Top</td><td>Built in</td></tr></tbody></table>
+<table><thead><tr><th>Connector</th><th>Panel</th><th>Use</th></tr></thead><tbody><tr><td>DC jack (5.5 x 2.1 mm)</td><td>Back</td><td>8 to 15 V DC, centre positive</td></tr><tr><td>USB-C</td><td>Front</td><td>5 V power (no DC needed), first-time flashing and the debug console</td></tr><tr><td>Mini-DIN 6, port 1</td><td>Back</td><td>Radio port 1: audio in and out, PTT, squelch</td></tr><tr><td>Mini-DIN 6, port 2</td><td>Back</td><td>Radio port 2, the same signals</td></tr><tr><td>3.5 mm CAT jack</td><td>Back</td><td>CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see <a href="#cat-port-and-pass-through">section 12</a></td></tr><tr><td>Ethernet</td><td>Back</td><td>Optional W5500 Ethernet add-on module</td></tr><tr><td>K1 mic jacks (3.5 + 2.5 mm)</td><td>Front</td><td>Kenwood-style speaker mic or hand mic</td></tr><tr><td>Green and red lights, CONFIG button</td><td>Front</td><td>See <a href="#16-status-lights-and-button">section 16</a></td></tr><tr><td>Volume knob</td><td>Front</td><td>Panel speaker and speaker-mic volume</td></tr><tr><td>Panel speaker</td><td>Top</td><td>Built in</td></tr></tbody></table>
 <p>If both DC and USB-C are connected, the node runs from DC.</p>
 <p><strong>Radio port pinout.</strong> Both ports are standard 6-pin mini-DIN data ports and work at the same time, each with its own audio, PTT and COS.</p>
 <table><thead><tr><th>Mini-DIN pin</th><th>Signal</th></tr></thead><tbody><tr><td>1</td><td>Audio to radio</td></tr><tr><td>2</td><td>Ground</td></tr><tr><td>3</td><td>PTT out</td></tr><tr><td>4</td><td>Receive audio, flat (often labelled 9600)</td></tr><tr><td>5</td><td>Receive audio, de-emphasized (often labelled 1200)</td></tr><tr><td>6</td><td>Squelch / COS in</td></tr></tbody></table>
 <p>A 3-pin jumper next to each port picks pin 4 or pin 5 for receive audio. Use pin 4 if the node should decode CTCSS itself. COS inputs accept 0 to 15 V logic. A radio without a data jack needs a cable from its accessory connector to a mini-DIN plug. Which radios plug straight in is listed in Radio compatibility; radios without a data jack need an adapter cable.</p>
 <h2 id="4-first-time-setup">4. First-time setup</h2>
 <ol>
-<li>Connect the antenna, the radio and power. The green light blinks fast
+<li>Connect the radio and power. The green light blinks fast
  after a few seconds: the node is in setup mode.
 </li>
 <li>On your phone, join the WiFi network <strong>ASL-xxxx</strong> (no password). The
@@ -260,7 +261,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <p><em>Announcements</em> has three choices, as AllStarLink's <code>telemdefault</code>: <em>Off</em>, <em>On</em>, or <em>Only after a command, for 2 minutes</em> (the AllStarLink default). With the last one, a command from the radio, a linked node or the web page turns announcements on for 2 minutes, so you hear its result, and a link dropping on its own at 3 AM stays quiet. *933, *934 and *935 change this until a restart.</p>
 <p><em>Wait until nobody is talking</em> holds announcements until the channel is clear. Otherwise an announcement goes out over a talker, <em>Level over a talker</em> dB quieter. The ID and courtesy tones are not announcements: they always go out.</p>
 <h3 id="voice">Voice</h3>
-<p><a id="voice"></a>Voice needs the <strong>word pack</strong>, <code>words.pak</code>: Asterisk's English prompts for digits, letters and numbers (recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases ("connected to", "node", ...; GPL-2.0). These recordings are not part of the firmware, and a release holds only the firmware file: download <code>words.pak</code> from the <strong>word-pack</strong> artifact of a <a href="https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml">build run</a>, or build it with <code>python3 tools/voice/build_word_pack.py --download</code> (needs ffmpeg). Then in <strong>Settings &gt; Announcements and voice &gt; Word pack</strong>, choose the file and press <em>Upload</em>. <em>Hear the time</em> plays an announcement on the front-panel speaker. <em>Credits and licenses</em> lists the recordings' sources.</p>
+<p><a id="voice"></a>Voice needs the <strong>word pack</strong>, <code>words.pak</code>: Asterisk's English prompts for digits, letters and numbers (recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases ("connected to", "node", ...; GPL-2.0). These recordings are not part of the firmware. Download <code>words.pak</code> from the latest release on GitHub: https://github.com/jeepnjonny/esp32-allstar/releases/latest/download/words.pak It is about 1.5 MB. To build it yourself instead, run <code>python3 tools/voice/build_word_pack.py --download</code> (needs ffmpeg). Then in <strong>Settings &gt; Announcements and voice &gt; Word pack</strong>, choose the file and press <em>Upload</em>. <em>Hear the time</em> plays an announcement on the front-panel speaker. <em>Credits and licenses</em> lists the recordings' sources.</p>
 <p>It is kept in the flash storage area, which has room for about 7.8 MB of recordings. The pack itself can be up to 4 MB. The first time the node starts, it prepares that area, which takes a minute or two (the node works normally meanwhile).</p>
 <p><strong>Voice ID.</strong> Upload a recording of your ID (any audio file the browser can play, up to 30 seconds) under <em>Voice ID recording</em>, and turn on <em>Voice ID</em>. As in AllStarLink, when someone is talking at ID time the CW ID goes instead. The browser converts the recording to the node's format (8 kHz mono, peak at -3 dBFS).</p>
 <p><strong>Node names.</strong> Like AllStarLink's <code>nodenames</code> folder: upload a short recording for a node number, such as "the Denver hub" for 2345, and announcements say it instead of "node 2 3 4 5". Up to 32 names, 10 seconds each.</p>

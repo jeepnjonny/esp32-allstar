@@ -487,12 +487,12 @@ always go out.
 English prompts for digits, letters and numbers
 (recorded by Allison Smith, CC BY-SA 3.0) and AllStarLink's own phrases
 ("connected to", "node", ...; GPL-2.0). These recordings are not part of
-the firmware, and a release holds only the firmware file: download
-`words.pak` from the **word-pack** artifact of a
-[build run](https://github.com/jeepnjonny/esp32-allstar/actions/workflows/build.yml),
-or build it with `python3 tools/voice/build_word_pack.py --download`
-(needs ffmpeg). Then in **Settings > Announcements and voice > Word
-pack**, choose the file and press *Upload*. *Hear the time* plays an
+the firmware. Download `words.pak` from the latest release on GitHub:
+https://github.com/jeepnjonny/esp32-allstar/releases/latest/download/words.pak
+It is about 1.5 MB. To build it yourself instead, run
+`python3 tools/voice/build_word_pack.py --download` (needs ffmpeg). Then in
+**Settings > Announcements and voice > Word pack**, choose the file and
+press *Upload*. *Hear the time* plays an
 announcement on the front-panel speaker. *Credits and licenses* lists the
 recordings' sources.
 
