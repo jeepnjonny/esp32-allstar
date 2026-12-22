@@ -328,6 +328,35 @@ verdict is there at the end time even when something hangs.
     $env:NODE_PW = '…'
     powershell -NoProfile -ExecutionPolicy Bypass -File tools/start-overnight.ps1
 
+The watchdog's restart is named in the report and in the phase log as the test's
+own, so it does not read as a crash.
+
+#### Both networks at once: is it the WiFi or the firmware?
+
+With Ethernet and WiFi both up, a node on two networks can be watched on both
+addresses at the same time. When only the WiFi address drops out, the node runs
+and the WiFi path is at fault; when both drop out together, suspect the firmware.
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools/start-overnight.ps1 `
+        -HostName <Ethernet address> -WifiHost 10.80.211.251
+
+This night is phase 3 alone (1997 and 634930, audio, PTT), because the other phases
+dial nodes that are not reachable over both networks. Before the start:
+
+1. Settings > Network > Connection is *Ethernet, with WiFi as backup*, and the cable
+   is in. The Node tile shows both addresses.
+2. This computer reaches both addresses.
+3. The static peers 1997 and 634930 have IP addresses, not `.local.mesh` names: name
+   lookups go out through Ethernet, which does not know those names. Put the names
+   back after the run.
+
+The launcher checks 1 to 3 and starts nothing when one is missing
+(`tools/overnight.py --host … --host … --check` runs the check alone). The node is
+restarted only when both addresses are silent for 10 minutes. A fault on one network
+is a WARN that names the address; a fault on both is a FAIL. The phase log ends with
+the signal strength and ping results per hour, the WiFi drops seen on the console, and
+every outage of 20 s or more.
+
 The launcher starts the runner in a separate process, so it survives this window
 closing. The runner keeps the computer awake. The header of the script names every
 file it writes.

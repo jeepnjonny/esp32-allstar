@@ -3,18 +3,24 @@
 Why: on 2026-12-17 the node stopped answering for 10 minutes and both IAX links timed out
 with no Wi-Fi disconnect logged. The logs could not say whether the Wi-Fi path or the node
 was at fault. Probe pings the node and this computer's default gateway every few seconds, so
-an outage can be read as "node silent, gateway fine" (the node) or "both silent" (the path),
-and the node's RSSI is kept next to it.
+an outage can be read as "node silent, gateway fine" (the node, or its own Wi-Fi) or "both
+silent" (the path), and the node's RSSI is kept next to it.
+
+Two addresses settle it: a node with Ethernet and Wi-Fi up at once is probed on both. When
+one address is silent and the other answers, the node is running and that path is at fault.
 
 The reset: only one process can hold a COM port on Windows, and the running test phase holds
 it for the console log. overnight.py asks with request_reset(); the phase's console reader
-calls serve_reset() between lines and pulses RTS, which resets the board.
+calls serve_reset() between lines and pulses RTS, which resets the board. Every restart the
+watchdog makes is written down with mark_restart(), so a phase does not report it as a crash.
 """
 import os, re, subprocess, sys, tempfile, threading, time
 
 RESET_FILE = os.path.join(tempfile.gettempdir(), "esp32-allstar-reset-request")
+RESTART_FILE = os.path.join(tempfile.gettempdir(), "esp32-allstar-watchdog-restarts")
 PING_EVERY_S = 5
 OUTAGE_S = 20                       # a run of failed status samples this long is reported
+RESTART_MATCH_S = 90                # a boot this soon after a watchdog restart was caused by it
 
 
 def ping(host, wait_ms=1000):
@@ -43,16 +49,44 @@ def gateway():
 
 
 class Probe:
-    """Pings the node and the gateway until stopped. rows: (time, node_ms or None, gateway_ms or None)."""
+    """Pings every node address and the gateway until stopped.
 
-    def __init__(self, host, stop):
-        self.host, self.gw, self.rows, self.stop = host, gateway(), [], stop
+    rows: (time, [ms or None per address], gateway ms or None).
+    """
+
+    def __init__(self, hosts, stop):
+        self.hosts = [hosts] if isinstance(hosts, str) else list(hosts)
+        self.gw, self.rows, self.stop = gateway(), [], stop
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
         while not self.stop.is_set():
-            self.rows.append((time.time(), ping(self.host), ping(self.gw) if self.gw else None))
+            self.rows.append((time.time(), [ping(h) for h in self.hosts], ping(self.gw) if self.gw else None))
             self.stop.wait(PING_EVERY_S)
+
+
+class ConsoleWifi:
+    """Counts what the node's Wi-Fi driver says on the console: lost connections and failed joins."""
+    DROP = re.compile(r"wifi:state: run -> init")
+    JOIN_FAIL = re.compile(r"wifi:state: (?:auth|assoc) -> init")
+
+    def __init__(self):
+        self.drops, self.join_fails = [], []
+
+    def feed(self, line):
+        if self.DROP.search(line):
+            self.drops.append(time.time())
+        elif self.JOIN_FAIL.search(line):
+            self.join_fails.append(time.time())
+
+    def report(self, log):
+        at = ", ".join(clock(t) for t in self.drops[:12]) + (", ..." if len(self.drops) > 12 else "")
+        log("info: Wi-Fi on the console: %d drop(s)%s; %d failed join attempt(s)" % (
+            len(self.drops), " at " + at if at else "", len(self.join_fails)))
+
+
+def clock(t):
+    return time.strftime("%H:%M:%S", time.localtime(t))
 
 
 def _ok(vals):
@@ -60,41 +94,105 @@ def _ok(vals):
     return "%d/%d" % (len(got), len(vals)), (sorted(got)[len(got) // 2] if got else None)
 
 
-def report(log, probe, samples, host):
-    """Log what the probe and the RSSI saw, and each outage window with the pings inside it."""
-    rows = probe.rows
-    if not rows:
-        return
-    n_ok, n_med = _ok([r[1] for r in rows])
-    line = "info: network: ping to the node %s answered (median %s ms)" % (n_ok, "%.0f" % n_med if n_med else "-")
-    if probe.gw:
-        g_ok, g_med = _ok([r[2] for r in rows])
-        line += "; to the gateway %s %s answered (median %s ms)" % (probe.gw, g_ok, "%.0f" % g_med if g_med else "-")
-    log(line)
-    rssi = sorted(s["rssi"] for s in samples if s.get("host", host) == host and s.get("rssi") not in (None, 0))
-    if rssi:
-        log("info: node RSSI %d to %d dBm, median %d (%d samples)" % (rssi[0], rssi[-1], rssi[len(rssi) // 2], len(rssi)))
-    hs = [s for s in samples if s.get("host", host) == host]
-    runs, start = [], None
+def _of(samples, host):
+    return [s for s in samples if s.get("host", host) == host]
+
+
+def outages(samples, host, min_s=OUTAGE_S):
+    """(start, end) of every run of failed status samples on one address that lasted min_s or more."""
+    runs, start, hs = [], None, _of(samples, host)
     for s in hs:
         if not s.get("ok", True):
             start = s["t"] if start is None else start
         elif start is not None:
-            runs.append((start, s["t"])); start = None
-    if start is not None and hs:
+            runs.append((start, s["t"]))
+            start = None
+    if start is not None:
         runs.append((start, hs[-1]["t"]))
-    for t0, t1 in runs:
-        if t1 - t0 < OUTAGE_S:
-            continue
-        inside = [r for r in rows if t0 <= r[0] <= t1]
-        before = [s["rssi"] for s in hs if s["t"] < t0 and s.get("rssi")][-1:]
-        if not inside:
-            continue
-        a, _ = _ok([r[1] for r in inside])
-        b, _ = _ok([r[2] for r in inside]) if probe.gw else ("n/a", None)
-        log("info: outage %s to %s (%.0f s): node ping %s, gateway ping %s, RSSI before %s" % (
-            time.strftime("%H:%M:%S", time.localtime(t0)), time.strftime("%H:%M:%S", time.localtime(t1)),
-            t1 - t0, a, b, before[0] if before else "?"))
+    return [(a, b) for a, b in runs if b - a >= min_s]
+
+
+def answered(samples, host, t0, t1):
+    """True when this address answered at least half of its status reads between t0 and t1."""
+    got = [s.get("ok", True) for s in _of(samples, host) if t0 <= s["t"] <= t1]
+    return bool(got) and sum(got) >= len(got) / 2
+
+
+def path_outages(samples, host, others):
+    """Outages of one address while another address of the same node answered: the path, not the node."""
+    return [(a, b) for a, b in outages(samples, host) if any(answered(samples, o, a, b) for o in others)]
+
+
+def report(log, probe, samples, host, others=()):
+    """Log what the probe and the RSSI saw, hour by hour, and each outage with the pings inside it."""
+    rows = list(probe.rows)
+    if not rows:
+        return
+    for i, h in enumerate(probe.hosts):
+        n_ok, n_med = _ok([r[1][i] for r in rows])
+        log("info: network: ping to %s %s answered (median %s ms)" % (h, n_ok, "-" if n_med is None else "%.0f" % n_med))
+    if probe.gw:
+        g_ok, g_med = _ok([r[2] for r in rows])
+        log("info: network: ping to the gateway %s %s answered (median %s ms)" % (
+            probe.gw, g_ok, "-" if g_med is None else "%.0f" % g_med))
+    sig = [(s["t"], s["rssi"]) for s in samples if s.get("rssi") not in (None, 0)]
+    if sig:
+        v = sorted(r for _, r in sig)
+        log("info: node RSSI %d to %d dBm, median %d (%d samples)" % (v[0], v[-1], v[len(v) // 2], len(v)))
+    if rows[-1][0] - rows[0][0] > 3600:
+        for t0 in range(int(rows[0][0]), int(rows[-1][0]) + 1, 3600):
+            v = sorted(r for t, r in sig if t0 <= t < t0 + 3600)
+            line = "info: hour from %s: RSSI %s" % (
+                clock(t0)[:5], "%d to %d, median %d" % (v[0], v[-1], v[len(v) // 2]) if v else "not read")
+            for i, h in enumerate(probe.hosts):
+                line += "; ping %s %s" % (h, _ok([r[1][i] for r in rows if t0 <= r[0] < t0 + 3600])[0])
+            log(line)
+    names = [host] + [o for o in others if o != host]
+    for h in names:
+        for t0, t1 in outages(samples, h):
+            inside = [r for r in rows if t0 <= r[0] <= t1]
+            before = [r for t, r in sig if t < t0][-1:]
+            pings = ", ".join("%s %s" % (p, _ok([r[1][i] for r in inside])[0]) for i, p in enumerate(probe.hosts))
+            line = "info: outage of %s %s to %s (%.0f s): ping %s, gateway %s, RSSI before %s" % (
+                h, clock(t0), clock(t1), t1 - t0, pings,
+                _ok([r[2] for r in inside])[0] if probe.gw else "n/a", before[0] if before else "?")
+            if len(names) > 1:
+                alive = [o for o in names if o != h and answered(samples, o, t0, t1)]
+                line += "; " + ("%s kept answering: the network path" % ", ".join(alive) if alive
+                                else "no other address answered: the node itself, or both networks")
+            log(line)
+
+
+def mark_restart():
+    """The watchdog writes down each restart it causes, so the running phase can tell it from a crash."""
+    with open(RESTART_FILE, "a", encoding="ascii") as f:
+        f.write("%.0f\n" % time.time())
+
+
+def restarts(since):
+    """Times of the watchdog's own restarts after `since`."""
+    try:
+        with open(RESTART_FILE, encoding="ascii") as f:
+            return [float(x) for x in f.read().split() if float(x) >= since]
+    except (OSError, ValueError):
+        return []
+
+
+def by_watchdog(t, marks):
+    return any(m - 5 <= t <= m + RESTART_MATCH_S for m in marks)
+
+
+def reboots(samples, marks, key="up"):
+    """(boot time, caused by the watchdog) for every time the uptime went back.
+
+    samples must be answered samples of ONE address, in order.
+    """
+    out = []
+    for a, b in zip(samples, samples[1:]):
+        if b[key] < a[key]:
+            boot = b["t"] - b[key]
+            out.append((boot, by_watchdog(boot, marks)))
+    return out
 
 
 def request_reset():
