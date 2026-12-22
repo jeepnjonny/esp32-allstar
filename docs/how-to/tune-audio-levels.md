@@ -1,3 +1,7 @@
+---
+title: Tune the audio levels
+---
+
 # Tune the audio levels
 
 Set the levels in this order: RX gain, TX gain, the CTCSS encode tone, then

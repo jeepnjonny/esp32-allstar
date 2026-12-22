@@ -1,3 +1,7 @@
+---
+title: Set up port 2 as a link radio
+---
+
 # Set up port 2 as a link radio
 
 Port 2 acts as a second AllStar node linked to this one, with its own private

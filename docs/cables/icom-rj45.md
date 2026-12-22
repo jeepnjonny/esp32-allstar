@@ -1,3 +1,7 @@
+---
+title: Icom RJ-45 adapter cable
+---
+
 # Icom RJ-45 adapter cable
 
 This cable connects an Icom mobile with an 8-pin modular microphone jack to a

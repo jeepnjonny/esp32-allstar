@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title and page.title != "ESP32 AllStar Node" %}{{ page.title }} | {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="{{ '/' | relative_url }}">ESP32 AllStar Node</a>
+      <nav aria-label="Main">
+        <a href="{{ '/' | relative_url }}">Home</a>
+        <a href="{{ '/quick-start-radio-less.html' | relative_url }}">Quick start</a>
+        <a href="{{ '/user-guide.html' | relative_url }}">User guide</a>
+        <a href="{{ '/how-to/' | relative_url }}">How-to guides</a>
+        <a href="https://github.com/jeepnjonny/esp32-allstar">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap content">
+    {{ content }}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>ESP32 AllStar node documentation. Firmware and web UI: GPLv3. Hardware: CERN-OHL-S-2.0.</p>
+      <p><a href="{{ '/quick-start-radio-less.html' | relative_url }}">Printable radio-less quick start (PDF: <a href="{{ '/quick-start-radio-less.pdf' | relative_url }}">download</a>)</a></p>
+    </div>
+  </footer>
+</body>
+</html>

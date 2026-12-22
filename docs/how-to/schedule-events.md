@@ -1,3 +1,7 @@
+---
+title: Schedule commands and messages
+---
+
 # Schedule commands and messages
 
 Use **Settings > Scheduler** to run a command, speak a phrase or send CW at a

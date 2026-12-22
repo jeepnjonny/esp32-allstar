@@ -1,3 +1,7 @@
+---
+title: Motorola 16-pin adapter cable
+---
+
 # Motorola 16-pin adapter cable
 
 This cable connects a Motorola mobile with a 16-pin accessory connector to a

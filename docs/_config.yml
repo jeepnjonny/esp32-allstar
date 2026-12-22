@@ -1,0 +1,29 @@
+title: ESP32 AllStar Node
+description: Documentation for the ESP32 AllStarLink node and repeater controller.
+url: https://jeepnjonny.github.io
+baseurl: /esp32-allstar
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+plugins:
+  - jekyll-relative-links
+
+relative_links:
+  enabled: true
+  collections: false
+
+# Internal notes, test logs and plans are not part of the documentation site.
+exclude:
+  - HANDOFF.md
+  - radio-profiles-plan.md
+  - testruns/
+  - quick-start-radio-less.html
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

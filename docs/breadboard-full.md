@@ -1,3 +1,7 @@
+---
+title: Breadboard: everything wired at once
+---
+
 # Breadboard: everything wired at once
 
 One ESP32-S3 DevKitC-1 (or clone) with both codec modules, the LM386

@@ -8,6 +8,8 @@ the repeater controller and the web UI all run on the chip.
 
 | | |
 |---|---|
+| **Online docs** | <https://jeepnjonny.github.io/esp32-allstar/>: user guide, how-to guides, radio compatibility and quick start |
+| **Quick start** | [Radio-less setup](docs/quick-start-radio-less.md), also as a [printable PDF](docs/quick-start-radio-less.pdf) (one sheet, front and back, with a QR code to the docs site) |
 | **Using the node** | [User guide](docs/user-guide.md) |
 | **How-to guides** | [One guide per task](docs/how-to/): DTMF logins, scheduler, CAT radio control, port 2 link radio, voice announcements, audio levels |
 | **Radios** | [Radios for the mini-DIN ports](docs/radio-compatibility.md) and [home-brew adapter cables](docs/adapter-cables.md) |

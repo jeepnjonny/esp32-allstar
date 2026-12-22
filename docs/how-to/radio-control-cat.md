@@ -1,3 +1,7 @@
+---
+title: Control a radio on the CAT port
+---
+
 # Control a radio on the CAT port
 
 The node reads a radio's frequency and mode (and, on CI-V radios, the power

@@ -1,3 +1,7 @@
+---
+title: esp32-allstar user guide
+---
+
 # esp32-allstar user guide
 
 This guide covers firmware version 0.4. It explains how to set up and run

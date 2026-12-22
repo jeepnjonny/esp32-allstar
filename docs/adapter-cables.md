@@ -1,3 +1,7 @@
+---
+title: Home-brew adapter cables
+---
+
 # Home-brew adapter cables
 
 Any radio with a microphone input, a PTT, a speaker output and a ground can

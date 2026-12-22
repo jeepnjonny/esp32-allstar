@@ -1,3 +1,7 @@
+---
+title: Breadboard: W5500 Ethernet module on an ESP32-S3 dev board
+---
+
 # Breadboard: W5500 Ethernet module on an ESP32-S3 dev board
 
 This wires a W5500 SPI Ethernet module (WIZ850io, or the common blue or

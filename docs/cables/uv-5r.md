@@ -1,3 +1,7 @@
+---
+title: Baofeng UV-5R adapter cable
+---
+
 # Baofeng UV-5R adapter cable
 
 This cable connects a Baofeng UV-5R to a radio port. It also fits the UV-82,

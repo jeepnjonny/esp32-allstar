@@ -1,3 +1,7 @@
+---
+title: Set up voice announcements
+---
+
 # Set up voice announcements
 
 Spoken announcements need one file on the node: the word pack

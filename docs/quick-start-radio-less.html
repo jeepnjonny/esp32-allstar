@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 AllStar Node: Radio-less Quick Start</title>
+<style>
+  * { box-sizing: border-box; }
+  @page { size: letter; margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    background: #e5e7eb;
+    color: #111827;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 9.7pt;
+    line-height: 1.33;
+  }
+  .sheet {
+    width: 8.5in;
+    height: 11in;
+    margin: 0.25in auto;
+    padding: 0.45in 0.5in 0.36in;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen-bar {
+    max-width: 8.5in;
+    margin: 0.35in auto 0;
+    font: 13px system-ui, sans-serif;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .screen-bar a { color: #0b6e4f; }
+  .brand-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #0b6e4f;
+    padding-bottom: 5pt;
+    margin-bottom: 10pt;
+  }
+  .brand-line .name { font-size: 10pt; font-weight: 700; color: #0b6e4f; letter-spacing: .04em; text-transform: uppercase; }
+  .brand-line .side { font-size: 8.5pt; color: #4b5563; }
+  h1 { font-size: 19pt; line-height: 1.1; margin: 0 0 3pt; color: #0e3b2e; }
+  .sub { font-size: 9.6pt; color: #4b5563; margin: 0 0 8pt; }
+  h2 {
+    font-size: 10pt;
+    margin: 7pt 0 3pt;
+    color: #0e3b2e;
+    border-bottom: 1px solid #cfd8d3;
+    padding-bottom: 2pt;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0; padding-left: 17pt; }
+  li { margin-bottom: 3pt; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+  .need { background: #f1f7f4; border: 1px solid #b9d8cb; border-radius: 5pt; padding: 5pt 9pt; }
+  .need ul { columns: 2; column-gap: 16pt; font-size: 9pt; }
+  .need li { break-inside: avoid; margin-bottom: 2pt; }
+  ol.steps { list-style: none; padding: 0; counter-reset: step; }
+  ol.steps > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 25pt;
+    margin-bottom: 5pt;
+  }
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 18pt;
+    height: 18pt;
+    border-radius: 50%;
+    background: #0b6e4f;
+    color: #fff;
+    font-weight: 700;
+    font-size: 10pt;
+    text-align: center;
+    line-height: 18pt;
+  }
+  ol.steps b { color: #0e3b2e; }
+  code, .dtmf {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, menospace;
+    background: #eef2f0;
+    border: 1px solid #ccd6d1;
+    border-radius: 3pt;
+    padding: 0 2.5pt;
+    font-size: 9.2pt;
+  }
+  .callout {
+    background: #fff7e6;
+    border: 1px solid #e5c77a;
+    border-radius: 5pt;
+    padding: 6pt 9pt;
+    font-size: 9.2pt;
+  }
+  .callout b { color: #7a4b00; }
+  .good {
+    background: #f1f7f4;
+    border: 1px solid #b9d8cb;
+    border-radius: 5pt;
+    padding: 5pt 8pt;
+    font-size: 8.8pt;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 2pt 0 4pt; }
+  th, td { border: 1px solid #c9d3ce; padding: 2pt 4.5pt; text-align: left; vertical-align: top; }
+  th { background: #e8f0ec; }
+  td:first-child { white-space: nowrap; }
+  .foot {
+    margin-top: auto;
+    padding-top: 6pt;
+    border-top: 1px solid #cfd8d3;
+    display: flex;
+    align-items: center;
+    gap: 12pt;
+  }
+  .foot img { width: 1.05in; height: 1.05in; flex: none; }
+  .foot .qrtext { font-size: 9pt; }
+  .foot .qrtext .big { font-size: 10pt; font-weight: 700; color: #0e3b2e; }
+  .foot .url { font-family: ui-monospace, Consolas, monospace; font-size: 9.4pt; font-weight: 700; }
+  .trouble td:first-child { white-space: normal; }
+  .page-tag { font-size: 8pt; color: #6b7280; margin-top: 3pt; text-align: right; }
+  @media print {
+    body { background: #fff; }
+    .screen-bar { display: none; }
+    .sheet { margin: 0; box-shadow: none; width: 8.5in; height: 11in; page-break-after: always; }
+    .sheet:last-child { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-bar">
+  <span><a href="index.html">← Documentation home</a></span>
+  <span>To print: Ctrl+P, Letter, 2 pages (one sheet, front and back).</span>
+</div>
+
+<!-- ===================== FRONT ===================== -->
+<section class="sheet">
+  <div class="brand-line">
+    <span class="name">ESP32 AllStar Node</span>
+    <span class="side">Quick start · Radio-less setup · Front</span>
+  </div>
+
+  <h1>Quick Start: Radio-less Setup</h1>
+  <p class="sub">Use the node with a front-panel mic, a phone app or the web page.
+  Leave the radio ports empty. No radio, no repeater, no soldering.</p>
+
+  <div class="need">
+    <b>What you need</b>
+    <ul>
+      <li>The node, with the WiFi antenna fitted</li>
+      <li>Power: 12 V DC (8–15 V) or 5 V USB-C</li>
+      <li>AllStarLink node number and node password (allstarlink.org)</li>
+      <li>A phone or computer with a web browser</li>
+      <li>Optional: hand mic or Kenwood-style speaker mic (front K1 jacks, 3.5 + 2.5 mm)</li>
+      <li>Optional: W5500 Ethernet module and network cable</li>
+    </ul>
+    <p style="margin:4pt 0 0; font-size:9.2pt"><b>Do not connect radios</b> to the two mini-DIN ports. Both ports must be Off.</p>
+  </div>
+
+  <h2>Setup steps</h2>
+  <ol class="steps">
+    <li><b>Connect antenna, mic and power.</b> Screw the WiFi antenna on first.
+      Plug the mic into the front K1 jacks. Plug in DC or USB-C power.
+      After a few seconds the green light blinks <b>fast</b>: the setup network is on.</li>
+
+    <li><b>Join the setup WiFi.</b> On your phone or computer, join the WiFi
+      network <code>ASL-xxxx</code> (no password). The setup page opens by itself.
+      If it does not, browse to <code>http://192.168.4.1/</code>.
+      Choose an <b>admin password</b> (8+ characters), pick your WiFi network and
+      enter its password. (Using Ethernet? Plug in the cable and skip WiFi.)</li>
+
+    <li><b>Open the node.</b> Reconnect your phone or computer to your normal
+      network. Browse to <code>http://allstar-node.local/</code> and log in.
+      If <code>.local</code> does not open (some Android and Windows PCs), find
+      the node's address in your router's connected-device list and browse to
+      <code>http://&lt;address&gt;/</code>.</li>
+
+    <li><b>Enter your node identity.</b> Open <b>Settings &gt; AllStar node</b>.
+      Fill in <b>Node number</b>, <b>Node password</b> (both from the AllStarLink
+      portal) and <b>Callsign</b>. Press <b>Save</b>.</li>
+
+    <li><b>Turn off both radio ports.</b>
+      <br><b>Quick way:</b> download <code>01-radio-less-mic-node.json</code>
+      from <code>configs/presets</code> on GitHub. On the node, open
+      <b>System &gt; Backup and restore &gt; Restore</b>, choose the file, check
+      the list of changes, then press <b>Apply restore</b>.
+      <br><b>By hand:</b> <b>Settings &gt; Port 1</b>: set <b>Port 1</b> to
+      <b>Off</b>, Save. <b>Settings &gt; Port 2</b>: set <b>Port 2</b> to
+      <b>Off</b>, Save. <b>Settings &gt; Front panel</b>: set <b>Microphone</b>
+      to <b>Hand mic or speaker mic</b> and <b>Mic talks on</b> to
+      <b>The network only</b>, Save.</li>
+
+    <li><b>Check registration.</b> Open the <b>Dashboard</b>. In the <b>Node</b>
+      tile, <b>Registration</b> shows <b>registered</b> within a few minutes.
+      If it says failed, check the node number and password again.</li>
+
+    <li><b>Test with the parrot.</b> In the <b>Connect</b> tile, enter node
+      <code>55553</code>, choose <b>Transceive</b> and connect (or key
+      <span class="dtmf">*355553</span> on the mic keypad).
+      Press the mic PTT, say “test one two three”, then release. The node plays
+      your voice back on the speaker. Drop the link with <span class="dtmf">*1 55553</span>
+      or <span class="dtmf">*806</span>, or use the Disconnect button on the
+      <b>Connected nodes</b> tile.</li>
+  </ol>
+
+  <h2>Where things are</h2>
+  <div class="cols2">
+    <div class="good">
+      <b>Front panel</b>
+      <ul style="padding-left:14pt; margin-top:2pt">
+        <li><b>K1 mic jacks</b> (3.5 and 2.5 mm): hand mic or speaker mic</li>
+        <li><b>Volume knob</b>: panel speaker and speaker-mic volume</li>
+        <li><b>Green and red lights</b>, <b>CONFIG</b> button</li>
+        <li><b>USB-C</b>: 5 V power and the debug console</li>
+      </ul>
+    </div>
+    <div class="good">
+      <b>Back panel</b>
+      <ul style="padding-left:14pt; margin-top:2pt">
+        <li><b>SMA</b>: WiFi antenna (fit it before power on)</li>
+        <li><b>DC jack</b>: 12 V DC (8–15 V), centre positive</li>
+        <li><b>Ethernet socket</b>: optional W5500 module</li>
+        <li><b>Ports 1 and 2</b> (mini-DIN): leave empty</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:8pt">
+    <b>Green light:</b> steady = network up and ready · fast blink = setup network on ·
+    slow blink = no network. The red light stays off in a radio-less setup.
+    <b>CONFIG button:</b> hold 5 s = start setup network · hold 15 s = factory reset.
+  </div>
+
+  <div class="page-tag">Quick start: radio-less setup · Side 1 of 2</div>
+</section>
+
+<!-- ===================== BACK ===================== -->
+<section class="sheet">
+  <div class="brand-line">
+    <span class="name">ESP32 AllStar Node</span>
+    <span class="side">Quick start · Radio-less setup · Back</span>
+  </div>
+
+  <h1 style="font-size:17pt">Use the radio-less node</h1>
+  <p class="sub" style="margin-bottom:4pt">Talk, listen and link with the front-panel mic, the web page or a phone app.</p>
+
+  <div class="cols2">
+    <div>
+      <h2>Talk and listen</h2>
+      <ul>
+        <li><b>Transmit:</b> press the mic PTT and talk. The mic audio goes to all
+          linked nodes.</li>
+        <li><b>Listen:</b> the panel speaker and a speaker mic's speaker play the
+          network audio. Turn the front <b>volume knob</b> to set the level.</li>
+        <li><b>Listen in a browser:</b> press <b>Listen</b> at the top right of the
+          web page. It needs a login and plays the same speaker audio. Up to three
+          browsers can listen at once. It is listen-only.</li>
+        <li><b>Mic keypad DTMF:</b> a command ends with <code>#</code>, or after
+          2 seconds without a key press.</li>
+      </ul>
+
+      <h2>Link to other nodes</h2>
+      <p>Use the <b>Connect</b> tile (enter a node number, choose Transceive,
+      Monitor only or Permanent), or send DTMF from the <b>Send DTMF</b> tile,
+      the mic keypad or a linked node.</p>
+      <table>
+        <tr><th>DTMF</th><th>Action</th></tr>
+        <tr><td>*3 <i>node</i></td><td>Connect, transceive (both ways)</td></tr>
+        <tr><td>*2 <i>node</i></td><td>Connect, monitor only (you hear them)</td></tr>
+        <tr><td>*1 <i>node</i></td><td>Disconnect a node</td></tr>
+        <tr><td>*806</td><td>Disconnect all links</td></tr>
+        <tr><td>*70</td><td>Link status (on the air)</td></tr>
+        <tr><td>*714</td><td>Full status</td></tr>
+      </table>
+      <p style="font-size:9pt">Example: <span class="dtmf">*355553</span> links the
+      parrot (node 55553). <span class="dtmf">*10</span> drops the last node you named.</p>
+
+    </div>
+
+    <div>
+      <h2>Good to know</h2>
+      <div class="good">
+        <ul style="padding-left:13pt; margin:0">
+          <li>With both radio ports <b>Off</b>, the node has no transmitter.
+            Announcements, courtesy tones and CW replies do not play on the
+            speaker. Link connects and drops show on the dashboard
+            (<b>Connected nodes</b> and <b>Recent link activity</b> tiles).</li>
+          <li>No station ID is needed while both ports are off. If you later
+            connect a radio, set the port role, callsign and audio levels again.</li>
+          <li>The node's IP address is not spoken in this setup. Find it in your
+            router's device list.</li>
+        </ul>
+      </div>
+
+      <h2>Phone app (optional)</h2>
+      <ol style="padding-left:15pt; font-size:9pt">
+        <li>In <b>Settings &gt; Peers and access</b>, add a user with a username
+          and callsign, save, then set its password.</li>
+        <li>In IAXRpt, Zoiper or DVSwitch Mobile: server = the node's address,
+          port <code>4569</code>, your username and password, number to call =
+          your node number, codec <b>µ-law (ulaw)</b>.</li>
+        <li>From outside your network, forward <b>UDP 4569</b> on your router to
+          the node.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>If something does not work</h2>
+  <table class="trouble" style="table-layout:fixed">
+    <colgroup><col style="width:27%"><col></colgroup>
+    <tr><th>Problem</th><th>Try this</th></tr>
+    <tr><td>Green light blinks fast</td><td>Node is in setup mode. Join <code>ASL-xxxx</code> and set up WiFi.</td></tr>
+    <tr><td>Green light blinks slowly</td><td>No network. Check the WiFi name and password, or the Ethernet cable.</td></tr>
+    <tr><td><code>allstar-node.local</code> does not open</td><td>Use the node's IP address from your router's connected-device list.</td></tr>
+    <tr><td>Registration failed</td><td>Recheck the node number and node password, and the internet connection. The node retries every 3 minutes.</td></tr>
+    <tr><td>No sound from the speaker</td><td>Turn up the volume knob. Check <b>Speaker plays the network</b> under Settings &gt; Front panel. Try the <b>Listen</b> button.</td></tr>
+    <tr><td>Forgot the admin password</td><td>Hold CONFIG for 15 seconds for a factory reset (erases all settings), then set up again.</td></tr>
+  </table>
+
+  <div class="foot">
+    <img src="images/qr-docs.svg" alt="QR code for the online documentation">
+    <div class="qrtext">
+      <div class="big">Online documentation: scan with your phone camera</div>
+      <div class="url">https://jeepnjonny.github.io/esp32-allstar/</div>
+      <div>User guide · How-to guides · Radio compatibility · Quick start</div>
+      <div style="font-size:8.4pt; color:#4b5563">Radio-less preset: <code>configs/presets/01-radio-less-mic-node.json</code> on GitHub</div>
+    </div>
+  </div>
+  <div class="page-tag">Quick start: radio-less setup · Side 2 of 2</div>
+</section>
+
+</body>
+</html>

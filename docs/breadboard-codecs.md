@@ -1,3 +1,7 @@
+---
+title: Breadboard: PCM1808 + PCM5102A on an ESP32-S3 dev board
+---
+
 # Breadboard: PCM1808 + PCM5102A on an ESP32-S3 dev board
 
 This wires the two common purple codec breakout modules to an ESP32-S3

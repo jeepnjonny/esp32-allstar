@@ -1,3 +1,7 @@
+---
+title: Alinco DB9 adapter cable
+---
+
 # Alinco DB9 adapter cable
 
 This cable connects an Alinco DR-135, DR-235 or DR-435 to a radio port. These

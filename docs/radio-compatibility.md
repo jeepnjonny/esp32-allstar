@@ -1,3 +1,7 @@
+---
+title: Radios for the mini-DIN-6 ports
+---
+
 # Radios for the mini-DIN-6 ports
 
 Which VHF/UHF radios plug into the two radio ports, and which ones need an

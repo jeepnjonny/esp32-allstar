@@ -1,3 +1,8 @@
+---
+title: How-to guides
+permalink: /how-to/
+---
+
 # How-to guides
 
 One guide per task. Each guide is stand-alone: it holds the steps for its task
