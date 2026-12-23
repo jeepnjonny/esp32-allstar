@@ -7,6 +7,7 @@ run logs. The scripts are:
 - [`tools/loadtest.py`](../../tools/loadtest.py) — memory, HTTP and audio load, `--abuse`, soak.
 - [`tools/linktest.py`](../../tools/linktest.py) — link quality, churn, `max_links`.
 - [`tools/inboundtest.py`](../../tools/inboundtest.py) — calls dialing in, password limit, NEW flood.
+- [`tools/aredninbound.py`](../../tools/aredninbound.py) — real inbound links from AREDN mesh nodes, by hand; see [`AREDN-INBOUND.md`](AREDN-INBOUND.md).
 - [`tools/featuretest.py`](../../tools/featuretest.py) — dashboard audio, OTA, scheduler, voice.
 - [`tools/cattest.py`](../../tools/cattest.py) — CAT radio control and TCP pass-through, with a radio on the CAT jack (`--cat`).
 - [`tools/soak8.py`](../../tools/soak8.py) — 8 links, HTTP and websocket load, audio, no reboot.
