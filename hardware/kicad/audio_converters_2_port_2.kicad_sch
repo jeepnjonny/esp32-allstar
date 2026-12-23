@@ -5,7 +5,7 @@
 	(uuid "db58c2fa-8ea5-41fd-a09c-6108728c726e")
 	(paper "A3")
 	(title_block
-		(title "Audio converters 2 (port 2: PCM1808 ADC, PCM5102A DAC)")
+		(title "Audio converters 2 (port 2: PCM1808 ADC, PCM5100A DAC)")
 		(date "2026-12-09")
 		(rev "A-draft4")
 		(company "ESP32-S3 AllStar node")
@@ -1667,7 +1667,7 @@
 		)
 		(uuid "238c8e66-f412-4d5f-8b77-05fddfc70c78")
 	)
-	(text "Audio converters 2 (port 2: PCM1808 ADC, PCM5102A DAC)"
+	(text "Audio converters 2 (port 2: PCM1808 ADC, PCM5100A DAC)"
 		(exclude_from_sim no)
 		(at 20 22 0)
 		(effects
@@ -1690,7 +1690,7 @@
 		)
 		(uuid "61770f8e-015d-4da8-912f-aa83cc63855a")
 	)
-	(text "PCM5102A DAC (audio out)"
+	(text "PCM5100A DAC (audio out)"
 		(exclude_from_sim no)
 		(at 22.32 143.43 0)
 		(effects
@@ -5616,7 +5616,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PCM5102APWR"
+		(property "Value" "PCM5100APWR"
 			(at 66.04 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5670,7 +5670,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C107671"
+		(property "LCSC" "C131154"
 			(at 76.2 175.26 0)
 			(hide yes)
 			(show_name no)

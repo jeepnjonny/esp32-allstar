@@ -1999,7 +1999,7 @@
 		)
 		(uuid "9efe5084-3637-4b1f-8c4f-9798bc1a4ee3")
 	)
-	(text "Front-panel CONFIG button (also BOOT)"
+	(text "Back-panel CONFIG button (also BOOT)"
 		(exclude_from_sim no)
 		(at 135.382 44.108 0)
 		(effects
@@ -3748,7 +3748,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "0a3999ba-232f-4235-8c66-e669b4959d20")
 		(property "Reference" "SW1"
 			(at 162.288 80.01 0)
@@ -4571,7 +4571,7 @@
 				)
 			)
 		)
-		(property "Note" "Front panel, on GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset"
+		(property "Note" "Back panel, on GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset"
 			(at 173.99 81.28 0)
 			(hide yes)
 			(show_name no)

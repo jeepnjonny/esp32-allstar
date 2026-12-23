@@ -38,7 +38,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | 1 | Block diagram | |
 | 2 | Power input and regulators | DC jack (8 to 15 V), USB-C, AP63200 buck, AMS1117 3.3 V, XC6206 3.3 V analog, Q1 gate clamp |
 | 3 | ESP32-S3 module | WROOM-1-N16R8 (PCB antenna), CONFIG button, status and TX LEDs, 22 ohm I2S series resistors |
-| 4 | Audio converters 1 | PCM1808 ADC, PCM5102A DAC: port 1 and speaker-mic, I2S0 master |
+| 4 | Audio converters 1 | PCM1808 ADC, PCM5100A DAC: port 1 and speaker-mic, I2S0 master |
 | 5 | Radio port 1 | Mini-DIN-6, COS buffer, PTT gate, heartbeat and PTT series resistor |
 | 6 | Port 1 RX audio | 3-pin RX pin jumper (mini-DIN pin 4 or 5), LMV358 buffer, x1/x4/x10 gain jumper |
 | 7 | Speaker mic (K1) | K1 jacks, mic bias, PTT sense, 30 dB preamp |
@@ -48,7 +48,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | 11 | Radio port 2 | Same circuit as page 5 (PTT_HB shared) |
 | 12 | Port 2 RX audio | Same circuit as page 6; spare op-amp tied off |
 | 13 | Port 2 TX audio | Same circuit as page 8 |
-| 14 | Audio converters 2 | Second PCM1808 + PCM5102A on I2S1 (slave, shares MCLK/BCLK/WS/XSMT); right channels unused |
+| 14 | Audio converters 2 | Second PCM1808 + PCM5100A on I2S1 (slave, shares MCLK/BCLK/WS/XSMT); right channels unused |
 | 15 | CAT port | 3.5 mm logic-level jack (CI-V and 3-wire TTL), strap pull-downs. RS232 radios use an external adapter cable |
 
 **Reading it:** parts connect through net labels; labels with the same name
@@ -69,7 +69,7 @@ them. Each dashed box is one function, with a one-line note.
 | J10 | K1 jack pair: 3.5 mm + 2.5 mm, combined footprint | Front | Unit 1 (3.5 mm): tip +V from radio (unused), ring mic+, sleeve mic return / PTT. Unit 2 (2.5 mm): tip speaker, ring NC, sleeve ground |
 | J11 | 1.25 mm PicoBlade-style 2-pin, vertical SMD (SHOU HAN 1.25-2P, LCSC C393945) | Top | 8 ohm panel speaker. Q6 switches the return from PANEL_SPK_EN (GPIO38). Mates with a 1.25 mm 2-pin plug, as on the Radio Test Box |
 | J12, J13 | 2 x 1x6 sockets | Back | WIZ850io / USR-ES1 Ethernet module |
-| SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
+| SW2 | Right-angle 6x6 tact | Back | CONFIG / BOOT (GPIO0) |
 | SW3, SW4 | DPDT slide switch (MST22D18G2 125) | Inside | One per TX port: full level or 30 dB pad |
 | D5, D6 | 0805 red (C84256) and green (C2297) top-view LEDs, JLC Basic | Front | TX (D5, red, GPIO39) and status (D6, green, GPIO40). Footprint `allstar:LED_0805_LightPipe_SLP3.0_RightAngle` carries the press-fit holes for an SLP3.0-150F right-angle 3 mm light pipe (hand-fitted); light exits toward the footprint's +Y. |
 
@@ -112,7 +112,7 @@ model.
 
 | Rails | Signals |
 |---|---|
-| GND, VIN_DC (DC input), +5V, +3V3, +3.3VA, +5VA, VBUS | ESP_EN, BOOT_BTN, COS1, COS2, PTT1_REQ, PTT2_REQ, CAT_TXD, CAT_RXD_N, SPK_OUT, MIC_AMP_OUT |
+| GND, VIN_DC (DC input), +5V, +3V3, +3.3VA, +5VA, VBUS | ESP_EN, BOOT_BTN, COS1, COS2, PTT1_REQ, PTT2_REQ, SPK_OUT, PANEL_SPK_EN, MIC_AMP_OUT |
 
 The I2S test points (TP10 to TP13) were removed. The list is `TP_NETS` in
 `tools/add_testpoints.py`. Add or remove a net name there, run the script,
@@ -126,8 +126,8 @@ to when you route.
 ### Enclosure panels (sketch)
 
 Planned for an extruded box 150 x 100 mm outside (confirm by measuring the box
-when it arrives). Front: USB-C, K1 jacks, light pipes, CONFIG, volume knob. Back:
-DC barrel jack, two mini-DIN-6, 3.5 mm CAT jack, and the
+when it arrives). Front: USB-C, K1 jacks, light pipes, volume knob. Back:
+DC barrel jack, two mini-DIN-6, CONFIG, 3.5 mm CAT jack, and the
 WIZ850io RJ45 at the right end. The panel speaker JST (J11) sits behind the pot.
 There is no SMA: the WiFi antenna is internal, so a copper keep-out zone (7.5 x
 48 mm, all layers) sits at the left edge. The board size and the panel rows are
@@ -161,7 +161,7 @@ From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
 | Test points | 1 | 17 | PCB pad only, no part |
 | DNP | 3 | 7 | Not fitted (RESET, MCLK option, divider bottoms) |
 
-Key ICs: ESP32-S3-WROOM-1-N16R8, 2 x PCM1808, 2 x PCM5102A, 2 x LMV358,
+Key ICs: ESP32-S3-WROOM-1-N16R8, 2 x PCM1808, 2 x PCM5100A, 2 x LMV358,
 LM386, 2 x 74LVC1G123, AP63200, AMS1117-3.3, XC6206, USBLC6-2SC6. The
 ESP32 module and all through-hole parts are hand-soldered. Lines
 marked "check" in the BOM (PTC fuse, 10 uH inductor, ESD diode, LEDs,
@@ -190,7 +190,7 @@ Set in `kicad/allstar_node.kicad_pro` (Board Setup > Net Classes). Track widths 
 | POWER | 0.6 mm | 0.2 mm | 0.8 / 0.4 mm | VIN_DC, DC_RAW, DC_F, BUCK_OUT, BUCK_SW, +5V |
 | POWER_LT | 0.3 mm | 0.15 mm | 0.8 / 0.4 mm | VBUS, VBUS_F, +3V3, +5VA, +3.3VA |
 | SPEAKER | 0.4 mm | 0.2 mm | 0.6 / 0.3 mm | SPK_OUT, AMP_OUT, SPK_RET, K1_SPK |
-| ANALOG | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | 68 audio nets: ADC and DAC signals and references, mic preamp, RX and TX audio, volume pot, TX_B, PCM1808/PCM5102A cap and LDO nets |
+| ANALOG | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | 68 audio nets: ADC and DAC signals and references, mic preamp, RX and TX audio, volume pot, TX_B, PCM1808/PCM5100A cap and LDO nets |
 | USB | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | USB_DP, USB_DN, USB_DP_C, USB_DN_C (diff pair 0.25 mm wide, 0.2 mm gap) |
 
 POWER_LT is 0.3 mm wide with 0.15 mm clearance: the +3V3 pads of the 0.5 mm pitch VSSOP-8 parts U8 and U12 are 0.35 mm wide and 0.15 mm apart, next to pin 7. ANALOG keeps 0.2 mm clearance: the existing hand tracks near J3 are at 0.2 mm.
@@ -245,7 +245,7 @@ path. Check them on the breadboard.
 6. Box inside and rail dimensions (PCB now 142 x 92 x 1.6 mm: 150 x 100 mm box, 2.5 mm wall, 1.5 mm clearance). Ethernet height: low-profile sockets or solder the module. J12/J13 are 20.32 mm apart with pin 1 (GND) toward the back edge, so the RJ45 faces the back panel (WIZnet drawing: pin 1 is 9.1 mm behind the jack face). Measure a real module before ordering.
 7. I2S1 as a slave sharing I2S0's BCLK/WS (firmware Phase 0 item). If it fails on the dev board, the fallback moves I2S1 BCLK/WS to GPIO43/44 (Ethernet INT/RST then unused, Ethernet polled): a label change on pages 3 and 14.
 8. USB-only power is a valid source: at 4.75 V USB the AMS1117 still has about 1.3 V of headroom against its 0.9 V dropout at 500 mA, and the node draws about 400 mA without the speaker, inside the 500 mA USB default. Limit the speaker volume on USB. Confirm on the first board that the inrush of C19 (220 uF) does not trip the host port.
-9. RESET (SW1, DNP) uses the TL3342 footprint with C318884 (5.1 mm, 4-pad): confirm fit if you fit it.
+9. RESET (SW1) is fitted by JLC: C318884 on the TL3342 footprint. Pad positions and wiring match the XKB datasheet.
 10. Run a full ERC in KiCad 10 before layout.
 11. CAT port: check that the CUI SJ1-3523N jack (J8, same part as the K1 3.5 mm mic jack) suits the back panel. Check the CI-V tip with a real Icom (bus idles between 3.3 and 5 V; ours never drives it high).
 12. WiFi antenna: U5 is the ESP32-S3-WROOM-1 (PCB antenna), placed at the left edge with the antenna over the 7.5 x 48 mm copper keep-out. Keep 15 mm clear inside the box too, and test throughput in the real box.
@@ -254,7 +254,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
-| 4.13 | 2026-12-23 | U4 changed from AP63201WU to AP63200WU (C2071868), because the AP63201WU is out of stock. Same pins, package and external parts. It skips pulses at light load, calculated below about 0.15 A; the node draws about 400 mA without the speaker. |
+| 4.13 | 2026-12-23 | U4 changed from AP63201WU to AP63200WU (C2071868), because the AP63201WU is out of stock. Same pins, package and external parts. It skips pulses at light load, calculated below about 0.15 A; the node draws about 400 mA without the speaker. JLC placement file rotations corrected for SOT-23, SOT-23-6, VSSOP-8 and CP_Elec_6.3x5.4 parts and the USB-C jack: the JLCPCB Tools correction rules must be `^SOT-23` 180, `^SOT-23-6` 270, `^USB_C_Receptacle_HRO_TYPE-C-31-M-12*` 0, `^VSSOP-8_2.3x2mm` 270 and `^CP_Elec_6.3x5.4` 180, or regenerating brings the fault back. Test point labels on the silkscreen show the net name instead of the TP number. U6 and U10 changed from the PCM5102APWR to the PCM5100APWR (C131154), the PCM5102A was short at JLC: same pinout, 100 dB dynamic range instead of 112 dB. SW2 (CONFIG) moved to the back edge between J3 and J8; SW1 (RESET) now fitted by JLC. The case still has the CONFIG hole at the front. |
 | 4.12 | 2026-12-23 | DAC filters placed and routed; ground test point TP14 added near the audio section (Jonny). JLC part numbers filled in on the schematic and board. Fewer extended parts: R5, R27, R55 to a Basic 4.7 ohm (C23164); D7, D9, D2, D1 to Preferred numbers of the same types; D11 to D15 from PESD5V0S1BA to H5VLD3B (C20615805). Hand-soldered parts are excluded from the JLC BOM. First JLCPCB production files committed. J3 changed to the Kycon KMDGX-6SG/P-S4N (green over purple, same hole pattern; buy from Mouser). |
 | 4.11 | 2026-12-23 | RC filter on each used DAC output, schematic only: 470 ohm (R107 to R109) and 2.2 nF (C120 to C122), corner 154 kHz; not placed on the PCB yet. U5 footprint is now `allstar:ESP32-S3-WROOM-1_GndHole`, with a 1.0 mm plated hole in the ground pad. C101, D13 and nearby mic parts moved and rerouted by Jonny. 45 vias moved off pad edges. |
 | 4.10 | 2026-12-23 | Review fixes, schematic and PCB. D1, D2, D7, D8, D9, D10 and C117 turned round: their cathode or + side was on the wrong net (for D8, D10 and C117 the 4.4 change had come out reversed). D1, D2, D7, D9 use the zener symbol, which has a polarity. J1 shell pads now on GND. J8 tip and ring pads swapped in the footprint (CUI terminal 2 = tip). J10 updated to the library footprint and rerouted. J12/J13 turned so the RJ45 faces the back panel, rows 20.32 mm apart; R102 to R104, C118 and C119 moved with them. C13 and C14 moved from D3 to 2 to 4 mm from U4 VIN. +3V3 copper area with 14 vias at the U2 tab. Own GND via for each RF cap at J3 (C35 to C38, C40, C68 to C72), three at D2, two more +3V3 vias at U5 pin 2. Silk: Codex to Codec, stray PTT label removed. J8 moved 0.3 mm inward so its peg holes keep 0.4 mm to the board edge. K1 speaker parts C97, C99, D14 and FB1 moved closer to J10, and wider +5VA and +3.3VA tracks (Jonny). Zones refilled. BOM rebuilt (part numbers for D1, R2, C106, D11 to D15). DRC: 0 errors, 0 unconnected, 0 parity issues. Not yet checked by eye |

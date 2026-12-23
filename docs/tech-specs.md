@@ -20,13 +20,13 @@ The node is one board with these blocks:
 |---|---|
 | MCU | ESP32-S3-WROOM-1U-N16R8 module (16 MB flash, 8 MB PSRAM). WiFi antenna on a u.FL connector to an SMA antenna |
 | Power | 8 to 15 V DC barrel jack through an AP63200 buck converter, or 5 V USB-C. Separate 3.3 V digital (AMS1117) and analog (XC6206) regulators. USB-C is also the console and flashing port |
-| Audio converters | Two PCM1808 ADCs and two PCM5102A DACs on I2S. Pair 1 runs port 1 RX/TX, the speaker mic and the panel speaker. Pair 2 runs port 2 RX/TX |
+| Audio converters | Two PCM1808 ADCs and two PCM5100A DACs on I2S. Pair 1 runs port 1 RX/TX, the speaker mic and the panel speaker. Pair 2 runs port 2 RX/TX |
 | Audio conditioning | LMV358 buffers and a 30 dB mic preamp, RX gain jumper (x1 / x4 / x10) per port, optional 30 dB TX pad per port, LM386 speaker amplifier with a panel volume pot |
 | Radio ports | Two 6-pin mini-DIN data ports (TX audio, PTT, COS, GND, RX audio on pin 4 or 5 by jumper) |
 | PTT safety | One AO3400A open-drain PTT driver per port. Each driver is gated by a 74LVC1G123 monostable clocked by a shared firmware heartbeat |
 | CAT port | One 3.5 mm logic-level TRS jack: tip = data to the radio and Icom CI-V bus, ring = data from the radio. RS232 radios need an external level-shifter cable |
 | Ethernet | W5500 module (WIZ850io or USR-ES1 style) on an SPI socket, included with the kit |
-| Front panel | Kenwood K1 microphone jacks (3.5 mm + 2.5 mm), panel speaker connector, volume pot, green status LED, red TX LED, right-angle CONFIG button |
+| Front panel | Kenwood K1 microphone jacks (3.5 mm + 2.5 mm), panel speaker connector, volume pot, green status LED, red TX LED |
 | Debug | 17 test points for power rails and key signals |
 
 ## Electrical specifications
@@ -57,8 +57,8 @@ The node is one board with these blocks:
 | Parameter | Value |
 |---|---|
 | Codec format | 8 kHz, µ-law (G.711) |
-| ADC / DAC pair 1 | PCM1808 / PCM5102A, I2S master |
-| ADC / DAC pair 2 | PCM1808 / PCM5102A, I2S slave on pair 1 clocks |
+| ADC / DAC pair 1 | PCM1808 / PCM5100A, I2S master |
+| ADC / DAC pair 2 | PCM1808 / PCM5100A, I2S slave on pair 1 clocks |
 | RX buffer bandwidth | Flat 30 Hz to 1 kHz (x1, x4 and x10 gain) |
 | Mic preamp | 29 dB, 150 Hz to 3.4 kHz |
 | TX output level | 0 dB nominal, or -31 dB with the pad switch fitted |
@@ -101,7 +101,7 @@ The node is one board with these blocks:
 |---|---|
 | PCB size | 142 x 92 mm, 4 layers, 1.6 mm thick |
 | Planned enclosure | 150 x 100 mm extruded box |
-| Panel connectors | Front: K1 mic jacks, LEDs, CONFIG, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CAT jack, Ethernet RJ45, antenna |
+| Panel connectors | Front: K1 mic jacks, LEDs, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CONFIG button, CAT jack, Ethernet RJ45, antenna |
 | Mounting | Board-mounted connectors and status light pipes |
 
 ## Firmware and licences
