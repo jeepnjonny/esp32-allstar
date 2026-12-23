@@ -71,10 +71,10 @@ MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshol
 LM386MX-1,U18,1,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C23573,Extended,JLC assembly,Gain 20 (pins 1/8 open). ~0.3 W into 8 ohm at 5 V. Always powered (no switch = no pops); mute with DAC_XSMT / digital mute.
 LMV358IDR,"U9,U13",2,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C63813,Extended,JLC assembly,"Unit A = port 1 RX buffer, unit B = speaker-mic preamp | Unit A = port 2 RX buffer, unit B tied off as a follower"
 PCM1808PWR,"U7,U11",2,Package_SO:TSSOP-14_4.4x5mm_P0.65mm,C55513,Extended,JLC assembly,"Slave mode (MD0=MD1=0), I2S (FMT=0). L = port 1 RX, R = speaker mic. | Codec pair 2 on I2S1 (slave). L = port 2 RX, R unused."
-PCM5102APWR,"U6,U10",2,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,C107671,Extended,JLC assembly,"SCK tied low: internal PLL from BCK. FMT=0 I2S, FLT=0, DEMP=0. L = port 1 TX, R = speakers. | Codec pair 2. L = port 2 TX, R unused. XSMT shared with U7."
+PCM5100APWR,"U6,U10",2,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,C131154,Extended,JLC assembly,"SCK tied low: internal PLL from BCK. FMT=0 I2S, FLT=0, DEMP=0. L = port 1 TX, R = speakers. | Codec pair 2. L = port 2 TX, R unused. XSMT shared with U7."
 74LVC1G123DCUR,"U8,U12",2,Package_SO:VSSOP-8_2.3x2mm_P0.5mm,C352969,Extended,JLC assembly,Retriggerable monostable: Q high only while PTT1_REQ high AND PTT_HB rising edges keep arriving. tw ~ 470 ms. | Port 2 PTT gate: PTT2_REQ AND shared PTT_HB. tw ~ 470 ms.
 AMS1117-3.3,U2,1,Package_TO_SOT_SMD:SOT-223-3_TabPin2,C6186,Basic,JLC assembly,3.3 V logic and WiFi. JLC basic.
-XC6206P332MR,U3,1,Package_TO_SOT_SMD:SOT-23,C5446,Basic,JLC assembly,"Analog 3.3 V LDO (PCM5102A x2, RX bias, mic bias), ~20 mA"
+XC6206P332MR,U3,1,Package_TO_SOT_SMD:SOT-23,C5446,Basic,JLC assembly,"Analog 3.3 V LDO (PCM5100A x2, RX bias, mic bias), ~20 mA"
 USBLC6-2SC6,U1,1,Package_TO_SOT_SMD:SOT-23-6,C7519,Extended,JLC assembly,USB ESD
 AP63200WU,U4,1,Package_TO_SOT_SMD:TSOT-23-6,C2071868,Extended,JLC assembly,"Buck 8-15 V -> 5.2 V, 2 A, 500 kHz; skips pulses below about 0.15 A (calculated)"
 Test point 2 mm pad,"TP1,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9,TP10,TP11,TP12,TP13,TP14,TP16,TP17,TP18",17,TestPoint:TestPoint_Pad_D2.0mm,,,PCB pad only,"2 mm round pad, net name on the silk. No part to fit"

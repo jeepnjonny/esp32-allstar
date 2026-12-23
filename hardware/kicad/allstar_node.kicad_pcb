@@ -13828,7 +13828,7 @@
 				)
 			)
 		)
-		(property "Value" "PCM5102APWR"
+		(property "Value" "PCM5100APWR"
 			(at 0 4.2 90)
 			(layer "F.Fab")
 			(uuid "03036050-90d1-4eea-b0fb-c232ae5d3a9e")
@@ -13886,7 +13886,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C107671"
+		(property "LCSC" "C131154"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -20107,7 +20107,7 @@
 				)
 			)
 		)
-		(property "Value" "PCM5102APWR"
+		(property "Value" "PCM5100APWR"
 			(at 0 4.2 90)
 			(layer "F.Fab")
 			(uuid "ecb4aa57-560d-4e31-9262-dc8bab9f5886")
@@ -20165,7 +20165,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C107671"
+		(property "LCSC" "C131154"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -40814,7 +40814,7 @@
 				)
 			)
 		)
-		(property "Note" "Analog 3.3 V LDO (PCM5102A, mux, mic bias), ~20 mA"
+		(property "Note" "Analog 3.3 V LDO (PCM5100A, mux, mic bias), ~20 mA"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")

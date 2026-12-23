@@ -12598,7 +12598,7 @@
 				)
 			)
 		)
-		(property "Note" "Analog 3.3 V LDO (PCM5102A, mux, mic bias), ~20 mA"
+		(property "Note" "Analog 3.3 V LDO (PCM5100A, mux, mic bias), ~20 mA"
 			(at 180.34 161.29 0)
 			(hide yes)
 			(show_name no)
