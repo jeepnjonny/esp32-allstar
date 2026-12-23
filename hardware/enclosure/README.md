@@ -209,6 +209,11 @@ Alps footprint) uses the project model set by `hardware/tools/set_3d_models.py`.
 
 ### Open items
 
+**SW2 (CONFIG) moved to the back edge of the board on 2026-12-23, but the case
+still has its hole in the front plate.** The new button centre is 82.86 mm from
+the board's left edge, between J3 and J8. Close the front hole and add one to
+the back plate once the boards arrive.
+
 The pictures on this page and `stl/enclosure.3mf` are older than the 2026-12-23
 cutout changes (K1 jacks, LEDs, CONFIG now on the front, speaker, RJ45). Use the
 STL files, not the 3MF.

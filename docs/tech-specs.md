@@ -26,7 +26,7 @@ The node is one board with these blocks:
 | PTT safety | One AO3400A open-drain PTT driver per port. Each driver is gated by a 74LVC1G123 monostable clocked by a shared firmware heartbeat |
 | CAT port | One 3.5 mm logic-level TRS jack: tip = data to the radio and Icom CI-V bus, ring = data from the radio. RS232 radios need an external level-shifter cable |
 | Ethernet | W5500 module (WIZ850io or USR-ES1 style) on an SPI socket, included with the kit |
-| Front panel | Kenwood K1 microphone jacks (3.5 mm + 2.5 mm), panel speaker connector, volume pot, green status LED, red TX LED, right-angle CONFIG button |
+| Front panel | Kenwood K1 microphone jacks (3.5 mm + 2.5 mm), panel speaker connector, volume pot, green status LED, red TX LED |
 | Debug | 17 test points for power rails and key signals |
 
 ## Electrical specifications
@@ -101,7 +101,7 @@ The node is one board with these blocks:
 |---|---|
 | PCB size | 142 x 92 mm, 4 layers, 1.6 mm thick |
 | Planned enclosure | 150 x 100 mm extruded box |
-| Panel connectors | Front: K1 mic jacks, LEDs, CONFIG, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CAT jack, Ethernet RJ45, antenna |
+| Panel connectors | Front: K1 mic jacks, LEDs, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CONFIG button, CAT jack, Ethernet RJ45, antenna |
 | Mounting | Board-mounted connectors and status light pipes |
 
 ## Firmware and licences

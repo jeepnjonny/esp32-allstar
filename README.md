@@ -27,7 +27,7 @@ registration, the repeater controller and the web interface.
 - **Works over WiFi or Ethernet.** Built-in WiFi and a wired Ethernet port,
   with the W5500 Ethernet module included. AREDN mesh mode is supported too.
 - **Front panel for desk use.** Speaker mic jack (Kenwood K1), panel speaker
-  with volume knob, status and TX lights, and a CONFIG button.
+  with volume knob, and status and TX lights. The CONFIG button is on the back.
 - **Radio control built in.** The rear CAT jack controls Icom CI-V, Yaesu,
   Kenwood and Xiegu radios from the dashboard. Frequencies, modes and power
   with a click.

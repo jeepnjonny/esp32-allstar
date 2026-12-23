@@ -81,10 +81,12 @@ EXTRA = {
     ("0", "Resistor_SMD:R_0603_1608Metric"): (
         "0", "C21189", "Basic", "JLC assembly",
         "SCK low = internal PLL from BCK (default)"),
+    ("RESET", "Button_Switch_SMD:SW_SPST_TL3342"): (
+        "RESET", "C318884", "Basic", "JLC assembly", "Restarts the node. Inside the case"),
     ("CONFIG", "Button_Switch_THT:SW_Tactile_SKHH_Angled"): (
         "CONFIG", "AliExpress 6x6x7 mm right-angle with bracket (alt: ALPS SKHHLUA010 C139764)", "Extended",
         "Hand-solder (through-hole)",
-        "Front panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset. Order 7 mm stem"),
+        "Back panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset. Order 7 mm stem"),
     ("KMDGX-6SG/P-S4N", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
         "KMDGX-6SG/P-S4N dual mini-DIN-6", "", "Buy (Mouser 806-KMDGX-6SGP-S4N)", "Hand-solder (through-hole)",
         "One stacked connector gives both radio ports: top (green) = port 1, bottom (purple) = port 2. Same holes as the KMDGX-6S/6S-S4N1. Rear panel, hand-solder."),
@@ -121,14 +123,12 @@ DNP_NOTE = {
     "R38": "DNP: divider bottom",
     "R62": "DNP: divider bottom",
     "R65": "DNP: divider bottom",
-    "SW1": "DNP: pads only. Power-cycling does the same job.",
 }
 DNP_COMMENT = {"R15": "0", "R42": "0", "R35": "10k", "R38": "10k", "R62": "10k",
-               "R65": "10k", "SW1": "RESET"}
+               "R65": "10k"}
 DNP_DATA = {
     "0": ("C21189", "Basic"),
     "10k": ("C25804", "Basic"),
-    "RESET": ("C318884", "Basic"),
 }
 
 TP_COMMENT = ("Test point 2 mm pad", "", "", "PCB pad only",

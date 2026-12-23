@@ -89,7 +89,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 | 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
 | Ethernet | Back | W5500 Ethernet module (included) |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |
-| Green and red lights, CONFIG button | Front | See [section 16](#16-status-lights-and-button) |
+| CONFIG button | Back | See [section 16](#16-status-lights-and-button) |
+| Green and red lights | Front | See [section 16](#16-status-lights-and-button) |
 | Volume knob | Front | Panel speaker and speaker-mic volume |
 | Panel speaker | Top | Built in |
 
@@ -1107,7 +1108,7 @@ The front panel has two lights.
 
 You can turn both lights off under Settings > Front panel > *Front-panel lights*.
 
-The CONFIG button works while the node is running:
+The CONFIG button is on the back. It works while the node is running:
 
 | Button | Action |
 |---|---|
