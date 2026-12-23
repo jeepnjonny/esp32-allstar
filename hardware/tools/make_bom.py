@@ -67,7 +67,7 @@ EXTRA = {
     ("1.25-2P", "JLCImport:1_25-2P"): (
         "Speaker 8R (Molex PicoBlade 53398-0271 1.25 mm 2-pin, hand-solder)", "", "not stocked / hand-solder",
         "Hand-solder (through-hole)",
-        "40 mm 8 ohm speaker on top panel. Same 1.25 mm PicoBlade header as RTB-1."),
+        "25 mm round 8 ohm 1 W speaker on the front panel. Same 1.25 mm PicoBlade header as RTB-1."),
     ("A10k (log)", "JLCImport:Pot_Alps_RK09K1110A0J"): (
         "Bourns PTV09A-2020F-A103 A10k (log)", "", "buy (DigiKey PTV09A-2020F-A103-ND)", "Hand-solder (through-hole)",
         "Front-panel speaker volume, before the LM386; pin 3 (CW) = signal. 9 mm side mount, 6 mm flatted 20 mm shaft, "
