@@ -32,12 +32,12 @@ Open,"JP1,JP2,JP3",3,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC
 22u,"C5,C17,C18,C21,C98,C107,C119",7,Capacitor_SMD:C_0805_2012Metric,C45783,Basic,JLC assembly,10V
 10u,"C12,C14",2,Capacitor_SMD:C_1206_3216Metric,C13585,Basic,JLC assembly,25V
 22u,"C6,C19,C114",3,Capacitor_SMD:C_1206_3216Metric,C12891,Basic,JLC assembly,25 V X5R ceramic bulk on +5VA and +5V (replaces 220u electrolytics)
-SMAJ15A,"D7,D9",2,Diode_SMD:D_SMA,C693535,Extended,JLC assembly,"PTT line clamp: ~24 V clamp, under the AO3400A 30 V rating"
+SMAJ15A,"D7,D9",2,Diode_SMD:D_SMA,C19077535,Extended (Preferred),JLC assembly,"PTT line clamp: ~24 V clamp, under the AO3400A 30 V rating"
 SS34,"D3,D4",2,Diode_SMD:D_SMA,C8678,Basic,JLC assembly,Reverse-polarity protection
-SMBJ18A,D2,1,Diode_SMD:D_SMB,C168805,Extended,JLC assembly,"Clamps DC input transients; 18 V standoff so 13.8-15 V supplies never conduct, clamps below the buck 32 V limit"
-BZT52C10,D1,1,Diode_SMD:D_SOD-123,C173431,Extended,JLC assembly,10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts
+SMBJ18A,D2,1,Diode_SMD:D_SMB,C19077573,Extended (Preferred),JLC assembly,"Clamps DC input transients; 18 V standoff so 13.8-15 V supplies never conduct, clamps below the buck 32 V limit"
+BZT52C10,D1,1,Diode_SMD:D_SOD-123,C19077408,Extended (Preferred),JLC assembly,10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts
 1N4148W,"D8,D10",2,Diode_SMD:D_SOD-123,C81598,Basic,JLC assembly,reverse clamp
-PESD5V0S1BA,"D11,D12,D13,D14,D15",5,Diode_SMD:D_SOD-323,C2827694,Extended,JLC assembly,5 V bidirectional ESD on the K1 and CAT jacks (one part for all)
+H5VLD3B,"D11,D12,D13,D14,D15",5,Diode_SMD:D_SOD-323,C20615805,Extended (Preferred),JLC assembly,5 V bidirectional ESD on the K1 and CAT jacks (one part for all)
 600R 500mA,FB1,1,Inductor_SMD:L_0805_2012Metric,C1017,Basic,JLC assembly,RF choke to the K1 speaker
 10uH,L1,1,Inductor_SMD:L_Bourns_SRN6045TA,C2046332,check (SRN6045TA-100M),JLC assembly,Isat >= 2.5 A (datasheet 5 V design value)
 Green 0805,D6,1,allstar:LED_0805_LightPipe_SLP3.0_RightAngle,C2297,Basic,JLC assembly,"Status LED. Plus one SLP3.0-150F right-angle 3 mm light pipe, hand-fitted (not stocked at LCSC)"
@@ -50,13 +50,13 @@ MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshol
 1k,"R16,R17,R25,R36,R53,R64,R81,R85,R88,R91,R98,R100",12,Resistor_SMD:R_0603_1608Metric,C21190,Basic,JLC assembly,
 2.2k,"R41,R44,R69,R72,R86",5,Resistor_SMD:R_0603_1608Metric,C4190,Basic,JLC assembly,RF/ESD filter with 1 nF; divider top for hot sources
 3.3k,"R39,R67,R90",3,Resistor_SMD:R_0603_1608Metric,C22978,Basic,JLC assembly,Rg x10
-4.7 ESR03EZPJ4R7,"R5,R27,R55",3,Resistor_SMD:R_0603_1608Metric,C2962736,Extended,JLC assembly,"Analog 5 V RC filter (R5) | PTT series resistor (R95, R96): limits surge into the FET, 0.47 V at 100 mA. Same as RTB-1"
+4.7,"R5,R27,R55",3,Resistor_SMD:R_0603_1608Metric,C23164,Basic,JLC assembly,"Analog 5 V RC filter (R5) | PTT series resistor (R27, R55): limits surge into the FET, 0.47 V at 100 mA"
 4.7k,"R77,R80",2,Resistor_SMD:R_0603_1608Metric,C23162,Basic,JLC assembly,"CAT tip pull-up (R69), ring series resistor (R72)"
 5.1k,"R3,R4",2,Resistor_SMD:R_0603_1608Metric,C23186,Basic,JLC assembly,USB-C sink pull-down
 10,R99,1,Resistor_SMD:R_0603_1608Metric,C22859,Basic,JLC assembly,
 10k,"R6,R18,R19,R23,R32,R33,R35,R38,R47,R48,R59,R60,R63,R66,R75,R76,R78,R87,R93,R94,R102,R103,R104,R105,R106",25,Resistor_SMD:R_0603_1608Metric,C25804,Basic,JLC assembly,pull-downs and pull-ups; R6/R7 set the Q1 gate divider (DC present -> USB FET off)
 12k,R2,1,Resistor_SMD:R_0603_1608Metric,C22790,Basic,JLC assembly,"VIN_SENSE divider bottom: 100k/12k, 3.1 V at the SMBJ18A clamp (29.2 V), 1.6 V at 15 V. GPIO scale 112/12"
-22,"R10,R11,R12,R13,R14,R15",6,Resistor_SMD:R_0603_1608Metric,C23345,Extended,JLC assembly,"I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"
+22,"R10,R11,R12,R13,R14,R15",6,Resistor_SMD:R_0603_1608Metric,C23345,Basic,JLC assembly,"I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"
 27k,R8,1,Resistor_SMD:R_0603_1608Metric,C22967,Basic,JLC assembly,
 30k,"R37,R65",2,Resistor_SMD:R_0603_1608Metric,C22984,Basic,JLC assembly,Rf
 33,"R20,R51",2,Resistor_SMD:R_0603_1608Metric,C23140,Basic,JLC assembly,MCLK series termination at ESP32 end | MCLK series termination for codec pair 2
@@ -77,5 +77,5 @@ AMS1117-3.3,U2,1,Package_TO_SOT_SMD:SOT-223-3_TabPin2,C6186,Basic,JLC assembly,3
 XC6206P332MR,U3,1,Package_TO_SOT_SMD:SOT-23,C5446,Basic,JLC assembly,"Analog 3.3 V LDO (PCM5102A x2, RX bias, mic bias), ~20 mA"
 USBLC6-2SC6,U1,1,Package_TO_SOT_SMD:SOT-23-6,C7519,Extended,JLC assembly,USB ESD
 AP63201WU,U4,1,Package_TO_SOT_SMD:TSOT-23-6,C2071044,Extended,JLC assembly,"Buck 8-15 V -> 5.2 V, 2 A, forced PWM"
-Test point 2 mm pad,"TP1,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9,TP10,TP11,TP12,TP13,TP16,TP17,TP18",16,TestPoint:TestPoint_Pad_D2.0mm,,,PCB pad only,"2 mm round pad, net name on the silk. No part to fit"
+Test point 2 mm pad,"TP1,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9,TP10,TP11,TP12,TP13,TP14,TP16,TP17,TP18",17,TestPoint:TestPoint_Pad_D2.0mm,,,PCB pad only,"2 mm round pad, net name on the silk. No part to fit"
 PTC 1.5A 24V,"F1,F2",2,Fuse:Fuse_1812_4532Metric,C32404,Extended,JLC assembly,Same RUILON 1.5 A 24 V 1812 PTC as RTB-1

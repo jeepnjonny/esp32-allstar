@@ -39,18 +39,18 @@ EXTRA = {
         "ESP32-S3-WROOM-1-N16R8", "C2913202", "Extended", "Hand-solder",
         "PCB antenna: keep the copper keep-out clear. IO35-37 used by octal PSRAM: leave NC. Ground pad soldered from the bottom through the 1.0 mm hole"),
     ("BZT52C10", "Diode_SMD:D_SOD-123"): (
-        "BZT52C10", "C173431", "Extended", "JLC assembly",
+        "BZT52C10", "C19077408", "Extended (Preferred)", "JLC assembly",
         "10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts"),
     ("12k", "Resistor_SMD:R_0603_1608Metric"): (
         "12k", "C22790", "Basic", "JLC assembly",
         "VIN_SENSE divider bottom: 100k/12k, 3.1 V at the SMBJ18A clamp (29.2 V), 1.6 V at 15 V. GPIO scale 112/12"),
     ("22", "Resistor_SMD:R_0603_1608Metric"): (
-        "22", "C23345", "Extended", "JLC assembly",
+        "22", "C23345", "Basic", "JLC assembly",
         "I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"),
     ("220n", "Capacitor_SMD:C_0603_1608Metric"): (
         "220n", "C21120", "Basic", "JLC assembly", "25 V X7R"),
-    ("PESD5V0S1BA", "Diode_SMD:D_SOD-323"): (
-        "PESD5V0S1BA", "C2827694", "Extended", "JLC assembly",
+    ("H5VLD3B", "Diode_SMD:D_SOD-323"): (
+        "H5VLD3B", "C20615805", "Extended (Preferred)", "JLC assembly",
         "5 V bidirectional ESD on the K1 and CAT jacks (one part for all)"),
     ("TX LEVEL", "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"): (
         "TX LEVEL", "", "", "Hand-solder (through-hole)",
@@ -59,8 +59,8 @@ EXTRA = {
         "TX Level", "", "", "Hand-solder (through-hole)",
         "1x3 header and jumper cap, port 2 TX level: -30 dB or full"),
     ("4.7", "Resistor_SMD:R_0603_1608Metric"): (
-        "4.7 ESR03EZPJ4R7", "C2962736", "Extended", "JLC assembly",
-        "Analog 5 V RC filter (R5) | PTT series resistor (R95, R96): limits surge into the FET, 0.47 V at 100 mA. Same as RTB-1"),
+        "4.7", "C23164", "Basic", "JLC assembly",
+        "Analog 5 V RC filter (R5) | PTT series resistor (R27, R55): limits surge into the FET, 0.47 V at 100 mA"),
     ("DC 8-15V", "Connector_BarrelJack:BarrelJack_Horizontal"): (
         "DC 8-15V", "C16214", "Extended", "Hand-solder (through-hole)",
         "5.5x2.1 mm, centre positive. Rear panel. Hand-solder."),
