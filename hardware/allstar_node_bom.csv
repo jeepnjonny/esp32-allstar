@@ -76,6 +76,6 @@ PCM5102APWR,"U6,U10",2,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,C107671,Extended,JL
 AMS1117-3.3,U2,1,Package_TO_SOT_SMD:SOT-223-3_TabPin2,C6186,Basic,JLC assembly,3.3 V logic and WiFi. JLC basic.
 XC6206P332MR,U3,1,Package_TO_SOT_SMD:SOT-23,C5446,Basic,JLC assembly,"Analog 3.3 V LDO (PCM5102A x2, RX bias, mic bias), ~20 mA"
 USBLC6-2SC6,U1,1,Package_TO_SOT_SMD:SOT-23-6,C7519,Extended,JLC assembly,USB ESD
-AP63201WU,U4,1,Package_TO_SOT_SMD:TSOT-23-6,C2071044,Extended,JLC assembly,"Buck 8-15 V -> 5.2 V, 2 A, forced PWM"
+AP63200WU,U4,1,Package_TO_SOT_SMD:TSOT-23-6,C2071868,Extended,JLC assembly,"Buck 8-15 V -> 5.2 V, 2 A, 500 kHz; skips pulses below about 0.15 A (calculated)"
 Test point 2 mm pad,"TP1,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9,TP10,TP11,TP12,TP13,TP14,TP16,TP17,TP18",17,TestPoint:TestPoint_Pad_D2.0mm,,,PCB pad only,"2 mm round pad, net name on the silk. No part to fit"
 PTC 1.5A 24V,"F1,F2",2,Fuse:Fuse_1812_4532Metric,C32404,Extended,JLC assembly,Same RUILON 1.5 A 24 V 1812 PTC as RTB-1

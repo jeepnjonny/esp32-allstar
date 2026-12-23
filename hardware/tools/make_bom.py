@@ -97,9 +97,9 @@ EXTRA = {
         "Hand-solder (through-hole)",
         "Same part as the K1 3.5 mm mic jack: CUI SJ1-3523N (LCSC C20182914, DigiKey CP1-3523N-ND). Rear panel, hand-solder. "
         "Footprint allstar:Jack_3.5mm_CUI_SJ1-3523N_Horizontal, pads T/R/S = tip/ring/sleeve"),
-    ("AP63201WU", "Package_TO_SOT_SMD:TSOT-23-6"): (
-        "AP63201WU", "C2071044", "Extended", "JLC assembly",
-        "Buck 8-15 V -> 5.2 V, 2 A, forced PWM"),
+    ("AP63200WU", "Package_TO_SOT_SMD:TSOT-23-6"): (
+        "AP63200WU", "C2071868", "Extended", "JLC assembly",
+        "Buck 8-15 V -> 5.2 V, 2 A, 500 kHz; skips pulses below about 0.15 A (calculated)"),
     ("4.7k", "Resistor_SMD:R_0603_1608Metric"): (
         "4.7k", "C23162", "Basic", "JLC assembly",
         "CAT tip pull-up (R69), ring series resistor (R72)"),

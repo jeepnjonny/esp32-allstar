@@ -45984,7 +45984,7 @@
 				)
 			)
 		)
-		(property "Value" "AP63201WU"
+		(property "Value" "AP63200WU"
 			(at 0 2.4 0)
 			(layer "F.Fab")
 			(uuid "a153e99d-fb1c-4e07-a0c3-c1bd80050359")
@@ -46029,7 +46029,7 @@
 				)
 			)
 		)
-		(property "Note" "Buck 8-15 V -> 5.2 V, 2 A, forced PWM"
+		(property "Note" "Buck 8-15 V -> 5.2 V, 2 A, 500 kHz; skips pulses below about 0.15 A (calculated)"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -46042,7 +46042,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2071044"
+		(property "LCSC" "C2071868"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
