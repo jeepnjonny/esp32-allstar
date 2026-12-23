@@ -1,9 +1,0 @@
-2026-12-22 16:18:35 plan: phase 3 on both networks, report by 2026-12-23 08:00, host 192.168.0.30 and 10.80.211.251, console COM28
-2026-12-22 16:18:35 version.txt says 0.4.0
-2026-12-22 16:18:37 start: version 0.4.0, uptime 283582s, reset 'USB', max_links 8
-2026-12-22 16:18:37 phase 3 2-link audio, PTT and leak soak starts (deadline 07:49)
-2026-12-22 16:18:37   C:\Users\jongl\AppData\Local\Python\pythoncore-3.14-64\python.exe tools/loadtest.py --soak 917 --audio --ptt --host 192.168.0.30 --host 10.80.211.251 --link 1997:T --link 634930:M --com COM28
-2026-12-23 07:43:03 phase 3 2-link audio, PTT and leak soak ended: PASS (exit 0)
-2026-12-23 07:43:03   after the phase: version 0.4.0, uptime 339049s, reset 'USB', links 0
-2026-12-23 07:43:03 cleanup: max_links None -> 8
-2026-12-23 07:43:05 report written to C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\2026-12-22-overnight-report.md
