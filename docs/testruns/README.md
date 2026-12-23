@@ -1,7 +1,9 @@
 # Test runs
 
-Results of the firmware stress runs on node 634936 (10.80.211.251). Raw output
-stays next to this file as `<date>-<name>.log`. The scripts are
+Results of the firmware stress runs on node 634936 (10.80.211.251). The scripts write
+their logs and reports next to this file as `<date>-<name>.log`. Those stay on the test
+computer: `.gitignore` keeps everything here except this file and `PLAN.md` out of git,
+so record the result of a run in this file. The scripts are
 [`tools/loadtest.py`](../../tools/loadtest.py),
 [`tools/linktest.py`](../../tools/linktest.py),
 [`tools/inboundtest.py`](../../tools/inboundtest.py),
@@ -52,6 +54,23 @@ jack and the radio to itself.
 | 2026-12-15 | full suite with links, after the harness fixes | 30 min 8 s | `NODE_PW=… python3 tools/suite.py --host 10.80.211.251 --com COM28 --links` | **PASS** (all 8 blocks, exit 0): release gate, health gate, feature tests, misuse and load (9a–9g); 8-link soak 8/8 at start, never under 7, steady links 100.0 %, 55553 95.9 % (1 expected redial), 10/10 tones with shortest unbroken echo 14.0 s; 1-link parrot audio 5/5 tones came back; 10 min quality: 1997 and 634930 up 100.0 %; inbound refusals and flood pass (2 phone checks skipped, no phone credentials); 0 bad console lines | `2026-12-15-suite.log`, `2026-12-15-suite-8link-console.log`, `2026-12-15-suite-link-audio-console.log` |
 | 2026-12-15 | 8-link audio soak, long run part 1 | 2 h (14:55–16:56) | `soak8.py --host 10.80.211.251 --minutes 120 --com COM28` | **PASS**: 8/8 links at start, never under 7, steady links 100.0 %, 55553 up 96.0 % (18 redials); 118/118 tones keyed and came back, shortest unbroken echo 8.7 s; 1.0 % audio lost; RAM low 35.2 KB; 0 missed status reads, 0 bad console lines; `max_links` back to 6 | `2026-12-15-8link-soak-2h.log`, `2026-12-15-8link-soak-2h-console.log` |
 | 2026-12-15/16 | 2-link audio, PTT and leak soak, long run part 2 | 15 h 2 min (16:56–07:58) | `loadtest.py --host 10.80.211.251 --soak 896 --audio --ptt --link 1997:T --link 634930:M --com COM28` | **FAIL**: 720/811 tones keyed 1997 (88.8 %, limit 95 %) and reachable 98.3 % of samples (limit 99 %); 15 HTTP gaps, longest 22:16–22:36; console bursts of `httpd_queue_work: ctrl socket queue full` (24 826 lines, matches D1); no reset (uptime +54 137 s, reset reason unchanged); links up 100.0 % of samples; HTTP 600 292/601 704 ok (99.77 %), p99 1.75 s; RAM low 34.1 KB, leak +0.2 KB; 0 bad console lines | `2026-12-15-2link-audio-ptt-long-soak.log`, `2026-12-15-2link-audio-ptt-long-soak-console.log` |
+
+## 2026-12-22 two-network night, 16:18 to 07:43
+
+`overnight.py` with the Ethernet and Wi-Fi addresses, firmware 0.4.0: the 2-link audio, PTT
+and leak soak, 15.4 h. Verdict: **PASS with warnings**.
+
+| Item | Value |
+|---|---|
+| Resets | none; uptime 283 588 s to 339 044 s |
+| Links | 2 of 2 up in 100 % of 24 869 samples |
+| Tones | 804 / 833 keyed and came back. All 29 misses were a tone check that hit one reset or timed-out request (fixed: a failed poll no longer ends the check) |
+| HTTP | Ethernet 99.91 % (352 connection resets), Wi-Fi 99.99 % (no resets) |
+| Wi-Fi | 0 drops on the console, RSSI median -65 dBm (-82 to -53) |
+| Ping | Ethernet 10 909 / 10 909, Wi-Fi 10 887 / 10 909 |
+| Warning | 71 s with no status answer on the Wi-Fi address while its ping answered; cause not known |
+| Internal RAM | low point 18.0 KB, about 26 KB free with links, no leak. 0.3.0 had about 40 KB free; cause not checked |
+| Audio overruns, web stall lines | 0, 0 |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -213,7 +232,10 @@ itself; the status reads answered 95 s after the reset.
 
 ## Defects
 
-### D1: HTTP stall while websocket pushes hold the web server (open)
+### D1: HTTP stall while websocket pushes hold the web server (fixed 2026-12-22)
+
+**2026-12-22.** Closed. The fix in `main/web.c` ran a 15.4 h two-link soak with 0 queue-full
+or websocket-send stall lines and no stall of the web server on both addresses at once.
 
 **2026-12-16 update.** The 15 h soak (`2026-12-15-long-soak-report.md`) hit D1 again: three stalls of 10 to
 20 min from 22:15, no answer to `/api/status`, `ctrl socket queue full` and `Failed to send WS header`

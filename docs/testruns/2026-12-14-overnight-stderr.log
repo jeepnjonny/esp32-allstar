@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\overnight.py", line 505, in <module>
-    running = dict(idx=idx, log=phase_log(idx, key))
-         ^^^^^^
-  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\overnight.py", line 500, in main
-    phases = []
-  File "C:\Users\jongl\Documents\GitHub\esp32-allstar\tools\overnight.py", line 49, in log
-ValueError: I/O operation on closed file.

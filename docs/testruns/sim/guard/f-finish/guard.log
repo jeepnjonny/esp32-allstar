@@ -1,4 +1,0 @@
-2026-12-16 08:27:39 armed: pid=67320 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\f-finish\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\f-finish\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\f-finish day=2026-12-14 poll=60s stall=1200s finish-at=2026-12-16 08:27
-2026-12-16 08:27:39 finalizing: the finish-by time 2026-12-16 08:27:37 passed (it was 2026-12-16 08:27) and the run had not written a final verdict
-2026-12-16 08:27:39 FINALIZED: C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\f-finish\report.md (verdict INCOMPLETE, exit 1) at 08:27:39
-2026-12-16 08:27:39 reason: the finish-by time 2026-12-16 08:27:37 passed (it was 2026-12-16 08:27) and the run had not written a final verdict

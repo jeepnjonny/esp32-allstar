@@ -7,7 +7,9 @@ an outage can be read as "node silent, gateway fine" (the node, or its own Wi-Fi
 silent" (the path), and the node's RSSI is kept next to it.
 
 Two addresses settle it: a node with Ethernet and Wi-Fi up at once is probed on both. When
-one address is silent and the other answers, the node is running and that path is at fault.
+one address is silent and the other answers, the node is running and the fault is on that
+address only. Ping then says which kind: silent too, the network path dropped; still
+answering, only the web requests failed and the cause is not known.
 
 The reset: only one process can hold a COM port on Windows, and the running test phase holds
 it for the console log. overnight.py asks with request_reset(); the phase's console reader
@@ -123,6 +125,17 @@ def path_outages(samples, host, others):
     return [(a, b) for a, b in outages(samples, host) if any(answered(samples, o, a, b) for o in others)]
 
 
+def why_one_address(probe, host, runs):
+    """What the pings say about an address that failed while another one answered."""
+    i = probe.hosts.index(host)
+    got = [r[1][i] for r in list(probe.rows) if any(a <= r[0] <= b for a, b in runs)]
+    if not got:
+        return "another address kept answering, so this address only"
+    if sum(v is not None for v in got) >= len(got) / 2:
+        return "another address kept answering and ping to this one still answered: the link was up, cause not known"
+    return "another address kept answering and ping to this one stopped: the network path"
+
+
 def report(log, probe, samples, host, others=()):
     """Log what the probe and the RSSI saw, hour by hour, and each outage with the pings inside it."""
     rows = list(probe.rows)
@@ -158,7 +171,7 @@ def report(log, probe, samples, host, others=()):
                 _ok([r[2] for r in inside])[0] if probe.gw else "n/a", before[0] if before else "?")
             if len(names) > 1:
                 alive = [o for o in names if o != h and answered(samples, o, t0, t1)]
-                line += "; " + ("%s kept answering: the network path" % ", ".join(alive) if alive
+                line += "; " + (why_one_address(probe, h, [(t0, t1)]) if alive
                                 else "no other address answered: the node itself, or both networks")
             log(line)
 

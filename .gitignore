@@ -19,3 +19,10 @@ tools/voice/words.pak
 __pycache__/
 *.pyc
 tests/host/test_profiles
+
+# test logs and reports stay on the test computer
+*.log
+*.log.gz
+docs/testruns/*
+!docs/testruns/README.md
+!docs/testruns/PLAN.md

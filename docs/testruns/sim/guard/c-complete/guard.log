@@ -1,3 +1,0 @@
-2026-12-16 08:27:38 armed: pid=67320 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\c-complete\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\c-complete\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\c-complete day=2026-12-14 poll=60s stall=1200s finish-at=none
-2026-12-16 08:27:38 nothing to do: the report already has a final verdict (PASS)
-2026-12-16 08:27:38 the run has a final verdict; the watchdog stops

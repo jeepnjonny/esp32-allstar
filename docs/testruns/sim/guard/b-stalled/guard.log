@@ -1,4 +1,0 @@
-2026-12-16 08:27:38 armed: pid=51316 report=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\b-stalled\report.md log=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\b-stalled\night.log phase-dir=C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\b-stalled day=2026-12-14 poll=60s stall=0s finish-at=none
-2026-12-16 08:27:38 finalizing: the runner is alive but phase 3 passed its deadline 2026-12-16 08:17 and no new evidence arrived for 20 min (last: runner log)
-2026-12-16 08:27:38 FINALIZED: C:\Users\jongl\Documents\GitHub\esp32-allstar\docs\testruns\sim\guard\b-stalled\report.md (verdict INCOMPLETE, exit 1) at 08:27:38
-2026-12-16 08:27:38 reason: the runner is alive but phase 3 passed its deadline 2026-12-16 08:17 and no new evidence arrived for 20 min (last: runner log)
