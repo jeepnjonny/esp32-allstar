@@ -6378,7 +6378,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RF_Module:ESP32-S3-WROOM-1"
+		(property "Footprint" "allstar:ESP32-S3-WROOM-1_GndHole"
 			(at 62.23 82.55 0)
 			(hide yes)
 			(show_name no)

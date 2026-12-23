@@ -29,6 +29,15 @@ def dnp(sym):
 
 # (value, footprint) -> (comment, LCSC, JLC_type, Assembly, Note)
 EXTRA = {
+    ("470", "Resistor_SMD:R_0603_1608Metric"): (
+        "470", "C23179", "Basic", "JLC assembly",
+        "DAC output filter with 2.2 nF"),
+    ("2.2n", "Capacitor_SMD:C_0603_1608Metric"): (
+        "2.2n", "C1604", "Basic", "JLC assembly",
+        "DAC output filter with 470 ohm, 50 V X7R"),
+    ("ESP32-S3-WROOM-1-N16R8", "allstar:ESP32-S3-WROOM-1_GndHole"): (
+        "ESP32-S3-WROOM-1-N16R8", "C2913202", "Extended", "Hand-solder",
+        "PCB antenna: keep the copper keep-out clear. IO35-37 used by octal PSRAM: leave NC. Ground pad soldered from the bottom through the 1.0 mm hole"),
     ("BZT52C10", "Diode_SMD:D_SOD-123"): (
         "BZT52C10", "C173431", "Extended", "JLC assembly",
         "10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts"),
