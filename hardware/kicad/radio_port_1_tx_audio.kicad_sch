@@ -1000,7 +1000,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1588"
 			(at 63.5 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -1103,7 +1103,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C23138"
 			(at 45.72 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -1356,7 +1356,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 73.66 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -1389,7 +1389,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -1562,7 +1562,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C15850"
 			(at 43.18 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -1662,7 +1662,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 55.88 58.42 0)
 			(hide yes)
 			(show_name no)

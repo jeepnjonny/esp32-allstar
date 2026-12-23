@@ -2723,6 +2723,16 @@
 	)
 	(wire
 		(pts
+			(xy 238.76 100.33) (xy 238.76 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "607baf26-2e3c-4bc3-bd15-504ddcd35442")
+	)
+	(wire
+		(pts
 			(xy 34.29 97.79) (xy 34.29 104.14)
 		)
 		(stroke
@@ -3715,7 +3725,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 215.9 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -3893,7 +3903,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 58.42 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -3995,7 +4005,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 71.12 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -4016,6 +4026,88 @@
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
 					(reference "C101")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 238.76 102.87 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "1f3348c6-64ab-4f0d-a0d2-787c3b64369e")
+		(property "Reference" "#PWR0223"
+			(at 238.76 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 238.76 106.68 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 238.76 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 238.76 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 238.76 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "bcc29d29-6837-43cc-b370-f2e1b45c1d37")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
+					(reference "#PWR0223")
 					(unit 1)
 				)
 			)
@@ -4095,7 +4187,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C28323"
 			(at 157.48 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -4197,7 +4289,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 176.53 59.69 0)
 			(hide yes)
 			(show_name no)
@@ -4245,7 +4337,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PESD5V0S1BA"
+		(property "Value" "H5VLD3B"
 			(at 43.92 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4299,7 +4391,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19224"
+		(property "LCSC" "C20615805"
 			(at 46.99 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -4399,7 +4491,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C15850"
 			(at 247.65 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -4577,7 +4669,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C45783"
 			(at 58.42 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -4753,7 +4845,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 77.47 135.89 0)
 			(hide yes)
 			(show_name no)
@@ -4853,7 +4945,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C22775"
 			(at 234.95 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -4901,7 +4993,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PESD5V0S1BA"
+		(property "Value" "H5VLD3B"
 			(at 35.03 133.35 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4955,7 +5047,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19224"
+		(property "LCSC" "C20615805"
 			(at 38.1 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -5057,7 +5149,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 66.04 91.44 0)
 			(hide yes)
 			(show_name no)
@@ -5159,7 +5251,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 49.53 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -5261,7 +5353,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14663"
 			(at 83.82 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -5363,7 +5455,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1588"
 			(at 254 62.23 0)
 			(hide yes)
 			(show_name no)
@@ -5463,7 +5555,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 72.39 97.79 0)
 			(hide yes)
 			(show_name no)
@@ -5563,7 +5655,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 170.18 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -5665,7 +5757,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14663"
 			(at 78.74 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -5843,7 +5935,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 198.12 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -5891,7 +5983,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PESD5V0S1BA"
+		(property "Value" "H5VLD3B"
 			(at 40.11 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5945,7 +6037,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19224"
+		(property "LCSC" "C20615805"
 			(at 43.18 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -6047,7 +6139,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1588"
 			(at 60.96 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -6155,7 +6247,7 @@
 		(unit 2)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -6413,7 +6505,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C4190"
 			(at 64.77 135.89 0)
 			(hide yes)
 			(show_name no)
@@ -6616,6 +6708,89 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 238.76 100.33 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim yes)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "9297586a-5367-4d00-8bdf-8076571da39b")
+		(property "Reference" "TP14"
+			(at 241.3 99.06 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "GND"
+			(at 241.3 101.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D2.0mm"
+			(at 238.76 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 238.76 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "2 mm test point pad"
+			(at 238.76 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5430fe46-0241-4430-910f-434e5dcaa2f0")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
+					(reference "TP14")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Amplifier_Operational:LMV358")
 		(at 218.44 55.88 0)
 		(unit 2)
@@ -6691,7 +6866,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C63813"
 			(at 218.44 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -7291,7 +7466,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1620"
 			(at 215.9 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -7545,7 +7720,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 66.04 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -7645,7 +7820,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C22978"
 			(at 168.91 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -7747,7 +7922,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 198.12 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -7847,7 +8022,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1017"
 			(at 54.61 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -8031,7 +8206,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -8213,7 +8388,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 187.96 67.31 0)
 			(hide yes)
 			(show_name no)
@@ -8315,7 +8490,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C45783"
 			(at 187.96 87.63 0)
 			(hide yes)
 			(show_name no)

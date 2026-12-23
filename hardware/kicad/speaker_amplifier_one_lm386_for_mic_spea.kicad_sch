@@ -2658,7 +2658,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 125.73 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -2836,7 +2836,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1588"
 			(at 85.09 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -3014,7 +3014,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C20917"
 			(at 139.7 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -3226,7 +3226,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -3731,7 +3731,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 132.08 110.49 0)
 			(hide yes)
 			(show_name no)
@@ -3839,7 +3839,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -4269,7 +4269,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 50.8 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -4370,7 +4370,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C22859"
 			(at 120.65 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -4548,7 +4548,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C23573"
 			(at 110.49 60.96 0)
 			(hide yes)
 			(show_name no)
@@ -4668,7 +4668,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C15850"
 			(at 124.46 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -4768,7 +4768,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C4216"
 			(at 44.45 58.42 0)
 			(hide yes)
 			(show_name no)
@@ -5024,7 +5024,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1622"
 			(at 120.65 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -5126,7 +5126,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C15850"
 			(at 90.17 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -5378,7 +5378,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C15850"
 			(at 59.69 58.42 0)
 			(hide yes)
 			(show_name no)

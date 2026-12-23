@@ -25,6 +25,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | [`kicad/allstar_node.kicad_pcb`](kicad/allstar_node.kicad_pcb) | First PCB: 142 x 92 mm outline for a 150 x 100 mm box, 4 layers, front and back panel parts, the ESP32 module, WIZ850io sockets, the antenna keep-out and test points placed. L2 (In1.Cu) solid GND plane and L3 (In2.Cu) power pours (+5V, +5VA, +3V3, +3.3VA); signals on F.Cu and B.Cu only. Autorouted pass (Freerouting 2.6) on this stack-up, reviewed; open items in [Routing](#routing). `tools/make_pcb.py` built the outline and parts; later edits are in the KiCad project |
 | `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED, plus placeholder mini-DIN-6 and 2.5 mm jack footprints) |
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
+| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, made with the KiCad JLCPCB Tools plugin from the committed board |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | `net_check.txt` | Draft 4 net check: every draft 3 connection that should survive is unchanged, plus the intended new nets |
 | `tools/` | `netlist.py`: net check without KiCad. `add_testpoints.py`: adds the test point symbols to the schematic. `make_pcb.py`: builds the PCB outline, panel connectors and test points from the schematic (run it with KiCad's Python). `make_bom.py`: rebuilds the BOM from the schematic. `apply_fixes.py`: the review fixes of draft 4.3 |
@@ -60,7 +61,7 @@ them. Each dashed box is one function, with a one-line note.
 |---|---|---|---|
 | J1 | USB-C | Front | 5 V sink (5.1k on CC), no PD. A valid power source: no DC needed, 500 mA host limit. Also the console and flashing port |
 | J2 | DC barrel 5.5 x 2.1 mm | Back | 8 to 15 V, centre positive |
-| J3 | Dual stacked mini-DIN-6 | Back | Port 1 (repeater or hotspot radio, top socket) and port 2 (link or hotspot radio, bottom socket), same pinout below |
+| J3 | Dual stacked mini-DIN-6 (Kycon KMDGX-6SG/P-S4N) | Back | Port 1 (repeater or hotspot radio, top green socket) and port 2 (link or hotspot radio, bottom purple socket), same pinout below |
 | J4, J6 | 1x3 header + shunt | Inside | RX gain per port (x1 / x4 / x10): J4 = port 1, J6 = port 2 |
 | J5, J7 | 1x3 header + shunt | Inside | RX pin per port: J5 = port 1, J7 = port 2. 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200) |
 | RV1 | 9 mm pot, horizontal | Front | Speaker volume (both speakers) |
@@ -106,7 +107,7 @@ model.
 
 ## Test points
 
-17 test points (TP1 to TP9, TP14 to TP21), 2 mm round pads
+17 test points (TP1 to TP14, TP16 to TP18; TP1 and TP14 are GND), 2 mm round pads
 (`TestPoint:TestPoint_Pad_D2.0mm`), net name on the front silkscreen:
 
 | Rails | Signals |
@@ -152,9 +153,10 @@ From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
 
 | Group | Lines | Parts | Who fits them |
 |---|---|---|---|
-| Main board, JLC Basic | 38 | 216 | JLC assembly |
-| Main board, JLC Extended | 16 | 35 | JLC assembly (loading fee each) |
-| Main board, other / to check | 9 | 14 | JLC assembly, confirm part first |
+| Main board, JLC Basic | 46 | 231 | JLC assembly |
+| Main board, JLC Extended (Preferred) | 4 | 9 | JLC assembly (no loading fee on Economic assembly, check the quote) |
+| Main board, JLC Extended | 11 | 17 | JLC assembly (loading fee each) |
+| Solder jumpers JP1 to JP3 | 1 | 3 | No part |
 | Through-hole connectors, pot, headers, ESP32 module | 13 | 15 | Hand-solder |
 | Test points | 1 | 17 | PCB pad only, no part |
 | DNP | 3 | 7 | Not fitted (RESET, MCLK option, divider bottoms) |
@@ -252,6 +254,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.12 | 2026-12-23 | DAC filters placed and routed; ground test point TP14 added near the audio section (Jonny). JLC part numbers filled in on the schematic and board. Fewer extended parts: R5, R27, R55 to a Basic 4.7 ohm (C23164); D7, D9, D2, D1 to Preferred numbers of the same types; D11 to D15 from PESD5V0S1BA to H5VLD3B (C20615805). Hand-soldered parts are excluded from the JLC BOM. First JLCPCB production files committed. J3 changed to the Kycon KMDGX-6SG/P-S4N (green over purple, same hole pattern; buy from Mouser). |
 | 4.11 | 2026-12-23 | RC filter on each used DAC output, schematic only: 470 ohm (R107 to R109) and 2.2 nF (C120 to C122), corner 154 kHz; not placed on the PCB yet. U5 footprint is now `allstar:ESP32-S3-WROOM-1_GndHole`, with a 1.0 mm plated hole in the ground pad. C101, D13 and nearby mic parts moved and rerouted by Jonny. 45 vias moved off pad edges. |
 | 4.10 | 2026-12-23 | Review fixes, schematic and PCB. D1, D2, D7, D8, D9, D10 and C117 turned round: their cathode or + side was on the wrong net (for D8, D10 and C117 the 4.4 change had come out reversed). D1, D2, D7, D9 use the zener symbol, which has a polarity. J1 shell pads now on GND. J8 tip and ring pads swapped in the footprint (CUI terminal 2 = tip). J10 updated to the library footprint and rerouted. J12/J13 turned so the RJ45 faces the back panel, rows 20.32 mm apart; R102 to R104, C118 and C119 moved with them. C13 and C14 moved from D3 to 2 to 4 mm from U4 VIN. +3V3 copper area with 14 vias at the U2 tab. Own GND via for each RF cap at J3 (C35 to C38, C40, C68 to C72), three at D2, two more +3V3 vias at U5 pin 2. Silk: Codex to Codec, stray PTT label removed. J8 moved 0.3 mm inward so its peg holes keep 0.4 mm to the board edge. K1 speaker parts C97, C99, D14 and FB1 moved closer to J10, and wider +5VA and +3.3VA tracks (Jonny). Zones refilled. BOM rebuilt (part numbers for D1, R2, C106, D11 to D15). DRC: 0 errors, 0 unconnected, 0 parity issues. Not yet checked by eye |
 | 4.9 | 2026-12-22 | Inner layers swapped: L2 (In1.Cu) is now the solid GND plane and L3 (In2.Cu) holds the power pours (+5V, +5VA, +3V3, +3.3VA). Net classes unchanged. Fresh Specctra export with all net classes and both via padstacks in the DSN, Freerouting 2.6.0 with the same settings: 0 unrouted, 1511 routed segments plus the 35 hand tracks, 250 vias off pads (203 x 0.6/0.3 mm, 47 x 0.8/0.4 mm), zones refilled. Two via pairs 0.46 mm apart (hole to hole) fixed by moving three router vias 0.08 to 0.23 mm; 7 POWER_LT vias set from 0.6/0.4 to 0.6/0.3 mm as routed. DRC: 138 violations, the same 2 existing errors (J2/D2 courtyard, J10 pad 6 at board edge) and existing warnings, 0 unconnected. The 42 review vias of pass 1 are not in this route; review updated in Routing. Not yet checked by eye |

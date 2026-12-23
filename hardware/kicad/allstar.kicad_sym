@@ -60,7 +60,7 @@
     (property "Value" "KMDGX-6S/6S-S4N1" (at 0 -10.16 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "allstar:Kycon_KMDGX-6S_6S-S4N1" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6S-6S-S4N1.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-    (property "ki_description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Pads 1-6 = bottom deck pins 1-6, pads 7-12 = top deck pins 1-6. Pad SH x5 = shield tabs, to GND." (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "ki_description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Pads 1-6 = top deck pins 1-6, pads 7-12 = bottom deck pins 1-6. Pad SH x5 = shield tabs, to GND." (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_keywords" "mini-DIN-6 stacked dual connector Kycon KMDGX" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "KMDGX-6S_6S-S4N1_0_1"
       (rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254) (type default)) (fill (type background)))

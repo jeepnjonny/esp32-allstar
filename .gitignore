@@ -12,6 +12,13 @@ tests/host/test_config
 
 # KiCad automatic project backups
 hardware/kicad/*-backups/
+hardware/kicad/*.lck
+hardware/kicad/_autosave-*
+
+# JLCPCB Tools plugin: keep only the files to order from
+hardware/kicad/*.kicad_sch_old
+hardware/kicad/jlcpcb/*
+!hardware/kicad/jlcpcb/production_files/
 
 # built voice word pack (tools/voice/build_word_pack.py); upload it on the node, do not commit
 tools/voice/words.pak

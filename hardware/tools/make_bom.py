@@ -39,18 +39,18 @@ EXTRA = {
         "ESP32-S3-WROOM-1-N16R8", "C2913202", "Extended", "Hand-solder",
         "PCB antenna: keep the copper keep-out clear. IO35-37 used by octal PSRAM: leave NC. Ground pad soldered from the bottom through the 1.0 mm hole"),
     ("BZT52C10", "Diode_SMD:D_SOD-123"): (
-        "BZT52C10", "C173431", "Extended", "JLC assembly",
+        "BZT52C10", "C19077408", "Extended (Preferred)", "JLC assembly",
         "10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts"),
     ("12k", "Resistor_SMD:R_0603_1608Metric"): (
         "12k", "C22790", "Basic", "JLC assembly",
         "VIN_SENSE divider bottom: 100k/12k, 3.1 V at the SMBJ18A clamp (29.2 V), 1.6 V at 15 V. GPIO scale 112/12"),
     ("22", "Resistor_SMD:R_0603_1608Metric"): (
-        "22", "C23345", "Extended", "JLC assembly",
+        "22", "C23345", "Basic", "JLC assembly",
         "I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"),
     ("220n", "Capacitor_SMD:C_0603_1608Metric"): (
         "220n", "C21120", "Basic", "JLC assembly", "25 V X7R"),
-    ("PESD5V0S1BA", "Diode_SMD:D_SOD-323"): (
-        "PESD5V0S1BA", "C2827694", "Extended", "JLC assembly",
+    ("H5VLD3B", "Diode_SMD:D_SOD-323"): (
+        "H5VLD3B", "C20615805", "Extended (Preferred)", "JLC assembly",
         "5 V bidirectional ESD on the K1 and CAT jacks (one part for all)"),
     ("TX LEVEL", "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"): (
         "TX LEVEL", "", "", "Hand-solder (through-hole)",
@@ -59,15 +59,15 @@ EXTRA = {
         "TX Level", "", "", "Hand-solder (through-hole)",
         "1x3 header and jumper cap, port 2 TX level: -30 dB or full"),
     ("4.7", "Resistor_SMD:R_0603_1608Metric"): (
-        "4.7 ESR03EZPJ4R7", "C2962736", "Extended", "JLC assembly",
-        "Analog 5 V RC filter (R5) | PTT series resistor (R95, R96): limits surge into the FET, 0.47 V at 100 mA. Same as RTB-1"),
+        "4.7", "C23164", "Basic", "JLC assembly",
+        "Analog 5 V RC filter (R5) | PTT series resistor (R27, R55): limits surge into the FET, 0.47 V at 100 mA"),
     ("DC 8-15V", "Connector_BarrelJack:BarrelJack_Horizontal"): (
         "DC 8-15V", "C16214", "Extended", "Hand-solder (through-hole)",
         "5.5x2.1 mm, centre positive. Rear panel. Hand-solder."),
     ("1.25-2P", "JLCImport:1_25-2P"): (
         "Speaker 8R (Molex PicoBlade 53398-0271 1.25 mm 2-pin, hand-solder)", "", "not stocked / hand-solder",
         "Hand-solder (through-hole)",
-        "40 mm 8 ohm speaker on top panel. Same 1.25 mm PicoBlade header as RTB-1."),
+        "25 mm round 8 ohm 1 W speaker on the front panel. Same 1.25 mm PicoBlade header as RTB-1."),
     ("A10k (log)", "JLCImport:Pot_Alps_RK09K1110A0J"): (
         "Bourns PTV09A-2020F-A103 A10k (log)", "", "buy (DigiKey PTV09A-2020F-A103-ND)", "Hand-solder (through-hole)",
         "Front-panel speaker volume, before the LM386; pin 3 (CW) = signal. 9 mm side mount, 6 mm flatted 20 mm shaft, "
@@ -85,9 +85,9 @@ EXTRA = {
         "CONFIG", "AliExpress 6x6x7 mm right-angle with bracket (alt: ALPS SKHHLUA010 C139764)", "Extended",
         "Hand-solder (through-hole)",
         "Front panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset. Order 7 mm stem"),
-    ("KMDGX-6S/6S-S4N1", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
-        "KMDGX-6S/6S-S4N1 dual mini-DIN-6", "C5780055", "Extended", "Hand-solder (through-hole)",
-        "One stacked connector gives both radio ports. Same Kycon KMDGX-6S family as RTB-1. Rear panel, hand-solder."),
+    ("KMDGX-6SG/P-S4N", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
+        "KMDGX-6SG/P-S4N dual mini-DIN-6", "", "Buy (Mouser 806-KMDGX-6SGP-S4N)", "Hand-solder (through-hole)",
+        "One stacked connector gives both radio ports: top (green) = port 1, bottom (purple) = port 2. Same holes as the KMDGX-6S/6S-S4N1. Rear panel, hand-solder."),
     ("K1 JACK PAIR", "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"): (
         "K1 JACK PAIR (SJ1-3523N + SJ1-2503A)", "C20182914", "3.5 mm Extended; 2.5 mm buy (no LCSC)",
         "Hand-solder (through-hole)",

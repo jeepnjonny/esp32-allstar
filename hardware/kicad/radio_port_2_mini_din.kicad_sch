@@ -3013,7 +3013,7 @@
 					)
 				)
 			)
-			(property "Description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Pads 1-6 = bottom deck pins 1-6, pads 7-12 = top deck pins 1-6. Pad SH x5 = shield tabs, to GND."
+			(property "Description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Pads 1-6 = top deck pins 1-6, pads 7-12 = bottom deck pins 1-6. Pad SH x5 = shield tabs, to GND."
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -5175,7 +5175,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C81598"
 			(at 279.4 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -5277,7 +5277,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 30.48 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -5531,7 +5531,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C352969"
 			(at 271.78 166.37 0)
 			(hide yes)
 			(show_name no)
@@ -5725,7 +5725,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C4216"
 			(at 251.46 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -6130,7 +6130,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -6308,7 +6308,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 78.74 109.22 0)
 			(hide yes)
 			(show_name no)
@@ -6638,7 +6638,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C19077535"
 			(at 160.02 180.34 0)
 			(hide yes)
 			(show_name no)
@@ -6892,7 +6892,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 54.61 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -6994,7 +6994,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 151.13 109.22 0)
 			(hide yes)
 			(show_name no)
@@ -7331,7 +7331,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14663"
 			(at 213.36 205.74 0)
 			(hide yes)
 			(show_name no)
@@ -7433,7 +7433,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C20526"
 			(at 287.02 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -7538,7 +7538,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C23178"
 			(at 298.45 157.48 0)
 			(hide yes)
 			(show_name no)
@@ -7792,7 +7792,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C23164"
 			(at 116.84 205.74 0)
 			(hide yes)
 			(show_name no)
@@ -7977,7 +7977,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C20917"
 			(at 140.97 180.34 0)
 			(hide yes)
 			(show_name no)
@@ -8082,7 +8082,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C352969"
 			(at 233.68 156.21 0)
 			(hide yes)
 			(show_name no)
@@ -8203,7 +8203,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 260.35 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -8235,7 +8235,7 @@
 		(unit 2)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -8251,7 +8251,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "KMDGX-6S/6S-S4N1"
+		(property "Value" "KMDGX-6SG/P-S4N"
 			(at 90.17 61.214 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8273,7 +8273,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6S-6S-S4N1.pdf"
+		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6SG-P-S4N.pdf"
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -8284,7 +8284,7 @@
 				)
 			)
 		)
-		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1)"
+		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded, green over purple (Kycon KMDGX-6SG/P-S4N)"
 			(at 95.25 54.61 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8294,7 +8294,7 @@
 				)
 			)
 		)
-		(property "Note" "Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
+		(property "Note" "Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -8305,7 +8305,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C5780055"
+		(property "LCSC" ""
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -8440,7 +8440,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C1588"
 			(at 267.97 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -8542,7 +8542,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C14858"
 			(at 127 107.95 0)
 			(hide yes)
 			(show_name no)
@@ -8796,7 +8796,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25819"
 			(at 257.81 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -9075,7 +9075,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C28323"
 			(at 330.2 151.13 0)
 			(hide yes)
 			(show_name no)
@@ -9177,7 +9177,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 133.35 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -9277,7 +9277,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C21190"
 			(at 127 180.34 0)
 			(hide yes)
 			(show_name no)
@@ -9531,7 +9531,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25804"
 			(at 289.56 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -9633,7 +9633,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C25803"
 			(at 116.84 205.74 0)
 			(hide yes)
 			(show_name no)
