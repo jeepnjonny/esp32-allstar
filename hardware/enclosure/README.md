@@ -23,7 +23,7 @@ holes. The mounting-hole tray is kept only as a spare in case that changes.
 | `stl/tray_mounting_holes.stl` | Same tray with 4 screw standoffs instead of rails. Only for a PCB with the 4 holes |
 | `stl/lid.stl` | Top cover: 4 screws, vent slots |
 | `stl/panel_front.stl` | Front plate: USB-C, K1 3.5 mm and 2.5 mm jacks, volume pot, two LEDs |
-| `stl/panel_back.stl` | Back plate: DC jack, dual mini-DIN-6, CAT jack, CONFIG button, RJ45 |
+| `stl/panel_back.stl` | Back plate: DC jack, dual mini-DIN-6, CAT jack, RJ45 |
 | `stl/rack_ear.stl` | 1U rack ear. Print 2 (same part left and right) |
 | `preview/` | Rendered preview images (not needed for printing) |
 | `render/` | Scripts that make the preview images (three.js in headless Chromium) |
@@ -144,11 +144,12 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 | Ref | Part | PCB x | Case X | Height above PCB | Cutout | Basis |
 |---|---|---|---|---|---|---|
 | J1 | USB-C | 14.41 | 136.59 | 1.65 | Opening 9.6 x 3.9, r 1.0, close round the shell, inside a recess 12.8 x 6.8, r 2.0, 1.9 deep in the outer face (0.6 mm lip) | HRO TYPE-C-31-M-12 model (LCSC C165948) and footprint Fab outline: shell 8.94 x 3.2, front 1.35 mm past the board edge, face 1.5 mm behind the outer face. The recess lets the plug overmould (up to about 12.5 x 6.5) reach in |
-| J10 | K1 3.5 mm mic jack | 34.11 | 116.89 | 2.55 | Hole 6.3, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model: round nose 6.0. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
-| J10 | K1 2.5 mm speaker jack | 45.61 | 105.39 | 2.50 | Hole 4.3, plus pocket 4.4 x 4.9 x 1.7 deep on the inner face | SameSky SJ1-2503A 3D model: round nose 4.0; its 4.0 x 4.5 base (PCB to 4.5) starts 1.0 mm behind the outer face |
+| J10 | K1 3.5 mm mic jack | 47.10 | 103.90 | 2.55 | Hole 6.3, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model: round nose 6.0. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
+| J10 | K1 2.5 mm speaker jack | 58.60 | 92.40 | 2.50 | Hole 4.3, plus pocket 4.4 x 4.9 x 1.7 deep on the inner face | SameSky SJ1-2503A 3D model: round nose 4.0; its 4.0 x 4.5 base (PCB to 4.5) starts 1.0 mm behind the outer face |
 | RV1 | Volume pot | 97.66 | 53.34 | 10.00 | Hole 7.0 | Bourns PTV09A-2020F-A103 (drawing): 6.0 shaft, centre 10.0 above PCB, body 10 wide and 15.5 tall, 3.5 ahead of the pins. Moved 1.65 mm back on the board, so the body front is 0.8 mm behind the board edge and needs no pocket |
-| D6 | Green LED (light pipe) | 122.91 | 28.09 | 3.85 | Hole 3.3 | SLP3.0-150F model built from the drawing (`hardware/tools/make_3d_models.py`): lens Ø3, centre 3.9 above PCB, lens end 0.2 mm behind the outer face |
-| D5 | Red LED (light pipe) | 127.91 | 23.09 | 3.85 * | Hole 3.3 | Same as D6 |
+| D6 | Green LED (light pipe) | 120.36 | 30.64 | 3.85 | Hole 3.3 | SLP3.0-150F model built from the drawing (`hardware/tools/make_3d_models.py`): lens Ø3, centre 3.9 above PCB, lens end 0.2 mm behind the outer face |
+| D5 | Red LED (light pipe) | 125.36 | 25.64 | 3.85 * | Hole 3.3 | Same as D6 |
+| SW2 | CONFIG button | 134.36 | 16.64 | 4.00 | Hole 4.6 | ALPS SKHH right-angle model (LCSC C139764): actuator 3.3 square, centre 2.25 mm from the footprint origin (the old hole at the origin missed it), face 1.76 mm behind the outer face, so a fingertip or pen reaches it |
 
 ![Front panel](preview/front_panel.png)
 
@@ -158,7 +159,7 @@ Other entries match the 3D models in `hardware/kicad/` (see the notes).
 
 The speaker is the RTB-1 one: 25 mm round, 8 ohm 1 W, 4.4 mm thick,
 80 mm leads to a 1.25 mm 2-pin plug. It sits on the back of the front plate,
-centred at case X 80 (plate centre) and Z 23 (bottom edge 3.4 mm above the
+centred at case X 76 (4 mm off the plate centre, to clear the K1 2.5 mm jack) and Z 23 (bottom edge 3.4 mm above the
 board top), behind a Ø18 honeycomb grille (31 hex holes, 2.2 mm across
 flats, 0.7 mm walls). Three ribs (3 mm tall) locate its rim; fix it with the
 ring of double-sided tape on its front. The grille prints fine face-down:
@@ -174,8 +175,7 @@ still says "40 mm on top panel"; that note is out of date.
 | J2 | DC jack 5.5 x 2.1 mm | 11.20 | 139.80 | 5.50 | Hole 7.5 | DC-5520 3D model: centre 5.5 above PCB. Note: the model jack face is at case Y 91.8, 5.2 mm behind the plate inner face (Y 97) |
 | J3 | Dual mini-DIN-6 (Kycon KMDGX) | 38.64 | 112.36 | 14.00 * | Rounded slot 14.6 x 28.4, r 0.5 (spans -0.2..28.2 above PCB) | Approximate model built from the Kycon drawing (14 x 27.5, face 1.55 mm behind the outer face). Check the height on a real part |
 | J8 | CAT 3.5 mm jack (CUI SJ1-3523N) | 95.11 | 55.89 | 2.55 | Hole 6.3, plus pocket 9.6 x 5.6 x 1.0 deep on the inner face | CUI SJ1-3523N 3D model, same jack as the K1 mic jack: round nose 6.0. The 9.0 x 5.0 body step reaches 0.7 mm into the plate; the pocket takes it |
-| SW2 | CONFIG button | 109.11 | 41.89 | 4.00 | Hole 4.6 | ALPS SKHH right-angle model (LCSC C139764): actuator 3.3 square, centre 2.25 mm from the footprint origin (the old hole at the origin missed it), face 1.76 mm behind the outer face, so a fingertip or pen reaches it |
-| J12/J13 | RJ45 on WIZ850io | ~127.4 | 23.60 | 16.94 * | Rounded slot 16.2 x 14.0, r 1.2 | Plug-in module (not on the PCB). WIZnet drawing: opening 14 high, centre 16.9 above PCB; module centre X assumed halfway between the socket rows |
+| J12/J13 | RJ45 on WIZ850io | 127.27 | 23.73 | 16.94 * | Rounded slot 16.6 x 14.0, r 1.2 | Plug-in module (not on the PCB). WIZnet drawing: opening 14 high, centre 16.9 above PCB; module centre X is halfway between the socket rows (20.32 mm apart). Jack 16.1 wide; its face sits 3.7 mm past the board edge |
 
 ![Back plate from inside](preview/back_closeup.png)
 
@@ -208,6 +208,10 @@ project CUI SJ1-3523N model (in the footprint). RV1 (a Bourns PTV09A-2 on the
 Alps footprint) uses the project model set by `hardware/tools/set_3d_models.py`.
 
 ### Open items
+
+The pictures on this page and `stl/enclosure.3mf` are older than the 2026-12-23
+cutout changes (K1 jacks, LEDs, CONFIG now on the front, speaker, RJ45). Use the
+STL files, not the 3MF.
 
 1. **No physical print or test fit has been done.** The script checks the
    model only (see below).
@@ -312,7 +316,7 @@ python hardware/enclosure/make_case.py
 ```
 
 The script writes the 6 STL files to `hardware/enclosure/stl/` and runs
-model checks. Expected output ends with `checks passed: 203`.
+model checks. Expected output ends with `checks passed: 204`.
 
 Checks in the script:
 

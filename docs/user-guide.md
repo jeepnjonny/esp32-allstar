@@ -84,8 +84,8 @@ box. There is no Raspberry Pi and no Asterisk. It:
 |---|---|---|
 | DC jack (5.5 x 2.1 mm) | Back | 8 to 15 V DC, centre positive |
 | USB-C | Front | 5 V power (no DC needed), first-time flashing and the debug console |
-| Mini-DIN 6, port 1 | Back | Radio port 1: audio in and out, PTT, squelch |
-| Mini-DIN 6, port 2 | Back | Radio port 2, the same signals |
+| Mini-DIN 6, port 1 (top socket) | Back | Radio port 1: audio in and out, PTT, squelch |
+| Mini-DIN 6, port 2 (bottom socket) | Back | Radio port 2, the same signals |
 | 3.5 mm CAT jack | Back | CAT control of a logic-level radio (Icom CI-V, FT-817 family, Xiegu), see [section 12](#cat-port-and-pass-through) |
 | Ethernet | Back | W5500 Ethernet module (included) |
 | K1 mic jacks (3.5 + 2.5 mm) | Front | Kenwood-style speaker mic or hand mic |

@@ -8,7 +8,7 @@ Parts (all in mm, STL files lie flat on Z = 0 in print orientation):
                            (only for a PCB with the 4 M3 holes listed below)
   lid.stl                  top cover with 4 screws and vent slots
   panel_front.stl          front plate (USB-C, K1 jacks, volume pot, LEDs)
-  panel_back.stl           back plate  (DC jack, dual mini-DIN, CAT, CONFIG, RJ45)
+  panel_back.stl           back plate  (DC jack, dual mini-DIN, CAT, RJ45)
   rack_ear.stl             1U 19-inch rack ear (print 2x; same part left and right)
 
 Case coordinates (right-handed, mm):
@@ -127,11 +127,12 @@ VENTS = (
 # PROVISIONAL values are marked; check them with real parts before final print.
 FRONT_CUTS = [
     ("rrect", 136.59, 1.65, 9.6, 3.9, 1.0),   # USB-C: close fit round the 8.94 x 3.2 shell (face 2.27 behind the outer face)
-    ("circle", 116.89, 2.55, 6.3),            # K1 3.5 mm jack: round nose 6.0 (CUI model)
-    ("circle", 105.39, 2.50, 4.3),            # K1 2.5 mm jack: round nose 4.0 (SameSky model)
+    ("circle", 103.90, 2.55, 6.3),            # K1 3.5 mm jack: round nose 6.0 (CUI model)
+    ("circle", 92.40,  2.50, 4.3),            # K1 2.5 mm jack: round nose 4.0 (SameSky model)
     ("circle", 53.34, 10.00, 7.0),           # volume pot: Bourns PTV09A-2020F-A103, 6.0 shaft, centre 10.0 above PCB
-    ("circle", 28.09, 3.85, 3.3),             # green LED (light pipe)
-    ("circle", 23.09, 3.85, 3.3),             # red LED (light pipe)
+    ("circle", 30.64, 3.85, 3.3),             # green LED (light pipe)
+    ("circle", 25.64, 3.85, 3.3),             # red LED (light pipe)
+    ("circle", 16.64, 4.00, 4.6),             # CONFIG button: SKHH actuator 3.3 sq, 2.25 mm from the footprint origin (LCSC C139764 model)
 ]
 
 # Back panel cutouts (same format)
@@ -139,16 +140,15 @@ BACK_CUTS = [
     ("circle", 139.80, 5.50, 7.5),            # DC jack (height PROVISIONAL)
     ("rrect", 112.36, 14.00, 14.6, 28.4, 0.5),# dual mini-DIN stacked window (approx. model: 14 x 27.5 from the PCB up)
     ("circle", 55.89, 2.55, 6.3),             # CAT 3.5 mm jack: CUI SJ1-3523N, same as the K1 mic jack (round nose 6.0)
-    ("circle", 41.89, 4.00, 4.6),             # CONFIG button: SKHH actuator 3.3 sq, 2.25 mm from the footprint origin (LCSC C139764 model)
-    ("rrect", 23.60, 16.94, 16.2, 14.0, 1.2), # RJ45 on WIZ850io (PROVISIONAL)
+    ("rrect", 23.73, 16.94, 16.6, 14.0, 1.2), # RJ45 on WIZ850io (PROVISIONAL)
 ]
 
 # Pockets in the plate INNER face (print face up, so no supports): room for a
 # part body that reaches past the board edge into the plate.
 # ("pocket", x, z above PCB top, w, h, depth from the inner face)
 FRONT_POCKETS = [
-    ("pocket", 116.89, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
-    ("pocket", 105.39, 2.25, 4.4, 4.9, 1.7),   # K1 2.5 mm jack: 4.0 x 4.5 nose base from the PCB up, 1.0 behind the outer face
+    ("pocket", 103.90, 2.50, 9.6, 5.6, 1.0),   # K1 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
+    ("pocket", 92.40,  2.25, 4.4, 4.9, 1.7),   # K1 2.5 mm jack: 4.0 x 4.5 nose base from the PCB up, 1.0 behind the outer face
 ]
 BACK_POCKETS = [
     ("pocket", 55.89, 2.50, 9.6, 5.6, 1.0),   # CAT 3.5 mm jack: 9.0 x 5.0 body step reaches 0.7 into the plate (CUI model)
@@ -165,7 +165,7 @@ FRONT_RECESSES = [
 # of double-sided tape on its front rim).  It is taped to the back of the front
 # plate behind a honeycomb grille, about centred, and located by three ribs.
 SPK_D, SPK_T = 25.0, 4.4
-SPK_X = 80.0                       # case X of the centre (plate centre)
+SPK_X = 76.0                       # case X of the centre: 4 mm off the plate centre, clear of the K1 2.5 mm jack
 SPK_Z = 23.0                       # case Z of the centre: bottom 3.4 mm above the board top
 SPK_FIT = 0.2                      # radial gap to the ribs
 SPK_RIB_L, SPK_RIB_W, SPK_RIB_H = 7.0, 1.2, 3.0   # rib length along the rim, thickness, height off the plate

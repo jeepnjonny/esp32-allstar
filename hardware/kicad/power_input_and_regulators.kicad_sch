@@ -1035,7 +1035,7 @@
 							)
 						)
 					)
-					(number "S1"
+					(number "SH"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -9446,7 +9446,7 @@
 		(pin "B9"
 			(uuid "5add6752-2bc4-4ec4-a081-f7bf7c3d1b44")
 		)
-		(pin "S1"
+		(pin "SH"
 			(uuid "1f1f6773-2908-424a-9715-6a6c1b37460d")
 		)
 		(instances
@@ -11021,8 +11021,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D_TVS")
-		(at 134.62 88.9 90)
+		(lib_id "Device:D_Zener")
+		(at 134.62 88.9 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13643,8 +13643,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D_TVS")
-		(at 236.22 57.15 90)
+		(lib_id "Device:D_Zener")
+		(at 236.22 57.15 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
