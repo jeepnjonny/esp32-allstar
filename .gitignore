@@ -15,7 +15,7 @@ hardware/kicad/*-backups/
 hardware/kicad/*.lck
 hardware/kicad/_autosave-*
 
-# JLCPCB Tools plugin: keep only the files to order from
+# JLCPCB Tools plugin: keep only the files to order
 hardware/kicad/*.kicad_sch_old
 hardware/kicad/jlcpcb/*
 !hardware/kicad/jlcpcb/production_files/
@@ -33,3 +33,4 @@ tests/host/test_profiles
 docs/testruns/*
 !docs/testruns/README.md
 !docs/testruns/PLAN.md
+!docs/testruns/AREDN-INBOUND.md
