@@ -2868,8 +2868,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP7"
-			(at -2.5 1.5 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "4cc347ba-3635-4d08-955b-12263e5eb3df")
 			(effects
 				(font
@@ -2879,8 +2879,8 @@
 			)
 		)
 		(property "Value" "+3.3VA"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -0.5 2.25 0)
+			(layer "F.SilkS")
 			(uuid "310f58d1-964e-4a66-9088-b19f83eb16e7")
 			(effects
 				(font
@@ -4634,8 +4634,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP18"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "761ac64c-0e37-45b2-8e9e-b40c0adda023")
 			(effects
 				(font
@@ -4645,8 +4645,8 @@
 			)
 		)
 		(property "Value" "SPK_OUT"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -4.75 -0.25 0)
+			(layer "F.SilkS")
 			(uuid "4cf4ce4a-3c2a-4154-8712-9978a1064587")
 			(effects
 				(font
@@ -8220,8 +8220,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP11"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "2c663a1e-21f9-4fb7-8a1d-308e6a052cd7")
 			(effects
 				(font
@@ -8231,8 +8231,8 @@
 			)
 		)
 		(property "Value" "PTT1_REQ"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -2.25 -0.75 90)
+			(layer "F.SilkS")
 			(uuid "3c2ab8ba-ca49-4eb8-9e2b-be47c6eb1179")
 			(effects
 				(font
@@ -19141,8 +19141,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP6"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "8c2bc41f-619e-44ec-ae19-ca0ba9de1039")
 			(effects
 				(font
@@ -19152,8 +19152,8 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0 -3.5 90)
+			(layer "F.SilkS")
 			(uuid "8ede3a04-86a5-4ae2-8a27-7ec220a1a2f4")
 			(effects
 				(font
@@ -19803,8 +19803,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP17"
-			(at 0.5 -2 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "6d066713-2f8e-4d9c-bfac-c5473c685de5")
 			(effects
 				(font
@@ -19813,9 +19813,9 @@
 				)
 			)
 		)
-		(property "Value" "SPK_EN"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+		(property "Value" "PANEL_SPK_EN"
+			(at 1.75 -2.5 0)
+			(layer "F.SilkS")
 			(uuid "dde79a40-ae85-426b-8cfb-45bb4c7589e1")
 			(effects
 				(font
@@ -25257,8 +25257,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP3"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "0f0d17ec-aaea-4115-9f92-c66229b71a7f")
 			(effects
 				(font
@@ -25268,8 +25268,8 @@
 			)
 		)
 		(property "Value" "VBUS"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0.25 -2 0)
+			(layer "F.SilkS")
 			(uuid "5a8d8600-d692-499a-9ca9-7212fba89175")
 			(effects
 				(font
@@ -28737,8 +28737,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP12"
-			(at 2.5 0 90)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "02e1ec93-bc24-4683-934d-17ca25953f9f")
 			(effects
 				(font
@@ -28748,8 +28748,8 @@
 			)
 		)
 		(property "Value" "COS2"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -1.5 -2 0)
+			(layer "F.SilkS")
 			(uuid "023aa2c2-90c5-4c5f-9864-710f907d04da")
 			(effects
 				(font
@@ -30011,8 +30011,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP2"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "f2a07c09-190d-47c9-9bdb-5e35451d3612")
 			(effects
 				(font
@@ -30022,8 +30022,8 @@
 			)
 		)
 		(property "Value" "VIN_DC"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0 -2.25 0)
+			(layer "F.SilkS")
 			(uuid "40c22c18-4358-42c8-9fb4-07e3a8622736")
 			(effects
 				(font
@@ -36293,8 +36293,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP4"
-			(at 2.05 -1.998 90)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "f0130221-5e6b-4311-a88e-acffc6f1e4fe")
 			(effects
 				(font
@@ -36304,8 +36304,8 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 0 2.05 90)
-			(layer "F.Fab")
+			(at 2.05 -2 90)
+			(layer "F.SilkS")
 			(uuid "d2685f39-2109-46e5-8b0e-ff74e5dbc49a")
 			(effects
 				(font
@@ -36403,8 +36403,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP5"
-			(at -2.5 1.5 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "72bd5b72-913f-43d4-8467-4b13647b46fa")
 			(effects
 				(font
@@ -36414,8 +36414,8 @@
 			)
 		)
 		(property "Value" "+5VA"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -2 0.25 90)
+			(layer "F.SilkS")
 			(uuid "b9fbdfed-adf7-45c5-a420-35821b9dfe6f")
 			(effects
 				(font
@@ -36697,8 +36697,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP13"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "406a3618-c01f-499a-9e98-75de8a668e8d")
 			(effects
 				(font
@@ -36708,8 +36708,8 @@
 			)
 		)
 		(property "Value" "PTT2_REQ"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -2.25 -1.25 90)
+			(layer "F.SilkS")
 			(uuid "8b7e4929-a8ca-42c2-b6ef-83605ce1e012")
 			(effects
 				(font
@@ -39913,8 +39913,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP16"
-			(at -3.5 1 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "79afc74c-f1cb-447c-9288-fb5e497e7aac")
 			(effects
 				(font
@@ -39924,12 +39924,12 @@
 			)
 		)
 		(property "Value" "MIC_AMP_OUT"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -1 -5.25 90)
+			(layer "F.SilkS")
 			(uuid "1a5ae262-a359-4c03-b9d9-f1164d211eaf")
 			(effects
 				(font
-					(size 1 1)
+					(size 0.8 0.8)
 					(thickness 0.15)
 				)
 			)
@@ -43452,8 +43452,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP8"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "e6ede493-b1da-42c5-9676-09f445b06a0e")
 			(effects
 				(font
@@ -43463,8 +43463,8 @@
 			)
 		)
 		(property "Value" "ESP_EN"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0 -2.25 0)
+			(layer "F.SilkS")
 			(uuid "6b874cf4-bee4-4eeb-89c3-613b4045eb72")
 			(effects
 				(font
@@ -43746,8 +43746,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP9"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "fa86e4c2-1347-4b00-b75b-55325f1d4b2f")
 			(effects
 				(font
@@ -43757,8 +43757,8 @@
 			)
 		)
 		(property "Value" "BOOT_BTN"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -5 -0.25 0)
+			(layer "F.SilkS")
 			(uuid "415a17e0-04f1-4652-bc07-e3a5733b1a55")
 			(effects
 				(font
@@ -47622,8 +47622,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP10"
-			(at 2.5625 0 90)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "3a90160b-5902-4e3d-accd-9d256d1d527b")
 			(effects
 				(font
@@ -47633,8 +47633,8 @@
 			)
 		)
 		(property "Value" "COS1"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at -1.5 -2 0)
+			(layer "F.SilkS")
 			(uuid "34a2a2fd-1fbb-4da3-8767-0d2e940ec3c2")
 			(effects
 				(font
@@ -59389,8 +59389,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP14"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "89fa125f-707b-441a-9700-885ba66e005b")
 			(effects
 				(font
@@ -59400,8 +59400,8 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0 -2 0)
+			(layer "F.SilkS")
 			(uuid "286d4dc2-27b6-4784-989d-bbac30cba5b5")
 			(effects
 				(font
@@ -61806,8 +61806,8 @@
 		(descr "SMD pad as test Point, diameter 2.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP1"
-			(at 0 -1.998 0)
-			(layer "F.SilkS")
+			(at 0 0 0)
+			(layer "F.Fab")
 			(uuid "f4afb56b-7f26-4f5d-8b3e-659e3b7cac31")
 			(effects
 				(font
@@ -61817,8 +61817,8 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 0 2.05 0)
-			(layer "F.Fab")
+			(at 0 -2 0)
+			(layer "F.SilkS")
 			(uuid "f21df9af-28d2-4a7e-839d-913b57ff89b7")
 			(effects
 				(font
