@@ -1,7 +1,9 @@
 # Test runs
 
-Results of the firmware stress runs on node 634936 (10.80.211.251). Raw output
-stays next to this file as `<date>-<name>.log`. The scripts are
+Results of the firmware stress runs on node 634936 (10.80.211.251). The scripts write
+their logs and reports next to this file as `<date>-<name>.log`. Those stay on the test
+computer: `.gitignore` keeps everything here except this file and `PLAN.md` out of git,
+so record the result of a run in this file. The scripts are
 [`tools/loadtest.py`](../../tools/loadtest.py),
 [`tools/linktest.py`](../../tools/linktest.py),
 [`tools/inboundtest.py`](../../tools/inboundtest.py),
@@ -56,6 +58,23 @@ jack and the radio to itself.
 | 2026-12-19 | CAT control with the new tuner and power checks | about 4 min | `cattest.py --host 10.80.211.251 --no-detect --tune --soak-minutes 1` | **PASS**: power readback 1/20 W matched; tuner switch on and off read back; tune accepted and radio left tuning; 41 bad values -> 400; all other CAT checks pass; settings, override and radio state restored | `2026-12-19-cattest.log` |
 | 2026-12-20/21 | overnight run with CAT and bursts every 2 min | 16:26–07:52 (15 h 26 min) | `start-overnight.ps1 -Cat -CatNoDetect -CatTune -CatBurstMinutes 2 -UntilDate 2026-12-21 -Until 08:00` | **FAIL (not firmware)**: no reset (uptime +55 524 s, reset `USB`); the PC slept 22:54–07:31 (Kernel-Power 42/107), which stopped the CAT soak at 30 min and left phases 4 and 5 INCOMPLETE; node Wi-Fi dropped off the air several times (16:28–16:35, brief at 16:43 and 18:55), one outage 16:33:09–16:34:28 (79 s, node ping 6/14, gateway ping 14/14, RSSI -71) failed phase 1 (scheduler timeout) and phase 3 (longest outage 69 s, limit 60 s); phase 2 failed because the node was away at its start; phase 3 all other checks passed (links up 100.0 %, tones 292/303, RAM low 22.1 KB, leak +0.5 KB, HTTP 99.97 %, 2 websocket-send stall lines); phase 4 CAT checks all passed and 30 min of soak ran clean (1 347 status reads, 477 commands, 77 TCP queries, 14 bursts); phase 5 features, CAT and misuse/load passed, 8-link soak cut at the deadline | `2026-12-20-overnight-report.md`, `2026-12-20-overnight-*.log` |
 | 2026-12-21/22 | overnight run with CAT and bursts every 2 min, PC kept awake | 08:51–08:30 (23 h 39 min) | `start-overnight.ps1 -Cat -CatNoDetect -CatTune -CatBurstMinutes 2 -UntilDate 2026-12-22 -Until 08:00` | **FAIL (not firmware)**: the PC stayed awake all night (no sleep event); no reset (uptime +85 140 s, reset `USB`), RAM low 22.1 KB, 0 audio overruns; phase 1 suite failed only on reachable 93.3 % (4 missed status samples, longest gap 2 s, HTTP 537/537 ok) and tones 5/6 keyed; phase 2 8-link soak (4 h 24 min) failed only on 2 of 262 tones with a shortest unbroken echo of 7.8 s (needs 8 s; 262/262 keyed, audio lost 0.7 %, links steady 100.0 %, 55553 99.3 %, 27 websocket-send stall lines, limit 50); phase 3 510 min 2-link soak **PASS** (links up 100.0 % of 12 637 samples, HTTP 341 271/341 410 ok 99.96 %, reachable 99.8 %, longest outage 37 s, 5 short Wi-Fi outages 18:18–18:24 while the gateway stayed up, tones 447/466 keyed, RAM low 22.1 KB, leak +0.5 KB, 0 stall lines); phase 4 CAT soak 561 min failed on one status read timeout of 25 805 reads, all else clean (8 898 commands, 1 489 TCP queries, 271 bursts, slowest command 4.55 s, uptime +33 661 s in 33 660 s, RAM low 24.1 KB, radio answers, settings and radio state restored to 7.075 MHz LSB); phase 5 failed only on tones 4/5 keyed and reachable 98.9 % (longest gap 2 s), all other blocks passed including the CAT block and 10/10 tones in the 8-link soak | `2026-12-21-overnight-report.md`, `2026-12-21-overnight-*.log` |
+
+## 2026-12-22 two-network night, 16:18 to 07:43
+
+`overnight.py` with the Ethernet and Wi-Fi addresses, firmware 0.4.0: the 2-link audio, PTT
+and leak soak, 15.4 h. Verdict: **PASS with warnings**.
+
+| Item | Value |
+|---|---|
+| Resets | none; uptime 283 588 s to 339 044 s |
+| Links | 2 of 2 up in 100 % of 24 869 samples |
+| Tones | 804 / 833 keyed and came back. All 29 misses were a tone check that hit one reset or timed-out request (fixed: a failed poll no longer ends the check) |
+| HTTP | Ethernet 99.91 % (352 connection resets), Wi-Fi 99.99 % (no resets) |
+| Wi-Fi | 0 drops on the console, RSSI median -65 dBm (-82 to -53) |
+| Ping | Ethernet 10 909 / 10 909, Wi-Fi 10 887 / 10 909 |
+| Warning | 71 s with no status answer on the Wi-Fi address while its ping answered; cause not known |
+| Internal RAM | low point 18.0 KB, about 26 KB free with links, no leak. 0.3.0 had about 40 KB free; cause not checked |
+| Audio overruns, web stall lines | 0, 0 |
 
 ## 2026-12-13 soak, 16:19:26 to 18:20:58
 
@@ -217,7 +236,10 @@ itself; the status reads answered 95 s after the reset.
 
 ## Defects
 
-### D1: HTTP stall while websocket pushes hold the web server (open)
+### D1: HTTP stall while websocket pushes hold the web server (fixed 2026-12-22)
+
+**2026-12-22.** Closed. The fix in `main/web.c` ran a 15.4 h two-link soak with 0 queue-full
+or websocket-send stall lines and no stall of the web server on both addresses at once.
 
 **2026-12-16 update.** The 15 h soak (`2026-12-15-long-soak-report.md`) hit D1 again: three stalls of 10 to
 20 min from 22:15, no answer to `/api/status`, `ctrl socket queue full` and `Failed to send WS header`

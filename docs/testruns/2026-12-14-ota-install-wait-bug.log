@@ -1,8 +1,0 @@
-16:13:47 node 634936, uptime 79s, reset 'restart (settings, update or reboot)'
-16:13:48   release check: release v0.3.0 is normal, has one asset esp32-allstar.bin with version 0.3.0 (running 0.2.0)
-16:13:50   node check: latest 0.3.0, newer=True
-16:13:50   install started; this downloads and flashes, so it takes minutes
-16:18:30 FAIL OTA install and rollback: installed 0.2.0 -> 0.3.0; the node did not come back after the switch
-16:18:30 PASS node answers after the reboot: uptime 239s, reset 'restart (settings, update or reboot)'
-
-RESULT: FAIL

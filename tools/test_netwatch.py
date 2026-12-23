@@ -70,6 +70,14 @@ def test_one_silent_address_is_the_path():
     assert netwatch.path_outages(s, "eth", ["wifi"]) == []
 
 
+def test_ping_decides_the_wording():
+    class P:
+        hosts = ["eth", "wifi"]
+        rows = [(1000 + i * 5, [2.0, None if i < 10 else 3.0], 1.0) for i in range(20)]
+    assert "network path" in netwatch.why_one_address(P, "wifi", [(1000, 1045)])
+    assert "cause not known" in netwatch.why_one_address(P, "wifi", [(1060, 1095)])
+
+
 def test_both_silent_is_not_the_path():
     s = two_addresses((1050, 1110), (1050, 1110))
     assert netwatch.outages(s, "wifi") == [(1050, 1112)]

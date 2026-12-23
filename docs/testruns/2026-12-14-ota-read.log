@@ -1,5 +1,0 @@
-09:20:45 node 634936, uptime 1246s, reset 'USB'
-09:20:47 PASS OTA: both slots, update check, two junk uploads: 0.2.0 in ota_0, other slot ota_1 usable=False; check: no releases published yet; two junk uploads -> [400, 400]; version after 0.2.0
-09:20:48 PASS node stayed up: uptime 1248s, reset 'USB' (was 1246s, 'USB')
-
-RESULT: PASS

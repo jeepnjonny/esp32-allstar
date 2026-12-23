@@ -184,7 +184,7 @@ def watch(nodes, stop, events, every=120, reboot_wait=180, com=""):
                 log("WATCHDOG: the node answers again")
             fails = 0
             for h in sorted(silent - quiet):
-                log("WATCHDOG: %s is silent but another address answers: the network path, no restart" % h)
+                log("WATCHDOG: %s is silent but another address answers, so the node is running: no restart" % h)
             for h in sorted(quiet - silent):
                 log("WATCHDOG: %s answers again" % h)
             quiet = silent

@@ -1,9 +1,0 @@
-2026-12-16 07:27:38 phase 1 full suite, links and quality starts (deadline 07:37)
-2026-12-16 07:37:38 phase 1 full suite, links and quality ended: PASS (exit 0)
-2026-12-16 07:47:38 phase 2 8-link audio soak starts (deadline 07:48)
-2026-12-16 07:48:38 phase 2 8-link audio soak ended: PASS (exit 0)
-2026-12-16 08:07:38 phase 3 2-link audio, PTT and leak soak starts (deadline 08:17)
-2026-12-16 08:17:38 phase 3 2-link audio, PTT and leak soak ended: PASS (exit 0)
-2026-12-16 08:27:38 phase 4 full suite again starts (deadline 08:37)
-2026-12-16 08:37:38 phase 4 full suite again ended: PASS (exit 0)
-2026-12-16 08:37:38 final verdict: PASS

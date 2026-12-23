@@ -8,8 +8,8 @@
 Every --host must be reachable from this computer, or its "reachable" check fails.
 Give the Ethernet address first when Ethernet and Wi-Fi are both up: the test controls the
 node through the first address and watches every address at the same time. When one address
-drops out while another still answers, the node is running and that network path is at fault,
-so the outage is a WARN and not a FAIL.
+drops out while another still answers, the node is running and the fault is on that address only,
+so the outage is a WARN and not a FAIL. Ping says whether the network link itself dropped.
 Without --password only the public dashboard pages are used and settings-write churn is skipped.
 Reboot the node first: heap_int_min is a low-water mark since boot, so a
 fresh boot makes it describe this test only. Exits 1 if any check fails.
@@ -652,7 +652,11 @@ def main():
     audio_res = []                                  # (link keyed, audio came back, time)
 
     def link_flags():
-        for l in (main_node.status() or {}).get("links", []):
+        try:
+            status = main_node.status() or {}
+        except (OSError, ValueError, http.client.HTTPException):    # one lost read is not a lost tone: poll again
+            status = {}
+        for l in status.get("links", []):
             if l.get("node") == tx_links[0]:
                 return bool(l.get("rx")), bool(l.get("tx"))
         return False, False
@@ -661,17 +665,22 @@ def main():
         """Send a tone (or DTMF) and record whether we keyed the link and whether anything came back."""
         try:
             _tone_roundtrip(secs, wait)
-        except OSError as e:                        # a stalled node must fail the check, not kill the test
+        except (OSError, http.client.HTTPException) as e:    # a stalled node must fail the check, not kill the test
             log("tone round trip failed:", e)
             audio_res.append((False, False, time.time()))
 
     def _tone_roundtrip(secs, wait):
         keyed = echoed = False
         t0 = time.time()
-        if a.audio_dtmf:
+        if a.audio_dtmf:                             # digits are not sent twice: the hub would act on both
             main_node.req("POST", "/api/link_dtmf", {"node": tx_links[0], "digits": a.audio_dtmf})
         else:
-            main_node.req("POST", "/api/link_test", {"seconds": secs})
+            try:
+                main_node.req("POST", "/api/link_test", {"seconds": secs})
+            except (OSError, http.client.HTTPException):    # a second tone request only restarts the tone
+                time.sleep(1)
+                main_node.req("POST", "/api/link_test", {"seconds": secs})
+            t0 = time.time()
         while time.time() - t0 < wait:
             rx, tx = link_flags()
             keyed |= tx
@@ -935,14 +944,14 @@ def main():
             # a web server fault shows on every address; one bad address next to a good one is its network
             other = any(web[o][0] and reach[o]["lost_ok"] and reach[o]["gap_ok"] for o in web if o != h)
             check("HTTP success" + (f" on {h}" if len(a.host) > 1 else ""), "PASS" if good else "WARN" if other else "FAIL",
-                  text + ("; the other address was fine: the network path" if other and not good else ""))
+                  text + ("; the other address was fine, so this address only" if other and not good else ""))
     if RELOGINS:
         log(f"info: the node dropped this login session {len(RELOGINS)} time(s); logged in again each time")
     check("flood recovery", "PASS" if flood_recover and flood_recover[0] is not None and flood_recover[0] < 10 else "FAIL",
           f"status answered {flood_recover[0]:.1f}s after the sockets closed" if flood_recover and flood_recover[0] is not None else "never answered")
     for h in a.host:
         r = reach[h]
-        why = "; the network path, not the node: another address kept answering" if r["path"] else ""
+        why = "; " + netwatch.why_one_address(probe, h, netwatch.outages(samples, h)) if r["path"] else ""
         check(f"reachable on {h}", blame(h, r["lost_ok"]),
               f"{1 - r['lost'] / max(r['total'], 1):.1%} of samples, {r['lost']} missed "
               f"(limit {allowed(r['total'], MISS_SHARE, MISS_MIN)})" + ("" if r["lost_ok"] else why))
