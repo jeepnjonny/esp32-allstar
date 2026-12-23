@@ -1,0 +1,93 @@
+16:18:45 baseline: internal free 22.9 KB, largest block 12.0 KB, uptime 283588s, reset 'USB'
+16:18:45 phase: 0. connect 2 node(s) in mode M
+16:18:55 links up: 2/2; internal free with links 26.2 KB (-3.3 KB used by the links)
+16:18:55 phase: 1. HTTP, 3 clients
+16:19:40   HTTP errors in this phase: {'ConnectionResetError': 1}
+16:19:40 phase: 2. HTTP, 2 clients + 3 websockets
+16:20:25   HTTP errors in this phase: {'TimeoutError': 2}
+16:20:25 phase: 3. idle-connection flood (30 sockets)
+16:20:32 phase: 4. settings write churn
+16:20:38 phase: 5. both networks at once
+16:21:24 phase: 5b. tone round trips to the parrot, idle
+16:23:01 phase: 5c. tone round trips while 2 HTTP clients + 3 websockets run
+16:24:49 phase: 6. PTT test on each port under HTTP load
+16:25:10   HTTP errors in this phase: {'ConnectionResetError': 1}
+16:25:10 phase: soak 917 min: 1 HTTP client on each network + 2 websockets
+16:56:38 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+18:06:08 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+18:26:06 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+19:04:07 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+19:47:37 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+19:58:47 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+20:24:27 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+20:30:01 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+20:36:32 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+22:22:58 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+22:54:19 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+23:29:03 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+23:36:45 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:00:08 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+00:06:47 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+01:05:59 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+03:08:00 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+04:14:11 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+04:27:36 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+04:29:51 tone round trip failed: timed out
+04:52:13 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+05:14:35 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+05:35:48 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+06:06:03 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+06:13:50 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+06:33:48 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+07:01:37 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+07:11:32 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+07:16:56 tone round trip failed: [WinError 10054] An existing connection was forcibly closed by the remote host
+07:42:30   HTTP errors in this phase: {'ConnectionResetError': 350, 'TimeoutError': 5, 'OSError': 1}
+07:42:30 cooldown 30 s
+07:42:43 reconnecting 634930
+07:42:43 reconnecting 1997
+07:43:00 PASS no reboot: uptime 283588s -> 339044s
+07:43:00 PASS internal RAM low-water mark: 18.0 KB (pass >= 8, fail < 4)
+07:43:00 PASS largest DMA block: never below 11264 B (needs >= 2048)
+07:43:00 PASS leak during soak: +0.0 KB vs level after connecting, trend -0 B/min over the 2nd half
+07:43:00 PASS recovery after load: -3.5 KB vs baseline 15-30 s after
+07:43:01 PASS links stayed up: all 2 up in 100.0% of 24869 samples; last 2 up; 100.0% outside the network outages; redials: 1997 x1, 634930 x1
+07:43:01 info: audio was arriving from a link in 3402 of 24869 samples (~6804 s)
+07:43:01 PASS tones transmitted: 804/833 keyed the link to 1997; 804 came back (an echo needs a parrot, so not required); 799/828 keyed outside the network outages
+07:43:01 PASS audio overruns: 0 -> 0
+07:43:01 PASS HTTP success on 192.168.0.30: 419737/420097 ok (99.91%), p99 0.42s, errors {'ConnectionResetError': 352, 'TimeoutError': 7, 'OSError': 1}
+07:43:01 PASS HTTP success on 10.80.211.251: 335557/335596 ok (99.99%), p99 0.54s, errors {'TimeoutError': 26, 'IncompleteRead': 12, 'OSError': 1}
+07:43:01 info: the node dropped this login session 2 time(s); logged in again each time
+07:43:01 PASS flood recovery: status answered 0.1s after the sockets closed
+07:43:01 PASS reachable on 192.168.0.30: 99.9% of samples, 22 missed (limit 249)
+07:43:01 PASS longest outage on 192.168.0.30: 2 s without a status answer (limit 60 s)
+07:43:01 PASS reachable on 10.80.211.251: 99.9% of samples, 14 missed (limit 244)
+07:43:01 WARN longest outage on 10.80.211.251: 62 s without a status answer (limit 60 s); the network path, not the node: another address kept answering
+07:43:01 info: network: ping to 192.168.0.30 10909/10909 answered (median 7 ms)
+07:43:01 info: network: ping to 10.80.211.251 10887/10909 answered (median 14 ms)
+07:43:01 info: network: ping to the gateway 192.168.0.1 10909/10909 answered (median 1 ms)
+07:43:01 info: node RSSI -82 to -53 dBm, median -65 (49382 samples)
+07:43:01 info: hour from 16:18: RSSI -70 to -54, median -58; ping 192.168.0.30 709/709; ping 10.80.211.251 707/709
+07:43:01 info: hour from 17:18: RSSI -64 to -53, median -58; ping 192.168.0.30 709/709; ping 10.80.211.251 708/709
+07:43:01 info: hour from 18:18: RSSI -64 to -56, median -58; ping 192.168.0.30 708/708; ping 10.80.211.251 708/708
+07:43:01 info: hour from 19:18: RSSI -63 to -56, median -58; ping 192.168.0.30 709/709; ping 10.80.211.251 708/709
+07:43:01 info: hour from 20:18: RSSI -70 to -55, median -60; ping 192.168.0.30 709/709; ping 10.80.211.251 708/709
+07:43:01 info: hour from 21:18: RSSI -70 to -58, median -62; ping 192.168.0.30 709/709; ping 10.80.211.251 708/709
+07:43:01 info: hour from 22:18: RSSI -75 to -60, median -63; ping 192.168.0.30 707/707; ping 10.80.211.251 703/707
+07:43:01 info: hour from 23:18: RSSI -71 to -65, median -68; ping 192.168.0.30 706/706; ping 10.80.211.251 703/706
+07:43:01 info: hour from 00:18: RSSI -71 to -64, median -66; ping 192.168.0.30 708/708; ping 10.80.211.251 707/708
+07:43:01 info: hour from 01:18: RSSI -70 to -63, median -67; ping 192.168.0.30 706/706; ping 10.80.211.251 704/706
+07:43:01 info: hour from 02:18: RSSI -68 to -63, median -65; ping 192.168.0.30 708/708; ping 10.80.211.251 708/708
+07:43:01 info: hour from 03:18: RSSI -82 to -63, median -65; ping 192.168.0.30 708/708; ping 10.80.211.251 707/708
+07:43:01 info: hour from 04:18: RSSI -71 to -64, median -67; ping 192.168.0.30 709/709; ping 10.80.211.251 709/709
+07:43:01 info: hour from 05:18: RSSI -75 to -61, median -68; ping 192.168.0.30 708/708; ping 10.80.211.251 706/708
+07:43:01 info: hour from 06:18: RSSI -74 to -61, median -65; ping 192.168.0.30 709/709; ping 10.80.211.251 709/709
+07:43:01 info: hour from 07:18: RSSI -75 to -57, median -63; ping 192.168.0.30 287/287; ping 10.80.211.251 284/287
+07:43:01 info: outage of 10.80.211.251 00:31:43 to 00:32:53 (71 s): ping 192.168.0.30 13/13, 10.80.211.251 13/13, gateway 13/13, RSSI before -66; 192.168.0.30 kept answering: the network path
+07:43:01 info: outage of 10.80.211.251 01:48:20 to 01:48:43 (23 s): ping 192.168.0.30 5/5, 10.80.211.251 5/5, gateway 5/5, RSSI before -68; 192.168.0.30 kept answering: the network path
+07:43:01 info: outage of 10.80.211.251 01:49:31 to 01:50:01 (30 s): ping 192.168.0.30 6/6, 10.80.211.251 6/6, gateway 6/6, RSSI before -67; 192.168.0.30 kept answering: the network path
+07:43:01 info: Wi-Fi on the console: 0 drop(s); 0 failed join attempt(s)
+07:43:01 PASS console clean: 0 bad lines
+07:43:01 PASS web server stalls: 0 queue-full or websocket-send lines (limit 50)
+
+RESULT: PASS with warnings
