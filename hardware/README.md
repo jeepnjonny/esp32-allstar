@@ -60,7 +60,7 @@ them. Each dashed box is one function, with a one-line note.
 |---|---|---|---|
 | J1 | USB-C | Front | 5 V sink (5.1k on CC), no PD. A valid power source: no DC needed, 500 mA host limit. Also the console and flashing port |
 | J2 | DC barrel 5.5 x 2.1 mm | Back | 8 to 15 V, centre positive |
-| J3 | Dual stacked mini-DIN-6 | Back | Port 1 (repeater or hotspot radio) and port 2 (link or hotspot radio), same pinout below |
+| J3 | Dual stacked mini-DIN-6 | Back | Port 1 (repeater or hotspot radio, top socket) and port 2 (link or hotspot radio, bottom socket), same pinout below |
 | J4, J6 | 1x3 header + shunt | Inside | RX gain per port (x1 / x4 / x10): J4 = port 1, J6 = port 2 |
 | J5, J7 | 1x3 header + shunt | Inside | RX pin per port: J5 = port 1, J7 = port 2. 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200) |
 | RV1 | 9 mm pot, horizontal | Front | Speaker volume (both speakers) |
@@ -70,7 +70,7 @@ them. Each dashed box is one function, with a one-line note.
 | J12, J13 | 2 x 1x6 sockets | Back | WIZ850io / USR-ES1 Ethernet module |
 | SW2 | Right-angle 6x6 tact | Front | CONFIG / BOOT (GPIO0) |
 | SW3, SW4 | DPDT slide switch (MST22D18G2 125) | Inside | One per TX port: full level or 30 dB pad |
-| D5, D6 | 0805 red (C84256) and green (C2297) top-view LEDs, JLC Basic | Front | TX (D5, red, GPIO16) and status (D6, green, GPIO40). Footprint `allstar:LED_0805_LightPipe_SLP3.0_RightAngle` carries the press-fit holes for an SLP3.0-150F right-angle 3 mm light pipe (hand-fitted); light exits toward the footprint's +Y. |
+| D5, D6 | 0805 red (C84256) and green (C2297) top-view LEDs, JLC Basic | Front | TX (D5, red, GPIO39) and status (D6, green, GPIO40). Footprint `allstar:LED_0805_LightPipe_SLP3.0_RightAngle` carries the press-fit holes for an SLP3.0-150F right-angle 3 mm light pipe (hand-fitted); light exits toward the footprint's +Y. |
 
 | Mini-DIN pin | Signal (both ports) |
 |---|---|
@@ -125,7 +125,7 @@ to when you route.
 ### Enclosure panels (sketch)
 
 Planned for an extruded box 150 x 100 mm outside (confirm by measuring the box
-when it arrives). Front: K1 jacks, light pipes, CONFIG, volume knob. Back: USB-C,
+when it arrives). Front: USB-C, K1 jacks, light pipes, CONFIG, volume knob. Back:
 DC barrel jack, two mini-DIN-6, 3.5 mm CAT jack, and the
 WIZ850io RJ45 at the right end. The panel speaker JST (J11) sits behind the pot.
 There is no SMA: the WiFi antenna is internal, so a copper keep-out zone (7.5 x
@@ -209,7 +209,7 @@ Result after the inner-layer swap (4.9): 0 unrouted connections, 1511 routed tra
 
 Good:
 - F.Cu is referenced to the solid L2 GND plane: 95.7% of F.Cu track length (2898 of 3029 mm) is over GND copper; the other 4.3% is clearance around non-GND vias and pads and the board edge. No F.Cu net changes from one plane to another. The F.Cu split found in the first review is gone.
-- Vias never touch a pad. The ESP32 exposed pad is grounded by its own via array (pin 41, 12 holes of 0.2 mm drill) plus a via at pins 1 and 40.
+- About 55 via rings overlap an SMD pad (found in the 2026-12-23 review; still to fix). The ESP32 exposed pad is grounded by its own via array (pin 41, 12 holes of 0.2 mm drill) plus a via at pins 1 and 40.
 - I2S data lines are 23 to 41 mm and BCLK and WS are 92 and 79 mm. The 22 ohm series resistors R10 to R15 sit at the ESP32 end, the 33 ohm MCLK resistors R20 and R51 sit at the converters.
 - B.Cu sits over the L3 power pours: 86.6% of B.Cu track length (1598 of 1846 mm) is over a pour (+3V3 covers most of the board, with the +5V, +5VA and +3.3VA pours set in). 13.4% is over gaps: the 0.5 mm zone clearance rings around vias and pads, and the seams between pours. 32 of 264 B.Cu tracks change from one pour to another at a seam (33 changes; most: I2S_BCLK and +3.3VA 3 each, +5V, CAT_TXD, CAT_RXD_N, KMIC_MIC_SENSE, ADC_INR and P1_RX1200 2 each). This is the weaker side of the stack-up now: the B.Cu return path is a mosaic, not one plane.
 
@@ -240,7 +240,7 @@ path. Check them on the breadboard.
 3. K1 wiring and the 11.5 mm jack spacing (was 11.0 until 2026-12-16) on 2 or 3 real mics; check K1 plugs still seat with the 3 mm panel recess.
 4. DC jack polarity (pin 1 assumed centre positive).
 5. 74LVC1G123 R/C for a 470 ms pulse (470k / 1 uF).
-6. Box inside and rail dimensions (PCB now 142 x 92 x 1.6 mm: 150 x 100 mm box, 2.5 mm wall, 1.5 mm clearance). Ethernet height: low-profile sockets or solder the module. J12/J13 are 20.32 mm apart with the RJ45 at the back edge; the pin offset along the module is assumed 2.54 mm. Measure a real module before ordering.
+6. Box inside and rail dimensions (PCB now 142 x 92 x 1.6 mm: 150 x 100 mm box, 2.5 mm wall, 1.5 mm clearance). Ethernet height: low-profile sockets or solder the module. J12/J13 are 20.32 mm apart with pin 1 (GND) toward the back edge, so the RJ45 faces the back panel (WIZnet drawing: pin 1 is 9.1 mm behind the jack face). Measure a real module before ordering.
 7. I2S1 as a slave sharing I2S0's BCLK/WS (firmware Phase 0 item). If it fails on the dev board, the fallback moves I2S1 BCLK/WS to GPIO43/44 (Ethernet INT/RST then unused, Ethernet polled): a label change on pages 3 and 14.
 8. USB-only power is a valid source: at 4.75 V USB the AMS1117 still has about 1.3 V of headroom against its 0.9 V dropout at 500 mA, and the node draws about 400 mA without the speaker, inside the 500 mA USB default. Limit the speaker volume on USB. Confirm on the first board that the inrush of C19 (220 uF) does not trip the host port.
 9. RESET (SW1, DNP) uses the TL3342 footprint with C318884 (5.1 mm, 4-pad): confirm fit if you fit it.
@@ -252,6 +252,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.10 | 2026-12-23 | Review fixes, schematic and PCB. D1, D2, D7, D8, D9, D10 and C117 turned round: their cathode or + side was on the wrong net (for D8, D10 and C117 the 4.4 change had come out reversed). D1, D2, D7, D9 use the zener symbol, which has a polarity. J1 shell pads now on GND. J8 tip and ring pads swapped in the footprint (CUI terminal 2 = tip). J10 updated to the library footprint and rerouted. J12/J13 turned so the RJ45 faces the back panel, rows 20.32 mm apart; R102 to R104, C118 and C119 moved with them. C13 and C14 moved from D3 to 2 to 4 mm from U4 VIN. +3V3 copper area with 14 vias at the U2 tab. Own GND via for each RF cap at J3 (C35 to C38, C40, C68 to C72), three at D2, two more +3V3 vias at U5 pin 2. Silk: Codex to Codec, stray PTT label removed. J8 moved 0.3 mm inward so its peg holes keep 0.4 mm to the board edge. K1 speaker parts C97, C99, D14 and FB1 moved closer to J10, and wider +5VA and +3.3VA tracks (Jonny). Zones refilled. BOM rebuilt (part numbers for D1, R2, C106, D11 to D15). DRC: 0 errors, 0 unconnected, 0 parity issues. Not yet checked by eye |
 | 4.9 | 2026-12-22 | Inner layers swapped: L2 (In1.Cu) is now the solid GND plane and L3 (In2.Cu) holds the power pours (+5V, +5VA, +3V3, +3.3VA). Net classes unchanged. Fresh Specctra export with all net classes and both via padstacks in the DSN, Freerouting 2.6.0 with the same settings: 0 unrouted, 1511 routed segments plus the 35 hand tracks, 250 vias off pads (203 x 0.6/0.3 mm, 47 x 0.8/0.4 mm), zones refilled. Two via pairs 0.46 mm apart (hole to hole) fixed by moving three router vias 0.08 to 0.23 mm; 7 POWER_LT vias set from 0.6/0.4 to 0.6/0.3 mm as routed. DRC: 138 violations, the same 2 existing errors (J2/D2 courtyard, J10 pad 6 at board edge) and existing warnings, 0 unconnected. The 42 review vias of pass 1 are not in this route; review updated in Routing. Not yet checked by eye |
 | 4.8 | 2026-12-21 | Net classes set in the project: Default 0.2/0.15, POWER 0.6/0.2, POWER_LT 0.3/0.15, SPEAKER 0.4/0.2, ANALOG 0.25/0.2, USB 0.25/0.2 (diff pair). In1.Cu and In2.Cu set as power layers (L2 power pours +5V, +5VA, +3V3, +3.3VA; L3 solid GND); +5VA zone outline trimmed to clear the +5V zone with a 0.5 mm gap. First routing pass with Freerouting 2.6.0: signals on F.Cu and B.Cu only, priority classes first, no neckdown; 0 unrouted, 251 vias off pads, DRC clean apart from the 2 existing errors (J2/D2 courtyard, J10 pad 6 at board edge); zones refilled. Routing review: 42 vias with stubs added at decoupling and RF cap pads (293 vias, 1582 tracks); open items in Routing. Not yet checked by eye |
 | 4.7 | 2026-12-21 | J8 CAT jack changed from the PJ-313D (C18167) to the CUI SJ1-3523N (C20182914, DigiKey CP1-3523N-ND), the same part as the K1 3.5 mm mic jack. New single-jack footprint `allstar:Jack_3.5mm_CUI_SJ1-3523N_Horizontal`; back plate cutout is now a 6.3 mm hole with a pocket for the body step. Run Update PCB from Schematic |

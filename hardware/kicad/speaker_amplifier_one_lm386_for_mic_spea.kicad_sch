@@ -3121,7 +3121,7 @@
 	)
 	(symbol
 		(lib_id "Device:C_Polarized")
-		(at 127 60.96 270)
+		(at 127 60.96 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
