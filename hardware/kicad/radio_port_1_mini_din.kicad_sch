@@ -3013,7 +3013,7 @@
 					)
 				)
 			)
-			(property "Description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Pads 1-6 = bottom deck pins 1-6, pads 7-12 = top deck pins 1-6. Pad SH x5 = shield tabs, to GND."
+			(property "Description" "Stacked dual mini-DIN-6 female connector, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1, LCSC C5780055). Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Pads 1-6 = top deck pins 1-6, pads 7-12 = bottom deck pins 1-6. Pad SH x5 = shield tabs, to GND."
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -6955,7 +6955,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "KMDGX-6S/6S-S4N1"
+		(property "Value" "KMDGX-6SG/P-S4N"
 			(at 90.17 61.214 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6977,7 +6977,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6S-6S-S4N1.pdf"
+		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6SG-P-S4N.pdf"
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -6988,7 +6988,7 @@
 				)
 			)
 		)
-		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1)"
+		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded, green over purple (Kycon KMDGX-6SG/P-S4N)"
 			(at 99.06 45.466 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6998,7 +6998,7 @@
 				)
 			)
 		)
-		(property "Note" "Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
+		(property "Note" "Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -7009,7 +7009,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C5780055"
+		(property "LCSC" ""
 			(at 95.25 54.61 0)
 			(hide yes)
 			(show_name no)

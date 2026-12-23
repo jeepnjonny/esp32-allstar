@@ -54123,7 +54123,7 @@
 		(layer "F.Cu")
 		(uuid "d9c5bad2-dfb2-445e-86ce-3db109ba2dd5")
 		(at 89.98 120.95 180)
-		(descr "Kycon KMDGX-6S/6S-S4N1 stacked dual mini-DIN-6 female, right angle, fully shielded with 5 shield tabs and mounting hole. Recommended PCB layout from Kycon drawing KMDGX-6S/6S-S4N1 rev A12 (bottom view, mirrored for top view). Origin = centre of the mating face at the board edge; body 14.0 x 20.0 mm extends toward +Y. Signal holes 12 x 1.1 mm: four-pin row at Y=8.50 (top deck) and Y=15.50 (bottom deck), two-pin row 2.5 mm behind each at X=+-3.40; X = -3.40, -1.30, +1.30, +3.40 (6.80 mm span, 2.60 mm centre pitch). Pads 1-6 = bottom deck (port 1), pads 7-12 = top deck (port 2). Shield holes 5 x 2.3 mm at (+-6.75, 5.50), (+-6.75, 15.50) and (0, 4.70). Hand-solder.")
+		(descr "Kycon KMDGX-6S/6S-S4N1 stacked dual mini-DIN-6 female, right angle, fully shielded with 5 shield tabs and mounting hole. Recommended PCB layout from Kycon drawing KMDGX-6S/6S-S4N1 rev A12 (bottom view, mirrored for top view). Origin = centre of the mating face at the board edge; body 14.0 x 20.0 mm extends toward +Y. Signal holes 12 x 1.1 mm: four-pin row at Y=8.50 (bottom deck) and Y=15.50 (top deck), two-pin row 2.5 mm behind each at X=+-3.40; X = -3.40, -1.30, +1.30, +3.40 (6.80 mm span, 2.60 mm centre pitch). Pads 1-6 = top deck (port 1), pads 7-12 = bottom deck (port 2). Shield holes 5 x 2.3 mm at (+-6.75, 5.50), (+-6.75, 15.50) and (0, 4.70). Hand-solder.")
 		(tags "Kycon KMDGX-6S/6S-S4N1 stacked dual mini-DIN-6 right angle shielded")
 		(property "Reference" "J3"
 			(at 0 -1.4 0)
@@ -54136,7 +54136,7 @@
 				)
 			)
 		)
-		(property "Value" "KMDGX-6S/6S-S4N1"
+		(property "Value" "KMDGX-6SG/P-S4N"
 			(at 0 21.6 0)
 			(layer "F.Fab")
 			(uuid "ab82a40b-4b40-4ab2-996b-d1e22127071d")
@@ -54147,7 +54147,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6S-6S-S4N1.pdf"
+		(property "Datasheet" "https://www.kycon.com/Pub_Eng_Draw/KMDGX-6SG-P-S4N.pdf"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -54159,7 +54159,7 @@
 				)
 			)
 		)
-		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded (Kycon KMDGX-6S/6S-S4N1)"
+		(property "Description" "Stacked dual mini-DIN-6 female, right angle, fully shielded, green over purple (Kycon KMDGX-6SG/P-S4N)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -54171,7 +54171,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C5780055"
+		(property "LCSC" ""
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -54183,7 +54183,7 @@
 				)
 			)
 		)
-		(property "Note" "Unit 1 = bottom deck (port 1), unit 2 = top deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
+		(property "Note" "Unit 1 = top deck (port 1), unit 2 = bottom deck (port 2). Shield pads SH go to GND. Rear panel, hand-solder."
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")

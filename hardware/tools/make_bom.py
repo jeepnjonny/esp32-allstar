@@ -85,9 +85,9 @@ EXTRA = {
         "CONFIG", "AliExpress 6x6x7 mm right-angle with bracket (alt: ALPS SKHHLUA010 C139764)", "Extended",
         "Hand-solder (through-hole)",
         "Front panel. On GPIO0: hold at power-up = download mode; while running 5 s = setup hotspot, 15 s = factory reset. Order 7 mm stem"),
-    ("KMDGX-6S/6S-S4N1", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
-        "KMDGX-6S/6S-S4N1 dual mini-DIN-6", "C5780055", "Extended", "Hand-solder (through-hole)",
-        "One stacked connector gives both radio ports. Same Kycon KMDGX-6S family as RTB-1. Rear panel, hand-solder."),
+    ("KMDGX-6SG/P-S4N", "allstar:Kycon_KMDGX-6S_6S-S4N1"): (
+        "KMDGX-6SG/P-S4N dual mini-DIN-6", "", "Buy (Mouser 806-KMDGX-6SGP-S4N)", "Hand-solder (through-hole)",
+        "One stacked connector gives both radio ports: top (green) = port 1, bottom (purple) = port 2. Same holes as the KMDGX-6S/6S-S4N1. Rear panel, hand-solder."),
     ("K1 JACK PAIR", "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"): (
         "K1 JACK PAIR (SJ1-3523N + SJ1-2503A)", "C20182914", "3.5 mm Extended; 2.5 mm buy (no LCSC)",
         "Hand-solder (through-hole)",
