@@ -36,7 +36,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | Page | Sheet | Main parts |
 |---|---|---|
 | 1 | Block diagram | |
-| 2 | Power input and regulators | DC jack (8 to 15 V), USB-C, AP63201 buck, AMS1117 3.3 V, XC6206 3.3 V analog, Q1 gate clamp |
+| 2 | Power input and regulators | DC jack (8 to 15 V), USB-C, AP63200 buck, AMS1117 3.3 V, XC6206 3.3 V analog, Q1 gate clamp |
 | 3 | ESP32-S3 module | WROOM-1-N16R8 (PCB antenna), CONFIG button, status and TX LEDs, 22 ohm I2S series resistors |
 | 4 | Audio converters 1 | PCM1808 ADC, PCM5102A DAC: port 1 and speaker-mic, I2S0 master |
 | 5 | Radio port 1 | Mini-DIN-6, COS buffer, PTT gate, heartbeat and PTT series resistor |
@@ -162,7 +162,7 @@ From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
 | DNP | 3 | 7 | Not fitted (RESET, MCLK option, divider bottoms) |
 
 Key ICs: ESP32-S3-WROOM-1-N16R8, 2 x PCM1808, 2 x PCM5102A, 2 x LMV358,
-LM386, 2 x 74LVC1G123, AP63201, AMS1117-3.3, XC6206, USBLC6-2SC6. The
+LM386, 2 x 74LVC1G123, AP63200, AMS1117-3.3, XC6206, USBLC6-2SC6. The
 ESP32 module and all through-hole parts are hand-soldered. Lines
 marked "check" in the BOM (PTC fuse, 10 uH inductor, ESD diode, LEDs,
 volume pot, 10 V zener, 12k resistor) need their LCSC
@@ -254,6 +254,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.13 | 2026-12-23 | U4 changed from AP63201WU to AP63200WU (C2071868), because the AP63201WU is out of stock. Same pins, package and external parts. It skips pulses at light load, calculated below about 0.15 A; the node draws about 400 mA without the speaker. |
 | 4.12 | 2026-12-23 | DAC filters placed and routed; ground test point TP14 added near the audio section (Jonny). JLC part numbers filled in on the schematic and board. Fewer extended parts: R5, R27, R55 to a Basic 4.7 ohm (C23164); D7, D9, D2, D1 to Preferred numbers of the same types; D11 to D15 from PESD5V0S1BA to H5VLD3B (C20615805). Hand-soldered parts are excluded from the JLC BOM. First JLCPCB production files committed. J3 changed to the Kycon KMDGX-6SG/P-S4N (green over purple, same hole pattern; buy from Mouser). |
 | 4.11 | 2026-12-23 | RC filter on each used DAC output, schematic only: 470 ohm (R107 to R109) and 2.2 nF (C120 to C122), corner 154 kHz; not placed on the PCB yet. U5 footprint is now `allstar:ESP32-S3-WROOM-1_GndHole`, with a 1.0 mm plated hole in the ground pad. C101, D13 and nearby mic parts moved and rerouted by Jonny. 45 vias moved off pad edges. |
 | 4.10 | 2026-12-23 | Review fixes, schematic and PCB. D1, D2, D7, D8, D9, D10 and C117 turned round: their cathode or + side was on the wrong net (for D8, D10 and C117 the 4.4 change had come out reversed). D1, D2, D7, D9 use the zener symbol, which has a polarity. J1 shell pads now on GND. J8 tip and ring pads swapped in the footprint (CUI terminal 2 = tip). J10 updated to the library footprint and rerouted. J12/J13 turned so the RJ45 faces the back panel, rows 20.32 mm apart; R102 to R104, C118 and C119 moved with them. C13 and C14 moved from D3 to 2 to 4 mm from U4 VIN. +3V3 copper area with 14 vias at the U2 tab. Own GND via for each RF cap at J3 (C35 to C38, C40, C68 to C72), three at D2, two more +3V3 vias at U5 pin 2. Silk: Codex to Codec, stray PTT label removed. J8 moved 0.3 mm inward so its peg holes keep 0.4 mm to the board edge. K1 speaker parts C97, C99, D14 and FB1 moved closer to J10, and wider +5VA and +3.3VA tracks (Jonny). Zones refilled. BOM rebuilt (part numbers for D1, R2, C106, D11 to D15). DRC: 0 errors, 0 unconnected, 0 parity issues. Not yet checked by eye |
