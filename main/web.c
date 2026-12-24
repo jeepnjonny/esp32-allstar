@@ -182,18 +182,35 @@ static bool check_password(const char *pw)
     return diff == 0;
 }
 
-// The request's session token (from the sid cookie), or "" if none.
+// The request's session token (from the sid cookie), or "" if none. The
+// header is read at its full length: cookies from other sites on the same
+// address share it, and a cut-off header would hide ours. Only a cookie named
+// exactly "sid" counts, not one that merely ends in it.
 static void req_token(httpd_req_t *r, char tok[33])
 {
     tok[0] = 0;
-    char c[200];
-    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) != ESP_OK)
+    size_t n = httpd_req_get_hdr_value_len(r, "Cookie");
+    char *c = n ? malloc(n + 1) : NULL;
+    if (!c)
         return;
-    char *p = strstr(c, "sid=");
-    if (p) {
-        strncpy(tok, p + 4, 32);
-        tok[32] = 0;
+    if (httpd_req_get_hdr_value_str(r, "Cookie", c, n + 1) == ESP_OK) {
+        for (const char *p = c; p && *p;) {
+            while (*p == ' ')
+                p++;
+            if (strncmp(p, "sid=", 4) == 0) {
+                size_t len = strcspn(p + 4, ";");
+                if (len > 32)
+                    len = 32;
+                memcpy(tok, p + 4, len);
+                tok[len] = 0;
+                break;
+            }
+            p = strchr(p, ';');
+            if (p)
+                p++;
+        }
     }
+    free(c);
 }
 
 static bool token_valid(const char *tok)
@@ -695,14 +712,12 @@ static esp_err_t h_login(httpd_req_t *r)
 
 static esp_err_t h_logout(httpd_req_t *r)
 {
-    char c[200];
-    if (httpd_req_get_hdr_value_str(r, "Cookie", c, sizeof(c)) == ESP_OK) {
-        char *p = strstr(c, "sid=");
-        if (p)
-            for (int i = 0; i < SESS_N; i++)
-                if (strncmp(s_sess[i].tok, p + 4, 32) == 0)
-                    s_sess[i].tok[0] = 0;
-    }
+    char tok[33];
+    req_token(r, tok);
+    if (tok[0])
+        for (int i = 0; i < SESS_N; i++)
+            if (strcmp(s_sess[i].tok, tok) == 0)
+                s_sess[i].tok[0] = 0;
     httpd_resp_set_hdr(r, "Set-Cookie", "sid=; Path=/; Max-Age=0");
     return send_ok(r);
 }
@@ -742,8 +757,8 @@ static esp_err_t h_config_get(httpd_req_t *r)
     for (int i = 0; i < CFG_MAX_PHONES; i++) {
         if (!g_cfg.phones[i].user[0])
             continue;
-        char key[32];
-        snprintf(key, sizeof(key), "ph_%s", g_cfg.phones[i].user);
+        char key[PHONE_KEY_MAX];
+        phone_secret_key(g_cfg.phones[i].user, key);
         cJSON_AddBoolToObject(ph, g_cfg.phones[i].user, secret_get(key, tmp, sizeof(tmp)) && tmp[0]);
     }
     cJSON *ot = cJSON_AddObjectToObject(s, "otp");
@@ -822,12 +837,14 @@ static esp_err_t h_config_post(httpd_req_t *r)
         tzset();
         sched_clock_restart();
     }
-    config_save();
+    bool saved = config_save();
     audio_reload();
     board_set_panel_spk(g_cfg.panel_spk);
     portlink_config_changed(old_p2_role, old_p2_connect);  // port 2 link follows its settings now
     if (strcmp(old_node, g_cfg.node) != 0 || old_mode != g_cfg.net_mode)
         asl_http_kick();
+    if (!saved)  // the settings run now but would be gone after a reboot: say so
+        return send_err(r, "500 Internal Server Error", "settings are active but could not be saved to flash");
     cJSON *o = cJSON_CreateObject();
     cJSON_AddBoolToObject(o, "ok", true);
     char new_net[512];
@@ -904,8 +921,8 @@ static esp_err_t h_secrets(httpd_req_t *r)
             return send_err(r, "400 Bad Request", bad);
         }
         {
-            char key[32];
-            snprintf(key, sizeof(key), "ph_%s", u);
+            char key[PHONE_KEY_MAX];
+            phone_secret_key(u, key);
             if (!secret_set(key, p)) {
                 cJSON_Delete(j);
                 return send_err(r, "500 Internal Server Error", "could not store the phone password");
@@ -1662,6 +1679,8 @@ static esp_err_t h_logs(httpd_req_t *r)
 
 static esp_err_t h_help(httpd_req_t *r)
 {
+    if (!g_cfg.public_dash)
+        REQUIRE_AUTH(r);  // the command table shows which codes need no login
     httpd_resp_set_type(r, "text/plain");
     return httpd_resp_sendstr(r, commands_help());
 }
@@ -1764,7 +1783,7 @@ static esp_err_t h_ota_switch(httpd_req_t *r)
 // through optional callbacks instead: the pre callback refuses a socket
 // before the 101 (bad Host, or no session while the dashboard is private),
 // the post callback lists it for pushes. Both IDF versions are in use (CI
-// builds on 5.5.0), so the callbacks are used where the IDF has them.
+// builds on 5.5.6), so the callbacks are used where the IDF has them.
 #if CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT && CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
 #define WS_HANDSHAKE_CB 1
 #elif ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 5)

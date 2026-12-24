@@ -629,7 +629,7 @@ node every time the node starts, and relinks it if it drops.
 **Inbound links.** Other nodes can link to yours when UDP port 4569 is
 forwarded to the node (see [section 12](#12-networking-wifi-ethernet-and-port-forwarding)).
 The node checks that each incoming node really comes from the address
-AllStarLink lists for it. Inbound calls must also carry an IAX2 call token
+AllStarLink lists for it. Inbound calls and phone registrations must also carry an IAX2 call token
 (*Require IAX2 call tokens on inbound calls*, on by default), which blocks
 spoofed calls; turn it off only for very old clients. You can limit who
 links with the allow and deny lists, and set *Maximum links*.
@@ -795,8 +795,8 @@ straight to the node.
    - Codec: µ-law (ulaw)
 
 The phone shows up in the link list while it's connected and counts as a
-link. After 5 wrong passwords from one address, phone logins from there are
-refused for 5 minutes.
+link. After 5 wrong passwords from one address, phone logins and
+registrations from there are refused for 5 minutes.
 
 ## 12. Networking: WiFi, Ethernet and port forwarding
 

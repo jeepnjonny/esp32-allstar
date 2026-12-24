@@ -237,4 +237,10 @@ void port_cfg_get(int port, port_cfg_t *pc);
 bool secret_get(const char *key, char *out, size_t cap);
 bool secret_set(const char *key, const char *val);
 bool secret_erase(const char *key);
+
+// NVS key of a phone user's password. NVS keys hold 15 characters at most, so
+// "ph_<user>" is used up to 12 characters (as before, stored passwords keep
+// working) and a longer name gets "pk" and 8 hex digits of its hash.
+#define PHONE_KEY_MAX 16
+void phone_secret_key(const char *user, char key[PHONE_KEY_MAX]);
 void config_factory_reset(void);

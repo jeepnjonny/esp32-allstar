@@ -778,6 +778,18 @@ bool secret_set(const char *key, const char *val)
     return ok;
 }
 
+void phone_secret_key(const char *user, char key[PHONE_KEY_MAX])
+{
+    if (strlen(user) <= PHONE_KEY_MAX - 4) {
+        snprintf(key, PHONE_KEY_MAX, "ph_%s", user);
+        return;
+    }
+    uint32_t h = 2166136261u;  // FNV-1a
+    for (const char *p = user; *p; p++)
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    snprintf(key, PHONE_KEY_MAX, "pk%08x", (unsigned)h);
+}
+
 bool secret_erase(const char *key)
 {
     nvs_handle_t h;
