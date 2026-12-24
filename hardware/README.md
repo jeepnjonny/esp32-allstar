@@ -27,6 +27,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
 | `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, made with the KiCad JLCPCB Tools plugin from the committed board |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
+| [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
 | `net_check.txt` | Draft 4 net check: every draft 3 connection that should survive is unchanged, plus the intended new nets |
 | `tools/` | `netlist.py`: net check without KiCad. `add_testpoints.py`: adds the test point symbols to the schematic. `make_pcb.py`: builds the PCB outline, panel connectors and test points from the schematic (run it with KiCad's Python). `make_bom.py`: rebuilds the BOM from the schematic. `apply_fixes.py`: the review fixes of draft 4.3 |
 | `generator/` | The Python that produced drafts 1 to 3. The KiCad files have since been edited by hand (layout tidy, footprints), so the generator is no longer in step: edit the KiCad project instead |
