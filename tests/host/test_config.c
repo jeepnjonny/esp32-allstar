@@ -87,6 +87,24 @@ static int selftest(void)
     bad += !ok;
     cJSON_Delete(j);
 
+    // A phone password's NVS key holds 15 characters at most. Short names keep the
+    // old "ph_<user>" key (their stored passwords still work); long ones are hashed.
+    char k1[PHONE_KEY_MAX], k2[PHONE_KEY_MAX], k3[PHONE_KEY_MAX];
+    phone_secret_key("iaxrpt", k1);
+    ok = strcmp(k1, "ph_iaxrpt") == 0;
+    printf("%s phone key: short name keeps ph_<user>\n", ok ? "ok  " : "FAIL");
+    bad += !ok;
+    phone_secret_key("abcdefghijkl", k1);  // 12 characters: the longest that keeps the old key
+    ok = strcmp(k1, "ph_abcdefghijkl") == 0 && strlen(k1) == 15;
+    printf("%s phone key: 12 characters still ph_<user>\n", ok ? "ok  " : "FAIL");
+    bad += !ok;
+    phone_secret_key("kg7kmv-iaxrpt1", k1);
+    phone_secret_key("kg7kmv-iaxrpt2", k2);
+    phone_secret_key("kg7kmv-iaxrpt1", k3);
+    ok = strlen(k1) <= 15 && strncmp(k1, "ph_", 3) != 0 && strcmp(k1, k2) != 0 && strcmp(k1, k3) == 0;
+    printf("%s phone key: long names fit NVS, differ per name, stay stable\n", ok ? "ok  " : "FAIL");
+    bad += !ok;
+
     free(c);
     free(c2);
     return bad;

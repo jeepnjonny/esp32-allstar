@@ -8,3 +8,4 @@
 // Blocking (up to ~3 s); call from the link manager task only.
 bool node_lookup(const char *node, struct sockaddr_in *out);
 void node_lookup_flush(void);
+void node_lookup_forget(const char *node);  // drop one cached answer, so the next lookup asks DNS again

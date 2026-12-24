@@ -167,6 +167,7 @@ is paid for before any link exists. A true 10-link run needs 10 live nodes; only
 
 `NODE_PW=… tools/night-soak.sh 07:30`: 8 links, audio, PTT, COM28. The
 supervisor restarts a dead run and reboots the node after 5 failed status polls.
+(That script is gone; `tools/overnight.py` and its watchdog replace it.)
 Verdict: **FAIL**, on the resets.
 
 | Item | Value |
@@ -440,7 +441,7 @@ What the stacks say:
 5. `rst:0xc` means a software reset by the watchdog, not a power or brownout
    fault, so the supply held.
 
-`loadtest-console.log` holds only the newest run; `tools/night-soak.sh` copies
+`loadtest-console.log` holds only the newest run; the removed `tools/night-soak.sh` copied
 it to `docs/testruns/<date>-<HHMM>-console.log` before each restart. The night
 run that started at 20:39 hit the same two stacks again, 12 times up to 20:47.
 More backtraces may be in the copy taken at the restart.

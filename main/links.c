@@ -498,8 +498,14 @@ static void do_inbound(int idx)
 
     bool ok = node_allowed(node);
     struct sockaddr_in a;
-    if (ok)
+    if (ok) {
         ok = node_lookup(node, &a) && a.sin_addr.s_addr == from.sin_addr.s_addr;
+        if (!ok) {
+            // the cached address may be old (the node's address changed): ask DNS once more
+            node_lookup_forget(node);
+            ok = node_lookup(node, &a) && a.sin_addr.s_addr == from.sin_addr.s_addr;
+        }
+    }
     if (!ok) {
         ESP_LOGW(TAG, "inbound %s from %s rejected (address check)", node, IP_STR(from.sin_addr));
         link_event(node, false, "inbound call refused (address check)");

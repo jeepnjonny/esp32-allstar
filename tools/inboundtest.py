@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inbound IAX2 test for a running AllStar node: can it refuse bad callers, log a
-phone in with MD5, stop a password guesser at 5 tries, and survive a flood of
-bogus NEW frames?
+phone in with MD5, stop a password guesser at 5 tries (on calls and on phone
+registrations), keep its password to itself, and survive a flood of bogus NEW frames?
 
   python tools/inboundtest.py --host 10.80.211.251 --password ADMINPW
   python tools/inboundtest.py --host 10.80.211.251 --password ADMINPW \
@@ -9,7 +9,8 @@ bogus NEW frames?
 
 The web login is only for the health checks (uptime, reset reason, links). The
 phone account must already exist in the node's settings; without --phone-user the
-login phase and the password limit phase are skipped and named as skipped.
+login phase, the password-leak phase and the password limit phases are skipped and
+named as skipped.
 
 The wrong-password phase locks this computer's address for 5 minutes, on the web
 login too, so it runs last. The flood fills inbound link slots for 15 s each and
@@ -30,11 +31,13 @@ from loadtest import Node, log                      # web login, status, and a t
 IAX_PORT = 4569
 FT_IAX = 6
 NEW, PING, PONG, ACK, HANGUP, REJECT, ACCEPT, AUTHREQ, AUTHREP = 1, 2, 3, 4, 5, 6, 7, 8, 9
+REGREQ, REGAUTH, REGACK, REGREJ = 0x0D, 0x0E, 0x0F, 0x10
 CALLTOKEN = 0x28
 SUBNAME = {NEW: "NEW", PING: "PING", PONG: "PONG", ACK: "ACK", HANGUP: "HANGUP", REJECT: "REJECT",
-           ACCEPT: "ACCEPT", AUTHREQ: "AUTHREQ", AUTHREP: "AUTHREP", CALLTOKEN: "CALLTOKEN"}
+           ACCEPT: "ACCEPT", AUTHREQ: "AUTHREQ", AUTHREP: "AUTHREP", CALLTOKEN: "CALLTOKEN",
+           REGREQ: "REGREQ", REGAUTH: "REGAUTH", REGACK: "REGACK", REGREJ: "REGREJ"}
 
-IE_CALLED, IE_CALLING, IE_NAME, IE_USER = 1, 2, 4, 6
+IE_CALLED, IE_CALLING, IE_NAME, IE_USER, IE_PASSWORD = 1, 2, 4, 6, 7
 IE_CAP, IE_FMT, IE_VER, IE_AUTHMETHODS, IE_CHALLENGE, IE_MD5 = 8, 9, 11, 14, 15, 16
 IE_CAUSE, IE_CAUSECODE, IE_CALLTOKEN = 22, 42, 54
 FMT_GSM, FMT_ULAW = 2, 4
@@ -317,6 +320,59 @@ def phase_wrong_password(host, port, called, user, password):
             % (refused, " (1 answer lost, the limit still counted it)" if lost else "", last))
 
 
+def phase_no_password_leak(host, port, called, user):
+    """A caller must not be able to make the node answer an AUTHREQ with its own password.
+
+    The node's password (the AllStarLink registration password) is only for calls the node places.
+    Here the caller sends AUTHREQ itself, asking for plain text, on a call that waits for a login.
+    Any AUTHREP back is a leak.
+    """
+    d = Dial(host, port)
+    try:
+        f = start_new(d, called, user=user)
+        if f is None or f["sub"] != AUTHREQ:
+            return ("FAIL", "expected AUTHREQ to start the call, got " + answer_text(f))
+        d.send(AUTHREQ, ie_u16(IE_AUTHMETHODS, 1) + ie_str(IE_CHALLENGE, "123456789"))   # 1 = plain text
+        f = d.recv(2)
+        got = None if f is None else answer_text(f)
+        leaked = f is not None and f["sub"] == AUTHREP
+        d.hangup()
+        return ("FAIL" if leaked else "PASS",
+                "the node answered AUTHREQ with AUTHREP (password in the answer: %s)"
+                % (IE_PASSWORD in parse_ies(f["payload"])) if leaked else "no AUTHREP (%s)" % (got or "silence"))
+    finally:
+        d.close()
+
+
+def reg_answer(host, port, user, md5=None):
+    """REGREQ with a call token (and a made-up MD5 answer when given). Returns the node's answer."""
+    d = Dial(host, port)
+    try:
+        def send(tok):
+            p = ie_str(IE_USER, user) + ie_str(IE_CALLTOKEN, tok)
+            if md5:
+                p += ie_str(IE_MD5, md5)
+            d.send(REGREQ, p)
+        send(b"")
+        f = d.recv()
+        if f and f["sub"] == CALLTOKEN:
+            d.oseq, d.ts = 0, (d.ts + 20) & 0xFFFFFFFF
+            send(parse_ies(f["payload"]).get(IE_CALLTOKEN, b""))
+            f = d.recv()
+        return f
+    finally:
+        d.close()
+
+
+def phase_registration_locked(host, port, user):
+    """Run after the wrong-password phase, while this address is locked. The lock must also stop the
+    second step of a registration (the one that carries the MD5 answer), not just the first."""
+    f = reg_answer(host, port, user, md5="0" * 32)
+    txt = answer_text(f)
+    ok = f is not None and f["sub"] == REGREJ and "too many" in txt.lower()
+    return ("PASS" if ok else "FAIL", "locked address, REGREQ with an MD5 answer -> " + txt)
+
+
 def drain(s, answers):
     while True:
         try:
@@ -444,8 +500,11 @@ def main():
     if a.phone_user:
         go("phone logs in with MD5",
            lambda: phase_phone_login(a.host, a.port, called, a.phone_user, a.phone_pass, node, a.phone_name))
+        go("a caller cannot make the node send its password",
+           lambda: phase_no_password_leak(a.host, a.port, called, a.phone_user))
     else:
         log("SKIP phone logs in with MD5: needs --phone-user and --phone-pass")
+        log("SKIP a caller cannot make the node send its password: needs --phone-user and --phone-pass")
 
     if not a.no_flood:
         a.flood_rate = max(a.flood_rate, 1.0)
@@ -466,8 +525,11 @@ def main():
     if a.phone_user:
         go("5 wrong passwords then the limit",
            lambda: phase_wrong_password(a.host, a.port, called, a.phone_user, a.phone_pass))
+        go("the limit also stops a phone registration",
+           lambda: phase_registration_locked(a.host, a.port, a.phone_user))
     else:
         log("SKIP 5 wrong passwords then the limit: needs --phone-user and --phone-pass")
+        log("SKIP the limit also stops a phone registration: needs --phone-user and --phone-pass")
 
     st = status_now(node)
     if node is not None:

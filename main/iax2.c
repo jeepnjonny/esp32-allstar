@@ -468,8 +468,8 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
         send_apathetic(a, 1, f->scall, f->ts, f->iseq, f->oseq + 1, IAX_CALLTOKEN, ies, w.len);
         return;
     }
-    if (ie.has_calltoken && !token_check(a, ie.calltoken, ie.calltoken_len)) {
-        reg_reject(a, f, ie.username, "Invalid call token");
+    if (ie.has_calltoken ? !token_check(a, ie.calltoken, ie.calltoken_len) : g_cfg.require_token) {
+        reg_reject(a, f, ie.username, ie.has_calltoken ? "Invalid call token" : "Call token required");
         return;
     }
     const cfg_phone_t *ph = find_phone(ie.username);
@@ -477,8 +477,14 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
         reg_reject(a, f, ie.username, "Unknown or disabled user");
         return;
     }
-    char key[32], pw[64];
-    snprintf(key, sizeof(key), "ph_%s", ph->user);
+    // Both steps check the lock: the challenge stays valid for a minute, so a
+    // lock that only stopped step 1 would still allow unlimited guesses.
+    if (authlimit_blocked(a->sin_addr.s_addr)) {
+        reg_reject(a, f, ph->user, "Too many attempts, wait 5 minutes");
+        return;
+    }
+    char key[PHONE_KEY_MAX], pw[64];
+    phone_secret_key(ph->user, key);
     if (!secret_get(key, pw, sizeof(pw)) || !pw[0]) {
         reg_reject(a, f, ph->user, "No password set");
         return;
@@ -490,10 +496,6 @@ static void handle_regreq(const struct sockaddr_in *a, const iax_frame_t *f)
     iax_ies_t w;
     iax_ies_init(&w, ies, sizeof(ies));
     if (!ie.md5_result[0]) {
-        if (authlimit_blocked(a->sin_addr.s_addr)) {
-            reg_reject(a, f, ph->user, "Too many attempts, wait 5 minutes");
-            return;
-        }
         token_make(a, slot, ch, sizeof(ch));
         iax_ie_u16(&w, IAX_IE_AUTHMETHODS, IAX_AUTH_MD5);
         iax_ie_str(&w, IAX_IE_CHALLENGE, ch);
@@ -750,21 +752,23 @@ static void handle_iax_ies(int idx, const iax_frame_t *f)
         break;
     case IAX_AUTHREQ: {
         send_ack(l, f->ts);
-        char pw[64];
+        // Only a call we placed may ask for our password. Answering on an inbound
+        // link would hand node_pass (the AllStarLink registration password) to
+        // any caller, and never in plain text: MD5 only.
+        if (!l->outbound || l->state != LS_CALLING)
+            break;
+        if (!(ie.authmethods & IAX_AUTH_MD5)) {
+            iax2_hangup(idx, "Unsupported auth method");
+            return;
+        }
+        char pw[64], h[33];
         secret_get("node_pass", pw, sizeof(pw));
         uint8_t ies[96];
         iax_ies_t w;
         iax_ies_init(&w, ies, sizeof(ies));
-        if (ie.authmethods & IAX_AUTH_MD5) {
-            char h[33];
-            md5_hex(ie.challenge, pw, h);
-            iax_ie_str(&w, IAX_IE_MD5_RESULT, h);
-        } else if (ie.authmethods & IAX_AUTH_PLAINTEXT) {
-            iax_ie_str(&w, IAX_IE_PASSWORD, pw);
-        } else {
-            iax2_hangup(idx, "Unsupported auth method");
-            return;
-        }
+        md5_hex(ie.challenge, pw, h);
+        memset(pw, 0, sizeof(pw));
+        iax_ie_str(&w, IAX_IE_MD5_RESULT, h);
         send_full(l, IAX_FT_IAX, IAX_AUTHREP, ies, w.len);
         break;
     }
@@ -772,8 +776,8 @@ static void handle_iax_ies(int idx, const iax_frame_t *f)
         send_ack(l, f->ts);
         if (l->state != LS_AUTH_PENDING || l->kind != LK_PHONE)
             break;
-        char key[32], secret[64], h[33];
-        snprintf(key, sizeof(key), "ph_%s", l->node);
+        char key[PHONE_KEY_MAX], secret[64], h[33];
+        phone_secret_key(l->node, key);
         if (!secret_get(key, secret, sizeof(secret)) || !secret[0]) {
             iax2_reject(idx, "No password set");
             return;

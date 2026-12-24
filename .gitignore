@@ -9,6 +9,8 @@ web/node_modules/
 tests/host/test
 tests/host/test.exe
 tests/host/test_config
+tests/host/test_authlimit
+tests/host/test_authlimit.exe
 
 # KiCad automatic project backups
 hardware/kicad/*-backups/

@@ -335,7 +335,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 </li></ul>
 <p>Connected links appear on the dashboard with their status, the time since they last keyed, and link quality.</p>
 <p><strong>At startup.</strong> <em>Auto-connect node at boot</em> (Settings &gt; AllStar node) links a node every time the node starts, and relinks it if it drops.</p>
-<p><strong>Inbound links.</strong> Other nodes can link to yours when UDP port 4569 is forwarded to the node (see <a href="#12-networking-wifi-ethernet-and-port-forwarding">section 12</a>). The node checks that each incoming node really comes from the address AllStarLink lists for it. Inbound calls must also carry an IAX2 call token (<em>Require IAX2 call tokens on inbound calls</em>, on by default), which blocks spoofed calls; turn it off only for very old clients. You can limit who links with the allow and deny lists, and set <em>Maximum links</em>.</p>
+<p><strong>Inbound links.</strong> Other nodes can link to yours when UDP port 4569 is forwarded to the node (see <a href="#12-networking-wifi-ethernet-and-port-forwarding">section 12</a>). The node checks that each incoming node really comes from the address AllStarLink lists for it. Inbound calls and phone registrations must also carry an IAX2 call token (<em>Require IAX2 call tokens on inbound calls</em>, on by default), which blocks spoofed calls; turn it off only for very old clients. You can limit who links with the allow and deny lists, and set <em>Maximum links</em>.</p>
 <p>To test your setup, link to the <strong>parrot, node 55553</strong>. It plays back what you say.</p>
 <p><strong>Link activity timer.</strong> Like AllStarLink's <code>lnkactenable</code>: turn on <em>Link activity timer</em> under Settings &gt; AllStar node, and if nobody keys up on the radio for <em>Link activity time</em> after a link connects, the node runs the command you set (*806, disconnect all, by default). It sends <strong>LAT 30</strong> in CW 30 seconds before. The dashboard shows the time left. *945 and *946 turn it on and off until a restart.</p>
 <p><strong>Dropping a link on purpose</strong> sends the other node AllStarLink's <code>!!DISCONNECT!!</code> first, so a permanent link at that end doesn't redial. This node does the same when the other end sends it.</p>
@@ -376,7 +376,7 @@ em{color:var(--dim)}strong em,em strong{color:inherit}</style></head>
 <li>Codec: µ-law (ulaw)
 </li></ul>
 </li></ol>
-<p>The phone shows up in the link list while it's connected and counts as a link. After 5 wrong passwords from one address, phone logins from there are refused for 5 minutes.</p>
+<p>The phone shows up in the link list while it's connected and counts as a link. After 5 wrong passwords from one address, phone logins and registrations from there are refused for 5 minutes.</p>
 <h2 id="12-networking-wifi-ethernet-and-port-forwarding">12. Networking: WiFi, Ethernet and port forwarding</h2>
 <p><strong>Connection</strong> (Settings &gt; Network) chooses how the node connects:</p>
 <table><thead><tr><th>Choice</th><th>Behaviour</th></tr></thead><tbody><tr><td>WiFi</td><td>The default.</td></tr><tr><td>Ethernet add-on</td><td>Wired only. The node doesn't join WiFi.</td></tr><tr><td>Ethernet, with WiFi as backup</td><td>Wired when the cable is connected; WiFi when it isn't.</td></tr></tbody></table>

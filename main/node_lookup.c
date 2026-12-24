@@ -27,6 +27,13 @@ void node_lookup_flush(void)
     memset(s_cache, 0, sizeof(s_cache));
 }
 
+void node_lookup_forget(const char *node)
+{
+    for (int i = 0; i < CACHE_N; i++)
+        if (strcmp(s_cache[i].node, node) == 0)
+            memset(&s_cache[i], 0, sizeof(s_cache[i]));
+}
+
 static bool resolve_host(const char *host, uint16_t port, struct sockaddr_in *out)
 {
     struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_DGRAM }, *res = NULL;
