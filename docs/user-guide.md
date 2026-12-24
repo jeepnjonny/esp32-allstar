@@ -201,7 +201,7 @@ These tiles are off until you add them:
 | Activity | Who keyed, when and for how long (the last 24 key-ups since restart, and a 10-minute strip); while a port is receiving or transmitting, the seconds left before its time-out |
 | Node health | Supply voltage, WiFi signal, free memory, CPU load per core and uptime, with graphs of the last hour |
 | DTMF log | (login) The last 16 commands: from where (radio, web, link, scheduler...), the digits and what ran or why it was refused. A DTMF login's secret digits show as x. |
-| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with buttons for frequency, mode, shift, tone, power, memory and, on a radio with a built-in tuner, a tuner switch and a Tune button (Tune makes the radio transmit a carrier while it tunes). The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden. |
+| Radio control | (login to change) The frequency and mode of the radio on the CAT port, with a frequency field, ±1 kHz and ±100 kHz step buttons, and buttons for mode, shift, tone, power, memory and, on a radio with a built-in tuner, a tuner switch and a Tune button (Tune makes the radio transmit a carrier while it tunes). The allowed TX bands for the radio profile show under the frequency field. Buttons the radio has no CAT command for are hidden. |
 | Scheduler | (login) The next three scheduled runs, and a note when the scheduler is off until a restart |
 
 <img src="images/web-dashboard-phone.png" alt="Dashboard on a phone" width="260">
@@ -922,7 +922,8 @@ format are in the how-to guide.
 3. Add the *Radio control* tile on the dashboard (*Customize dashboard*).
    It shows the frequency and mode about once a second, and its buttons
    change the radio. The allowed TX bands show under the frequency field.
-   Buttons the profile has no CAT command for are hidden. A set outside the
+   The −100 kHz, −1 kHz, +1 kHz and +100 kHz buttons step the frequency; one is
+   greyed out when the step would leave the profile's TX bands. Buttons the profile has no CAT command for are hidden. A set outside the
    profile bands or without a matching control is refused before anything
    goes to the radio; the toast shows the server message and keeps your
    frequency entry.

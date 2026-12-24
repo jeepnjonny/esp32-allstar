@@ -19,6 +19,17 @@ const CTCSS = [
   206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1,
 ];
 
+const STEPS = [["−100 kHz", -1e5], ["−1 kHz", -1e3], ["+1 kHz", 1e3], ["+100 kHz", 1e5]];
+
+/** True when the profile's TX bands (as sent by /api/cat/profiles) allow this frequency. */
+export function profileAllowsFreq(profile, hz) {
+  if (!profile) return false;
+  if (profile.any_band) return true;
+  return (profile.bands || []).some(band => hz >= band.low_hz && hz <= band.high_hz);
+}
+
+let tunedFreq = 0;  // the frequency the step buttons start from
+
 const MODES = [["LSB", CAP.SSB], ["USB", CAP.SSB], ["CW", CAP.SSB], ["FM", CAP.FM], ["AM", 0], ["DIG", CAP.DIG]];
 
 /** 146520000 -> "146.520 000" */
@@ -149,8 +160,23 @@ export function buildRadioControl(card) {
     onclick: () => { hold("tuner"); send({ tune: true }, "Tuning"); },
   }, "Tune");
 
+  const stepRow = h("div", { class: "row", id: "cat-step" },
+    ...STEPS.map(([label, delta]) => {
+      const b = h("button", {
+        class: "b sec", title: `Tune ${label}`, "aria-label": `Tune ${label}`,
+        onclick: () => {
+          const hz = tunedFreq + delta;
+          hold("freq");
+          send({ freq: hz }, `Frequency ${formatFrequency(hz)}`).then(ok => { if (ok) tunedFreq = hz; });
+        },
+      }, label);
+      b.dataset.delta = delta;
+      return b;
+    }));
+
   controls.append(
     h("div", { class: "dtrow" }, freqInput, h("button", { class: "b", onclick: setFrequency }, "Set")),
+    stepRow,
     bandHint,
     modeRow,
     h("div", { class: "row", "data-need": CAP.SHIFT },
@@ -238,6 +264,11 @@ export function renderRadioControl(cat) {
   if (authed) ensureProfiles();
   const profile = authed ? currentCatProfile(cat) : null;
   renderPower(profile);
+  // step buttons: off until the radio's frequency is known and the profile allows the new one
+  if (cat.freq && !held("freq")) tunedFreq = cat.freq;
+  for (const b of byId("cat-step").children) {
+    b.disabled = !tunedFreq || !profileAllowsFreq(profile, tunedFreq + Number(b.dataset.delta));
+  }
   // follow the radio's own power setting (read back over CI-V), unless the slider is being moved
   const slider = byId("cat-power")?.querySelector(".cat-slider");
   if (slider && cat.power_w && !held("power") && document.activeElement !== slider && Number(slider.value) !== cat.power_w) {

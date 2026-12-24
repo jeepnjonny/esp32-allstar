@@ -7,7 +7,7 @@ import {
 } from "../src/js/pages/dashboard/tiles.js";
 import { connectionLabel, panelIndicators } from "../src/js/pages/dashboard/live.js";
 import { controlOperatorFacts, controlOperatorRows } from "../src/js/pages/dashboard/control-operator.js";
-import { formatFrequency, parseFrequency, powerChoices } from "../src/js/pages/dashboard/radio-control.js";
+import { formatFrequency, parseFrequency, powerChoices, profileAllowsFreq } from "../src/js/pages/dashboard/radio-control.js";
 import { lossPercent } from "../src/js/pages/dashboard/link-quality-tile.js";
 import { nodeLabel, peerName } from "../src/js/features/peer-names.js";
 
@@ -173,6 +173,16 @@ test("radio control formats and parses frequencies", () => {
   assert.equal(parseFrequency("0"), null);
   assert.equal(parseFrequency("-5"), null);
   assert.equal(parseFrequency("abc"), null);
+});
+
+test("radio control step buttons stay inside the profile bands", () => {
+  const hf = { bands: [{ low_hz: 14000000, high_hz: 14350000 }] };
+  assert.equal(profileAllowsFreq(hf, 14074000 + 1000), true);
+  assert.equal(profileAllowsFreq(hf, 14350000 + 1000), false);
+  assert.equal(profileAllowsFreq(hf, 14074000 - 1e5), false);
+  assert.equal(profileAllowsFreq({ any_band: true }, 1), true);
+  assert.equal(profileAllowsFreq({ bands: [] }, 14074000), false);
+  assert.equal(profileAllowsFreq(null, 14074000), false);
 });
 
 test("node tile connection labels follow network state", () => {

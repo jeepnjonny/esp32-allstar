@@ -298,6 +298,7 @@ the reason for a failure follow when they apply.
 | Part | Action |
 |---|---|
 | Frequency field and *Set* | Type MHz, for example `146.52`, and press Enter or *Set*. The allowed TX bands for the active profile show as a hint under the field. |
+| *−100 kHz*, *−1 kHz*, *+1 kHz*, *+100 kHz* | Move the frequency by that step from the radio's current frequency. A button is greyed out while the radio's frequency is unknown or the new frequency is outside the profile's TX bands. |
 | Mode buttons | LSB, USB, CW, FM, AM, DIG. The radio's current mode is lit. |
 | *Shift* | `−`, *Simplex*, `+` |
 | *Tone* | Pick one of the 50 standard tones, then *Set*. *Off* clears tone, *TX* sends it on transmit, *TSQL* sends and decodes it. |
