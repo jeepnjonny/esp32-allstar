@@ -25,6 +25,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | [`kicad/allstar_node.kicad_pcb`](kicad/allstar_node.kicad_pcb) | First PCB: 142 x 92 mm outline for a 150 x 100 mm box, 4 layers, front and back panel parts, the ESP32 module, WIZ850io sockets, the antenna keep-out and test points placed. L2 (In1.Cu) solid GND plane and L3 (In2.Cu) power pours (+5V, +5VA, +3V3, +3.3VA); signals on F.Cu and B.Cu only. Autorouted pass (Freerouting 2.6) on this stack-up, reviewed; open items in [Routing](#routing). `tools/make_pcb.py` built the outline and parts; later edits are in the KiCad project |
 | `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED, plus placeholder mini-DIN-6 and 2.5 mm jack footprints) |
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
+| [`fcc_label_ESP32-ALLSTAR.svg`](fcc_label_ESP32-ALLSTAR.svg) | FCC compliance label for the enclosure, 70 x 30 mm (see [FCC label](#fcc-label)) |
 | `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, made with the KiCad JLCPCB Tools plugin from the committed board |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
@@ -105,6 +106,31 @@ idles high (nothing plugged in, or a radio at idle). RS232 radios use an
 external 3.3 V TTL-to-RS232 adapter cable (the DB9 and MAX3232 were removed
 in draft 4.5). Settings > Serial > Detect radio finds the wiring, speed and
 model.
+
+## FCC label
+
+`fcc_label_ESP32-ALLSTAR.svg` is the permanent label for the outside of the
+case, sold in the US only. Print it 70 x 30 mm on a durable label. The text
+is black on white and the smallest line is 1.7 mm high (about 4.8 pt), above
+the 4 pt minimum. The U5 module has single modular approval, FCC ID
+2AC7Z-ESPS3WROOM1, so the label says "Contains Transmitter Module FCC ID:
+2AC7Z-ESPS3WROOM1" and the outside label is needed because the module is
+inside the case. The rest of the label is the Part 15.19 two-condition
+statement.
+
+Place it on the flat area of the lid, clear of the vent slots and the lid
+screws: case X 52 to 122 mm, Y 66 to 96 mm (case X = 151 - PCB x). The lid
+vent slots are at X 123.5 to 141.5, Y 34.8 to 68.8 and X 47.9 to 56.7,
+Y 10.8 to 28.8; the lid screws sit at the corners. Do not cover the vent
+slots or the antenna area at the left edge (case X about 9, Y 21 to 70).
+
+The matching FCC notice box is on the back of the printable quick start
+sheet (`docs/quick-start-radio-less.html` and `.md`). It holds the manual
+statements: the Part 15.21 change warning, the Part 15.105(b) Class B
+statement and the 20 cm RF exposure rule. Canada (ISED) lines are left out
+because the node is sold in the US only. If US-only sales change, add
+`Contains IC: 21098-ESPS3WROOM1` to the label and the two-language ISED
+statement to the guide.
 
 ## Test points
 

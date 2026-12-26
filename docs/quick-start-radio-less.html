@@ -20,7 +20,7 @@
     width: 8.5in;
     height: 11in;
     margin: 0.25in auto;
-    padding: 0.4in 0.5in 0.34in;
+    padding: 0.24in 0.5in 0.2in;
     background: #fff;
     box-shadow: 0 2px 10px rgba(0,0,0,.15);
     position: relative;
@@ -51,7 +51,7 @@
   .sub { font-size: 9.6pt; color: #4b5563; margin: 0 0 8pt; }
   h2 {
     font-size: 10pt;
-    margin: 6pt 0 2pt;
+    margin: 3pt 0 2pt;
     color: #0e3b2e;
     border-bottom: 1px solid #cfd8d3;
     padding-bottom: 2pt;
@@ -70,7 +70,7 @@
     counter-increment: step;
     position: relative;
     padding-left: 25pt;
-    margin-bottom: 4pt;
+    margin-bottom: 3pt;
   }
   ol.steps > li::before {
     content: counter(step);
@@ -125,8 +125,22 @@
     line-height: 1.25;
   }
   .good b { color: #0e3b2e; }
-  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 2pt 0 4pt; }
-  th, td { border: 1px solid #c9d3ce; padding: 2pt 4.5pt; text-align: left; vertical-align: top; }
+  .fcc {
+    background: #fff8e6;
+    border: 1px solid #d9b24a;
+    border-left: 4pt solid #b07d00;
+    border-radius: 5pt;
+    padding: 4pt 8pt;
+    margin-top: 3pt;
+    font-size: 5.9pt;
+    line-height: 1.17;
+  }
+  .fcc b { color: #6b4e00; }
+  .fcc p { margin: 0 0 1.5pt; }
+  .fcc p:last-child { margin-bottom: 0; }
+  .fcc .cols3 { columns: 3; column-gap: 10pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 2pt 0 4pt; }
+  th, td { border: 1px solid #c9d3ce; padding: 1.3pt 4pt; text-align: left; vertical-align: top; }
   th { background: #e8f0ec; }
   td:first-child { white-space: nowrap; }
   .lights { table-layout: fixed; }
@@ -134,18 +148,17 @@
   .tasks td:first-child { white-space: normal; width: 33%; }
   .foot {
     margin-top: auto;
-    padding-top: 6pt;
+    padding-top: 3pt;
     border-top: 1px solid #cfd8d3;
     display: flex;
     align-items: center;
     gap: 12pt;
   }
-  .foot img { width: 1.05in; height: 1.05in; flex: none; }
-  .foot .qrtext { font-size: 9pt; }
+  .foot img { width: 0.78in; height: 0.78in; flex: none; }
+  .foot .qrtext { font-size: 8.6pt; }
   .foot .qrtext .big { font-size: 10pt; font-weight: 700; color: #0e3b2e; }
   .foot .url { font-family: ui-monospace, Consolas, monospace; font-size: 9.4pt; font-weight: 700; }
   .trouble td:first-child { white-space: normal; }
-  .page-tag { font-size: 8pt; color: #6b7280; margin-top: 3pt; text-align: right; }
   @media print {
     body { background: #fff; }
     .screen-bar { display: none; }
@@ -347,6 +360,14 @@
     <tr><td>Slow blink</td><td>No network</td><td colspan="2">Red light: off in a radio-less setup</td></tr>
   </table>
 
+  <div class="fcc">
+    <div class="cols3">
+      <p><b>FCC notice (US only).</b> Contains Transmitter Module FCC ID: 2AC7Z-ESPS3WROOM1. This device complies with part 15 of the FCC Rules. Operation is subject to the following two conditions: (1) This device may not cause harmful interference, and (2) This device must accept any interference received, including interference that may cause undesired operation. Changes or modifications not expressly approved by the party responsible for compliance could void the user's authority to operate the equipment.</p>
+      <p><b>Class B digital device.</b> This equipment has been tested and found to comply with the limits for a Class B digital device, pursuant to part 15 of the FCC Rules. These limits are designed to provide reasonable protection against harmful interference in a residential installation. This equipment generates, uses and can radiate radio frequency energy and, if not installed and used in accordance with the instructions, may cause harmful interference to radio communications. However, there is no guarantee that interference will not occur in a particular installation. If this equipment does cause harmful interference to radio or television reception, which can be determined by turning the equipment off and on, the user is encouraged to try to correct the interference by one or more of the following measures: reorient or relocate the receiving antenna; increase the separation between the equipment and receiver; connect the equipment into an outlet on a circuit different from that to which the receiver is connected; consult the dealer or an experienced radio/TV technician for help.</p>
+      <p><b>RF exposure.</b> This equipment complies with FCC radiation exposure limits set forth for an uncontrolled environment. Install and operate it with at least 20 cm between the antenna and any person. The internal antenna must not be moved or replaced. Keep metal parts and cables out of the marked antenna area.</p>
+    </div>
+  </div>
+
   <div class="foot">
     <img src="images/qr-docs.svg" alt="QR code for the online documentation">
     <div class="qrtext">
@@ -356,8 +377,6 @@
       <div style="font-size:8.4pt; color:#4b5563">Radio-less preset: <code>configs/presets/01-radio-less-mic-node.json</code> on GitHub</div>
     </div>
   </div>
-  <div class="page-tag">Quick start: radio-less setup · Side 2 of 2</div>
 </section>
-
 </body>
 </html>
