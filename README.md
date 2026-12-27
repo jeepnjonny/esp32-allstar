@@ -73,7 +73,7 @@ Everything lives on the documentation site:
 | Page | What it covers |
 |---|---|
 | [User guide](https://jeepnjonny.github.io/esp32-allstar/user-guide.html) | Setup, ports, repeater controller, linking, DTMF, phone apps, networking, troubleshooting |
-| [Radio-less quick start](https://jeepnjonny.github.io/esp32-allstar/quick-start-radio-less.html) | Get on the air with no radio, one printable sheet |
+| [Radio-less quick start](https://jeepnjonny.github.io/esp32-allstar/quick-start-radio-less.html) | Get on the air with no radio, one printable sheet plus an FCC page |
 | [How-to guides](https://jeepnjonny.github.io/esp32-allstar/how-to/) | One guide per task: DTMF logins, scheduler, CAT radio control, port 2 link radio, voice announcements, audio levels |
 | [Radio compatibility](https://jeepnjonny.github.io/esp32-allstar/radio-compatibility.html) | Which radios plug straight in |
 | [Adapter cables](https://jeepnjonny.github.io/esp32-allstar/adapter-cables.html) | Wiring for radios without a data jack |

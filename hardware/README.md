@@ -124,10 +124,18 @@ vent slots are at X 123.5 to 141.5, Y 34.8 to 68.8 and X 47.9 to 56.7,
 Y 10.8 to 28.8; the lid screws sit at the corners. Do not cover the vent
 slots or the antenna area at the left edge (case X about 9, Y 21 to 70).
 
-The matching FCC notice box is on the back of the printable quick start
-sheet (`docs/quick-start-radio-less.html` and `.md`). It holds the manual
-statements: the Part 15.21 change warning, the Part 15.105(b) Class B
-statement and the 20 cm RF exposure rule. Canada (ISED) lines are left out
+**Do not put the label on units for sale until the finished unit passes its
+Class B emissions tests.** The label states that the device complies. The
+module's approval covers only the WiFi radio; the rest of the unit needs a
+Supplier's Declaration of Conformity (SDoC) backed by test records.
+
+The matching manual text is the FCC page (page 3) of the printable quick start
+(`docs/quick-start-radio-less.html`) and the FCC section of the `.md`. Ship it
+with every unit. It is set to a pre-production, not-for-sale notice for now.
+After the tests pass, change `fcc-pretest` to `fcc-released` on the `<body>`
+tag, remake the PDF, and uncomment the held text in the `.md`. That shows the
+two-condition statement, the SDoC responsible party and the Part 15.105(b)
+Class B statement. Canada (ISED) lines are left out
 because the node is sold in the US only. If US-only sales change, add
 `Contains IC: 21098-ESPS3WROOM1` to the label and the two-language ISED
 statement to the guide.
