@@ -2623,16 +2623,6 @@
 	)
 	(wire
 		(pts
-			(xy 54.61 116.84) (xy 71.12 116.84)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "457b7228-f27e-4024-b7e2-cefddf2b55d9")
-	)
-	(wire
-		(pts
 			(xy 187.96 53.34) (xy 187.96 63.5)
 		)
 		(stroke
@@ -2680,16 +2670,6 @@
 			(type default)
 		)
 		(uuid "51531d2e-4025-42d6-a184-b4567e8d111d")
-	)
-	(wire
-		(pts
-			(xy 46.99 97.79) (xy 66.04 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "56b3c7bb-265e-4d5a-9022-6a80a670be34")
 	)
 	(wire
 		(pts
@@ -3301,7 +3281,7 @@
 		)
 		(uuid "7fb35080-521d-41c5-9b25-4c38a0954d92")
 	)
-	(label "KMIC_MIC"
+	(label "KMIC_MIC_J"
 		(at 36.83 106.68 0)
 		(effects
 			(font
@@ -3321,7 +3301,7 @@
 		)
 		(uuid "87ba19ef-6127-49df-b9fd-3d32f4882c1f")
 	)
-	(label "KMIC_SLEEVE"
+	(label "KMIC_SLEEVE_J"
 		(at 36.83 97.79 0)
 		(effects
 			(font
@@ -8663,6 +8643,258 @@
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
 					(reference "#PWR0263")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 54.61 116.84) (xy 59.69 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4ef05143-990e-4016-bfa5-547d5fff08a5")
+	)
+	(wire
+		(pts
+			(xy 64.77 116.84) (xy 71.12 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "353f1da4-3f59-4bf4-bc6b-add7e75d1287")
+	)
+	(wire
+		(pts
+			(xy 46.99 97.79) (xy 54.61 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2a6a1d72-c0c0-42a7-8e1c-3ea11f71cfa6")
+	)
+	(wire
+		(pts
+			(xy 59.69 97.79) (xy 66.04 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "874c2e09-3de9-4622-a845-96f7277633b2")
+	)
+	(label "KMIC_SLEEVE"
+		(at 59.69 97.79 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "bc044168-5173-4c7d-9e6f-153a82fdc11b")
+	)
+	(symbol
+		(lib_id "Device:FerriteBead_Small")
+		(at 62.23 116.84 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a67f76da-61c4-49b1-9b8e-4a597095fab1")
+		(property "Reference" "FB15"
+			(at 62.23 113.5 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "600R"
+			(at 67.6 115.4 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_0603_1608Metric"
+			(at 62.23 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 62.23 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 62.23 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Keeps clock noise off the speaker-mic cord; 600 ohm at 100 MHz"
+			(at 62.23 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1002"
+			(at 62.23 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ef40aa4b-1784-46c1-9820-6f40dcac2f67")
+		)
+		(pin "2"
+			(uuid "62e909b3-73d0-495b-9fad-7c162ba2850d")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
+					(reference "FB15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:FerriteBead_Small")
+		(at 57.15 97.79 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "0b981db2-76ff-4437-98a6-f8934b187025")
+		(property "Reference" "FB16"
+			(at 57.15 94.45 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "600R"
+			(at 57.15 100.55 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_0603_1608Metric"
+			(at 57.15 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 57.15 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 57.15 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Keeps clock noise off the speaker-mic cord; 600 ohm at 100 MHz"
+			(at 57.15 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1002"
+			(at 57.15 97.79 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "597af4c2-8946-42b0-aae9-940474a2ca89")
+		)
+		(pin "2"
+			(uuid "a264901a-d02b-4feb-ad1e-277d2c1a8bbb")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/052b0578-e7fb-498d-ab1a-f16a84bd62e6"
+					(reference "FB16")
 					(unit 1)
 				)
 			)

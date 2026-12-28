@@ -34,7 +34,7 @@ EXTRA = {
         "Clock series resistors at the ESP32 pins: MCLK per codec pair (R20, R51), Ethernet SPI SCLK, MOSI, CS (R110 to R112). R113: Ethernet MISO, at the module (J13 pin 6)"),
     ("600R", "Inductor_SMD:L_0603_1608Metric"): (
         "600R", "C1002", "Basic", "JLC assembly",
-        "Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap. FB13, FB14: CAT jack tip and ring"),
+        "Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap. FB13, FB14: CAT jack tip and ring. FB15, FB16: speaker-mic jack mic and sleeve lines"),
     ("600R 3A", "Inductor_SMD:L_1206_3216Metric"): (
         "600R 3A", "C357023", "Extended", "JLC assembly",
         "Ferrite bead in the DC input, between F2/D2 and D3"),
