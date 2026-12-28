@@ -1,5 +1,7 @@
 Comment,Designator,Qty,Footprint,LCSC,JLC_type,Assembly,Note
+470p,C125,1,Capacitor_SMD:C_0603_1608Metric,C1620,Basic,DNP,"DNP: buck SW snubber with R114, choose on the bench (start 10 ohm, 470 pF)"
 0,"R21,R42,R49",3,Resistor_SMD:R_0603_1608Metric,C21189,Basic,DNP,DNP
+10,R114,1,Resistor_SMD:R_0603_1608Metric,C22859,Basic,DNP,"DNP: buck SW snubber with C125, choose on the bench (start 10 ohm, 470 pF)"
 10k,"R45,R70,R73",3,Resistor_SMD:R_0603_1608Metric,C25804,Basic,DNP,DNP
 RX GAIN,"J4,J6",2,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Jumper 1-2 = x4 (+12 dB), 2-3 = x10 (+20 dB), open = x1"
 RX PIN,"J5,J7",2,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,,,Hand-solder (through-hole),"Shunt 1-2 = mini-DIN pin 4 (9600), 2-3 = pin 5 (1200)"
@@ -22,11 +24,11 @@ Open,"JP1,JP2,JP3",3,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC
 2.2n,"C120,C121,C122",3,Capacitor_SMD:C_0603_1608Metric,C1604,Basic,JLC assembly,"DAC output filter with 470 ohm, 50 V X7R"
 2.2u,"C25,C26,C58,C59",4,Capacitor_SMD:C_0603_1608Metric,C23630,Basic,JLC assembly,"charge pump flying cap, 0603 X5R"
 47n,C115,1,Capacitor_SMD:C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
-100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C102,C103,C118",26,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
-100p,"C16,C35,C36,C37,C38,C40,C68,C69,C70,C71,C72,C97,C100,C101,C105",15,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
+100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C102,C103,C118,C123,C124",28,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
+100p,"C16,C35,C36,C37,C38,C40,C68,C69,C70,C71,C72,C97,C100,C101,C105,C127,C128",17,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
 220n,C106,1,Capacitor_SMD:C_0603_1608Metric,C21120,Basic,JLC assembly,25 V X7R
 470p,C108,1,Capacitor_SMD:C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
-1u,"C8,C22,C27,C41,C51,C53,C60,C75,C84,C86,C104",11,Capacitor_SMD:C_0805_2012Metric,C28323,Basic,JLC assembly,
+1u,"C8,C22,C27,C41,C51,C53,C60,C75,C84,C86,C104,C126",12,Capacitor_SMD:C_0805_2012Metric,C28323,Basic,JLC assembly,
 10u,"C2,C3,C10,C23,C28,C29,C34,C43,C45,C48,C55,C56,C62,C63,C67,C76,C78,C81,C88,C109,C111,C113,C116",23,Capacitor_SMD:C_0805_2012Metric,C15850,Basic,JLC assembly,
 22u,"C5,C17,C18,C21,C98,C107,C119",7,Capacitor_SMD:C_0805_2012Metric,C45783,Basic,JLC assembly,10V
 10u,"C12,C14",2,Capacitor_SMD:C_1206_3216Metric,C13585,Basic,JLC assembly,25V
@@ -37,7 +39,7 @@ SMBJ18A,D2,1,Diode_SMD:D_SMB,C19077573,Extended (Preferred),JLC assembly,"Clamps
 BZT52C10,D1,1,Diode_SMD:D_SOD-123,C19077408,Extended (Preferred),JLC assembly,10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts
 1N4148W,"D8,D10",2,Diode_SMD:D_SOD-123,C81598,Basic,JLC assembly,reverse clamp
 H5VLD3B,"D11,D12,D13,D14,D15",5,Diode_SMD:D_SOD-323,C20615805,Extended (Preferred),JLC assembly,5 V bidirectional ESD on the K1 and CAT jacks (one part for all)
-600R,"FB2,FB3,FB4,FB5,FB6,FB7,FB8,FB9,FB10,FB11",10,Inductor_SMD:L_0603_1608Metric,C1002,Basic,JLC assembly,"Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap"
+600R,"FB2,FB3,FB4,FB5,FB6,FB7,FB8,FB9,FB10,FB11,FB13,FB14",12,Inductor_SMD:L_0603_1608Metric,C1002,Basic,JLC assembly,"Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap. FB13, FB14: CAT jack tip and ring"
 600R 500mA,FB1,1,Inductor_SMD:L_0805_2012Metric,C1017,Basic,JLC assembly,RF choke to the K1 speaker
 600R 3A,FB12,1,Inductor_SMD:L_1206_3216Metric,C357023,Extended,JLC assembly,"Ferrite bead in the DC input, between F2/D2 and D3"
 10uH,L1,1,Inductor_SMD:L_Bourns_SRN6045TA,C2046332,check (SRN6045TA-100M),JLC assembly,Isat >= 2.5 A (datasheet 5 V design value)
@@ -46,7 +48,7 @@ Red 0805,D5,1,allstar:LED_0805_LightPipe_SLP3.0_RightAngle,C84256,Basic,JLC asse
 AO3400A,"Q2,Q4,Q6,Q7,Q8,Q9",6,Package_TO_SOT_SMD:SOT-23,C20917,Basic,JLC assembly,"PTT: open drain, 30 V"
 AO3401A,Q1,1,Package_TO_SOT_SMD:SOT-23,C15127,Basic,JLC assembly,Ideal-diode style USB path: on when no DC input; body diode blocks back-feed into USB
 MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshold ~1.1 V, 0.34 mA at 12 V (simulated)"
-0,"R22,R50",2,Resistor_SMD:R_0603_1608Metric,C21189,Basic,JLC assembly,SCK low = internal PLL from BCK (default)
+0,"R22,R50,R115",3,Resistor_SMD:R_0603_1608Metric,C21189,Basic,JLC assembly,"DAC SCK low = internal PLL from BCK, the default (R22, R50). R115: buck bootstrap, in series with C15; a few ohms here slows the SW edge"
 1M,"R43,R46,R71,R74",4,Resistor_SMD:R_0603_1608Metric,C22935,Basic,JLC assembly,bias
 1k,"R16,R17,R25,R36,R53,R64,R81,R85,R88,R91,R98,R100",12,Resistor_SMD:R_0603_1608Metric,C21190,Basic,JLC assembly,
 2.2k,"R41,R44,R69,R72,R86",5,Resistor_SMD:R_0603_1608Metric,C4190,Basic,JLC assembly,RF/ESD filter with 1 nF; divider top for hot sources
@@ -60,7 +62,7 @@ MMBT3904,"Q3,Q5",2,Package_TO_SOT_SMD:SOT-23,C20526,Basic,JLC assembly,"threshol
 22,"R10,R11,R12,R13,R14,R15",6,Resistor_SMD:R_0603_1608Metric,C23345,Basic,JLC assembly,"I2S series termination at the ESP32 end (BCLK, WS, DIN, DOUT, I2S1 DIN/DOUT). Same as RTB-1"
 27k,R8,1,Resistor_SMD:R_0603_1608Metric,C22967,Basic,JLC assembly,
 30k,"R37,R65",2,Resistor_SMD:R_0603_1608Metric,C22984,Basic,JLC assembly,Rf
-33,"R20,R51,R110,R111,R112",5,Resistor_SMD:R_0603_1608Metric,C23140,Basic,JLC assembly,"Clock series resistors at the ESP32 pins: MCLK per codec pair (R20, R51), Ethernet SPI SCLK, MOSI, CS (R110 to R112)"
+33,"R20,R51,R110,R111,R112,R113",6,Resistor_SMD:R_0603_1608Metric,C23140,Basic,JLC assembly,"Clock series resistors at the ESP32 pins: MCLK per codec pair (R20, R51), Ethernet SPI SCLK, MOSI, CS (R110 to R112). R113: Ethernet MISO, at the module (J13 pin 6)"
 33k,"R30,R57,R97",3,Resistor_SMD:R_0603_1608Metric,C4216,Basic,JLC assembly,
 47k,"R31,R58",2,Resistor_SMD:R_0603_1608Metric,C25819,Basic,JLC assembly,
 100,"R40,R68,R82,R96",4,Resistor_SMD:R_0603_1608Metric,C22775,Basic,JLC assembly,

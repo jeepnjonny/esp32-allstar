@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "Ethernet add-on (WIZ850io socket)")
-		(date "2026-12-04")
+		(date "2026-12-28")
 		(rev "A-draft3")
 		(company "ESP32-S3 AllStar node")
 		(comment 1 "Same label name = same wire.")
@@ -1265,28 +1265,15 @@
 			)
 		)
 	)
-	(global_label "ETH_MISO"
-		(shape bidirectional)
-		(at 38.1 99.06 180)
-		(fields_autoplaced yes)
+	(label "MISO_M"
+		(at 38.1 99.06 270)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify right bottom)
 		)
-		(uuid "a358bb2a-5592-48dc-be81-81ffea076a5c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 38.1 99.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
+		(uuid "7d590349-ecd6-4994-85b2-e938c7d14d29")
 	)
 	(global_label "ETH_SCLK"
 		(shape bidirectional)
@@ -3006,5 +2993,172 @@
 				)
 			)
 		)
+	)
+	(global_label "ETH_MISO"
+		(shape bidirectional)
+		(at 78.74 91.44 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "46bbcb71-e919-4e1f-9a8e-250c7611bbe3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 92.71 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(label "MISO_M"
+		(at 66.04 91.44 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b2ef205a-4714-43ba-af91-c3cca5e459bb")
+	)
+	(wire
+		(pts
+			(xy 66.04 91.44) (xy 68.58 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "727efef5-d906-4ae9-bc1b-795403c880de")
+	)
+	(wire
+		(pts
+			(xy 76.2 91.44) (xy 78.74 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a76ae4c4-95b7-4869-a8f8-857269f4cf83")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 72.39 91.44 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "adb1a306-2bc6-4fe2-8893-0d7aa8a1c6cc")
+		(property "Reference" "R113"
+			(at 72.39 88.9 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 72.39 93.98 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 72.39 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 72.39 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 72.39 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 72.39 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "ETH_MISO series resistor at the module end (J13 pin 6)"
+			(at 72.39 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e85340c0-9b2f-4bb7-a50e-ef8dcc1fa61f")
+		)
+		(pin "2"
+			(uuid "0db139e0-3c12-4234-85b2-9d719da41dfa")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/289dfcd2-ea80-4d51-a457-ae50ffad54a5"
+					(reference "R113")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "Beside J13 pin 6: the module drives MISO."
+		(exclude_from_sim no)
+		(at 55.88 85.09 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "8dfb5316-5ef6-4ecd-b530-437cddc98f65")
 	)
 )

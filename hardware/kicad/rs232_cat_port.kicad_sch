@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "CAT port: 3.5 mm logic level")
-		(date "2026-12-10")
+		(date "2026-12-28")
 		(rev "A-draft4")
 		(company "ESP32-S3 AllStar node")
 		(comment 1 "Same label name = same wire.")
@@ -14,6 +14,173 @@
 		(comment 3 "Dashed boxes = function groups.")
 	)
 	(lib_symbols
+		(symbol "Device:FerriteBead_Small"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "FB"
+				(at 1.905 1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "FerriteBead_Small"
+				(at 1.905 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Ferrite bead, small symbol"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "L ferrite bead inductor filter"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Inductor_* L_* *Ferrite*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "FerriteBead_Small_0_1"
+				(polyline
+					(pts
+						(xy -1.8288 0.2794) (xy -1.1176 1.4986) (xy 1.8288 -0.2032) (xy 1.1176 -1.4224) (xy -1.8288 0.2794)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0.889) (xy 0 1.2954)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.27) (xy 0 -0.7874)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "FerriteBead_Small_1_1"
+				(pin passive line
+					(at 0 2.54 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -2.54 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "74xGxx:74LVC1G00"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -2898,16 +3065,6 @@
 	)
 	(wire
 		(pts
-			(xy 60.96 160.02) (xy 60.96 166.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "65120273-1d5c-4a70-82de-a4557a89e383")
-	)
-	(wire
-		(pts
 			(xy 58.42 82.55) (xy 66.04 82.55)
 		)
 		(stroke
@@ -2925,16 +3082,6 @@
 			(type default)
 		)
 		(uuid "74d78edb-6f26-45fa-a365-367f9bc2be79")
-	)
-	(wire
-		(pts
-			(xy 83.82 161.29) (xy 71.12 161.29)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7830c45e-64e7-4d5c-b7eb-8d7e4b8f08d9")
 	)
 	(wire
 		(pts
@@ -2965,16 +3112,6 @@
 			(type default)
 		)
 		(uuid "a87654c5-6f80-4e24-a942-78512f5fd212")
-	)
-	(wire
-		(pts
-			(xy 45.72 166.37) (xy 80.01 166.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ac38256c-e22e-4189-a48b-168239360cc0")
 	)
 	(wire
 		(pts
@@ -3017,14 +3154,14 @@
 		(uuid "1290468a-12a1-43c8-9175-d52fa942afe5")
 	)
 	(label "CAT_TIP_J"
-		(at 54.61 166.37 0)
+		(at 48.26 166.37 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "446b1eae-eb85-4b15-ad15-4e45b04f0f09")
+		(uuid "0774fba0-a021-48e1-8450-68e05d1b8556")
 	)
 	(label "TIP_SENSE"
 		(at 91.44 166.37 0)
@@ -3067,14 +3204,14 @@
 		(uuid "afba798f-6f44-483a-a6e7-2a75ededced4")
 	)
 	(label "CAT_RING_J"
-		(at 83.82 161.29 180)
+		(at 48.26 163.83 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "b5434c5c-4e2c-47d5-802c-7191ecd1c0a6")
+		(uuid "73055e3f-28f8-4299-9c48-22673ae560c9")
 	)
 	(label "TIP_SENSE"
 		(at 160.02 181.61 180)
@@ -3644,7 +3781,7 @@
 	)
 	(symbol
 		(lib_id "Device:D_TVS")
-		(at 60.96 179.07 90)
+		(at 71.12 179.07 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3654,7 +3791,7 @@
 		(dnp no)
 		(uuid "45b61f07-df64-48fb-b8dc-b4abdc09cf05")
 		(property "Reference" "D11"
-			(at 63.5 177.8 0)
+			(at 73.66 177.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3665,7 +3802,7 @@
 			)
 		)
 		(property "Value" "H5VLD3B"
-			(at 65.532 180.594 0)
+			(at 75.692 180.594 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3676,7 +3813,7 @@
 			)
 		)
 		(property "Footprint" "Diode_SMD:D_SOD-323"
-			(at 60.96 179.07 0)
+			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3687,7 +3824,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 60.96 179.07 0)
+			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3698,7 +3835,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 60.96 179.07 0)
+			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3709,7 +3846,7 @@
 			)
 		)
 		(property "LCSC" "C20615805"
-			(at 60.96 179.07 0)
+			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3720,7 +3857,7 @@
 			)
 		)
 		(property "Note" "ESD clamp on tip, 5 V bidirectional"
-			(at 60.96 179.07 0)
+			(at 71.12 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4556,7 +4693,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 60.96 156.21 0)
+		(at 111.76 162.56 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4566,7 +4703,7 @@
 		(dnp no)
 		(uuid "b25dfb6e-4fa8-4ee6-9d26-cac1c3f83daa")
 		(property "Reference" "R77"
-			(at 63.5 154.94 0)
+			(at 114.3 161.29 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4577,7 +4714,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 63.5 157.48 0)
+			(at 114.3 163.83 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4588,7 +4725,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 60.96 156.21 0)
+			(at 111.76 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4599,7 +4736,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 60.96 156.21 0)
+			(at 111.76 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4610,7 +4747,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 60.96 156.21 0)
+			(at 111.76 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4621,7 +4758,7 @@
 			)
 		)
 		(property "LCSC" "C23162"
-			(at 60.96 156.21 0)
+			(at 111.76 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4632,7 +4769,7 @@
 			)
 		)
 		(property "Note" "Tip pull-up: CI-V bus idle / TTL high. An Icom radio pulls the bus to its own 5 V."
-			(at 60.96 156.21 0)
+			(at 111.76 162.56 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4659,7 +4796,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 60.96 152.4 0)
+		(at 111.76 158.75 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4669,7 +4806,7 @@
 		(dnp no)
 		(uuid "bcf31af7-4a63-4e44-b816-45534bfac13f")
 		(property "Reference" "#PWR0219"
-			(at 63.5 151.13 0)
+			(at 114.3 157.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4681,7 +4818,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 61.722 149.606 0)
+			(at 112.522 155.956 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4692,7 +4829,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 60.96 152.4 0)
+			(at 111.76 158.75 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4703,7 +4840,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 60.96 152.4 0)
+			(at 111.76 158.75 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4714,7 +4851,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 60.96 152.4 0)
+			(at 111.76 158.75 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5023,7 +5160,7 @@
 	)
 	(symbol
 		(lib_id "Device:D_TVS")
-		(at 71.12 179.07 90)
+		(at 60.96 179.07 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5033,7 +5170,7 @@
 		(dnp no)
 		(uuid "d74572d5-a40d-458f-b09b-468eccd1e3de")
 		(property "Reference" "D12"
-			(at 73.66 177.8 0)
+			(at 63.5 177.8 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5044,7 +5181,7 @@
 			)
 		)
 		(property "Value" "H5VLD3B"
-			(at 75.438 181.864 0)
+			(at 65.278 181.864 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5055,7 +5192,7 @@
 			)
 		)
 		(property "Footprint" "Diode_SMD:D_SOD-323"
-			(at 71.12 179.07 0)
+			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5066,7 +5203,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 71.12 179.07 0)
+			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5077,7 +5214,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 71.12 179.07 0)
+			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5088,7 +5225,7 @@
 			)
 		)
 		(property "LCSC" "C20615805"
-			(at 71.12 179.07 0)
+			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5099,7 +5236,7 @@
 			)
 		)
 		(property "Note" "ESD clamp on ring, 5 V bidirectional"
-			(at 71.12 179.07 0)
+			(at 60.96 179.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5487,5 +5624,700 @@
 				)
 			)
 		)
+	)
+	(wire
+		(pts
+			(xy 45.72 166.37) (xy 63.5 166.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ab1acc64-daa5-4aeb-8d4a-ea118d846087")
+	)
+	(wire
+		(pts
+			(xy 68.58 166.37) (xy 80.01 166.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dedb0201-f57a-47ef-8eeb-23b8fbfd0413")
+	)
+	(symbol
+		(lib_id "Device:FerriteBead_Small")
+		(at 66.04 166.37 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ed3cc4c0-a0fd-4ccf-84dd-ce60e941709f")
+		(property "Reference" "FB13"
+			(at 66.04 168.91 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "600R"
+			(at 66.04 171.45 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_0603_1608Metric"
+			(at 66.04 166.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 66.04 166.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 66.04 166.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "RF filter at the CAT jack: contact, bead, 100 pF, then the board"
+			(at 66.04 166.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1002"
+			(at 66.04 166.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7bbb01da-e58f-4996-a27c-c132ea66c6df")
+		)
+		(pin "2"
+			(uuid "7f922c11-c709-48b8-87cb-2b95ae3abb25")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "FB13")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "CAT_TIP_F"
+		(at 74.93 166.37 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6dba39ef-5a24-4d58-be9e-0566ddc14742")
+	)
+	(wire
+		(pts
+			(xy 71.12 161.29) (xy 72.39 161.29)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65407bd6-6ad5-4361-a983-3a802c951978")
+	)
+	(wire
+		(pts
+			(xy 77.47 161.29) (xy 83.82 161.29)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "22a04457-8611-4f17-8c44-ee071960daee")
+	)
+	(symbol
+		(lib_id "Device:FerriteBead_Small")
+		(at 74.93 161.29 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d69c10ad-5718-4c58-8f3b-babf13c901c6")
+		(property "Reference" "FB14"
+			(at 74.93 158.75 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "600R"
+			(at 74.93 156.21 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Inductor_SMD:L_0603_1608Metric"
+			(at 74.93 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 74.93 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 74.93 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "RF filter at the CAT jack: contact, bead, 100 pF, then the board"
+			(at 74.93 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1002"
+			(at 74.93 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f4f1f7ae-29cc-4d06-889f-d25b62bb2a92")
+		)
+		(pin "2"
+			(uuid "58f3a842-1bef-44f9-9d3f-ec6f762483cd")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "FB14")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "CAT_RING_F"
+		(at 81.28 161.29 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e50eea5c-4448-4f45-97ae-6f999fa071cb")
+	)
+	(wire
+		(pts
+			(xy 111.76 166.37) (xy 111.76 173.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f48feb5b-90e5-4be2-aa4c-cf175066c451")
+	)
+	(label "CAT_TIP_F"
+		(at 111.76 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c2bc4dad-6e3f-4f01-b507-e67d1c65e23a")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 111.76 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9d82892d-eb89-4040-9feb-b89891ea5a24")
+		(property "Reference" "C127"
+			(at 115.57 176.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100p"
+			(at 115.57 179.07 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 111.76 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 111.76 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 111.76 177.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" ""
+			(at 111.76 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C14858"
+			(at 111.76 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a1ad85eb-a69c-4b27-86fb-232a7a8e083b")
+		)
+		(pin "2"
+			(uuid "b14099c4-ae15-49cb-9b95-d85b867fb634")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "C127")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 111.76 181.61) (xy 111.76 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cfd9f7ea-80e6-4f27-96fd-783606d6c415")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 111.76 184.15 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6fe156ec-fdcd-4e94-8aa7-03889bc73233")
+		(property "Reference" "#PWR1105"
+			(at 114.3 182.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "GND"
+			(at 114.3 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 111.76 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 111.76 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 111.76 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3b2c5f25-2703-4930-8fa3-51249ae81e73")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "#PWR1105")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "CAT_RING_F"
+		(at 132.08 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9e97dc1e-9e62-49d5-803d-d665efe37fc4")
+	)
+	(wire
+		(pts
+			(xy 132.08 170.18) (xy 132.08 173.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dfb1127c-c357-4e49-a7a6-81a880d251ef")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 132.08 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "36623b4e-be6d-48be-9827-a32f2bdb7813")
+		(property "Reference" "C128"
+			(at 135.89 176.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100p"
+			(at 135.89 179.07 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 132.08 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 132.08 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 132.08 177.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" ""
+			(at 132.08 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C14858"
+			(at 132.08 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f3a48be5-3242-4299-89ca-104d3d34eb26")
+		)
+		(pin "2"
+			(uuid "d2d315e5-ac2d-4bbf-8027-44d9073d6173")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "C128")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 132.08 181.61) (xy 132.08 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7e82ca08-80c0-4f22-bd4f-07b9a7fd20d3")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 132.08 184.15 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ecb10db2-20d2-489d-95ee-4644bdaf7602")
+		(property "Reference" "#PWR1106"
+			(at 134.62 182.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "GND"
+			(at 134.62 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 132.08 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 132.08 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 132.08 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8682efa2-08f4-4957-8c85-6698d5248420")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/992068e6-c43f-4bbd-8a70-0c19494183e6"
+					(reference "#PWR1106")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "RF filter at the jack: contact, bead, then 100 pF."
+		(exclude_from_sim no)
+		(at 106.68 193.04 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "7ab3e79f-f57c-4461-ae91-d016a9aefd09")
 	)
 )

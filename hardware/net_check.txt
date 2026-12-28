@@ -1,3 +1,17 @@
+Net check, draft 4.15 (2026-12-28)
+==================================
+
+kicad-cli 10.0 netlists of draft 4.14 and 4.15 were compared. Changed nets only:
+- ETH_MISO reaches J13.6 through R113 (33 ohm); new net MISO_M.
+- J8 tip reaches R77, R81 and R82 through FB13 (new net CAT_TIP_F, C127 to
+  GND), J8 ring reaches R80 through FB14 (new net CAT_RING_F, C128 to GND).
+  D11 and D12 swapped nets: D12 is on CAT_TIP_J, D11 on CAT_RING_J.
+- VBUS gains C123 and C126 to GND. DC_F gains C124 to GND.
+- C15 reaches the buck's BST pin through R115 (0 ohm); new net BST_C.
+- SW gains the unfitted snubber R114 + C125 to GND; new net SW_SNUB.
+ERC: the same 40 messages as 4.14. PCB: 0 DRC errors, 0 unconnected, 0 schematic
+parity issues.
+
 Net check, draft 4.14 (2026-12-28)
 ==================================
 
