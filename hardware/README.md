@@ -11,7 +11,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 > review (see [Routing](#routing)); it still needs a check by eye in KiCad.
 > Work through
 > [Check before layout](#check-before-layout) first. Drafts 4 to 4.3 (two radio ports, CAT port, review fixes) were edited outside KiCad: open it in
-> KiCad 10 and tidy the new sheets. `allstar_node.pdf` is re-plotted at draft 4.3;
+> KiCad 10 and tidy the new sheets. `allstar_node.pdf` is re-plotted at draft 4.14;
 > the block-diagram image still shows draft 3.
 
 ![Block diagram, schematic page 1](../docs/images/schematic-block-diagram.png)
@@ -20,13 +20,13 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 
 | Path | What |
 |---|---|
-| [`allstar_node.pdf`](allstar_node.pdf) | The schematic plot, draft 4.3 (15 pages) |
+| [`allstar_node.pdf`](allstar_node.pdf) | The schematic plot, draft 4.14 (15 pages) |
 | `kicad/` | KiCad 10 project. Open `allstar_node.kicad_sch`. **This is the source of truth** |
-| [`kicad/allstar_node.kicad_pcb`](kicad/allstar_node.kicad_pcb) | First PCB: 142 x 92 mm outline for a 150 x 100 mm box, 4 layers, front and back panel parts, the ESP32 module, WIZ850io sockets, the antenna keep-out and test points placed. L2 (In1.Cu) solid GND plane and L3 (In2.Cu) power pours (+5V, +5VA, +3V3, +3.3VA); signals on F.Cu and B.Cu only. Autorouted pass (Freerouting 2.6) on this stack-up, reviewed; open items in [Routing](#routing). `tools/make_pcb.py` built the outline and parts; later edits are in the KiCad project |
+| [`kicad/allstar_node.kicad_pcb`](kicad/allstar_node.kicad_pcb) | First PCB: 142 x 92 mm outline for a 150 x 100 mm box, 4 layers, front and back panel parts, the ESP32 module, WIZ850io sockets, the antenna keep-out and test points placed. L2 (In1.Cu) solid GND plane and L3 (In2.Cu) power pours (+5V, +5VA, +3V3, +3.3VA); signals on F.Cu and B.Cu only, with stitched GND fill around them. Autorouted pass (Freerouting 2.6) on this stack-up, reviewed; open items in [Routing](#routing). `tools/make_pcb.py` built the outline and parts; later edits are in the KiCad project |
 | `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED, plus placeholder mini-DIN-6 and 2.5 mm jack footprints) |
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
 | [`fcc_label_ESP32-ALLSTAR.svg`](fcc_label_ESP32-ALLSTAR.svg) | FCC compliance label for the enclosure, 70 x 30 mm (see [FCC label](#fcc-label)) |
-| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, made with the KiCad JLCPCB Tools plugin from the committed board |
+| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (draft 4.14 made with `kicad-cli`) |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
 | `net_check.txt` | Draft 4 net check: every draft 3 connection that should survive is unchanged, plus the intended new nets |
@@ -38,10 +38,10 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | Page | Sheet | Main parts |
 |---|---|---|
 | 1 | Block diagram | |
-| 2 | Power input and regulators | DC jack (8 to 15 V), USB-C, AP63200 buck, AMS1117 3.3 V, XC6206 3.3 V analog, Q1 gate clamp |
-| 3 | ESP32-S3 module | WROOM-1-N16R8 (PCB antenna), CONFIG button, status and TX LEDs, 22 ohm I2S series resistors |
+| 2 | Power input and regulators | DC jack (8 to 15 V) with ferrite bead FB12, USB-C, AP63200 buck, AMS1117 3.3 V, XC6206 3.3 V analog, Q1 gate clamp |
+| 3 | ESP32-S3 module | WROOM-1-N16R8 (PCB antenna), CONFIG button, status and TX LEDs, 22 ohm I2S and 33 ohm Ethernet SPI series resistors |
 | 4 | Audio converters 1 | PCM1808 ADC, PCM5100A DAC: port 1 and speaker-mic, I2S0 master |
-| 5 | Radio port 1 | Mini-DIN-6, COS buffer, PTT gate, heartbeat and PTT series resistor |
+| 5 | Radio port 1 | Mini-DIN-6 with a ferrite bead and 100 pF on each line, COS buffer, PTT gate, heartbeat and PTT series resistor |
 | 6 | Port 1 RX audio | 3-pin RX pin jumper (mini-DIN pin 4 or 5), LMV358 buffer, x1/x4/x10 gain jumper |
 | 7 | Speaker mic (K1) | K1 jacks, mic bias, PTT sense, 30 dB preamp |
 | 8 | Port 1 TX audio | DAC level, optional 30 dB pad, build-out resistors |
@@ -180,13 +180,13 @@ From [`allstar_node_bom.csv`](allstar_node_bom.csv) (line items / parts):
 
 | Group | Lines | Parts | Who fits them |
 |---|---|---|---|
-| Main board, JLC Basic | 46 | 231 | JLC assembly |
+| Main board, JLC Basic | 48 | 245 | JLC assembly |
 | Main board, JLC Extended (Preferred) | 4 | 9 | JLC assembly (no loading fee on Economic assembly, check the quote) |
-| Main board, JLC Extended | 11 | 17 | JLC assembly (loading fee each) |
+| Main board, JLC Extended | 12 | 18 | JLC assembly (loading fee each) |
 | Solder jumpers JP1 to JP3 | 1 | 3 | No part |
-| Through-hole connectors, pot, headers, ESP32 module | 13 | 15 | Hand-solder |
+| Through-hole connectors, pot, headers, ESP32 module | 14 | 16 | Hand-solder |
 | Test points | 1 | 17 | PCB pad only, no part |
-| DNP | 3 | 7 | Not fitted (RESET, MCLK option, divider bottoms) |
+| DNP | 2 | 6 | Not fitted (MCLK option, divider bottoms) |
 
 Key ICs: ESP32-S3-WROOM-1-N16R8, 2 x PCM1808, 2 x PCM5100A, 2 x LMV358,
 LM386, 2 x 74LVC1G123, AP63200, AMS1117-3.3, XC6206, USBLC6-2SC6. The
@@ -201,11 +201,12 @@ second codec pair adds about 25 mA on +3V3 and +5VA.
 1. **Stack-up:** 4-layer board, 1.6 mm. Layer 2 (In1.Cu) is one solid unsplit GND plane. Layer 3 (In2.Cu) is the power layer, split into zones: +5V, +5VA, +3V3 and +3.3VA (two +3.3VA pours). The +5VA outline stops 0.5 mm short of the +5V zone so the exported planes do not overlap. Both inner layers are set as power layers, so signals route on F.Cu and B.Cu only and the planes stay whole. Separate by zones, not by splitting AGND: buck and power in one corner; ESP32 and its antenna in another; audio in the middle, port 1 and port 2 analog paths kept apart. Tie converter AGND/DGND pins straight to the plane.
 2. **Buck:** keep the input-cap, IC and SW loop tiny. No audio near or under L1.
 3. **Return currents:** keep AMS1117, ESP32 and W5500 returns away from the op-amps, ADCs and mic bias. The LM386 returns locally at its bulk cap.
-4. **Digital lines:** 22 ohm in series at the ESP end on BCLK, WS, DIN, DOUT and the I2S1 pair (R10 to R15); MCLK has its own 33 ohm per pair (R20, R51). BCLK and WS drive four converters: route them as a short daisy chain (ESP, pair 1, pair 2) and check edges on a scope. Keep them and SPI at least 3 mm from analog traces.
-5. **Connectors:** 100 pF / 1 nF RF caps within 3 mm of the pins, each with its own via.
+4. **Digital lines:** 22 ohm in series at the ESP end on BCLK, WS, DIN, DOUT and the I2S1 pair (R10 to R15); MCLK has its own 33 ohm per pair (R20, R51) and Ethernet SPI SCLK, MOSI and CS have 33 ohm each (R110 to R112), all at the ESP32 pins, so the long track is on the far side of the resistor. BCLK and WS drive four converters: route them as a short daisy chain (ESP, pair 1, pair 2) and check edges on a scope. Keep them and SPI at least 3 mm from analog traces.
+5. **Connectors:** 100 pF / 1 nF RF caps close to the pins, each with its own via. Each radio port line goes J3 pin, ferrite bead (FB2 to FB11, 600 ohm at 100 MHz), 100 pF cap, then the board: do not run a track from the board side to the J3 side of the bead. FB12 does the same for the DC input, after F2 and D2 and before D3.
 6. **ESP32 EPAD:** via array to the ground plane.
 7. **Front panel:** see the table above. Board rules are set for the JLCPCB 4-layer process: minimum track 0.2 mm, minimum clearance 0.127 mm, minimum via 0.45 mm with 0.1 mm annular ring, minimum drill 0.2 mm, 0.3 mm copper to edge.
-8. **Antenna:** keep the 7.5 x 48 mm rule area at the left edge free of copper, tracks and vias on all four layers. U5 sits over it; its pads start outside it.
+8. **Ground fill:** GND zones on F.Cu and B.Cu over the whole board except the antenna area, stitched to L2 about every 6.5 mm and along the edges. After any reroute, refill the zones and put back GND vias beside clock vias and cap pads. Keep vias off part pads.
+9. **Antenna:** keep the 7.5 x 48 mm rule area at the left edge free of copper, tracks and vias on all four layers. U5 sits over it; its pads start outside it.
 
 ### Net classes
 
@@ -214,10 +215,10 @@ Set in `kicad/allstar_node.kicad_pro` (Board Setup > Net Classes). Track widths 
 | Class | Track | Clearance | Via | Nets |
 |---|---|---|---|---|
 | Default | 0.2 mm | 0.15 mm | 0.6 / 0.3 mm | digital, clocks, control, GND (88 nets) |
-| POWER | 0.6 mm | 0.2 mm | 0.8 / 0.4 mm | VIN_DC, DC_RAW, DC_F, BUCK_OUT, BUCK_SW, +5V |
+| POWER | 0.6 mm | 0.2 mm | 0.8 / 0.4 mm | VIN_DC, DC_RAW, DC_F, DC_FB, BUCK_OUT, BUCK_SW, +5V |
 | POWER_LT | 0.3 mm | 0.15 mm | 0.8 / 0.4 mm | VBUS, VBUS_F, +3V3, +5VA, +3.3VA |
 | SPEAKER | 0.4 mm | 0.2 mm | 0.6 / 0.3 mm | SPK_OUT, AMP_OUT, SPK_RET, K1_SPK |
-| ANALOG | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | 68 audio nets: ADC and DAC signals and references, mic preamp, RX and TX audio, volume pot, TX_B, PCM1808/PCM5100A cap and LDO nets |
+| ANALOG | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | 74 audio nets: ADC and DAC signals and references, mic preamp, RX and TX audio, volume pot, TX_B, PCM1808/PCM5100A cap and LDO nets |
 | USB | 0.25 mm | 0.2 mm | 0.6 / 0.3 mm | USB_DP, USB_DN, USB_DP_C, USB_DN_C (diff pair 0.25 mm wide, 0.2 mm gap) |
 
 POWER_LT is 0.3 mm wide with 0.15 mm clearance: the +3V3 pads of the 0.5 mm pitch VSSOP-8 parts U8 and U12 are 0.35 mm wide and 0.15 mm apart, next to pin 7. ANALOG keeps 0.2 mm clearance: the existing hand tracks near J3 are at 0.2 mm.
@@ -234,19 +235,36 @@ The fanout pass puts a via beside each SMD pad that needs one; the router keeps 
 
 Result after the inner-layer swap (4.9): 0 unrouted connections, 1511 routed track segments on F.Cu and B.Cu (plus the 35 hand tracks near J3), 250 vias (203 x 0.6 / 0.3 mm and 47 x 0.8 / 0.4 mm, none touching a pad), no DRC errors from the routing. The L2 GND plane and the four L3 power pours are refilled and connected. Two via pairs the router set 0.46 mm apart (hole to hole) were fixed by moving three vias 0.08 to 0.23 mm (with their track ends), and 7 POWER_LT vias that came in as 0.6 / 0.4 mm were set to the routed 0.6 / 0.3 mm.
 
+### Draft 4.14 changes (emissions)
+
+Only the nets that changed, and the tracks in their way, were rerouted
+(Freerouting 2.6.0, the rest locked). Nothing has been measured; this lowers
+known risks before the emissions test.
+
+- MCLK: 4.3 mm from U5 to R20 and R51 (was 61.7 mm undamped). After the resistors: 45 mm to pair 1 and 54 mm to pair 2, 2 vias each.
+- Ethernet SPI: R110 (SCLK), R111 (MOSI) and R112 (CS), 2.4 mm from U5 for SCLK and MOSI.
+- The ten port beads sit in a row beside J3, with the 100 pF caps next to them.
+- GND fill: 90 cm2 on F.Cu and 108 cm2 on B.Cu, 169 added GND vias. Each clock via has a GND via within 2 mm.
+- 452 vias in total: none has its hole or ring on a part pad. Three are 0.5 / 0.3 mm because there is no room for 0.6 mm.
+- The references of FB2 to FB11 and of the port caps are on F.Fab, not on the silkscreen: there is no room.
+- DRC: 0 errors, 0 unconnected, 0 parity issues. ERC: same 40 existing messages as 4.13.
+
+The review below was written for the 4.9 route. Its length and gap numbers
+are out of date where this section or the revision history says otherwise.
+
 ### Routing review (second pass, L2 GND / L3 power)
 
 Good:
 - F.Cu is referenced to the solid L2 GND plane: 95.7% of F.Cu track length (2898 of 3029 mm) is over GND copper; the other 4.3% is clearance around non-GND vias and pads and the board edge. No F.Cu net changes from one plane to another. The F.Cu split found in the first review is gone.
 - No via hole sits in a part pad; only the test pads TP5 and TP9 have one. 45 via rings that touched a pad edge were moved 0.1 to 0.36 mm to clear it; 3 stay (at R32, C64 and R17) because there is no room. The ESP32 exposed pad is grounded by its via array (pin 41, 8 holes of 0.2 mm drill), a 1.0 mm plated hole in the middle for soldering from the bottom, and a via at pins 1 and 40.
-- I2S data lines are 23 to 41 mm and BCLK and WS are 92 and 79 mm. The 22 ohm series resistors R10 to R15 sit at the ESP32 end, the 33 ohm MCLK resistors R20 and R51 sit at the converters.
+- I2S data lines are 23 to 41 mm and BCLK and WS are 92 and 79 mm. The 22 ohm series resistors R10 to R15 sit at the ESP32 end, and so do the 33 ohm MCLK resistors R20 and R51 since 4.14.
 - B.Cu sits over the L3 power pours: 86.6% of B.Cu track length (1598 of 1846 mm) is over a pour (+3V3 covers most of the board, with the +5V, +5VA and +3.3VA pours set in). 13.4% is over gaps: the 0.5 mm zone clearance rings around vias and pads, and the seams between pours. 32 of 264 B.Cu tracks change from one pour to another at a seam (33 changes; most: I2S_BCLK and +3.3VA 3 each, +5V, CAT_TXD, CAT_RXD_N, KMIC_MIC_SENSE, ADC_INR and P1_RX1200 2 each). This is the weaker side of the stack-up now: the B.Cu return path is a mosaic, not one plane.
 
 Open items (need a pour, placement or routing change, or a hand fix):
 1. Decoupling and RF cap return vias. The 42 vias added by hand in the first review are not in this route, because a reroute replaces all routed tracks and vias. Cap pads are again 2 to 5.6 mm (pad centre to via edge) from a same-net via through 0.3 mm tracks: +5VA C4 7.3, C65 5.6, C3 5.3, C62 3.7 mm; +3V3 C20 5.5, C21 3.6, C33 3.2, C119 3.0 mm; +3.3VA C11 2.8, C61 2.2 mm; GND worst C13 5.5, C68 5.0, C65 4.6, C10 4.3, C36 4.3 mm; +5V C8 35, C2 33, C19 31 mm (the +5V pour is only near the LM386). The RF caps at the radio port and mic connectors (C36 to C40, C68, C70 to C72) reach GND through tracks 1.4 to 5.0 mm to a via; rule 5 asks each for its own via. Add a via and short stub at each pad as in the first pass.
 2. Mic sense lines beside digital lines (rule 4 asks 3 mm): KMIC_PTT_SENSE runs 58 mm parallel to USB_DN at 0.42 mm gap and 23 mm beside I2S_BCLK at 0.38 mm gap on F.Cu. KMIC_MIC_SENSE runs 11 mm beside CAT_TIP at 0.38 mm gap on F.Cu, and is no longer near the USB pair. All three are filtered DC sense lines, so they should still work; reroute them away from USB, clocks and the CAT line.
 3. USB pair: not a tight diff pair, but fine for USB 2.0 full speed (12 Mbps). J1 to U1: 7.1 and 9.9 mm, 2.3 mm coupled, 2.8 mm skew. U1 to U5: USB_DP 114.1 mm (2 vias, 14.1 mm on B.Cu), USB_DN 117.7 mm (no via), 65.7 mm coupled at 0.20 mm gap, 3.6 mm skew. It is over L2 GND, so the reference is clean.
-4. Clocks and I2S: I2S_MCLK_ESP is 61.7 mm (54.8 mm on B.Cu, 3 vias) and driven directly from U5.9, because R20 and R51 sit at the loads. It runs 9.7 mm beside I2S_DIN at 0.51 mm gap on B.Cu. I2S_WS runs 8.5 mm beside I2S_DOUT at 0.15 mm gap on F.Cu (same bus). DAC_OUTL runs 5.5 mm beside I2S_DIN at 0.42 mm gap, and P2_PTT runs beside P2_RX1200 (7.7 mm, 0.57 mm gap) and P2_TX (4.0 mm, 0.40 mm gap on B.Cu); P2_PTT is a slow control line. Acceptable at 3 to 24 MHz; give MCLK and the mic sense lines more room.
+4. Clocks and I2S: the undamped 61.7 mm MCLK track is fixed in 4.14. I2S_WS runs 8.5 mm beside I2S_DOUT at 0.15 mm gap on F.Cu (same bus). DAC_OUTL runs 5.5 mm beside I2S_DIN at 0.42 mm gap, and P2_PTT runs beside P2_RX1200 (7.7 mm, 0.57 mm gap) and P2_TX (4.0 mm, 0.40 mm gap on B.Cu); P2_PTT is a slow control line. Acceptable at 3 to 24 MHz; give MCLK and the mic sense lines more room.
 5. +3V3 at the converters: the +3V3 pads of C29, C32, C33 and pins U6.20 / U7.4 have no +3V3 pour under them (the +5VA and +3.3VA pours lie between). They are fed by 0.3 mm F.Cu tracks to vias 2.4 to 4.9 mm away (U6.20 is 4.9 mm). A local +3V3 via cannot help there.
 6. Power rails are track-fed, not plane-fed: +5V runs on 0.6 mm tracks (212 mm F.Cu + B.Cu, 5 vias) because its pour is only near the LM386; +5VA is 98 mm of 0.3 mm track with 9 vias; +3.3VA from U3 is 185 mm of 0.3 mm track (138 mm on B.Cu) with 12 vias. DC drop is small, and the local pours and caps carry the audio band, but a pour under the LDOs or wider feeds would be better.
 
@@ -281,6 +299,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| 4.14 | 2026-12-28 | Emissions changes, schematic and PCB, before the first board order. 33 ohm series resistors on Ethernet SCLK, MOSI and CS (R110 to R112). MCLK resistors R20 and R51 moved from the converters to the ESP32 pin. A 600 ohm ferrite bead (C1002, Basic) on each radio port line, FB2 to FB11; the 100 pF caps moved to make room. FB12, 600 ohm 3 A (C357023, Extended), in the DC input; D3 moved and turned. GND fill on F.Cu and B.Cu with stitching vias. R23 moved. BOM, PDF and JLC production files rebuilt. No GPIO change. See [Draft 4.14 changes](#draft-414-changes-emissions). Not yet checked by eye in KiCad or measured |
 | 4.13 | 2026-12-23 | U4 changed from AP63201WU to AP63200WU (C2071868), because the AP63201WU is out of stock. Same pins, package and external parts. It skips pulses at light load, calculated below about 0.15 A; the node draws about 400 mA without the speaker. JLC placement file rotations corrected for SOT-23, SOT-23-6, VSSOP-8 and CP_Elec_6.3x5.4 parts and the USB-C jack: the JLCPCB Tools correction rules must be `^SOT-23` 180, `^SOT-23-6` 270, `^USB_C_Receptacle_HRO_TYPE-C-31-M-12*` 0, `^VSSOP-8_2.3x2mm` 270 and `^CP_Elec_6.3x5.4` 180, or regenerating brings the fault back. Test point labels on the silkscreen show the net name instead of the TP number. U6 and U10 changed from the PCM5102APWR to the PCM5100APWR (C131154), the PCM5102A was short at JLC: same pinout, 100 dB dynamic range instead of 112 dB. SW2 (CONFIG) moved to the back edge between J3 and J8; SW1 (RESET) now fitted by JLC. The case still has the CONFIG hole at the front. |
 | 4.12 | 2026-12-23 | DAC filters placed and routed; ground test point TP14 added near the audio section (Jonny). JLC part numbers filled in on the schematic and board. Fewer extended parts: R5, R27, R55 to a Basic 4.7 ohm (C23164); D7, D9, D2, D1 to Preferred numbers of the same types; D11 to D15 from PESD5V0S1BA to H5VLD3B (C20615805). Hand-soldered parts are excluded from the JLC BOM. First JLCPCB production files committed. J3 changed to the Kycon KMDGX-6SG/P-S4N (green over purple, same hole pattern; buy from Mouser). |
 | 4.11 | 2026-12-23 | RC filter on each used DAC output, schematic only: 470 ohm (R107 to R109) and 2.2 nF (C120 to C122), corner 154 kHz; not placed on the PCB yet. U5 footprint is now `allstar:ESP32-S3-WROOM-1_GndHole`, with a 1.0 mm plated hole in the ground pad. C101, D13 and nearby mic parts moved and rerouted by Jonny. 45 vias moved off pad edges. |

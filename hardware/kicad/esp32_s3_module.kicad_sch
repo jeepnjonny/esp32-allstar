@@ -2257,16 +2257,6 @@
 	)
 	(wire
 		(pts
-			(xy 77.47 105.41) (xy 80.01 105.41)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "50449d3c-d502-4d8d-b575-d6f440e58384")
-	)
-	(wire
-		(pts
 			(xy 77.47 72.39) (xy 80.01 72.39)
 		)
 		(stroke
@@ -2577,16 +2567,6 @@
 	)
 	(wire
 		(pts
-			(xy 77.47 102.87) (xy 80.01 102.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c55be5b7-df55-48b5-8649-df5d607b614b")
-	)
-	(wire
-		(pts
 			(xy 55.88 185.42) (xy 53.34 185.42)
 		)
 		(stroke
@@ -2644,16 +2624,6 @@
 			(type default)
 		)
 		(uuid "e16d73d0-8605-4628-b76b-e0a021f04fb5")
-	)
-	(wire
-		(pts
-			(xy 46.99 72.39) (xy 44.45 72.39)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e679e81a-4fe8-46bb-a4c3-f0121e388133")
 	)
 	(wire
 		(pts
@@ -3056,7 +3026,7 @@
 	)
 	(global_label "ETH_SCLK"
 		(shape bidirectional)
-		(at 80.01 102.87 0)
+		(at 88.9 102.87 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3066,7 +3036,7 @@
 		)
 		(uuid "38127ee0-dcc5-477b-b986-34f304e578b8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 80.01 102.87 0)
+			(at 88.9 102.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3240,7 +3210,7 @@
 	)
 	(global_label "ETH_CS"
 		(shape bidirectional)
-		(at 44.45 72.39 180)
+		(at 36.83 72.39 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3250,7 +3220,7 @@
 		)
 		(uuid "7a2238d2-6ea5-44eb-a20c-6fdbec6e8230")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 44.45 72.39 0)
+			(at 36.83 72.39 180)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3355,7 +3325,7 @@
 	)
 	(global_label "ETH_MOSI"
 		(shape bidirectional)
-		(at 80.01 105.41 0)
+		(at 88.9 105.41 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -3365,7 +3335,7 @@
 		)
 		(uuid "ba738ea8-fcf2-470c-a6a5-0d1f39127548")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 80.01 105.41 0)
+			(at 88.9 105.41 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6635,6 +6605,375 @@
 			(project "allstar_node"
 				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/25825467-4c5c-4735-b3eb-2181c889a4fc"
 					(reference "#PWR065")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 77.47 102.87) (xy 78.74 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "028555b4-0f54-434a-be78-2a7ef311305c")
+	)
+	(wire
+		(pts
+			(xy 86.36 102.87) (xy 88.9 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0b130251-7e6b-49a6-bd9e-3d6f56d2f30a")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 82.55 102.87 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7e47e5f4-3466-497b-b351-dbfdb6a31b79")
+		(property "Reference" "R110"
+			(at 107.5 102.87 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 113.5 102.87 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 82.55 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 82.55 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 82.55 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Slows the SPI clock edges at the ESP32 end"
+			(at 82.55 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 82.55 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "086c9650-9c3d-4462-af36-610f3c1095f8")
+		)
+		(pin "2"
+			(uuid "0b860081-5536-41ff-83d7-cb158d968118")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/25825467-4c5c-4735-b3eb-2181c889a4fc"
+					(reference "R110")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 77.47 105.41) (xy 78.74 105.41)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "88ba0e3d-ba89-455e-9555-5f12558226f7")
+	)
+	(wire
+		(pts
+			(xy 86.36 105.41) (xy 88.9 105.41)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c0a64746-f412-47b0-95d7-be7e4f2092e3")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 82.55 105.41 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "fe9916a9-ebcc-4c27-87b9-33514dfdad63")
+		(property "Reference" "R111"
+			(at 107.5 105.41 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "33"
+			(at 113.5 105.41 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 82.55 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 82.55 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 82.55 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Slows the SPI clock edges at the ESP32 end"
+			(at 82.55 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 82.55 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "74f3555d-0e07-4d09-8600-452b00eedfc4")
+		)
+		(pin "2"
+			(uuid "f1115421-208b-49fa-86e0-1dce6ac1c58a")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/25825467-4c5c-4735-b3eb-2181c889a4fc"
+					(reference "R111")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 46.99 72.39) (xy 45.72 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7ab6409a-3218-4171-9794-59a8b708933b")
+	)
+	(wire
+		(pts
+			(xy 38.1 72.39) (xy 36.83 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6a0d8a64-4e48-4ce2-9a93-04db48c57ee9")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 41.91 72.39 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "58e4837c-b3c0-43d0-9b96-7242e12cb6f1")
+		(property "Reference" "R112"
+			(at 11.5 72.39 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "33"
+			(at 17 72.39 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 41.91 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 41.91 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 41.91 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Slows the SPI clock edges at the ESP32 end"
+			(at 41.91 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 41.91 72.39 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e89b91c9-77aa-47a3-b367-8ad18be37831")
+		)
+		(pin "2"
+			(uuid "4a900431-6fb8-4e9f-bbd8-e27b43be4677")
+		)
+		(instances
+			(project "allstar_node"
+				(path "/e8c50edb-9d00-443d-8142-cddd6fb3574d/25825467-4c5c-4735-b3eb-2181c889a4fc"
+					(reference "R112")
 					(unit 1)
 				)
 			)

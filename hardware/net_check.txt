@@ -1,3 +1,15 @@
+Net check, draft 4.14 (2026-12-28)
+==================================
+
+kicad-cli 10.0 netlists of draft 4.13 and 4.14 were compared. Changed nets only:
+- ETH_SCLK, ETH_MOSI, ETH_CS leave U5.24, U5.25, U5.15 through R110, R111, R112
+  (33 ohm).
+- J3 pins 1, 3, 4, 5, 6 (port 1) and 7, 9, 10, 11, 12 (port 2) reach their old
+  nets through FB2 to FB11. The 100 pF caps stay on the board side.
+- D3 anode moved from DC_F to the new net DC_FB, joined by FB12.
+ERC: the same 40 messages as 4.13. PCB: 0 DRC errors, 0 unconnected, 0 schematic
+parity issues.
+
 Net check, rev A draft 4.3 (2026-12-15)
 =======================================
 
