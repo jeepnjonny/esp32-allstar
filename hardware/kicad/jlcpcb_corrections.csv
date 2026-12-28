@@ -1,0 +1,7 @@
+Pattern,Rotation,Offset X,Offset Y
+^SOT-23,180,0,0
+^SOT-23-6,270,0,0
+^USB_C_Receptacle_HRO_TYPE-C-31-M-12*,0,0,0
+^VSSOP-8_2.3x2mm,270,0,0
+^CP_Elec_6.3x5.4,180,0,0
+^1_25-2P$,0,0,-0.375
