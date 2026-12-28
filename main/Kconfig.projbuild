@@ -30,3 +30,27 @@ menu "AllStar node: dev board testing"
             it for a node in service.
 
 endmenu
+
+menu "AllStar node: radio emissions"
+
+    config ALLSTAR_I2S_DRIVE
+        int "Pin drive for the codec clocks and data (0 = weakest, 3 = strongest)"
+        range 0 3
+        default 0
+        help
+            Drive strength of MCLK, BCLK, WS and the two DOUT pins. A weaker
+            drive gives slower edges and less radio noise. 2 is the chip's
+            reset value. Raise it only if a codec gives clicks or noise with
+            long breadboard wires.
+
+    config ALLSTAR_ETH_SPI_DRIVE
+        int "Pin drive for the Ethernet module's SPI lines (0 = weakest, 3 = strongest)"
+        range 0 3
+        default 1
+        help
+            Drive strength of SCLK, MOSI and CS to the W5500. 2 is the chip's
+            reset value. The clock runs at 20 MHz, so this is one step
+            stronger than the codec lines. Raise it if Ethernet drops out or
+            logs SPI errors.
+
+endmenu

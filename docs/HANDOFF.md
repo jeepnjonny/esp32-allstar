@@ -98,6 +98,13 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-28 [FW] Weaker pin drive for less radio noise: MCLK, BCLK, WS and
+  both DOUT pins at setting 0, Ethernet SCLK, MOSI and CS at 1 (reset value 2).
+  Menuconfig *AllStar node: radio emissions*. Not tried on hardware yet: check
+  audio and Ethernet, and raise a setting if one misbehaves.
+- 2026-12-28 [HW] Draft 4.15, emissions: 33 ohm on ETH_MISO at the module,
+  beads and 100 pF on the CAT jack, caps on VBUS and the DC input, buck
+  snubber pads (not fitted) and a 0 ohm bootstrap resistor. No pin change.
 - 2026-12-28 [HW] Draft 4.14, emissions: 33 ohm in series on ETH_SCLK,
   ETH_MOSI and ETH_CS, MCLK resistors moved to the ESP32 pin, ferrite beads on
   the radio port lines and the DC input, GND fill on both outer layers. No pin

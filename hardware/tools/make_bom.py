@@ -31,10 +31,10 @@ def dnp(sym):
 EXTRA = {
     ("33", "Resistor_SMD:R_0603_1608Metric"): (
         "33", "C23140", "Basic", "JLC assembly",
-        "Clock series resistors at the ESP32 pins: MCLK per codec pair (R20, R51), Ethernet SPI SCLK, MOSI, CS (R110 to R112)"),
+        "Clock series resistors at the ESP32 pins: MCLK per codec pair (R20, R51), Ethernet SPI SCLK, MOSI, CS (R110 to R112). R113: Ethernet MISO, at the module (J13 pin 6)"),
     ("600R", "Inductor_SMD:L_0603_1608Metric"): (
         "600R", "C1002", "Basic", "JLC assembly",
-        "Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap"),
+        "Ferrite bead on each radio port line (RX 9600, RX 1200, SQL, TX, PTT), between the J3 pin and its 100 pF cap. FB13, FB14: CAT jack tip and ring"),
     ("600R 3A", "Inductor_SMD:L_1206_3216Metric"): (
         "600R 3A", "C357023", "Extended", "JLC assembly",
         "Ferrite bead in the DC input, between F2/D2 and D3"),
@@ -89,7 +89,7 @@ EXTRA = {
         "Solder jumper: JP1, JP2 close for an open-collector COS output; JP5 closes mic +V"),
     ("0", "Resistor_SMD:R_0603_1608Metric"): (
         "0", "C21189", "Basic", "JLC assembly",
-        "SCK low = internal PLL from BCK (default)"),
+        "DAC SCK low = internal PLL from BCK, the default (R22, R50). R115: buck bootstrap, in series with C15; a few ohms here slows the SW edge"),
     ("RESET", "Button_Switch_SMD:SW_SPST_TL3342"): (
         "RESET", "C318884", "Basic", "JLC assembly", "Restarts the node. Inside the case"),
     ("CONFIG", "Button_Switch_THT:SW_Tactile_SKHH_Angled"): (
@@ -126,6 +126,8 @@ EXTRA = {
 }
 
 DNP_NOTE = {
+    "R114": "DNP: buck SW snubber with C125, choose on the bench (start 10 ohm, 470 pF)",
+    "C125": "DNP: buck SW snubber with R114, choose on the bench (start 10 ohm, 470 pF)",
     "R15": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
     "R42": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
     "R35": "DNP: divider bottom",
@@ -138,6 +140,8 @@ DNP_COMMENT = {"R15": "0", "R42": "0", "R35": "10k", "R38": "10k", "R62": "10k",
 DNP_DATA = {
     "0": ("C21189", "Basic"),
     "10k": ("C25804", "Basic"),
+    "10": ("C22859", "Basic"),
+    "470p": ("C1620", "Basic"),
 }
 
 TP_COMMENT = ("Test point 2 mm pad", "", "", "PCB pad only",

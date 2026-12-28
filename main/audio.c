@@ -26,6 +26,7 @@
 #include "setup_mode.h"
 #include <string.h>
 #include <stdlib.h>
+#include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -289,6 +290,21 @@ static void on_command(const char *cmd, void *ctx)
     commands_submit(cmd, port == 1 ? CMD_SRC_RF2 : CMD_SRC_RF);
 }
 
+// Weaker pin drive slows the clock and data edges, which is where the radio
+// noise from these long lines comes from. Set after the driver has claimed
+// the pins; it does not touch the drive strength itself.
+static void i2s_pin_drive(void)
+{
+    static const int8_t pins[] = {
+        PIN_I2S_MCLK, PIN_I2S_BCLK, PIN_I2S_WS, PIN_I2S_DOUT, PIN_I2S1_DOUT,
+#if CONFIG_ALLSTAR_I2S1_OWN_CLOCKS
+        PIN_I2S1_BCLK, PIN_I2S1_WS,
+#endif
+    };
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++)
+        ESP_ERROR_CHECK(gpio_set_drive_capability(pins[i], (gpio_drive_cap_t)CONFIG_ALLSTAR_I2S_DRIVE));
+}
+
 static void i2s_setup(void)
 {
     i2s_chan_config_t cc = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
@@ -330,6 +346,7 @@ static void i2s_setup(void)
     sc2.gpio_cfg.din = PIN_I2S1_DIN;
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_tx2, &sc2));
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(s_rx2, &sc2));
+    i2s_pin_drive();
 
     // preload TX with silence so read and write stay one frame apart
     size_t w;

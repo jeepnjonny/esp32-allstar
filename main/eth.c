@@ -125,6 +125,10 @@ bool eth_start(void)
         return false;
     }
     g_state.eth_present = true;
+    // softer edges on the SPI lines, for less radio noise (see Kconfig)
+    gpio_set_drive_capability(PIN_ETH_SCLK, (gpio_drive_cap_t)CONFIG_ALLSTAR_ETH_SPI_DRIVE);
+    gpio_set_drive_capability(PIN_ETH_MOSI, (gpio_drive_cap_t)CONFIG_ALLSTAR_ETH_SPI_DRIVE);
+    gpio_set_drive_capability(PIN_ETH_CS, (gpio_drive_cap_t)CONFIG_ALLSTAR_ETH_SPI_DRIVE);
 
     uint8_t m[6];
     esp_read_mac(m, ESP_MAC_ETH);  // W5500 has no MAC of its own
