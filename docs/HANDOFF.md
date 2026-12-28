@@ -98,6 +98,9 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-28 [HW] Draft 4.16, emissions: L3 is one +3V3 pour, beads on the
+  speaker-mic mic and sleeve lines (FB15, FB16), 100 nF beside the SPI and MCLK
+  resistors (C129, C130). No pin or firmware change.
 - 2026-12-28 [FW] Weaker pin drive for less radio noise: MCLK, BCLK, WS and
   both DOUT pins at setting 0, Ethernet SCLK, MOSI and CS at 1 (reset value 2).
   Menuconfig *AllStar node: radio emissions*. Not tried on hardware yet: check

@@ -1,3 +1,13 @@
+Net check, draft 4.16 (2026-12-28)
+==================================
+
+kicad-cli 10.0 netlists of draft 4.15 and 4.16 were compared. Changed nets only:
+- J10.2 and D13 reach R86, R89, C101 and C104 through FB15; new net KMIC_MIC_J.
+- J10.3 and D15 reach R87, R88 and C100 through FB16; new net KMIC_SLEEVE_J.
+- +3V3 gains C129 and C130 to GND.
+ERC: the same 40 messages as 4.15. PCB: 0 DRC errors, 0 unconnected, 0 schematic
+parity issues.
+
 Net check, draft 4.15 (2026-12-28)
 ==================================
 
