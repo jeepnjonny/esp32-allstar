@@ -632,6 +632,10 @@
       },
       {
         "netclass": "POWER",
+        "pattern": "/Power input and regulators/DC_FB"
+      },
+      {
+        "netclass": "POWER",
         "pattern": "/Power input and regulators/BUCK_OUT"
       },
       {
@@ -740,11 +744,23 @@
       },
       {
         "netclass": "ANALOG",
+        "pattern": "/Port 1 (mini-DIN-6)/P1_RX1200_J"
+      },
+      {
+        "netclass": "ANALOG",
         "pattern": "P1_RX9600"
       },
       {
         "netclass": "ANALOG",
+        "pattern": "/Port 1 (mini-DIN-6)/P1_RX9600_J"
+      },
+      {
+        "netclass": "ANALOG",
         "pattern": "P1_TX"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 1 (mini-DIN-6)/P1_TX_J"
       },
       {
         "netclass": "ANALOG",
@@ -756,11 +772,23 @@
       },
       {
         "netclass": "ANALOG",
+        "pattern": "/Port 2 (mini-DIN-6)/P2_RX1200_J"
+      },
+      {
+        "netclass": "ANALOG",
         "pattern": "P2_RX9600"
       },
       {
         "netclass": "ANALOG",
+        "pattern": "/Port 2 (mini-DIN-6)/P2_RX9600_J"
+      },
+      {
+        "netclass": "ANALOG",
         "pattern": "P2_TX"
+      },
+      {
+        "netclass": "ANALOG",
+        "pattern": "/Port 2 (mini-DIN-6)/P2_TX_J"
       },
       {
         "netclass": "ANALOG",

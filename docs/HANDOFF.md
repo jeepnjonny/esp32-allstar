@@ -98,6 +98,10 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-28 [HW] Draft 4.14, emissions: 33 ohm in series on ETH_SCLK,
+  ETH_MOSI and ETH_CS, MCLK resistors moved to the ESP32 pin, ferrite beads on
+  the radio port lines and the DC input, GND fill on both outer layers. No pin
+  or firmware change.
 - 2026-12-16 [HW] Draft 4.5: DB9 and MAX3232 removed; the CAT port is the
   3.5 mm jack only (RS232 radios via an external adapter). GPIO 41/45/46 roles
   unchanged; ser_line 0 is now "3.5 mm (TX and RX)". The 74LVC1G00/07/17
