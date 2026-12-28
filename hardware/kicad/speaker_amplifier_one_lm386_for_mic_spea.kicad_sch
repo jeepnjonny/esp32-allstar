@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "Speaker amplifier (one LM386 for mic speaker + panel speaker)")
-		(date "2026-12-12")
-		(rev "A-draft4")
+		(date "2026-12-28")
+		(rev "A-rc1")
 		(company "ESP32-S3 AllStar node")
 		(comment 1 "Same label name = same wire.")
 		(comment 2 "Arrow labels continue on other sheets.")
