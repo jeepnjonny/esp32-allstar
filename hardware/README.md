@@ -1,9 +1,9 @@
-# Hardware: rev A, draft 4
+# Hardware: rev A, release candidate 1 (RC1)
 
 Schematic, BOM and simulations for the ESP32-S3 AllStar node. Licence:
 CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 
-> **Status:** schematic and a first PCB. Net-checked and ERC clean (0 errors),
+> **Status:** first release candidate: schematic and PCB. Net-checked and ERC clean (0 errors),
 > not yet breadboard-verified.
 > The PCB is 142 x 92 mm, 4 layers: L2 (In1.Cu) is the solid GND plane and
 > L3 (In2.Cu) is one +3V3 pour (+5V, +5VA and +3.3VA are tracks). Net classes are
@@ -11,7 +11,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 > review (see [Routing](#routing)); it still needs a check by eye in KiCad.
 > Work through
 > [Check before layout](#check-before-layout) first. Drafts 4 to 4.3 (two radio ports, CAT port, review fixes) were edited outside KiCad: open it in
-> KiCad 10 and tidy the new sheets. `allstar_node.pdf` is re-plotted at draft 4.16;
+> KiCad 10 and tidy the new sheets. `allstar_node.pdf` is re-plotted at RC1;
 > the block-diagram image still shows draft 3.
 
 ![Block diagram, schematic page 1](../docs/images/schematic-block-diagram.png)
@@ -20,13 +20,13 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 
 | Path | What |
 |---|---|
-| [`allstar_node.pdf`](allstar_node.pdf) | The schematic plot, draft 4.16 (15 pages) |
+| [`allstar_node.pdf`](allstar_node.pdf) | The schematic plot, RC1 (15 pages) |
 | `kicad/` | KiCad 10 project. Open `allstar_node.kicad_sch`. **This is the source of truth** |
 | [`kicad/allstar_node.kicad_pcb`](kicad/allstar_node.kicad_pcb) | First PCB: 142 x 92 mm outline for a 150 x 100 mm box, 4 layers, front and back panel parts, the ESP32 module, WIZ850io sockets, the antenna keep-out and test points placed. L2 (In1.Cu) solid GND plane and L3 (In2.Cu) +3V3 pour; +5V, +5VA, +3.3VA and signals on F.Cu and B.Cu only, with stitched GND fill around them. Autorouted pass (Freerouting 2.6) on this stack-up, reviewed; open items in [Routing](#routing). `tools/make_pcb.py` built the outline and parts; later edits are in the KiCad project |
 | `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED, plus placeholder mini-DIN-6 and 2.5 mm jack footprints) |
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
 | [`fcc_label_ESP32-ALLSTAR.svg`](fcc_label_ESP32-ALLSTAR.svg) | FCC compliance label for the enclosure, 70 x 30 mm (see [FCC label](#fcc-label)) |
-| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (draft 4.16 with the later +3.3VA move, made with `kicad-cli`) |
+| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (RC1, Gerbers made with `kicad-cli`) |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
 | `net_check.txt` | Draft 4 net check: every draft 3 connection that should survive is unchanged, plus the intended new nets |
@@ -280,7 +280,7 @@ Nothing has been measured. Jonny's edits in KiCad:
 
 - L3 (In2.Cu) is one +3V3 pour. +5V, +5VA and +3.3VA are tracks. The clock tracks cross no pour seam now (12 before).
 - P2_RX1200 rerouted: 25 mm, 5.0 mm from the nearest unfiltered J3 pin. FB8, C69 and R72 moved.
-- +3.3VA moved from 0.28 mm to 5.1 mm away from the unfiltered J3 pins. Moved again after 4.16 (B.Cu, y 99.3 mm): it is now 2.4 mm from the nearest J3 pins (5 and 6) and passes under the jack-side pads of the radio port beads, with L2 and L3 between them.
+- +3.3VA moved from 0.28 mm to 5.1 mm away from the unfiltered J3 pins. RC1 moves it again, see [RC1 changes](#rc1-changes).
 
 Added on top, by script:
 
@@ -288,6 +288,13 @@ Added on top, by script:
 - C129 (100 nF, +3V3 to GND) beside R110 and R111, C130 beside R20 and R51. The Ethernet SPI clock and MCLK change from the GND plane to the +3V3 plane there, and the caps give their return current a short path.
 - A 0.01 mm leftover +3.3VA track removed; labels of C100, C101, R87, R88, R89, R111 and D15 moved clear.
 - DRC: 0 errors, 0 unconnected, 0 parity issues. ERC: same 40 existing messages as 4.15.
+
+### RC1 changes
+
+- +3.3VA rerouted on B.Cu (y 98.6 mm). It is 3.1 mm from the nearest unfiltered J3 pins (5 and 6), compared with 5.1 mm in 4.16, and passes under the middle of the radio port beads. L2 and L3 lie between the track and the beads. Not measured.
+- Silkscreen: board name, revision and company text, a JLCJLCJLCJLC text for the JLC order number, and the labels of C129, C130, FB1, FB16 and R87 moved.
+- Every schematic sheet is marked A-rc1, and the old draft 4 and MAX3232 text on page 1 is corrected. No part, net or pin change from 4.16.
+- DRC: 0 errors, 0 unconnected, 0 parity issues. ERC: same 40 existing messages as 4.16.
 
 The review below was written for the 4.9 route. Its length and gap numbers,
 and all it says about pours on L3, are out of date where this section or the revision history says otherwise.
@@ -339,6 +346,7 @@ path. Check them on the breadboard.
 
 | Draft | Date | Main changes |
 |---|---|---|
+| RC1 | 2026-12-28 | First release candidate. +3.3VA rerouted on B.Cu near J3, silkscreen texts added and labels moved (Jonny). Sheets marked A-rc1. No part, net or GPIO change from 4.16. PDF and Gerbers rebuilt; the BOM and the JLC BOM and placement files came out unchanged. See [RC1 changes](#rc1-changes). Not measured |
 | 4.16 | 2026-12-28 | Third emissions pass, schematic and PCB. Jonny: L3 is one +3V3 pour, P2_RX1200 rerouted, +3.3VA moved away from the J3 pins, FB8, C69 and R72 moved. Added: beads FB15 and FB16 on the speaker-mic mic and sleeve lines (D15 moved), 100 nF C129 and C130 from +3V3 to GND beside the SPI and MCLK resistors. BOM, PDF and JLC production files rebuilt; no new part number on the JLC order. No GPIO change. See [Draft 4.16 changes](#draft-416-changes-emissions-third-pass). Not measured |
 | 4.15 | 2026-12-28 | Second emissions pass, schematic and PCB. R113 on ETH_MISO at J13. Beads and 100 pF on the CAT jack (FB13, FB14, C127, C128); D11 and D12 swapped. VBUS caps C123, C126 at J1. C124 on DC_F. Buck: R115 (0 ohm) in series with C15, and unfitted snubber pads R114, C125. Jonny's track tidying, R9 and C16 moved. BOM, PDF and JLC production files rebuilt; no new part number on the JLC order. No GPIO change. See [Draft 4.15 changes](#draft-415-changes-emissions-second-pass). Not yet checked by eye in KiCad or measured |
 | 4.14 | 2026-12-28 | Emissions changes, schematic and PCB, before the first board order. 33 ohm series resistors on Ethernet SCLK, MOSI and CS (R110 to R112). MCLK resistors R20 and R51 moved from the converters to the ESP32 pin. A 600 ohm ferrite bead (C1002, Basic) on each radio port line, FB2 to FB11; the 100 pF caps moved to make room. FB12, 600 ohm 3 A (C357023, Extended), in the DC input; D3 moved and turned. GND fill on F.Cu and B.Cu with stitching vias. R23 moved. BOM, PDF and JLC production files rebuilt. No GPIO change. See [Draft 4.14 changes](#draft-414-changes-emissions). Not yet checked by eye in KiCad or measured |

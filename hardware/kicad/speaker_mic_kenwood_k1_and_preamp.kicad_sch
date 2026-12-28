@@ -6,8 +6,8 @@
 	(paper "A2")
 	(title_block
 		(title "Speaker mic (Kenwood K1) and preamp")
-		(date "2026-12-04")
-		(rev "A-draft3")
+		(date "2026-12-28")
+		(rev "A-rc1")
 		(company "ESP32-S3 AllStar node")
 		(comment 1 "Same label name = same wire.")
 		(comment 2 "Arrow labels continue on other sheets.")

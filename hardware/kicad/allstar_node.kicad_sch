@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "ESP32-S3 AllStar node")
-		(date "2026-12-09")
-		(rev "A-draft4")
+		(date "2026-12-28")
+		(rev "A-rc1")
 		(comment 1 "Block diagram: each box is a sheet")
 	)
 	(lib_symbols)
@@ -582,7 +582,7 @@
 		)
 		(uuid "5c631b28-4e66-40ca-b771-cbaabf0e13f8")
 	)
-	(text "Status: draft 4 edited from draft 3 by script; net check matches the intended netlist. Run ERC and re-plot the PDF in KiCad. Not yet breadboard-verified."
+	(text "Status: release candidate 1. ERC and DRC: 0 errors. Not yet breadboard-verified."
 		(exclude_from_sim no)
 		(at 20 274 0)
 		(effects
@@ -649,7 +649,7 @@
 		)
 		(uuid "70b8ba91-d03c-4b5c-a8b6-064f464024c4")
 	)
-	(text "MAX3232, DB9 male: TCP to serial"
+	(text "3.5 mm jack, logic level: TCP to serial"
 		(exclude_from_sim no)
 		(at 352 118 0)
 		(effects
@@ -808,7 +808,7 @@
 		)
 		(uuid "b8105601-b4da-45c0-a105-e6743c64d5f7")
 	)
-	(text "ESP32-S3 AllStar node - rev A draft 4 (2026-12-09) - block diagram"
+	(text "ESP32-S3 AllStar node - rev A release candidate 1 (2026-12-28) - block diagram"
 		(exclude_from_sim no)
 		(at 130 18 0)
 		(effects

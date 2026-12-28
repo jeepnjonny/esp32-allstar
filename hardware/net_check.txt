@@ -1,3 +1,10 @@
+Net check, RC1 (2026-12-28)
+===========================
+
+kicad-cli 10.0 netlists of draft 4.16 and RC1 were compared: no net changed.
+ERC: the same 40 messages as 4.16. PCB: 0 DRC errors, 0 unconnected, 0 schematic
+parity issues.
+
 Net check, draft 4.16 (2026-12-28)
 ==================================
 

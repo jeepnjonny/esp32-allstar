@@ -98,6 +98,8 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-28 [HW] Rev A release candidate 1: +3.3VA rerouted near J3, silkscreen
+  texts. No part, net, pin or firmware change from draft 4.16.
 - 2026-12-28 [HW] Draft 4.16, emissions: L3 is one +3V3 pour, beads on the
   speaker-mic mic and sleeve lines (FB15, FB16), 100 nF beside the SPI and MCLK
   resistors (C129, C130). No pin or firmware change.
