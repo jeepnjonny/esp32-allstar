@@ -164,8 +164,7 @@ board top), behind a Ø18 honeycomb grille (31 hex holes, 2.2 mm across
 flats, 0.7 mm walls). Three ribs (3 mm tall) locate its rim; fix it with the
 ring of double-sided tape on its front. The grille prints fine face-down:
 the holes go straight through. The lead runs about 48 mm to the speaker
-header J11 (case X ~35-38, Y ~14-20), well within the 80 mm leads. The BOM
-still says "40 mm on top panel"; that note is out of date.
+header J11 (case X ~35-38, Y ~14-20), well within the 80 mm leads.
 
 
 ### Back plate

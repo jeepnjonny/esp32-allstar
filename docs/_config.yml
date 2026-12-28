@@ -18,13 +18,10 @@ relative_links:
 # Internal notes, test logs and plans are not part of the documentation site.
 exclude:
   - HANDOFF.md
-  - radio-profiles-plan.md
+  - radio-profiles.md
   - testruns/
-  - quick-start-radio-less.md
-  - breadboard-codecs.md
-  - breadboard-ethernet.md
-  - breadboard-full.md
-  - images/breadboard-*.png
+  - breadboard.md
+  - images/breadboard.png
 
 defaults:
   - scope:

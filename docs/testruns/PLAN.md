@@ -16,16 +16,6 @@ run logs. The scripts are:
 
 Run one script at a time. Each one changes links, sockets or the boot slot.
 
-State on 2026-12-14: the suite is the normal way to test the node. One command
-runs every block and prints one verdict. D3 is fixed (the word pack is in PSRAM
-now, so an announcement cannot stop CPU 0 for seconds); the 10 min 8-link soak
-in the suite proves it on each run. The last full run, 14:15 to 14:32,
-exited 0 with all six blocks (the release gate included):
-`docs/testruns/2026-12-14-suite.log`. The
-image on the node was checked against the tree (app, bootloader and partition
-table match the build files; the `/` ETag `54b0b91d9` is the start of the built
-ELF sha256); see `README.md`.
-
 ## Health gate: run this first
 
 Do not start a block until the gate passes. A test on a node that resets measures
@@ -90,33 +80,125 @@ any block fails, so `python tools/suite.py …` is the pass/fail answer.
 
 ### What the 8-link soak asserts
 
-- All 8 nodes link up (3 own, 5 public that answered on 2026-12-13), at least 7
-  stay up in every status sample, each steady link is up in at least 90 % of the
-  samples, and all steady links are up in the last sample. 55553 is a public
-  parrot that hangs up after about 10 minutes by design: it is dialed again each
-  time and its gaps are reported, not failed. `--reconnect NODE` marks another
-  such node. A drop of two links at once, a steady link under 90 %, or a steady
-  link down at the end fails the block.
-- Uptime never goes back, the reset reason never changes, and uptime grows by at
-  least 90 % of the wall time, so a reboot fails the block.
-- `/api/status` answers every sample (one quick retry per sample).
-- `audio_overruns` does not change, and internal RAM stays above 8 KB.
-- Every tone keys the parrot and comes back with at least 8 s of unbroken audio.
-  A pause of more than 2 s inside the echo ends the run and fails the block. The
-  wait before the echo is not a gap: the parrot records the tone and repeats it
-  after unkey.
-- Lost frames stay under 5 % of played plus lost for the parrot link.
-- `max_links` and the links are put back at the end, on success and on failure.
+- all 8 links up at the start, never fewer than 7 at any sample, each steady link
+  up in at least 90 % of the samples, and all steady links up in the last sample.
+  55553 is a public parrot node that hangs up after about 10 minutes by design:
+  it is dialed again every time it leaves, and its gaps are reported but do not
+  fail the block. Mark another such node with `--reconnect NODE`. A drop of two
+  links at once, a steady link under 90 %, or a steady link down at the end fails
+  the block;
+- uptime never drops, the reset reason never changes, and uptime grows by at
+  least 90 % of the wall time, so a reboot fails the block;
+- `/api/status` answers at least 99 % of the samples (one quick retry per sample; 2
+  misses are always allowed), and is never silent for more than 60 s;
+- `audio_overruns` does not change and internal RAM stays above 8 KB;
+- at least 99 % of the tones key the parrot and come back with at least 8 s of unbroken
+  audio, and a pause over 2 s ends a stretch (1 miss is always allowed);
+- under 5 % lost frames for the parrot link, and a clean console with `--com`.
+
+It puts `max_links` and the links back at the end, on success and on failure.
 
 A node that is down at the first dial fails the block with its name and the node's
 reason. That is a test-environment fault, not a firmware limit: the firmware has
 10 link slots, and the block uses 8.
 
+## Misuse: `loadtest.py --abuse`
+
+One opt-in phase for misuse traffic, off by default. It runs as phase 9, before
+the soak, and pauses the status sampler while it runs, so a stall it causes is
+not counted as an unreachable node. It waits 5 s at the end for the node to free
+the sockets it left.
+
+    python tools/loadtest.py --host 10.80.211.251 --password … --abuse
+
+| Step | What it sends | PASS when |
+|---|---|---|
+| 9a | 10 bad bodies to `/api/config` and `/api/sched`: not JSON, null, array, wrong types, duplicate keys, 200-level nesting, 6 KB string, 16 KB junk, over the 16 KB cap, empty | Every answer is below 500, and the node answers `/api/status` after |
+| 9b | 12 calls that need a login, with no cookie: config read and write, OTA info, logs, schedule, voice list and delete | Every call gets 401 or 403 |
+| 9c | 3 wrong passwords | Every one is refused (this stays under the limit of 5 per address) |
+| 9d | 5 more logins (the node keeps 4 sessions) | Status still answers after the oldest session is pushed out |
+| 9e | 8 clients that read 16 bytes and then stop, held 10 s | The node closes at least one of them, and `/api/status` answers while they are held |
+| 9f | 20 websocket handshakes | The node refuses or closes some, keeps at most 5 open (`WS_MAX`), and `/api/status` answers while they are held |
+| 9g | Fill the table with the links already up, or with one static peer; set `max_links` to that count, then dial another static peer, then give it one slot more | The peer gets `no free link (limit is N)` from the link code, then links up with one slot more, so its name resolves; `max_links` goes back and only the links the step made are dropped |
+| 9h | 2 KB junk OTA image (needs `--abuse-danger`) | Answer is 400 to 499, and the running firmware stays |
+
+`--abuse-danger` also sends `/api/reboot`, `/api/factory_reset`, `/api/ota/install`
+and `/api/ota/switch` without a login, and runs 9h. Without the flag these are
+skipped and noted in the log. Use it only when you can reach the unit if it goes
+away: a pass there is not certain.
+
+## Feature tests: `tools/featuretest.py`
+
+Four opt-in phases for user features that no other run touches. Nothing runs
+without its flag.
+
+    python tools/featuretest.py --host 10.80.211.251 --password … --audio-listen --sched --voice
+    python tools/featuretest.py --host 10.80.211.251 --password … --ota
+    python tools/featuretest.py --host 10.80.211.251 --password … --ota-install --ota-switch
+
+| Flag | What it sends | Pass when |
+|---|---|---|
+| `--audio-listen` | 4 dashboard websockets send `L1`, then one closes and a 5th asks | The first 3 are accepted, the 4th gets `{"busy":true}`, and the slot works again after a close |
+| `--ota` | Slot read, GitHub update check, two 2 KB junk uploads at the same time | Both uploads get 4xx, none is accepted, and the running version is unchanged |
+| `--ota-install` | Check the release, `POST /api/ota/install`, then poll the progress | State `done`, the node reboots and comes back, and the version changed |
+| `--ota-switch` | With `--ota-install`: `POST /api/ota/switch` | The node comes back on the old version (rollback works) |
+| `--sched` | Read, `preview`, one real entry 3 minutes out (`*806`), then a bad entry and 21 entries | Preview times are future and sorted; the live entry runs with result `ok` and is deleted; both bad saves answer 400 and the stored list is unchanged |
+| `--voice` | A 1 s clip for node 999999, list, delete; a clip, a pack and a delete over the limits | The round trip works, the over-limit uploads answer 400 before the body, and names and used bytes return to their old values |
+
+If the clock is not set, or the first entry runs after boot, the preview has no
+next time: that is reported as a warning, and the refusal checks still run.
+
+`--sched` saves one entry only when the schedule is empty. It uses `*806`
+(disconnect all, and there is nothing to disconnect), 3 minutes ahead, waits for
+the node's own `result: ok`, then deletes it. A schedule that already has
+entries is not touched. The live run is a warning when the clock is unset, the
+time is within 3 minutes of midnight, a link is up (`*806` would drop it), or
+`*806` is not in the command table.
+
+Safety: `--voice` only adds and removes node 999999, and skips if such a clip
+already exists. `--ota` never flashes a good image. `--ota-install` is the slow,
+risky one: it needs internet on the node and a unit you can reach.
+`--ota-install` checks the release first (`tools/otarelease.py`): normal latest
+release, one asset named `esp32-allstar.bin`, tag above the running version, and
+the asset's embedded version equal to the tag. A bad release stops it before the
+node installs anything. The gate has its own fixture test, which needs no node
+or network: the suite runs `tools/test_otarelease.py` first on every pass. It
+covers no release, prerelease, draft, old tag, wrong asset, extra asset, stale
+image and a good release (`2026-12-14-ota-release-check.log`).
+
+## Inbound calls: `tools/inboundtest.py`
+
+Every other run dials out. This one sends raw IAX2 to UDP 4569 and prints the
+node's own answer to each call. The web login is only for the health checks.
+
+    python tools/inboundtest.py --host 10.80.211.251 --password … \
+        --phone-user bob --phone-pass secret
+
+| Test | Pass when |
+|---|---|
+| Unknown caller (node 999999) | REJECT `Address does not match node registration` |
+| Wrong node number (node 1) | REJECT `No such node` |
+| No caller number | REJECT `Calling node number missing` |
+| GSM-only codec | REJECT `No compatible codec (ulaw required)` |
+| Phone login | AUTHREQ with a challenge, then ACCEPT after MD5(challenge + password); the link shows in `/api/status` and clears after HANGUP |
+| Flood, 300 bogus NEW frames | The node answers `/api/status` after, uptime did not go back, reset reason is the same, and links return to the count before the flood |
+| 5 wrong passwords | All 5 are refused, and the next try is refused with `Too many attempts, wait 5 minutes` before any challenge |
+
+The flood shapes are: unknown caller, unknown user, cut-short datagram, junk
+payload, IE length past the end, 1200-byte datagram, and a random type and
+subclass.
+
+The password phase runs last, because it locks this computer's address for 5
+minutes, the web login too. The flood fills inbound link slots for 15 s each, so
+the script stops if the node has links up unless you add `--allow-links`.
+Without `--phone-user` the login and password tests are named as skipped: a
+phone account must exist in the node's settings.
+
 ## CAT control: the radio on the CAT jack
 
 `tools/cattest.py` tests radio control and the TCP pass-through end to end.
 It needs a radio wired to the CAT jack and Settings > CAT port set to it (a
-G90 on the breadboard: see [`../breadboard-full.md`](../breadboard-full.md)).
+G90 on the breadboard: see [`../breadboard.md`](../breadboard.md)).
 The suite runs it only with `--cat`, after the feature tests and before the
 misuse block. `--freq` picks the test frequency in MHz. Without it, the block
 uses a calling frequency for the selected radio profile: 14.074 when the
@@ -254,7 +336,7 @@ Not in the block (check these by hand):
   in Settings > CAT port: copy a built-in, edit and save the copy, reload the
   page, delete it, then Delete all custom profiles.
 - Built-in band edges and power against a real radio; mark the flagged rows
-  in `docs/radio-profiles-plan.md` section 6.2 as confirmed or fix them with
+  in `docs/radio-profiles.md` as confirmed or fix them with
   an override.
 - DTMF commands `*61`, `*66` and `*65`, and a password login when DTMF
   logins are set up. Unsupported controls and out-of-band frequencies answer
@@ -297,7 +379,7 @@ check failed. Record the result and the log in `README.md`.
 10. Clear about 30 minutes for the suite, and 30 more for an OTA install. The OTA
     install block needs a person watching the unit.
 11. For a CAT run: wire the radio to the CAT jack (G90 bench wiring in
-    `docs/breadboard-full.md`), turn the radio on first, put it on a dummy load
+    `docs/breadboard.md`), turn the radio on first, put it on a dummy load
     or a quiet frequency, and set Settings > CAT port (for a G90 on the
     breadboard: Xiegu G90, 19200, *3.5 mm (TX and RX), inverted*, CI-V address
     blank). The test never keys the transmitter, but it changes frequency,
@@ -413,6 +495,25 @@ change it and keep the log that shows why.
 | 8-link soak in the suite | 10 minutes |
 | Whole suite, default | about 16 minutes |
 | Whole suite with `--cat` | about 18 minutes |
+
+## Limits
+
+| Check | Limit |
+|---|---|
+| `loadtest.py` status samples | 1 % may be missed, and always 2; no silence over 60 s (unchanged) |
+| `loadtest.py` tones | 5 % may miss, and always 1 |
+| `soak8.py` status samples | 1 % may be missed, and always 2; no silence over 60 s. A short silence no longer ends the soak |
+| `soak8.py` tones and echoes | 1 % may miss, and always 1 |
+
+A restart by the test's own watchdog is named as such and is not counted as a crash. The
+10 min silence before it still fails the run.
+
+### A PASS can hide a stall
+
+`--audio` only fails below
+95 % of tones keyed, and HTTP only fails below 99.5 % success and p99 5 s. One
+stall in 76 531 requests stays inside both. Read the per-phase HTTP error line,
+not only the final RESULT, when looking for this class of fault.
 
 ## Stop rules
 

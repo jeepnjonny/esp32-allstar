@@ -18,7 +18,7 @@ The node is one board with these blocks:
 
 | Block | Description |
 |---|---|
-| MCU | ESP32-S3-WROOM-1U-N16R8 module (16 MB flash, 8 MB PSRAM). WiFi antenna on a u.FL connector to an SMA antenna |
+| MCU | ESP32-S3-WROOM-1-N16R8 module (16 MB flash, 8 MB PSRAM) with a built-in WiFi antenna |
 | Power | 8 to 15 V DC barrel jack through an AP63200 buck converter, or 5 V USB-C. Separate 3.3 V digital (AMS1117) and analog (XC6206) regulators. USB-C is also the console and flashing port |
 | Audio converters | Two PCM1808 ADCs and two PCM5100A DACs on I2S. Pair 1 runs port 1 RX/TX, the speaker mic and the panel speaker. Pair 2 runs port 2 RX/TX |
 | Audio conditioning | LMV358 buffers and a 30 dB mic preamp, RX gain jumper (x1 / x4 / x10) per port, optional 30 dB TX pad per port, LM386 speaker amplifier with a panel volume pot |
@@ -101,7 +101,7 @@ The node is one board with these blocks:
 |---|---|
 | PCB size | 142 x 92 mm, 4 layers, 1.6 mm thick |
 | Planned enclosure | 150 x 100 mm extruded box |
-| Panel connectors | Front: K1 mic jacks, LEDs, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CONFIG button, CAT jack, Ethernet RJ45, antenna |
+| Panel connectors | Front: K1 mic jacks, LEDs, volume knob, USB-C. Back: DC jack, two mini-DIN-6, CONFIG button, CAT jack, Ethernet RJ45 |
 | Mounting | Board-mounted connectors and status light pipes |
 
 ## Firmware and licences

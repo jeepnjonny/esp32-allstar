@@ -17,6 +17,9 @@ hardware/kicad/*-backups/
 hardware/kicad/*.lck
 hardware/kicad/_autosave-*
 
+# ngspice output, rebuilt from hardware/sim/*.cir
+hardware/sim/*.txt
+
 # JLCPCB Tools plugin: keep only the files to order
 hardware/kicad/*.kicad_sch_old
 hardware/kicad/jlcpcb/*

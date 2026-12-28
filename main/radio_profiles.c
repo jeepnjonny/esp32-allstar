@@ -119,8 +119,8 @@ static const rp_band_t B_G90[] = {
     HF_US_LOW, M60_R2, HF_US_HIGH,
 };
 
-// Bands follow docs/radio-profiles-plan.md section 6.2. 60 m on the FT-991A
-// waits for a bench check (plan note), so it is not in the built-in table.
+// Bands follow docs/radio-profiles.md. 60 m on the FT-991A
+// waits for a bench check (see there), so it is not in the built-in table.
 static const radio_profile_t RP_BUILTINS[RP_BUILTIN_COUNT] = {
     { "ts480", "Kenwood TS-480", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
     { "ts590", "Kenwood TS-590S/SG", B_KW_TS, NB(B_KW_TS), CATP_KENWOOD, 0x00, CAPS_KHF, 100, .builtin = true },
