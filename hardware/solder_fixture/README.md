@@ -14,7 +14,7 @@ with no supports.
 | J12, J13 (Ethernet sockets) | 3 mm deep cup that keeps them upright |
 | J2 (DC jack), J8 (CAT jack), J10 (K1 jacks) | Flat pad. The pegs on J8 and J10 are 0.9 mm in 1.2 mm holes, so they locate the jack but do not grip |
 | J3 (mini-DIN), RV1 (pot), SW2 (CONFIG) | Hold themselves with board locks or snap-in legs. The fixture only leaves room for them |
-| U5 (ESP32 module), J11 (speaker connector) | Surface mount: solder these first, from the top. The fixture clears them |
+| U5 (ESP32 module), J11 (speaker connector) | Surface mount, fitted by JLCPCB. The fixture clears them |
 
 Three posts under bare board stop it bending under the iron.
 
@@ -26,7 +26,7 @@ Three posts under bare board stop it bending under the iron.
 
 ## Use
 
-1. Solder U5 and J11 from the top.
+1. If JLCPCB did not fit U5 and J11, solder them first, from the top.
 2. With the board component side up, press in J3, RV1 and SW2, then put the
    loose parts in their holes.
 3. Lower the fixture upside down over the board. The dual mini-DIN goes in the
