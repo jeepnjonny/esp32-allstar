@@ -129,9 +129,8 @@ These are the choices that a setting doesn't fix by itself:
   adds the clear-channel wait and never repeats its own input).
 - **Stuck COS lockout** is 10 minutes on every port that is on, off on
   ports that are off.
-- *Panel speaker* is not in the presets: that setting is going away with
-  the panel speaker switch (see [HANDOFF](../../docs/HANDOFF.md) FW-1), and
-  a file naming it would then be refused.
+- *Panel speaker* is not in the presets, so a restore leaves your setting as
+  it is.
 
 ## Checking the files
 

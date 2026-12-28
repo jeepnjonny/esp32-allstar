@@ -2,7 +2,7 @@
 // Radio profiles: per-model TX band limits, maximum power and capability
 // flags. The built-in table lives in flash; a plain text override file adds
 // or replaces profiles in RAM. The parser and checks are pure C (no ESP-IDF
-// calls) so the host tests run them. See docs/radio-profiles-plan.md.
+// calls) so the host tests run them. See docs/radio-profiles.md.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

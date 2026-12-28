@@ -76,10 +76,6 @@ box. There is no Raspberry Pi and no Asterisk. It:
 
 ## 3. Connections
 
-![Front and back panels](images/enclosure-panels.png)
-
-*Panel sketch: the final enclosure may differ.*
-
 | Connector | Panel | Use |
 |---|---|---|
 | DC jack (5.5 x 2.1 mm) | Back | 8 to 15 V DC, centre positive |

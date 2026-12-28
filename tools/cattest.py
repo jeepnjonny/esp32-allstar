@@ -5,7 +5,7 @@
   python tools/cattest.py --host 10.80.211.251 --password ADMIN --freq 146.520
 
 Needs a radio on the CAT jack (for a Xiegu G90 on the breadboard, see
-docs/breadboard-full.md) and Settings > CAT port already set to it. If *Radio
+docs/breadboard.md) and Settings > CAT port already set to it. If *Radio
 to control* is Off, the script runs Detect radio first. Put the radio on a
 dummy load or a quiet frequency: the test changes frequency and mode, sends
 low power and simplex where the model supports them, never keys the

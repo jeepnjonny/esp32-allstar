@@ -45,8 +45,8 @@ EXTRA = {
         "2.2n", "C1604", "Basic", "JLC assembly",
         "DAC output filter with 470 ohm, 50 V X7R"),
     ("ESP32-S3-WROOM-1-N16R8", "allstar:ESP32-S3-WROOM-1_GndHole"): (
-        "ESP32-S3-WROOM-1-N16R8", "C2913202", "Extended", "Hand-solder",
-        "PCB antenna: keep the copper keep-out clear. IO35-37 used by octal PSRAM: leave NC. Ground pad soldered from the bottom through the 1.0 mm hole"),
+        "ESP32-S3-WROOM-1-N16R8", "C2913202", "Extended", "JLC assembly",
+        "PCB antenna: keep the copper keep-out clear. IO35-37 used by octal PSRAM: leave NC. If you hand-solder it, do the ground pad from the bottom through the 1.0 mm hole"),
     ("BZT52C10", "Diode_SMD:D_SOD-123"): (
         "BZT52C10", "C19077408", "Extended (Preferred)", "JLC assembly",
         "10 V zener from Q1 gate to GND: clamps Q1 Vgs (max 12 V) to 10 V before the buck starts"),
@@ -74,19 +74,15 @@ EXTRA = {
         "DC 8-15V", "C16214", "Extended", "Hand-solder (through-hole)",
         "5.5x2.1 mm, centre positive. Rear panel. Hand-solder."),
     ("1.25-2P", "JLCImport:1_25-2P"): (
-        "Speaker 8R (Molex PicoBlade 53398-0271 1.25 mm 2-pin, hand-solder)", "", "not stocked / hand-solder",
-        "Hand-solder (through-hole)",
-        "25 mm round 8 ohm 1 W speaker on the front panel. Same 1.25 mm PicoBlade header as RTB-1."),
+        "1.25-2P speaker header (SHOU HAN)", "C393945", "Extended", "JLC assembly",
+        "Panel speaker: 25 mm round, 8 ohm, 1 W, 80 mm leads, 1.25 mm 2-pin plug. PicoBlade style, same part as J7 on the Radio Test Box"),
     ("A10k (log)", "JLCImport:Pot_Alps_RK09K1110A0J"): (
         "Bourns PTV09A-2020F-A103 A10k (log)", "", "buy (DigiKey PTV09A-2020F-A103-ND)", "Hand-solder (through-hole)",
         "Front-panel speaker volume, before the LM386; pin 3 (CW) = signal. 9 mm side mount, 6 mm flatted 20 mm shaft, "
         "centre 10 mm above PCB. Same pads as the Alps RK09K footprint (RK09K is out of stock; LCSC has only the linear C209767)"),
-    ("SW_Slide_DPDT", "allstar:Switch_Slide_DPDT_MST22D18G2_125"): (
-        "MST22D18G2 125", "C2906280", "Extended", "JLC assembly",
-        "One per TX port. Slide toward pins 1/4 = full level; toward pins 3/6 = 30 dB pad."),
     ("Open", "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm"): (
         "Open", "", "", "JLC assembly",
-        "Solder jumper: JP1, JP2 close for an open-collector COS output; JP5 closes mic +V"),
+        "Solder jumper: JP1, JP2 close for an open-collector COS output; JP3 closes mic +V"),
     ("0", "Resistor_SMD:R_0603_1608Metric"): (
         "0", "C21189", "Basic", "JLC assembly",
         "DAC SCK low = internal PLL from BCK, the default (R22, R50). R115: buck bootstrap, in series with C15; a few ohms here slows the SW edge"),
@@ -102,7 +98,7 @@ EXTRA = {
     ("K1 JACK PAIR", "allstar:Kenwood_K1_Jack_3.5mm_2.5mm_Horizontal"): (
         "K1 JACK PAIR (SJ1-3523N + SJ1-2503A)", "C20182914", "3.5 mm Extended; 2.5 mm buy (no LCSC)",
         "Hand-solder (through-hole)",
-        "One each: 3.5 mm CUI SJ1-3523N (LCSC C20182914) + 2.5 mm CUI SJ1-2503A (DigiKey CP1-2503A-ND). One combined footprint, 11 mm centre spacing. Pads 1/2/3 = mic tip/ring/sleeve, 4/5/6 = speaker tip/ring/sleeve."),
+        "One each: 3.5 mm CUI SJ1-3523N (LCSC C20182914) + 2.5 mm CUI SJ1-2503A (DigiKey CP1-2503A-ND). One combined footprint, 11.5 mm centre spacing. Pads 1/2/3 = mic tip/ring/sleeve, 4/5/6 = speaker tip/ring/sleeve."),
     ("CAT 3.5 mm (SJ1-3523N)", "allstar:Jack_3.5mm_CUI_SJ1-3523N_Horizontal"): (
         "CAT 3.5 mm (SJ1-3523N)", "C20182914", "Extended; buy (DigiKey CP1-3523N-ND, no LCSC stock)",
         "Hand-solder (through-hole)",
@@ -113,30 +109,19 @@ EXTRA = {
         "Buck 8-15 V -> 5.2 V, 2 A, 500 kHz; skips pulses below about 0.15 A (calculated)"),
     ("4.7k", "Resistor_SMD:R_0603_1608Metric"): (
         "4.7k", "C23162", "Basic", "JLC assembly",
-        "CAT tip pull-up (R69), ring series resistor (R72)"),
+        "CAT tip pull-up (R77), ring series resistor (R80)"),
     ("10k", "Resistor_SMD:R_0603_1608Metric"): (
         "10k", "C25804", "Basic", "JLC assembly",
         "pull-downs and pull-ups; R6/R7 set the Q1 gate divider (DC present -> USB FET off)"),
     ("USB-C 5V", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"): (
         "USB-C 5V", "C165948", "Extended", "JLC assembly",
         "5 V sink (5.1k on CC), a valid power source: no DC needed, 500 mA host limit. Front panel. Also the console and flashing port"),
-    ("SERIAL DB9 (male)", "Connector_Dsub:DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"): (
-        "SERIAL DB9 (male)", "", "check (male version of C75749)", "Hand-solder (through-hole)",
-        "RS232 CAT port, PC-style DTE pinout: 2 RXD in, 3 TXD out, 5 GND. Pins 1, 4, 6, 7, 8, 9 not connected (no CTS/RTS). Rear panel, hand-solder."),
 }
 
 DNP_NOTE = {
     "R114": "DNP: buck SW snubber with C125, choose on the bench (start 10 ohm, 470 pF)",
     "C125": "DNP: buck SW snubber with R114, choose on the bench (start 10 ohm, 470 pF)",
-    "R15": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
-    "R42": "DNP option: clock the DAC from MCLK (256 fs) instead of its PLL",
-    "R35": "DNP: divider bottom",
-    "R38": "DNP: divider bottom",
-    "R62": "DNP: divider bottom",
-    "R65": "DNP: divider bottom",
 }
-DNP_COMMENT = {"R15": "0", "R42": "0", "R35": "10k", "R38": "10k", "R62": "10k",
-               "R65": "10k"}
 DNP_DATA = {
     "0": ("C21189", "Basic"),
     "10k": ("C25804", "Basic"),
@@ -146,8 +131,6 @@ DNP_DATA = {
 
 TP_COMMENT = ("Test point 2 mm pad", "", "", "PCB pad only",
               "2 mm round pad, net name on the silk. No part to fit")
-
-HAND = {"U5": "Hand-solder"}
 
 CAT = [(r"^(C)", 2), (r"^(D|FB|L)", 3), (r"^(Q)", 4), (r"^(R)", 5),
        (r"^(U)", 6), (r"^(SW)", 7), (r"^(J|JP)", 1), (r"^(TP)", 8), (r"^(RV)", 1)]
@@ -211,7 +194,7 @@ def main():
             data = TP_COMMENT
             group = ("TP", fp)
         elif is_dnp == "yes":
-            comment = DNP_COMMENT.get(ref, val)
+            comment = val
             lcsc, jlc = DNP_DATA.get(comment, (None, None))
             if lcsc is None:
                 base = old.get((val, fp_local(fp)))
@@ -226,11 +209,6 @@ def main():
             if data is None:
                 print("NO DATA:", val, fp, ref, file=sys.stderr)
                 data = (val, "check", "check", "JLC assembly", "")
-            group = (data[0], data[1], data[2], data[3], data[4], fp)
-
-        if ref in HAND:
-            comment, lcsc, jlc, _asm, note = data
-            data = (comment, lcsc, jlc, HAND[ref], note)
             group = (data[0], data[1], data[2], data[3], data[4], fp)
 
         if group not in rows:

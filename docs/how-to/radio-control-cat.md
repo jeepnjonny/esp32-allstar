@@ -135,7 +135,7 @@ Notes:
   `FO` line the radio sends back, because that radio sets its VFO by echoing the
   line with the fields changed.
 - Built-ins use region 2 (USA) bands. Values that still need a check on a real
-  radio are listed in `docs/radio-profiles-plan.md`; a different region is a
+  radio are listed in `docs/radio-profiles.md`; a different region is a
   job for the override file. The built-in FT-991A, FT-891, FT-710, FTDX10 and
   X6100 rows do not include 60 m yet.
 - `ic_other` has no band limit, so it accepts any frequency in the global

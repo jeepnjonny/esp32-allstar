@@ -24,7 +24,7 @@ contract and what each side still owes the other. It doesn't repeat the
 5. Status is **fixed** (on `main`, both sides build on it) or **pending**
    (agreed, not yet on `main`).
 
-## GPIO contract (ESP32-S3-WROOM-1U-N16R8)
+## GPIO contract (ESP32-S3-WROOM-1-N16R8)
 
 Not usable: 19/20 (USB, also the console), 26–32 (flash), 33–37 (octal PSRAM).
 
@@ -38,7 +38,7 @@ Not usable: 19/20 (USB, also the console), 26–32 (flash), 33–37 (octal PSRAM
 | 5 | I2S_WS | I2S0 word select (shared with codec pair 2) | fixed |
 | 6 | I2S_DOUT | To PCM5102A 1: left = port 1 TX, right = speakers (LM386) | fixed |
 | 7 | I2S_DIN | From PCM1808 1: left = port 1 RX, right = speaker mic | fixed |
-| 8 | VIN_SENSE | ADC1_CH7, supply divider 100k / 22k | fixed |
+| 8 | VIN_SENSE | ADC1_CH7, supply divider 100k / 12k | fixed |
 | 9 | PTT1_REQ | High = request TX on port 1, external pull-down | fixed |
 | 10 | PTT_HB | Heartbeat into both PTT gates: toggle ≤ 100 ms while either port is keyed | fixed |
 | 11 | PTT2_REQ | High = request TX on port 2, external pull-down | fixed |
@@ -50,7 +50,7 @@ Not usable: 19/20 (USB, also the console), 26–32 (flash), 33–37 (octal PSRAM
 | 17 | COS2 | Port 2 COS, NPN-buffered: pin low = radio COS high | fixed |
 | 18 | COS1 | Port 1 COS, NPN-buffered | fixed |
 | 21 | PTT2_SENSE | Port 2 PTT readback after the gate, via 100k | fixed |
-| 38 | — | **Free.** Was PANEL_SPK_EN until 2026-12-11 (FW-1). On a DevKitC-1 v1.1 it still drives the onboard RGB LED | fixed |
+| 38 | PANEL_SPK_EN | High = panel speaker on (Q6 switches its return, 100k pull-down). On a DevKitC-1 v1.1 it also drives the onboard RGB LED | fixed |
 | 39 | TX_LED | Red LED, active high (1k) | fixed |
 | 40 | STATUS_LED | Green LED, active high (1k) | fixed |
 | 41 | CAT_TIP | 3.5 mm CAT tip read-back through inverter Q8 (CI-V data and our own echo). UART RX moves here for CI-V, inverted | fixed |
@@ -70,9 +70,9 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 - One LM386 (always powered, no supply switch) drives the K1 speaker-mic
   speaker and the panel speaker together, after the front-panel volume pot
-  (RV1). **Firmware can't switch either speaker on its own.** It can only
-  mute both, digitally or with DAC_XSMT (which also mutes both radio ports'
-  TX).
+  (RV1). PANEL_SPK_EN switches the panel speaker alone. The K1 speaker has no
+  switch: firmware can only mute both, digitally or with DAC_XSMT (which also
+  mutes both radio ports' TX).
 - RX audio pin (mini-DIN 4 or 5), RX gain (x1 / x4 / x10) and the TX pad are
   jumpers. Firmware can't read them.
 
@@ -89,15 +89,18 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 | # | Item | Owner | Opened |
 |---|---|---|---|
-| FW-1 | **Panel speaker switch removed from the hardware** (see log 2026-12-11). Remove the firmware side: **pins** `PIN_PANEL_SPK_EN` from `board_pins.h` (keep `PIN_DEVKIT_LED_V11` 38, so `board_init()` still turns a v1.1 dev board's LED off, and fix its comment); `board_set_panel_spk()` from `board.c`/`board.h`, plus the `out_pin(PIN_PANEL_SPK_EN, 0)` call and the GPIO38 comment in `board.c`. **Config** `panel_spk` from `config.h`. Its calls in `audio.c`, `web.c` (status JSON `sys.panel_spk` and the call after a settings save) and `commands.c`. A stored config that still has `panel_spk` must load cleanly. **DTMF** actions `ACT_PANEL_OFF` / `ACT_PANEL_ON` (`panel_off` / `panel_on`) in `cmd_table.h`/`.c` and `commands.c`, the default codes \*01 / \*02 and \*90 / \*91, and `tests/host/test_main.c`. A saved command table that names them must still load (skip unknown actions). **Web UI** `schema.js` (panel_spk help text; `kmic_enable` text says "The panel speaker still plays", which stays true), the dashboard indicator in `dashboard/live.js`, and the speaker-off toast in `settings/sections/tones.js`; rebuild `web/dist`. **Docs** README (features row "panel speaker on/off", GPIO 38 row), `docs/user-guide.md` (Panel speaker setting, \*01/\*02 rows, lines ~305–315 and 582), and the DevKit v1.1 GPIO38 note in `docs/breadboard-codecs.md`. Previews (tone, voice) still play on the speakers; only the on/off goes away | FW | 2026-12-11 |
-| HW-2 | Tidy pages 11–15 in KiCad, run ERC, re-plot `allstar_node.pdf` and re-export the BOM (drafts 4.1 and 4.2 aren't plotted yet) | HW | 2026-12-09 |
-| FW-2 | Phase 0 bench checks in the [README](../README.md#phase-0-bench-checks-still-to-do), especially codec pair 2 as an I2S1 slave and the mic PTT ADC thresholds | FW | 2026-12-04 |
+| HW-2 | Look over schematic pages 11–15 by eye in KiCad (drawn by script) | HW | 2026-12-09 |
+| FW-2 | Bench checks: codec pair 2 as an I2S1 slave and the mic PTT ADC thresholds | FW | 2026-12-04 |
 | FW-3 | Settings are an NVS blob (`json2`) since PR 44, so the 4000-byte string limit no longer applies. Check on the dev board that a change survives a reboot | FW | 2026-12-10 |
 
 ## Log
 
 Newest first. One or two lines each.
 
+- 2026-12-28 [HW] This file corrected to the board: GPIO38 is PANEL_SPK_EN again
+  since draft 4.3 (Q6), so FW-1 (remove the switch from the firmware) is
+  dropped. The firmware still has it. VIN_SENSE is 100k / 12k since 4.3 and the
+  firmware already scales for it.
 - 2026-12-28 [HW] Rev A release candidate 1: +3.3VA rerouted near J3, silkscreen
   texts. No part, net, pin or firmware change from draft 4.16.
 - 2026-12-28 [HW] Draft 4.16, emissions: L3 is one +3V3 pour, beads on the
