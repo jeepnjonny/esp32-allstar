@@ -21,6 +21,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
 | [`fcc_label_ESP32-ALLSTAR.svg`](fcc_label_ESP32-ALLSTAR.svg) | FCC compliance label for the enclosure, 70 x 30 mm (see [FCC label](#fcc-label)) |
 | `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (RC1, Gerbers made with `kicad-cli`) |
+| `kicad/jlcpcb_corrections.csv` | Rotation and offset rules the KiCad JLCPCB Tools plugin needs for this board. The plugin keeps its rules on the PC, not in the project, so import this file (Corrections Manager > Import) on a new PC or if a plugin update loses them. The `^1_25-2P$` rule moves J11 by 0.375 mm: the plugin exports the middle of all pads, JLCPCB places from the footprint origin |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
 | [`enclosure/`](enclosure/README.md) | 3D-printed case and rack ears |
