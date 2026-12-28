@@ -26,7 +26,7 @@ CERN-OHL-S-2.0 ([`LICENSE`](LICENSE)).
 | `kicad/allstar.kicad_sym`, `kicad/allstar.pretty/` | Project symbols and footprints (light-pipe LED, plus placeholder mini-DIN-6 and 2.5 mm jack footprints) |
 | [`allstar_node_bom.csv`](allstar_node_bom.csv) | BOM with LCSC numbers, JLC Basic/Extended and who fits each part. Built from the schematic by `tools/make_bom.py` |
 | [`fcc_label_ESP32-ALLSTAR.svg`](fcc_label_ESP32-ALLSTAR.svg) | FCC compliance label for the enclosure, 70 x 30 mm (see [FCC label](#fcc-label)) |
-| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (draft 4.16 made with `kicad-cli`) |
+| `kicad/jlcpcb/production_files/` | Gerbers, BOM and placement file for JLCPCB, in the format of the KiCad JLCPCB Tools plugin, from the committed board (draft 4.16 with the later +3.3VA move, made with `kicad-cli`) |
 | `sim/` | ngspice front-end simulations and `sim_results.png` |
 | [`solder_fixture/`](solder_fixture/README.md) | 3D-printed cradle that holds the board upside down for the hand-soldered through-hole parts |
 | `net_check.txt` | Draft 4 net check: every draft 3 connection that should survive is unchanged, plus the intended new nets |
@@ -280,7 +280,7 @@ Nothing has been measured. Jonny's edits in KiCad:
 
 - L3 (In2.Cu) is one +3V3 pour. +5V, +5VA and +3.3VA are tracks. The clock tracks cross no pour seam now (12 before).
 - P2_RX1200 rerouted: 25 mm, 5.0 mm from the nearest unfiltered J3 pin. FB8, C69 and R72 moved.
-- +3.3VA moved from 0.28 mm to 5.1 mm away from the unfiltered J3 pins.
+- +3.3VA moved from 0.28 mm to 5.1 mm away from the unfiltered J3 pins. Moved again after 4.16 (B.Cu, y 99.3 mm): it is now 2.4 mm from the nearest J3 pins (5 and 6) and passes under the jack-side pads of the radio port beads, with L2 and L3 between them.
 
 Added on top, by script:
 
