@@ -269,7 +269,8 @@ by script, only around the new parts. Nothing has been measured.
 - USB: C123 (100 nF) and C126 (1 uF) on VBUS near J1.
 - DC input: C124 (100 nF) on the jack side of FB12.
 - Buck: R115 (0 ohm) in series with the bootstrap cap C15. If SW rings on the bench, a few ohms here slow its rising edge. R114 and C125 are snubber pads from SW to GND, **not fitted**: start with 10 ohm and 470 pF.
-- R114, R115 and C125 have their references on F.Fab, not on the silkscreen: there is no room. FB12, C13 and C14 labels moved clear of the new parts.
+- R114 and R115 have their references on F.Fab, not on the silkscreen: there is no room. FB12, C13 and C14 labels moved clear of the new parts.
+- Jonny then moved C18, C125, a GND via and three labels by hand.
 - Firmware: weaker pin drive on the codec clocks and data (setting 0 of 0 to 3) and on Ethernet SCLK, MOSI and CS (setting 1). The chip's reset value is 2.
 - DRC: 0 errors, 0 unconnected, 0 parity issues. ERC: same 40 existing messages as 4.14.
 
