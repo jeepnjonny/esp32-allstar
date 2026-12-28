@@ -23,6 +23,11 @@ go to the USB-UART chip, which would fight them. With the option on, the
 firmware polls the W5500 every 10 ms and resets it in software. The
 option is off by default; turn it off again for the PCB.
 
+The firmware drives SCLK, MOSI and CS more softly than the chip's default, to
+keep radio noise down. If the module is found but drops out over long jumper
+wires, raise `CONFIG_ALLSTAR_ETH_SPI_DRIVE` (*AllStar node: radio emissions*)
+from 1 to 2.
+
 ## Wiring
 
 Module pin names vary, so match by signal (other common names in brackets).
