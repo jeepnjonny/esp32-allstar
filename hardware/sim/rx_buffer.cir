@@ -14,7 +14,7 @@ Rmux b c 80
 Rbias c vref 100k
 XU1 c inn out v5 0 RROPAMP
 Rf out inn 30k
-Cf out inn 1n
+Cf out inn 100p
 Rg inn g {RG}
 Cg g vref 47u
 R5 out adcin0 100

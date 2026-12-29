@@ -7438,7 +7438,7 @@
 				)
 			)
 		)
-		(property "Value" "1n"
+		(property "Value" "100p"
 			(at 66.04 72.838 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7480,7 +7480,7 @@
 				)
 			)
 		)
-		(property "Note" "LPF ~5 kHz"
+		(property "Note" "LPF ~50 kHz (x4/x10 gain): keeps 9600 baud flat"
 			(at 66.04 77.47 0)
 			(hide yes)
 			(show_name no)
@@ -7491,7 +7491,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1588"
+		(property "LCSC" "C14858"
 			(at 66.04 77.47 0)
 			(hide yes)
 			(show_name no)

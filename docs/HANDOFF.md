@@ -97,6 +97,8 @@ and Ethernet runs polled (a label change on schematic pages 3 and 14).
 
 Newest first. One or two lines each.
 
+- 2026-12-29 [HW] C46 and C79 (RX gain stage feedback) are 100 pF, was 1 nF: RX
+  audio stays flat past 10 kHz at x4 and x10. No pin or firmware change.
 - 2026-12-28 [HW] This file corrected to the board: GPIO38 is PANEL_SPK_EN again
   since draft 4.3 (Q6), so FW-1 (remove the switch from the firmware) is
   dropped. The firmware still has it. VIN_SENSE is 100k / 12k since 4.3 and the

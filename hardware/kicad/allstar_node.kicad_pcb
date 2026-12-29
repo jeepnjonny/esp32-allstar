@@ -13781,7 +13781,7 @@
 				)
 			)
 		)
-		(property "Value" "1n"
+		(property "Value" "100p"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "72552b45-8aef-4b58-aefe-e64cc717e7f0")
@@ -13826,7 +13826,7 @@
 				)
 			)
 		)
-		(property "Note" "LPF ~5 kHz"
+		(property "Note" "LPF ~50 kHz (x4/x10 gain): keeps 9600 baud flat"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -13839,7 +13839,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1588"
+		(property "LCSC" "C14858"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -29712,7 +29712,7 @@
 				)
 			)
 		)
-		(property "Value" "1n"
+		(property "Value" "100p"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "351f8bec-1a17-45b7-9866-c9e968c25b04")
@@ -29757,7 +29757,7 @@
 				)
 			)
 		)
-		(property "Note" "LPF ~5 kHz"
+		(property "Note" "LPF ~50 kHz (x4/x10 gain): keeps 9600 baud flat"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -29770,7 +29770,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1588"
+		(property "LCSC" "C14858"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "F.Fab")

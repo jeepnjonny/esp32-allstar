@@ -16,7 +16,7 @@ for f,l,c in [('rx_ac_x1.txt','Gain jumper open: x1 (0 dB)','#264653'),('rx_ac_x
 fmt(a); a.axvspan(67,254,color='#f4a261',alpha=.25)
 a.text(72,22.3,'CTCSS tones 67-254 Hz',fontsize=12,color='#b35c00')
 a.set_title('1. Radio receive audio into the ADC'); a.set_ylabel('Gain (dB)'); a.set_ylim(-10,25); a.legend(loc='lower left',framealpha=1)
-a.text(0.98,0.85,'PASS: flat within 0.2 dB from 30 Hz to 1 kHz,\nso CTCSS reaches the decoder',transform=a.transAxes,ha='right',va='top',fontsize=12,bbox=dict(fc='white',ec='#2a9d8f'))
+a.text(0.98,0.80,'PASS: flat within 0.2 dB from 30 Hz to 4.8 kHz,\nso CTCSS and 9600 baud data pass',transform=a.transAxes,ha='right',va='top',fontsize=12,bbox=dict(fc='white',ec='#2a9d8f'))
 a=ax[0,1]; fr,m=ac('mic_ac.txt'); m=m-20*np.log10(2200)
 a.plot(fr,m,lw=2.5,color='#264653'); fmt(a)
 a.set_title('2. Speaker-mic preamp'); a.set_ylabel('Gain (dB)'); a.set_ylim(0,35)
