@@ -59,7 +59,7 @@ The node is one board with these blocks:
 | Codec format | 8 kHz, µ-law (G.711) |
 | ADC / DAC pair 1 | PCM1808 / PCM5100A, I2S master |
 | ADC / DAC pair 2 | PCM1808 / PCM5100A, I2S slave on pair 1 clocks |
-| RX buffer bandwidth | Flat 30 Hz to 1 kHz (x1, x4 and x10 gain) |
+| RX buffer bandwidth | Flat 30 Hz to 10 kHz within 0.4 dB, simulated (x1, x4 and x10 gain) |
 | Mic preamp | 29 dB, 150 Hz to 3.4 kHz |
 | TX output level | 0 dB nominal, or -31 dB with the pad switch fitted |
 

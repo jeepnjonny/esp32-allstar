@@ -249,7 +249,7 @@ points still apply unless a later draft fixed them.
 | Circuit | File | Result |
 |---|---|---|
 | COS input | `cos_input.cir` | Threshold about 1.1 V, 0.34 mA at 12 V |
-| RX buffer | `rx_buffer.cir` | Flat 30 Hz to 1 kHz at x1, x4 and x10 (CTCSS passes) |
+| RX buffer | `rx_buffer.cir` | Flat 30 Hz to 10 kHz within 0.4 dB at x1, x4 and x10 (CTCSS and 9600 baud data pass) |
 | Mic preamp | `mic_preamp.cir` | 29 dB, 150 Hz to 3.4 kHz |
 | TX out | `tx_out.cir` | -0.9 dB, or -31 dB with the pad |
 
@@ -275,7 +275,7 @@ path. Check them on the first board.
 
 | Draft | Date | Main changes |
 |---|---|---|
-| RC1 | 2026-12-28 | First release candidate. +3.3VA rerouted near J3, silkscreen texts. After RC1, order files only: U5 and J11 added to the JLC BOM and placement file |
+| RC1 | 2026-12-28 | First release candidate. +3.3VA rerouted near J3, silkscreen texts. After RC1, order files only: U5 and J11 added to the JLC BOM and placement file. 2026-12-29: C46 and C79 (RX gain feedback) from 1 nF to 100 pF, so 9600 baud data stays flat at x4 and x10; the Gerbers did not change |
 | 4.16 | 2026-12-28 | Third emissions pass. L3 is one +3V3 pour. Beads FB15 and FB16 on the speaker-mic lines, C129 and C130 beside the clock resistors |
 | 4.15 | 2026-12-28 | Second emissions pass. R113 on ETH_MISO, beads and 100 pF on the CAT jack, VBUS and DC input caps, buck bootstrap resistor and unfitted snubber |
 | 4.14 | 2026-12-28 | First emissions pass. Series resistors R110 to R112 on Ethernet SPI, MCLK resistors moved to the ESP32, beads on the radio ports and DC input, GND fill on the outer layers |

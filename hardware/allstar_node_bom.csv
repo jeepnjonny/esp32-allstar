@@ -19,12 +19,12 @@ USB-C 5V,J1,1,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,Extended
 1.25-2P speaker header (SHOU HAN),J11,1,JLCImport:1_25-2P,C393945,Extended,JLC assembly,"Panel speaker: 25 mm round, 8 ohm, 1 W, 80 mm leads, 1.25 mm 2-pin plug. PicoBlade style, same part as J7 on the Radio Test Box"
 Open,"JP1,JP2,JP3",3,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,,,JLC assembly,"Solder jumper: JP1, JP2 close for an open-collector COS output; JP3 closes mic +V"
 220u,"C9,C117",2,Capacitor_SMD:CP_Elec_6.3x5.4,C3345,Extended,JLC assembly,bulk
-1n,"C42,C44,C46,C49,C50,C52,C74,C77,C79,C82,C83,C85,C99,C110,C112",15,Capacitor_SMD:C_0603_1608Metric,C1588,Basic,JLC assembly,stops RF rectifying in the transistor
+1n,"C42,C44,C49,C50,C52,C74,C77,C82,C83,C85,C99,C110,C112",13,Capacitor_SMD:C_0603_1608Metric,C1588,Basic,JLC assembly,stops RF rectifying in the transistor
 2.2n,"C120,C121,C122",3,Capacitor_SMD:C_0603_1608Metric,C1604,Basic,JLC assembly,"DAC output filter with 470 ohm, 50 V X7R"
 2.2u,"C25,C26,C58,C59",4,Capacitor_SMD:C_0603_1608Metric,C23630,Basic,JLC assembly,"charge pump flying cap, 0603 X5R"
 47n,C115,1,Capacitor_SMD:C_0603_1608Metric,C1622,Basic,JLC assembly,Zobel
 100n,"C1,C4,C7,C11,C13,C15,C20,C24,C30,C31,C32,C33,C39,C47,C54,C57,C61,C64,C65,C66,C73,C80,C87,C102,C103,C118,C123,C124,C129,C130",30,Capacitor_SMD:C_0603_1608Metric,C14663,Basic,JLC assembly,
-100p,"C16,C35,C36,C37,C38,C40,C68,C69,C70,C71,C72,C97,C100,C101,C105,C127,C128",17,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
+100p,"C16,C35,C36,C37,C38,C40,C46,C68,C69,C70,C71,C72,C79,C97,C100,C101,C105,C127,C128",19,Capacitor_SMD:C_0603_1608Metric,C14858,Basic,JLC assembly,feed-forward (datasheet)
 220n,C106,1,Capacitor_SMD:C_0603_1608Metric,C21120,Basic,JLC assembly,25 V X7R
 470p,C108,1,Capacitor_SMD:C_0603_1608Metric,C1620,Basic,JLC assembly,LPF 3.4 kHz
 1u,"C8,C22,C27,C41,C51,C53,C60,C75,C84,C86,C104,C126",12,Capacitor_SMD:C_0805_2012Metric,C28323,Basic,JLC assembly,
